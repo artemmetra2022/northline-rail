@@ -1,0 +1,219 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace RailSim
+{
+    // One captured region per finger. The view and both controllers can move independently.
+    public abstract class TouchCanvas : MonoBehaviour
+    {
+        sealed class Region
+        {
+            public RectTransform Target;
+            public Action<Vector2> Drag;
+            public Action Tap;
+            public int? Owner;
+        }
+
+        readonly List<Region> controls = new List<Region>();
+        readonly Dictionary<int, Region> active = new Dictionary<int, Region>();
+        readonly Dictionary<int, Vector2> looking = new Dictionary<int, Vector2>();
+        Canvas canvas;
+        RectTransform root;
+        Rect screenArea;
+        Sprite curved;
+        Sprite circle;
+        Sprite fade;
+        Font display;
+        protected float Width { get; private set; }
+        protected float Height { get; private set; }
+        protected abstract void Draw(RectTransform page);
+        protected abstract void Pan(Vector2 delta);
+
+        protected void Setup()
+        {
+            canvas = new GameObject("Interface", typeof(RectTransform), typeof(Canvas)).GetComponent<Canvas>();
+            canvas.transform.SetParent(transform, false);
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            canvas.sortingOrder = 20;
+            display = Resources.Load<Font>("Russo");
+            curved = Shape(12);
+            circle = Shape(32);
+            fade = Shape(0);
+            Rebuild();
+        }
+
+        static Sprite Shape(int radius)
+        {
+            int side = radius == 0 ? 128 : 64;
+            var texture = new Texture2D(side, side, TextureFormat.RGBA32, false);
+            texture.wrapMode = TextureWrapMode.Clamp;
+            var colors = new Color[side * side];
+            for (int y = 0; y < side; y++)
+            for (int x = 0; x < side; x++)
+            {
+                var d = new Vector2(Mathf.Max(0, Mathf.Abs(x + .5f - 32) + radius - 32),
+                                    Mathf.Max(0, Mathf.Abs(y + .5f - 32) + radius - 32));
+                float a = radius == 0 ? 1f - Mathf.SmoothStep(0, 1, (x - 37f) / 90)
+                                      : Mathf.Clamp01(radius + .5f - d.magnitude);
+                colors[y * side + x] = new Color(1, 1, 1, a);
+            }
+            texture.SetPixels(colors);
+            texture.Apply(false, true);
+            return Sprite.Create(texture, new Rect(0, 0, side, side), Vector2.one * .5f,
+                100, 0, SpriteMeshType.FullRect, Vector4.one * (radius == 12 ? 13 : 0));
+        }
+
+        public void Rebuild()
+        {
+            ClearTouches();
+            controls.Clear();
+            if (root)
+            {
+                root.gameObject.SetActive(false);
+                Destroy(root.gameObject);
+            }
+            screenArea = Screen.safeArea;
+            float scale = Mathf.Min(screenArea.height / 720f, screenArea.width / 1180f);
+            canvas.scaleFactor = Mathf.Max(.1f, scale);
+            Width = screenArea.width / canvas.scaleFactor;
+            Height = screenArea.height / canvas.scaleFactor;
+            root = RectAt((RectTransform)canvas.transform, "Safe area", screenArea.x / canvas.scaleFactor,
+                (Screen.height - screenArea.yMax) / canvas.scaleFactor, Width, Height);
+            Draw(root);
+        }
+
+        static RectTransform RectAt(RectTransform parent, string title, float x, float y, float w, float h)
+        {
+            var rect = (RectTransform)new GameObject(title, typeof(RectTransform)).transform;
+            rect.SetParent(parent, false);
+            rect.anchorMin = rect.anchorMax = rect.pivot = Vector2.up;
+            rect.anchoredPosition = new Vector2(x, -y);
+            rect.sizeDelta = new Vector2(w, h);
+            return rect;
+        }
+
+        protected enum ShapeType { Rounded, Plain, Circle, Fade }
+
+        protected Image Box(RectTransform parent, float x, float y, float w, float h,
+                            Color color, ShapeType kind = ShapeType.Rounded)
+        {
+            var image = RectAt(parent, "Panel", x, y, w, h).gameObject.AddComponent<Image>();
+            image.raycastTarget = false;
+            image.color = color;
+            switch (kind)
+            {
+                case ShapeType.Rounded:
+                    image.sprite = curved;
+                    image.type = Image.Type.Sliced;
+                    break;
+                case ShapeType.Circle: image.sprite = circle; break;
+                case ShapeType.Fade: image.sprite = fade; break;
+            }
+            return image;
+        }
+
+        protected Text Label(RectTransform parent, string value, float x, float y, float w, float h,
+                             int size, Color ink, bool heavy = false, TextAnchor align = TextAnchor.MiddleLeft)
+        {
+            var t = RectAt(parent, value, x, y, w, h).gameObject.AddComponent<Text>();
+            t.raycastTarget = false;
+            t.font = heavy ? display : Art.Font;
+            t.fontSize = size;
+            t.alignment = align;
+            t.horizontalOverflow = HorizontalWrapMode.Overflow;
+            t.verticalOverflow = VerticalWrapMode.Overflow;
+            t.text = value;
+            t.color = ink;
+            return t;
+        }
+
+        protected void Button(RectTransform target, Action tapped)
+        {
+            controls.Add(new Region { Target = target, Tap = tapped });
+        }
+
+        protected void Drag(RectTransform target, Action<Vector2> moved)
+        {
+            controls.Add(new Region { Target = target, Drag = moved });
+        }
+
+        public void ReadInput()
+        {
+            if (Screen.safeArea != screenArea) Rebuild();
+            if (Input.touchCount > 0)
+            {
+                for (int i = 0; i < Input.touchCount; i++)
+                {
+                    var t = Input.GetTouch(i);
+                    Pointer(t.fingerId, t.position, t.phase);
+                }
+            }
+            else if (Input.GetMouseButtonDown(0)) Pointer(-1, Input.mousePosition, TouchPhase.Began);
+            else if (Input.GetMouseButtonUp(0)) Pointer(-1, Input.mousePosition, TouchPhase.Ended);
+            else if (Input.GetMouseButton(0)) Pointer(-1, Input.mousePosition, TouchPhase.Moved);
+        }
+
+        void ClearTouches()
+        {
+            foreach (var activeControl in active.Values) activeControl.Owner = null;
+            active.Clear();
+            looking.Clear();
+        }
+
+        void Pointer(int id, Vector2 point, TouchPhase phase)
+        {
+            if (phase == TouchPhase.Began)
+            {
+                for (int i = controls.Count - 1; i >= 0; i--)
+                {
+                    var region = controls[i];
+                    if (!region.Target.gameObject.activeInHierarchy ||
+                        !RectTransformUtility.RectangleContainsScreenPoint(region.Target, point)) continue;
+                    if (region.Owner.HasValue) return;
+                    region.Owner = id;
+                    active[id] = region;
+                    break;
+                }
+                if (!active.ContainsKey(id)) looking[id] = point;
+            }
+
+            bool release = phase == TouchPhase.Ended || phase == TouchPhase.Canceled;
+            if (active.TryGetValue(id, out Region hit))
+            {
+                if (release)
+                {
+                    hit.Owner = null;
+                    active.Remove(id);
+                    if (phase == TouchPhase.Ended && hit.Target.gameObject.activeInHierarchy &&
+                        RectTransformUtility.RectangleContainsScreenPoint(hit.Target, point)) hit.Tap?.Invoke();
+                }
+                else if (hit.Drag != null && phase != TouchPhase.Stationary)
+                {
+                    RectTransformUtility.ScreenPointToLocalPointInRectangle(hit.Target, point, null, out Vector2 p);
+                    hit.Drag(new Vector2(p.x, -p.y));
+                }
+            }
+            else if (looking.TryGetValue(id, out Vector2 prior))
+            {
+                if (release) looking.Remove(id);
+                else
+                {
+                    Pan((point - prior) / canvas.scaleFactor);
+                    looking[id] = point;
+                }
+            }
+        }
+
+        void OnDestroy()
+        {
+            foreach (var sprite in new[] { curved, circle, fade })
+            {
+                if (!sprite) continue;
+                Destroy(sprite.texture);
+                Destroy(sprite);
+            }
+        }
+    }
+}
