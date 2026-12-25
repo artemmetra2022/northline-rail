@@ -104,7 +104,7 @@ namespace RailSim
             rows.Add("Время рейса: " + Clock(r.Elapsed) + " · план конечной " + Clock(CapePlan.Due(r.Journey)));
             rows.Add("Пик скорости: " + Number(r.Peak, "0.0") + " км/ч · превышение: " + Number(r.SpeedingTime, "0.00") + " с");
             rows.Add("Экстренные торможения: " + r.Emergencies + (r.Emergency ? " (активно)" : ""));
-            rows.Add("Защита: " + (protections < 0 ? "нет данных" :
+            if(!scored)rows.Add("Пропуски меток / прежняя защита: " + (protections < 0 ? "нет данных" :
                 protections + (protectionHistoryComplete ? "" : " (с момента возобновления; ранее нет данных)")));
             rows.Add("Положение: " + Number(r.Position, "0.0") + " м от начала линии · скорость " + Number(run.Kmh, "0.0") + " км/ч");
             if (r.State == RunState.MissedIntermediate) rows.Add("Пропущена: " + run.GoalName);
@@ -118,7 +118,7 @@ namespace RailSim
             if (coast) stops.Add(Intermediate(r, PlatformStop.Ozyornaya, r.LakeServed,
                 r.LakeArrival, r.LakeDeparture, r.LakeError, CapePlan.LakeArrival, CapePlan.LakeDeparture));
             stops.Add(Terminal(r, terminal, CapePlan.Due(r.Journey)));
-            return new RunSummary31 { Title = TitleFor(r.State, userEnded), Rows = rows.ToArray(), StopRows = stops.ToArray() };
+            return new RunSummary31 { Title = (!scored && (r.State==RunState.Overrun || r.State==RunState.EndOfLine)?"Достигнут край учебного пути":TitleFor(r.State, userEnded)), Rows = rows.ToArray(), StopRows = stops.ToArray() };
         }
     }
 }

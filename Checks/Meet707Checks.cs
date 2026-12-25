@@ -41,7 +41,7 @@ namespace RailSim
                     var q=t.Traffic;string key=Mark(t);if(key!=null&&seen.Add(key))
                     {
                         C(store.Save(slot.Epoch,++seq,Save(t,env))==WriteStatus.Saved,"disk write "+key);var read=new RunStore(root).Read();
-                        C(read.Usable&&read.Format==7&&read.Record.Trip.Journey==JourneyId.Meet707,"identity "+key);
+                        C(read.Usable&&read.Format==RunCodec.Current&&read.Record.Trip.Journey==JourneyId.Meet707,"identity "+key);
                         C(Trip.TryRestore(read.Record.Trip,out t)&&t.Snapshot().Equals(baseline.Snapshot()),"disk continuation "+key);
                     }
                     if(t.Red&&t.Stopped&&Line.InWaitWindow(t.SignalDistance)){held=true;if(t.Traffic.WaitTicks==1)incoming=t.Snapshot();}

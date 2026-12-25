@@ -91,7 +91,7 @@ namespace RailSim
             interrupted = Report(free, false, true, -1);
             Check(free.OriginServed && free.Elapsed == 0 && interrupted.StopRows[0].Contains("посадка проведена"),
                 "optional origin service not observed");
-            Check(Has(interrupted.Rows, "Защита: нет данных"), "unknown guard history treated as zero");
+            Check(Has(interrupted.Rows, "Пропуски меток / прежняя защита: нет данных"), "unknown guard history treated as zero");
 
             // A real in-progress intermediate door cycle, resumed from snapshot.
             for (int i = 0; i < 30000 && free.State != RunState.Boarding; i++) { Pilot(free, i, 0); free.Step(); }
@@ -113,7 +113,7 @@ namespace RailSim
             var unsafeReport = Report(speed, false, true, 1);
             Check(Has(unsafeReport.Rows, "превышение: " + speed.SpeedingTime.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture).Replace('.',',')),
                 "speeding duration");
-            Check(Has(unsafeReport.Rows, "Экстренные торможения: 1 (активно)") && Has(unsafeReport.Rows, "Защита: 1"),
+            Check(Has(unsafeReport.Rows, "Экстренные торможения: 1 (активно)") && Has(unsafeReport.Rows, "Пропуски меток / прежняя защита: 1"),
                 "emergency and actual guard count");
             Check(!Has(unsafeReport.Rows, "/ 100") && unsafeReport.Title == "Рейс прерван", "free failure incorrectly scored");
             Console.WriteLine("PASS free early: elapsed " + speed.Elapsed.ToString("F2") + "s, speeding " + speed.SpeedingTime.ToString("F2") + "s, emergency " + speed.Emergencies + ", observed guard 1, no points.");

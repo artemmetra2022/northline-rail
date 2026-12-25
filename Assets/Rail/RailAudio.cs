@@ -50,11 +50,34 @@ namespace RailSim
             return source;
         }
 
-        public void Horn() => horn.Play();
+        // Reuse the existing horn clip, never create another sample/voice. On a
+        // hold, seek within its steady plateau by 0.5s (integer cycles of all
+        // four original partials). A tap plays the pre-existing one-shot.
+        bool heldHorn33,fadingHorn33;
+        const float HornGain33=.54f;
+        void AttackHorn33(){fadingHorn33=false;horn.volume=HornGain33;horn.Play();}
+        public void Horn(){if(!heldHorn33)AttackHorn33();}
+        public void DeskHornBegin33(){if(heldHorn33)return;heldHorn33=true;AttackHorn33();}
+        public void DeskHornEnd33(bool cancel){
+            if(!heldHorn33)return;heldHorn33=false;
+            if(cancel){fadingHorn33=false;horn.Stop();horn.volume=HornGain33;}
+            else fadingHorn33=true; // short release ramp, not an extra playback attack
+        }
+        void SustainHorn33(bool active){
+            if(fadingHorn33){
+                horn.volume=active?Mathf.MoveTowards(horn.volume,0,Time.unscaledDeltaTime*(HornGain33/.08f)):0;
+                if(horn.volume<=.0001f){horn.Stop();fadingHorn33=false;horn.volume=HornGain33;}
+            }
+            if(!heldHorn33)return;if(!active){DeskHornEnd33(true);return;}
+            // Directly preserve the existing fade for one-shot HUD and keyboard horns.
+            if(!horn.isPlaying){horn.Play();horn.timeSamples=Rate/4;return;}
+            int at=horn.timeSamples;
+            if(at>=3*Rate/4)horn.timeSamples=Rate/4+(at-3*Rate/4)%(Rate/2);
+        }
 
         public void ResetSound()
         {
-            horn.Stop();
+            heldHorn33=fadingHorn33=false;horn.Stop();horn.volume=HornGain33;
             joints.Stop();
             previousAxle = previousCylinder = 0;
         }
@@ -66,11 +89,11 @@ namespace RailSim
             float delta = Mathf.Abs(trip.Cylinder - previousCylinder);
             previousCylinder = trip.Cylinder;
             traction.pitch = .64f + speed * 1.78f;
-            traction.volume = gain * (.06f + trip.Power * .26f);
+            traction.volume = trip.PantographInContact ? gain * (.06f + trip.TractionPower * .26f) : 0;
             wheels.pitch = .76f + speed * .67f;
             wheels.volume = gain * Mathf.Sqrt(speed) * .75f;
             air.volume = Mathf.MoveTowards(air.volume, active && delta > 0 ? .8f : 0, Time.deltaTime*3);
-            horn.mute = joints.mute = !active;
+            horn.mute = joints.mute = !active;SustainHorn33(active);
             float axle = Mathf.Floor(trip.Position / 25);
             if (active && axle != previousAxle)
             {

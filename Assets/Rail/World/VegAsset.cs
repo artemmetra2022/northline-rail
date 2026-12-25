@@ -7,7 +7,7 @@ namespace RailSim
     // Bounded, immutable mesh resources. One atlas; mesh templates are shared by instances.
     internal sealed class VegAsset : IDisposable
     {
-        internal const int Species=6, Levels=3;
+        internal const int Species=8, Levels=3;
         internal readonly Mesh[,] Meshes=new Mesh[Species,Levels];
         internal readonly Material Material;
         readonly int[,] trianglesByLod=new int[Species,Levels];
@@ -28,7 +28,7 @@ namespace RailSim
                 using(var gzip=new GZipStream(stream,CompressionMode.Decompress))
                 using(var r=new BinaryReader(gzip))
                 {
-                    if(r.ReadUInt32()!=0x3932464e||r.ReadUInt16()!=1||r.ReadUInt16()!=Species)
+                    if(r.ReadUInt32()!=0x3932464e||r.ReadUInt16()!=2||r.ReadUInt16()!=Species)
                         throw new InvalidDataException("NF29 header");
                     for(int i=0;i<Species;i++)
                     for(int l=0;l<Levels;l++)
@@ -45,7 +45,7 @@ namespace RailSim
                             uv[v]=new Vector2(F(r),F(r));uv2[v]=new Vector2(F(r),F(r));
                             colors[v]=new Color32(B(F(r)),B(F(r)),B(F(r)),255);
                             if(Mathf.Abs(pos[v].x)>2||Mathf.Abs(pos[v].z)>2||pos[v].y<-.03f||pos[v].y>1.03f||
-                                uv2[v].x<0||uv2[v].x>31||uv2[v].y<0||uv2[v].y>1||norm[v].sqrMagnitude<.1f)
+                                uv2[v].x<0||uv2[v].x>63||uv2[v].y<0||uv2[v].y>1||norm[v].sqrMagnitude<.1f)
                                 throw new InvalidDataException("NF29 vertex");
                             bottom=Mathf.Min(bottom,pos[v].y);top=Mathf.Max(top,pos[v].y);
                         }

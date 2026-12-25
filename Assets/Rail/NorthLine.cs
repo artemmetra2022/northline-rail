@@ -29,7 +29,7 @@ namespace RailSim
         RailAudio railAudio;
         Camera eye;
         View view;
-        float yaw, pitch, previousPosition, previousDoor;
+        float yaw, pitch, previousPosition, previousDoor, previousPanto35=1f;
 
         void Start()
         {
@@ -41,7 +41,7 @@ namespace RailSim
             Ultra = PlayerPrefs.GetInt("Ultra", 1) != 0;
             Sound = PlayerPrefs.GetInt("Sound", 1) != 0;
             FrameCap = RenderBudget.ValidRate(PlayerPrefs.GetInt("TargetFps",60));
-            Application.targetFrameRate = FrameCap;
+            ApplyDisplay34();
             eye = new GameObject("Driver view").AddComponent<Camera>();
             eye.tag = "MainCamera";
             eye.gameObject.AddComponent<AudioListener>();
@@ -75,13 +75,13 @@ namespace RailSim
 
         void ResetScene(View mode)
         {
-            previousOppArc=Run.Meeting?Run.Traffic.Arc:0;previousPosition = previousDoor = 0;atmosphere.Glass.Restore(null,0);
+            previousOppArc=Run.Meeting?Run.Traffic.Arc:0;previousPosition = previousDoor = 0;previousPanto35=Run.PantographTravel;atmosphere.Glass.Restore(null,0);
             notice = ""; noticeUntil = 0;
             consist.SetDoors(0);
             consist.SetDoorLights(DoorPhase.Locked);
             cab.ResetControlPanel();
             ResetPerformance();
-            consist.Place(0);
+            consist.Place(0,Run.PantographTravel,Run.Journey);
             world.SelectService(Run.Journey);
             world.UpdateView(0, Ultra, Run.Red);
             railAudio.ResetSound();
@@ -139,13 +139,6 @@ namespace RailSim
             if(Run.DoorsLocked) RequestOpen();
             else RequestClose();
         }
-        public bool DirectPointer(int id,Vector2 point,TouchPhase phase,float scale)
-        {
-            return Page==ScreenMode.Running && CabFocus && IsCab &&
-                cab.DirectPointer(this,eye,id,point,phase,scale);
-        }
-        public void ClearDeskTouches() { if (cab) cab.ClearDirectInput(); }
-
         public void Look(Vector2 delta)
         {
             if (Page != ScreenMode.Running) return;
@@ -164,21 +157,21 @@ namespace RailSim
             else if (Page == ScreenMode.Paused) { Page = ScreenMode.Running; StopPerformance(true); }
             else return;
             previousPosition=Run.Position;
-            previousDoor=Run.DoorTravel;
-            consist.Place(previousPosition);
+            previousDoor=Run.DoorTravel;previousPanto35=Run.PantographTravel;
+            consist.Place(previousPosition,Run.PantographTravel,Run.Journey);
             if (Page==ScreenMode.Paused) {consist.SetDoors(previousDoor);SaveNow();}
             ui.Rebuild();
         }
 
         void OnApplicationFocus(bool focused)
         {
-            unfocused=!focused;if(!focused)StopPerformance();
+            unfocused=!focused;DisplayForeground34();if(!focused)StopPerformance();
             if (!focused && Page==ScreenMode.Running && ui) TogglePause();
         }
 
         void OnApplicationPause(bool paused)
         {
-            suspended=paused;if(paused)StopPerformance();
+            suspended=paused;DisplayForeground34();if(paused)StopPerformance();
             if (!paused || !ui) return;
             if (Page==ScreenMode.Running) TogglePause();
             else if (Page==ScreenMode.Paused) SaveNow();
@@ -197,7 +190,7 @@ namespace RailSim
         public void CycleFrameCap()
         {
             FrameCap = RenderBudget.NextRate(FrameCap);ResetPerformance();
-            Application.targetFrameRate = FrameCap;
+            ApplyDisplay34();
             PlayerPrefs.SetInt("TargetFps",FrameCap);
             PlayerPrefs.Save();
             if(Page==ScreenMode.Paused)SaveNow();
@@ -219,7 +212,7 @@ namespace RailSim
         void Update()
         {
             ProcessSaves();TickPracticeSaves31();
-            PollPerformance();
+            PollPerformance();ui.RefreshDisplay34();
             ui.ReadInput();
             if (Input.GetKeyDown(KeyCode.Escape) && !ui.TryCloseGraphics() && !ui.TryCloseEnvironment() && !ui.TryCloseDispatch() && !ui.TryClosePractice31()) TogglePause();
             if (Page != ScreenMode.Running) return;
@@ -229,6 +222,7 @@ namespace RailSim
             if (Input.GetKeyDown(KeyCode.R)) Run.ToggleDirection();
             if (Input.GetKeyDown(KeyCode.Space)) Run.EmergencyButton();
             if (Input.GetKeyDown(KeyCode.Return)) DoorCommand();
+            if(Input.GetKeyDown(KeyCode.P))TogglePantograph35();
             if(Input.GetKeyDown(KeyCode.L))ToggleHeadlamps();
             if(Input.GetKeyDown(KeyCode.I))ToggleCabLamp();
             if(Input.GetKeyDown(KeyCode.G))ToggleWeatherWipers();
@@ -246,7 +240,7 @@ namespace RailSim
         {
             if (Page != ScreenMode.Running) return;
             previousOppArc=Run.Meeting?Run.Traffic.Arc:0;previousPosition = Run.Position;
-            previousDoor = Run.DoorTravel;
+            previousDoor = Run.DoorTravel;previousPanto35=Run.PantographTravel;
             var beforeDoors=Run.Doors;bool beforeRed=Run.Red;
             if(InPractice31){StepPractice31();return;}
             Run.Step();
@@ -273,7 +267,7 @@ namespace RailSim
             float metres = Page == ScreenMode.Running ? Mathf.Lerp(previousPosition, Run.Position, t) : Run.Position;
             if (Page == ScreenMode.Running || Page == ScreenMode.Result || Page==ScreenMode.Paused)
             {
-                if(Page!=ScreenMode.Paused)consist.Place(metres);
+                if(Page!=ScreenMode.Paused)consist.Place(metres,Page==ScreenMode.Running?Mathf.Lerp(previousPanto35,Run.PantographTravel,t):Run.PantographTravel,Run.Journey);
                 world.UpdateView(metres, Ultra, Run.Red);
             }
             // Snap the fully locked pose before traction can be restored.
@@ -286,7 +280,7 @@ namespace RailSim
             float previewDt=Mathf.Min(.25f,Time.unscaledDeltaTime); // no visual leap after returning from OS suspension
             atmosphere.Step(previewDt,Page==ScreenMode.Menu?previewDt:sceneDt,oldSweep,cab.WipersEnabled);
             world.PassengerBoard(Run,metres);world.DispatchView(Run);
-            PositionCamera(metres);world.UpdateEnvironment(metres,eye.transform.position,Ultra,RenderPressure);
+            PositionCamera(metres);world.UpdateEnvironment(metres,eye.transform.position,Ultra,RenderPressure,Page==ScreenMode.Running?Time.unscaledDeltaTime:0);
             ui.UpdateCabGuides();
             var conditions=atmosphere.Choice;var frame=atmosphere.Frame;
             sky.Weather(frame,conditions,metres);cab.SetLighting(conditions.CabOn,!conditions.HeadOff);consist.WeatherLights(!conditions.HeadOff,frame.Wet);
@@ -346,7 +340,7 @@ namespace RailSim
 
         void OnDestroy()
         {
-            otherTrain?.Dispose();weatherFx?.Dispose();
+            screenRequest34.Dispose();otherTrain?.Dispose();weatherFx?.Dispose();
             Art.Dispose();
             Screen.sleepTimeout = SleepTimeout.SystemSetting;
         }

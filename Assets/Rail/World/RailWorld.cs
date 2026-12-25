@@ -9,8 +9,8 @@ namespace RailSim
     {
         readonly List<(GameObject group, float centre, float range)> areas =
             new List<(GameObject, float, float)>();
-        readonly List<(MeshRenderer green, MeshRenderer warning, int at)> controlled =
-            new List<(MeshRenderer, MeshRenderer,int)>();
+        readonly List<(SignalOptics34 head, int at)> controlled =
+            new List<(SignalOptics34,int)>();
         readonly List<Mesh> meshes = new List<Mesh>();
         readonly List<GameObject> localOnly=new List<GameObject>();
         readonly List<GameObject> legacyVegetation=new List<GameObject>();
@@ -20,18 +20,19 @@ namespace RailSim
         GameObject oldPortal;
         SceneryMesh extraBuilder;
         bool coast,meeting;
-        Transform loopRoot;PointBlades lowPoints,highPoints;MeshRenderer oppGo,oppStop,guardGo,guardStop;bool lastOppGo,lastGuard;
+        Transform loopRoot;PointBlades lowPoints,highPoints;SignalOptics34 opposingHead,guardHead;
         SceneryMesh passingReserve;
         readonly List<GameObject> defaultCover=new List<GameObject>();
         sealed class FrogPair{public int d;public Transform parent;public GameObject normal,cut;}
         readonly List<FrogPair> frogs=new List<FrogPair>();
         int displayCode=-1, displaySeconds=-1;
         RailRoute route;
-        Material corridor, lettering, green, yellow, red;
-        VegRender flora;CoastDressing shore;JourneyId selectedJourney;
+        Material corridor, lettering;
+        SignalOptics34.Palette signalPalette;
+        VegRender flora;CoastDressing shore;TrackWorkers34 workers;JourneyId selectedJourney;
         bool surfaceReady;int surfaceProfile=-1;
         internal bool ReplacementForest=>flora!=null && flora.Ready;
-        public void UpdateEnvironment(float metres,Vector3 eye,bool ultra,int pressure=0)
+        public void UpdateEnvironment(float metres,Vector3 eye,bool ultra,int pressure=0,float visualSeconds=0)
         {
             // Submitted each rendered frame; quality never controls physics or signal clearance.
             if(surfaceReady)
@@ -42,6 +43,7 @@ namespace RailSim
                     corridor.SetVector("_SurfaceMaps29",new Vector4(1,ultra?.92f:.72f,range,1));
                 }
             }
+            workers?.Present(metres,eye,selectedJourney,ultra,pressure,visualSeconds);
             shore?.Update(metres,ultra,pressure);
             if(ReplacementForest)flora.Update(metres,eye,selectedJourney,ultra,pressure);
         }
@@ -58,13 +60,11 @@ namespace RailSim
             var gravel=Resources.Load<Texture2D>("Surfaces29/Ballast29");var floor=Resources.Load<Texture2D>("Surfaces29/Floor29");
             surfaceReady=gravel && floor;
             if(surfaceReady){corridor.SetTexture("_Ballast29",gravel);corridor.SetTexture("_Floor29",floor);corridor.SetVector("_SurfaceMaps29",new Vector4(1,.92f,145,1));}
-            flora=new VegRender(route,transform,corridor);shore=new CoastDressing(meshes,corridor);
+            flora=new VegRender(route,transform,corridor);shore=new CoastDressing(meshes,corridor);workers=TrackWorkers34.TryCreate(route,transform);
             lettering = new Material(Resources.Load<Shader>("StationType"));
             UpdateFont(Art.Font);
             Font.textureRebuilt += UpdateFont;
-            green = Art.Glow("Clear", new Color(.035f,1,.48f),3);
-            yellow = Art.Glow("Caution", new Color(1,.58f,.01f),3);
-            red = Art.Glow("Stop", new Color(1,.025f,.008f),3);
+            signalPalette = new SignalOptics34.Palette(corridor);
 
             var m = new SceneryMesh(meshes);
             var reserve=new SceneryMesh(meshes,1400);
@@ -74,10 +74,10 @@ namespace RailSim
             }
             Station(m,0,"СОСНОВАЯ");
             Station(m,Line.Terminus,"ОЗЁРНАЯ");
-            Signal(m,Line.Departure,green);
-            Signal(m,Line.Distant,yellow);
-            Signal(m,Line.Signal,red);
-            Signal(m,Line.Exit,red);
+            Signal(m,Line.Departure);
+            Signal(m,Line.Distant);
+            Signal(m,Line.Signal);
+            Signal(m,Line.Exit);
             foreach (int d in new[] { 28,360,2220,2650 })
                 Board(m,d,Line.Limit(d).ToString(),false);
             Board(m,Line.Terminus+Line.LocoLength/2,"ОП",true);
@@ -146,23 +146,20 @@ namespace RailSim
                 m.Box(11.9f,1.02f,0,.13f,3.55f,.13f,Paint(0x75837E,Steel));m.Box(11.9f,2.62f,0,4.2f,.81f,.15f,Paint(0x284959,Steel));
                 m.Flush(r,"Dispatch identification",corridor);Label(r,pos,11.9f,2.64f,-.085f,"РЗД. БЕРЕГОВОЙ",.073f,Color.white);
             }
-            var west=Area("Opposing exit 3550",3550,0);var op=PassingAlignment.West(route,MeetPlan.Arc(3550));m.Frame(op);
-            m.Box(3.2f,2.12f,0,.19f,5.25f,.20f,Paint(0xB4BCB8,Steel));m.Box(3.2f,4.53f,-.13f,.64f,1.64f,.24f,Paint(0x253035));
-            m.Flush(west,"Westward signal mast",corridor);oppGo=Lens(m,west,5.04f,green);oppStop=Lens(m,west,4.15f,red);
-            oppGo.enabled=false;oppStop.enabled=true;lastOppGo=false;
+            var west=Area("Opposing exit 3550",3550,0);var op=PassingAlignment.West(route,MeetPlan.Arc(3550));
+            opposingHead=SignalOptics34.Build(m,west,op,corridor,signalPalette,meshes,5.04f,4.15f,false);
+            opposingHead.Set(Aspect.Stop);
             var back=Area("Reverse guard "+MeetPlan.LowClear,MeetPlan.LowClear,0);var main=route.At(MeetPlan.LowClear);
-            m.Frame(new TrackPose(main.Position,main.Rotation*Quaternion.Euler(0,180,0)));
-            m.Box(3.2f,.47f,0,.24f,2.4f,.24f,Paint(0x9BA8A2,Steel));m.Box(3.2f,1.52f,-.13f,.64f,1.23f,.25f,Paint(0x273234));
-            m.Flush(back,"Reverse block mast",corridor);guardGo=Lens(m,back,1.85f,green);guardStop=Lens(m,back,1.22f,red);
-            guardGo.enabled=true;guardStop.enabled=false;lastGuard=false;buildParent=null;
+            var reverse=new TrackPose(main.Position,main.Rotation*Quaternion.Euler(0,180,0));
+            guardHead=SignalOptics34.Build(m,back,reverse,corridor,signalPalette,meshes,1.85f,1.22f,false);
+            guardHead.Set(Aspect.Clear);buildParent=null;
         }
         public void DispatchView(Trip trip)
         {
             if(!meeting||loopRoot==null)return;var q=trip.Traffic;
             lowPoints.Set(1-q.WestThrow/(float)MeetPlan.ThrowTicks);highPoints.Set(q.EastThrow/(float)MeetPlan.ThrowTicks);
-            bool go=q.WestProved && !q.Exited && trip.OppTail>MeetPlan.LowJoin-10;
-            if(go!=lastOppGo){lastOppGo=go;oppGo.enabled=go;oppStop.enabled=!go;}
-            if(trip.WestGuard!=lastGuard){lastGuard=trip.WestGuard;guardGo.enabled=!lastGuard;guardStop.enabled=lastGuard;}
+            opposingHead.Set(SignalAspect34.Opposing(q,trip.OppTail));
+            guardHead.Set(SignalAspect34.Reverse(trip.WestGuard));
         }
         void EnsureExtension()
         {
@@ -176,7 +173,7 @@ namespace RailSim
             Label(station,route.At(CapePlan.End-74),8.06f,5.55f,-.63f,"СЕВЕРНЫЙ МЫС",.063f,Color.white);
             Board(m,CapePlan.Accel,"85",false);Board(m,CapePlan.Slow,"65",false);Board(m,CapePlan.Approach,"40",false);
             Board(m,CapePlan.End+Line.LocoLength/2,"ОП",true);
-            Signal(m,CapePlan.Distant,yellow);Signal(m,CapePlan.Signal,red);Signal(m,CapePlan.Exit,red);
+            Signal(m,CapePlan.Distant);Signal(m,CapePlan.Signal);Signal(m,CapePlan.Exit);
             buildParent=null;
         }
         void AddExtra(int d)
@@ -247,8 +244,7 @@ namespace RailSim
             {
                 foreach (var lights in controlled)
                 {
-                    bool stop=lights.at==Line.Exit?!coast:lights.at==CapePlan.Distant||lights.at==CapePlan.Signal?coast&&redSignal:!coast&&redSignal;
-                    lights.green.enabled=!stop; lights.warning.enabled=stop;
+                    lights.head.Set(SignalAspect34.Forward(lights.at,coast,redSignal));
                 }
                 lastRed = redSignal;
             }
@@ -309,49 +305,26 @@ namespace RailSim
             if (font == Art.Font) lettering.mainTexture = font.material.mainTexture;
         }
 
-        void Signal(SceneryMesh m, int d, Material restrictive)
+        void Signal(SceneryMesh m, int d)
         {
-            var root = Area("Signal " + d,d,0);
-            m.Frame(route.At(d));
-            var charcoal = Paint(0x232527);
-            m.Box(3.2f,.02f,0,.53f,1.56f,.59f,Paint(0x838579));
-            m.Box(3.2f,2.48f,0,.22f,5.5f,.22f,Paint(0xD6D5CD));
-            m.Box(3.2f,4.91f,-.15f,.69f,1.79f,.25f,charcoal);
-            for (int i = 0; i < 3; i++)
-                m.Box(3.2f,4.59f+i*.54f,-.39f,.48f,.05f,.37f,charcoal);
-            m.Flush(root,"Mast",corridor);
-            bool fixedAspect = d == Line.Departure || d == CapePlan.Exit;
-            if (fixedAspect)
-            {
-                Lens(m,root,restrictive == green ? 5.45f : 4.37f,restrictive);
-                return;
-            }
-            var clear = Lens(m,root,5.45f,green);
-            var warning = Lens(m,root,restrictive == red ? 4.37f : 4.91f,restrictive);
-            controlled.Add((clear,warning,d));
-        }
-
-        MeshRenderer Lens(SceneryMesh m, Transform root, float y, Material glass)
-        {
-            Vector3 centre = m.Point(3.2f,y,-.29f);
-            for (int i = 0; i < 24; i++)
-            {
-                float a = i * Mathf.PI / 12;
-                float b = (i+1) * Mathf.PI / 12;
-                m.Triangle(centre, m.Point(3.2f + Mathf.Sin(a)*.194f,y + Mathf.Cos(a)*.194f,-.29f),
-                    m.Point(3.2f + Mathf.Sin(b)*.194f,y + Mathf.Cos(b)*.194f,-.29f), Paint(0xFFFFFF));
-            }
-            return m.Flush(root,"Lens",glass,false);
+            var root=Area("Signal "+d,d,0);
+            bool distant=d==Line.Distant||d==CapePlan.Distant;
+            Aspect? fixedAspect=d==Line.Departure?Aspect.Clear:d==CapePlan.Exit?Aspect.Stop:(Aspect?)null;
+            var head=SignalOptics34.Build(m,root,route.At(d),corridor,signalPalette,meshes,5.45f,4.25f,distant,fixedAspect);
+            head.Set(SignalAspect34.Forward(d,coast,false));
+            controlled.Add((head,d));
         }
 
         void OnDestroy()
         {
+            workers?.Dispose();
             flora?.Dispose();shore?.Dispose();
             Font.textureRebuilt -= UpdateFont;
             foreach (Mesh mesh in meshes)
                 Destroy(mesh);
             Destroy(corridor);
             Destroy(lettering);
+            signalPalette?.Dispose();
         }
     }
 }

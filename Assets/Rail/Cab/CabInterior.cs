@@ -113,6 +113,9 @@ namespace RailSim
                 {
                     panel.Plate(graphite, new Vector3(x, .054f, -.027f), new Vector3(.265f, .067f, .012f), .008f, .003f);
                     Label("ЭП20-029", new Vector3(x, .054f, -.035f), .028f, .24f, Ice);
+                    // Reuse the formerly blank removable cover, below the existing ID plate.
+                    // Keep cap and label ahead of that cover even at full 7 mm depression.
+                    BuildDeskKey(CabControl.Pantograph,x,-.045f,.252f,"ПАНТОГРАФ",-.043f);
                 }
             }
         }

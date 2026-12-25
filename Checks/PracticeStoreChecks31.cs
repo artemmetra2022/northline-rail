@@ -15,9 +15,41 @@ namespace RailSim
         }
         static byte[] Crc(byte[] v){uint crc=0xFFFFFFFFu;for(int i=0;i<v.Length-4;i++){crc^=v[i];for(int j=0;j<8;j++)crc=(crc>>1)^((crc&1)!=0?0xEDB88320u:0u);}
             Array.Copy(BitConverter.GetBytes(~crc),0,v,v.Length-4,4);return v;}
+        // Golden NLP1 bytes emitted by unmodified 0.3.3 practice simulation and codec.
+        static void Legacy()
+        {
+            string[] old={
+                "TkxQMQEAAAABAAAAAAAAAAIAAAAAAAAAAgMBAAAAAAAAAAAAqABOTFJTBwAAAAEAAAAAAAAAAgAAAAAAAAAAAAAAAAAAAAAAsD1FAAAAAAEAAAAAAACAPwAAgD8AAAAAAAAAAAAAAAAAAAAAAAAAAADwT71C2/WMQlLkO0MAAAAAAAAAAAAAADwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACIhBcQZ1J3e", // ForwardBoundary
+                "TkxQMQEAAAABAAAAAAAAAAIAAAAAAAAAAgQBAAAAAAAAAAAAqABOTFJTBwAAAAEAAAAAAAAAAgAAAAAAAAAAAAAAAAAAAAAAAFDCAAAAAP8AAAAAAACAPwAAgD8AAAAAAAAAAAAAAAAAAAAAAAAAAAD1Hi1BAAAAABSeCkIAAAAAAAAAAAAAADwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAJ9Qi3jW717J", // ReverseBoundary
+                "TkxQMQEAAAABAAAAAAAAAAIAAAAAAAAAAgIBAAAAAAAAAAAAqABOTFJTBwAAAAEAAAAAAAAAAgAAAAAAAAAAAAAAAAAAAAAA4L9EAAAAAAEAAAAAAACAPwAAgD8AAAAAAAAAAAAAAAAAAAAAAAAAAAAgpXxCPewbQif9F0MAAAAAAAAAAAAAADwAAAAAAAAAAwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKY7pyK2aEtT", // Intermediate
+                "TkxQMQEAAAABAAAAAAAAAAIAAAAAAAAAAQEBAAAABAAPAAAAqABOTFJTBwAAAAEAAAAAAAAAAgAAAAAAAAAAAAAAAAAAAAAAYO9EAAAAAAEAAAAAAACAPwAAgD8AAAAAAAEBAQAAAAAAAAAAAAAAAADSZopBAAAAAKIgUkIAAAAAAAAAAAAAADwAAAAAAAAAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAMiZJwXRikp3", // Signal
+            };
+            for(int i=0;i<old.Length;i++)
+            {
+                C(PracticeCodec31.Decode(Convert.FromBase64String(old[i]),1,2,out var d,out ushort v)==DecodeStatus.Good&&v==1,"0.3.3 active guard read "+i);
+                C(PracticeDrive31.TryRestore(d.Drive,out var drive),"0.3.3 active guard restore "+i);
+                var t=drive.Trip;
+                C(t.Stopped&&t.Brake==1&&drive.ProtectionCount==1&&t.Position==d.Base.Trip.Position,"legacy physics not retained");
+                if(i==3)
+                {
+                    C(PracticeLesson31.TryRestore(d.Lesson,out var lesson),"legacy school read");
+                    for(int j=0;j<Trip.SignalTicks+10;j++)lesson.Step();
+                    C(!lesson.Drive.Trip.Red&&lesson.Stage==PracticeStage31.Signal,"old automatic stop falsely credited or permanently red");
+                    lesson.Repeat();C(lesson.Drive.Trip.Red&&lesson.Drive.ProtectionCount==0,"legacy school retry blocked");
+                }
+                else C(drive.CanReturnToMark,"legacy explicit return lost");
+                t.SetBrake(0);t.SetPower(1);
+                for(int j=0;j<400;j++)drive.Step();
+                C(t.Speed!=0&&t.Power==1&&t.Brake==0&&!t.Finished,"old clamp reactivated after manual release");
+                var newSnap=drive.Snapshot();d.Base.Trip=newSnap.Trip;d.Protection=newSnap.Protection;d.GuardCount=newSnap.ProtectionCount;
+                byte[] next=PracticeCodec31.Encode(d,1,3);
+                C(PracticeCodec31.Decode(next,1,3,out var read,out v)==DecodeStatus.Good&&v==PracticeCodec31.Current&&read.Base.Trip.Equals(newSnap.Trip),"new violation checkpoint not resumable");
+                C(!newSnap.Trip.Equals(default(TripSnapshot))&& !d.Base.Valid,"practice-only invalid ranked state accepted");
+            }
+        }
         internal static void Run()
         {
-            tests=0;string root=Path.Combine(Path.GetTempPath(),"northline-practice-proof-"+Guid.NewGuid().ToString("N"));Directory.CreateDirectory(root);
+            tests=0;Legacy();string root=Path.Combine(Path.GetTempPath(),"northline-practice-proof-"+Guid.NewGuid().ToString("N"));Directory.CreateDirectory(root);
             try{
                 var a=new PracticeStore31(Path.Combine(root,"excursion"),PracticeMode31.Free);
                 var b=new PracticeStore31(Path.Combine(root,"school"),PracticeMode31.Lesson);
@@ -32,7 +64,7 @@ namespace RailSim
                     var bad=(byte[])actual.Clone();bad[n]^=0x19;C(PracticeCodec31.Decode(bad,slot.Epoch,3,out _,out _)!=DecodeStatus.Good,"unchecked mutation "+n);}
                 File.WriteAllBytes(files[1],new byte[]{12,37});var recovered=a.Read();
                 C(recovered.Status==SlotStatus.Backup&&recovered.Epoch==slot.Epoch&&recovered.Record.Base.Trip.Equals(first.Base.Trip),"bad revision did not recover");
-                var f=(byte[])actual.Clone();f[4]=2;Crc(f);File.WriteAllBytes(files[1],f);C(a.Read().Status==SlotStatus.Incompatible,"future version overwritten or hidden");
+                var f=(byte[])actual.Clone();f[4]=(byte)(PracticeCodec31.Current+1);Crc(f);File.WriteAllBytes(files[1],f);C(a.Read().Status==SlotStatus.Incompatible,"future version overwritten or hidden");
                 C(a.Save(slot.Epoch,4,second)==WriteStatus.Conflict,"downgrade overwrote future data");File.WriteAllBytes(files[1],actual);
                 C(a.Begin(0,first,out _)==WriteStatus.Conflict,"stale replace consent valid");
                 C(a.Finish(slot.Epoch)==WriteStatus.Saved&&a.Read().Status==SlotStatus.Empty,"retirement did not close active run");
@@ -48,7 +80,7 @@ namespace RailSim
                 invalid=doc;invalid.Skipped=32;C(!invalid.Valid,"impossible lesson mask");invalid=first;invalid.BrakeMotion=true;C(!invalid.Valid,"free with tutorial state");
                 string file=Path.Combine(root,"not-a-folder");File.WriteAllText(file,"untouched");var unavailable=new PracticeStore31(file,PracticeMode31.Free);
                 C(unavailable.Read().Status==SlotStatus.Unavailable&&unavailable.Begin(0,first,out _)==WriteStatus.Unavailable&&File.ReadAllText(file)=="untouched","bad disk or ownership");
-                Console.WriteLine($"PASS: {tests} independent practice journal assertions: exact nested NLRS v7, CRC mutations, bounded reads, future format, backup, atomic generations, retirement and stale worker; scored save guarded.");
+                Console.WriteLine($"PASS: {tests} independent practice journal assertions: exact nested current NLRS, CRC mutations, bounded reads, future format, backup, atomic generations, retirement and stale worker; scored save guarded.");
             }finally{Directory.Delete(root,true);}
         }
     }

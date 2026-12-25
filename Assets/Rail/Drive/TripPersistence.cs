@@ -13,6 +13,8 @@ namespace RailSim
         public float Position, Speed, Power, Brake, Cylinder, Elapsed, SpeedingTime, Peak;
         public int Direction, Emergencies, HeldTicks, DwellTicks, DoorTicks;
         public bool Emergency, Red, Delayed;
+        public int PantographDownTicks;
+        public bool PantographLowerRequested;
         public DoorPhase Doors;
         public PlatformStop ServiceStop;
     }
@@ -24,14 +26,17 @@ namespace RailSim
             State=State, Journey=Journey,Traffic=traffic,OriginServed=OriginServed,LakeServed=LakeServed,LakeArrival=LakeArrival,LakeDeparture=LakeDeparture,LakeError=LakeError,MidServed=MidServed,MidArrival=MidArrival,MidDeparture=MidDeparture,MidError=MidError, Position=Position, Speed=Speed, Direction=Direction, Power=Power, Brake=Brake, Cylinder=Cylinder,
             Emergency=Emergency, Emergencies=Emergencies, Red=Red, Delayed=Delayed, HeldTicks=heldTicks,
             DwellTicks=dwellTicks, DoorTicks=doorTicks, Doors=Doors, ServiceStop=ServiceStop,
-            Elapsed=Elapsed, SpeedingTime=SpeedingTime, Peak=Peak
+            Elapsed=Elapsed, SpeedingTime=SpeedingTime, Peak=Peak,
+            PantographDownTicks=pantographDownTicks,PantographLowerRequested=pantographLowerRequested
         };
 
         internal static bool Between(float v,float lower,float upper) =>
             !float.IsNaN(v) && !float.IsInfinity(v) && v>=lower && v<=upper;
 
-        public static bool ValidSnapshot(TripSnapshot r)
+        public static bool ValidSnapshot(TripSnapshot r)=>ValidSnapshot(r,false);
+        internal static bool ValidSnapshot(TripSnapshot r,bool practice)
         {
+            if(r.PantographDownTicks<0 || r.PantographDownTicks>PantographTransitionTicks)return false;
             if(r.State!=RunState.Driving && r.State!=RunState.Boarding) return false;
             if(!ServicePlan.Valid(r.Journey) || r.Delayed!=(r.Journey==JourneyId.SignalHold))return false;
             bool meet=r.Journey==JourneyId.Meet707,coast=CapePlan.Coastal(r.Journey);
@@ -44,7 +49,7 @@ namespace RailSim
             if(local)
             {
                 if(!Between(r.MidArrival,0,r.Elapsed+.05f) || !Between(r.MidDeparture,0,r.Elapsed+.05f) ||
-                   !Between(r.MidError,0,Line.Tolerance) || (!r.MidServed && r.Position>ServicePlan.Halt+35))return false;
+                   !Between(r.MidError,0,Line.Tolerance) || (!practice && !r.MidServed && r.Position>ServicePlan.Halt+35))return false;
                 if(r.MidServed)
                 {if(servicingMid || r.MidDeparture<r.MidArrival || r.MidDeparture+.05f<ServicePlan.MidDepartureDue)return false;}
                 else if(r.MidDeparture!=0 || (!servicingMid && (r.MidArrival!=0||r.MidError!=0)))return false;
@@ -54,20 +59,20 @@ namespace RailSim
             if(coast)
             {
                 if(!Between(r.LakeArrival,0,r.Elapsed+.05f) || !Between(r.LakeDeparture,0,r.Elapsed+.05f) ||
-                   !Between(r.LakeError,0,Line.Tolerance) || (!r.LakeServed && r.Position>Line.Terminus+35))return false;
+                   !Between(r.LakeError,0,Line.Tolerance) || (!practice && !r.LakeServed && r.Position>Line.Terminus+35))return false;
                 if((r.LakeServed||lakeService) && (!r.MidServed || r.LakeArrival<r.MidDeparture))return false;
                 if(r.LakeServed)
                 {if(lakeService || r.LakeDeparture<r.LakeArrival || r.LakeDeparture+.05f<CapePlan.LakeDeparture)return false;}
                 else if(r.Red || r.LakeDeparture!=0 || (!lakeService && (r.LakeArrival!=0 || r.LakeError!=0)))return false;
             }
-            if(!Between(r.Position,Line.ReverseBoundary,CapePlan.EndOf(r.Journey)+35) || !Between(r.Speed,-160,160) ||
+            if(!Between(r.Position,practice?PracticeRearEdge31:Line.ReverseBoundary,practice?PracticeFrontEdge31(r.Journey):CapePlan.EndOf(r.Journey)+35) || !Between(r.Speed,-160,160) ||
                !Between(r.Power,0,1) || !Between(r.Brake,0,1) || !Between(r.Cylinder,0,1) ||
                !Between(r.Elapsed,0,100000000) || !Between(r.SpeedingTime,0,r.Elapsed+.05f) ||
                !Between(r.Peak,0,600) || r.Peak+.025f<Math.Abs(r.Speed)*3.6f || r.Emergencies<0 ||
                (r.Direction!=1 && r.Direction!=-1)) return false;
             if((r.Power>0 && r.Brake>0) || (r.Emergency && (r.Brake!=1 || r.Power!=0 || r.Emergencies==0))) return false;
             float noseDistance=(coast?CapePlan.Signal:Line.Signal)-(r.Position+Line.LocoLength*.5f);
-            if(r.Red && ((!r.Delayed && !coast) || noseDistance<=0)) return false;
+            if(r.Red && ((!r.Delayed && !coast) || (!practice && noseDistance<=0))) return false;
             if(r.HeldTicks<0 || r.HeldTicks>=SignalTicks || (r.HeldTicks>0 && (!r.Red || r.Speed!=0 || !Line.InWaitWindow(noseDistance)))) return false;
             if(r.DwellTicks<0 || r.DwellTicks>BoardingTicks || r.DoorTicks<0) return false;
             if(r.State==RunState.Driving)
@@ -91,16 +96,18 @@ namespace RailSim
             }
         }
 
-        public static bool TryRestore(TripSnapshot r,out Trip trip)
+        public static bool TryRestore(TripSnapshot r,out Trip trip)=>TryRestore(r,out trip,false);
+        internal static bool TryRestore(TripSnapshot r,out Trip trip,bool practice)
         {
             trip=null;
-            if(!ValidSnapshot(r)) return false;
+            if(!ValidSnapshot(r,practice)) return false;
             trip=new Trip(r.Journey)
             {
                 State=r.State,traffic=r.Traffic,OriginServed=r.OriginServed,LakeServed=r.LakeServed,LakeArrival=r.LakeArrival,LakeDeparture=r.LakeDeparture,LakeError=r.LakeError,MidServed=r.MidServed,MidArrival=r.MidArrival,MidDeparture=r.MidDeparture,MidError=r.MidError, Position=r.Position, Speed=r.Speed, Direction=r.Direction,
                 Power=r.Power, Brake=r.Brake, Cylinder=r.Cylinder, Emergency=r.Emergency, Emergencies=r.Emergencies,
                 Red=r.Red, heldTicks=r.HeldTicks, dwellTicks=r.DwellTicks, doorTicks=r.DoorTicks,
-                Doors=r.Doors, ServiceStop=r.ServiceStop, Elapsed=r.Elapsed, SpeedingTime=r.SpeedingTime, Peak=r.Peak
+                Doors=r.Doors, ServiceStop=r.ServiceStop, Elapsed=r.Elapsed, SpeedingTime=r.SpeedingTime, Peak=r.Peak,
+                pantographDownTicks=r.PantographDownTicks,pantographLowerRequested=r.PantographLowerRequested
             };
             return true;
         }
@@ -124,6 +131,7 @@ namespace RailSim
         public TripSnapshot Trip;
         public ViewSnapshot View;
         public long UtcTicks;
-        public bool Valid => RailSim.Trip.ValidSnapshot(Trip) && View.Valid && UtcTicks>=0 && UtcTicks<=DateTime.MaxValue.Ticks;
+        public bool Valid => IsValid(false);
+        internal bool IsValid(bool practice) => RailSim.Trip.ValidSnapshot(Trip,practice) && View.Valid && UtcTicks>=0 && UtcTicks<=DateTime.MaxValue.Ticks;
     }
 }

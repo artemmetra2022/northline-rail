@@ -112,11 +112,11 @@ namespace RailSim.Editor
         static void ValidateWorldAssets()
         {
             Need<Shader>("Assets/Rail/Resources/Afternoon.shader");
-            foreach (var name in new[] {"Corridor","FieldRain","Passenger","PassengerContact","StationType","WindRain","Flora29/Veg"})
+            foreach (var name in new[] {"Corridor","FieldRain","Passenger","PassengerContact","StationType","WindRain","Flora29/Veg","SignalOptic34"})
                 Need<Shader>(World + name + ".shader");
-            foreach (var name in new[] {"Flora29/Meshset","Shore29/boulder_01","Shore29/coast_rocks_05","Shore29/rock_07","Traffic/DispatchProxy","People/HikerPoses","People/SeniorPoses","People/WalkerPoses"})
+            foreach (var name in new[] {"Flora29/Meshset","Shore29/boulder_01","Shore29/coast_rocks_05","Shore29/rock_07","Traffic/DispatchProxy","People/HikerPoses","People/SeniorPoses","People/WalkerPoses","TrackWorkers34/InspectionPoses","TrackWorkers34/VergeBrushPoses"})
                 Need<TextAsset>(World + name + ".bytes");
-            foreach (var name in new[] {"People/Hiker","People/Senior","People/Walker","Surfaces29/Ballast29","Surfaces29/Floor29"})
+            foreach (var name in new[] {"People/Hiker","People/Senior","People/Walker","Surfaces29/Ballast29","Surfaces29/Floor29","TrackWorkers34/Inspection","TrackWorkers34/VergeBrush"})
                 Need<Texture2D>(World + name + ".png");
             var atlas=Need<Texture2D>(World + "Flora29/Atlas.png");
             if(atlas.width!=4096 || atlas.height!=2048)
@@ -151,6 +151,13 @@ namespace RailSim.Editor
                     var model = AssetDatabase.LoadAssetAtPath<StockModel>(path);
                     if (!model || model.Parts == null || model.Parts.Length != expected)
                         throw new BuildFailedException("Invalid rolling stock import: " + path);
+                    if(name=="EP20"){
+                        StockModel.Part body=default;foreach(var part in model.Parts)if(part.Mesh.name=="Body")body=part;
+                        if(!body.Mesh || model.PlayerCollectorBody!=body.Mesh || !model.PlayerCollectorHead || !model.TrafficCollectorRaised ||
+                           model.PlayerCollectorHead.vertexCount<3 || model.TrafficCollectorRaised.vertexCount<3 ||
+                           model.PlayerCollectorHead.subMeshCount!=body.Materials.Length || model.TrafficCollectorRaised.subMeshCount!=body.Materials.Length)
+                            throw new BuildFailedException("Invalid compact EP20 collector split in "+path);
+                    }
                     ulong triangles = 0;
                     for (int i = 0; i < expected; i++)
                     {
@@ -191,8 +198,17 @@ namespace RailSim.Editor
             }
         }
 
+        public static void ValidateAndroidPacing34()
+        {
+            // Serialized androidUseSwappy: 1 must resolve to the actual player setting.
+            // This is an import/build configuration check, not proof of any device's FPS.
+            if (!PlayerSettings.Android.optimizedFramePacing)
+                throw new BuildFailedException("Android Optimized Frame Pacing (Swappy) must be enabled.");
+        }
+
         public static void Build()
         {
+            ValidateAndroidPacing34();
             PrepareRendering();
             ValidateAssets();
             PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, "com.northline.rail");
@@ -227,6 +243,7 @@ namespace RailSim.Editor
         public void OnPreprocessBuild(BuildReport report)
         {
             if (report.summary.platform != BuildTarget.Android) return;
+            AndroidBuild.ValidateAndroidPacing34();
             AndroidBuild.PrepareRendering();
             AndroidBuild.ValidateAssets();
         }

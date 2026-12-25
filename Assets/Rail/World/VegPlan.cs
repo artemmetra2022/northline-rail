@@ -12,7 +12,7 @@ namespace RailSim
             internal readonly int Species;
             internal Plant(float d,float x,float height,float yaw,float width,int species)
             {D=d;X=x;Height=height;Yaw=yaw;Width=width;Species=species;}
-            internal bool Shrub=>Species==5;
+            internal bool Shrub=>Species>=5;
         }
         internal static bool Clear(float d,float x,bool shrub,JourneyId journey)
         {
@@ -61,7 +61,12 @@ namespace RailSim
                 {
                     float d=start+Next()*Chunk,a=7.4f+Next()*45;
                     if(Mathf.PerlinNoise(71+a*.045f,13+d*.021f)<.32f)continue;
-                    list.Add(new Plant(d,a*side,.55f+Next()*1.7f,Next()*360,.74f+Next()*.55f,5));
+                    float h=.55f+Next()*1.7f,yaw=Next()*360,w=.74f+Next()*.55f;
+                    // Reuse existing shrub slots; no new instances or RNG changes to tree locations.
+                    int variant=n%5==0||n%5==1?5:n%5==2||n%5==3?6:7;
+                    if(variant==6)h=.28f+.24f*(h-.55f)/1.7f;
+                    if(variant==7)h=.48f+.46f*(h-.55f)/1.7f;
+                    list.Add(new Plant(d,a*side,h,yaw,w,variant));
                 }
             }
             return list;
@@ -70,6 +75,9 @@ namespace RailSim
         {
             float radius=Envelope(p,Vector3.zero).size.x*.5f;
             if(Mathf.Abs(p.X)<radius+5.25f)return false;
+            // Keep tool swing, worker body, and adjacent inspection strip free.
+            foreach(var site in WorkerSites34.Sites)
+                if(Mathf.Abs(p.D-site.S)<radius+3.0f&&Mathf.Abs(p.X-site.X)<radius+2.5f)return false;
             if(journey==JourneyId.Meet707&&p.X>0&&p.D>=MeetPlan.LowJoin-radius-16&&p.D<=MeetPlan.HighJoin+radius+16)
             {
                 float east=Mathf.Max(MeetPlan.Offset(p.D),Mathf.Max(MeetPlan.Offset(p.D-radius),MeetPlan.Offset(p.D+radius)));
@@ -93,7 +101,7 @@ namespace RailSim
         internal static Bounds Envelope(Plant p,Vector3 root)
         {
             // Covers all authored near meshes and crossed imposter cards including gust and yaw.
-            float radius=p.Height*p.Width*(p.Shrub?1.38f:p.Species==1?.66f:p.Species==3?.60f:.49f);
+            float radius=p.Height*p.Width*(p.Species==6?1.62f:p.Species==7?1.86f:p.Shrub?1.38f:p.Species==1?.66f:p.Species==3?.60f:.49f);
             return new Bounds(root+Vector3.up*(p.Height*.5f),new Vector3(radius*2,p.Height*1.10f,radius*2));
         }
         internal readonly struct SightRay
@@ -158,8 +166,8 @@ namespace RailSim
         }
         internal static int Lod(float distance,bool ultra,bool shrub,int pressure)
         {
-            float near=shrub?32:ultra?85:55;
-            float mid=shrub?95:ultra?270:195;
+            float near=shrub?26:ultra?72:48;
+            float mid=shrub?76:ultra?270:195;
             if(pressure>0)near*=.76f;if(pressure>1)mid*=.75f;
             return distance<near?0:distance<mid?1:2;
         }

@@ -7,7 +7,7 @@ namespace RailSim
     internal static class RunCodec
     {
         const uint Magic=0x53524C4E; // NLRS in little-endian byte order
-        internal const ushort Current=7;
+        internal const ushort Current=8;
         internal const int MaxBytes=768;
         static uint Check(byte[] data,int count)
         {
@@ -20,10 +20,12 @@ namespace RailSim
             byte b=r.ReadByte();if(b>1)throw new InvalidDataException("Invalid flag");
             return b!=0;
         }
-        internal static byte[] Encode(RunRecord value,long epoch,long sequence,ushort version=Current)
+        internal static byte[] Encode(RunRecord value,long epoch,long sequence,ushort version=Current,bool practice=false)
         {
-            if(!value.Valid || epoch<=0 || sequence<=0 || (version<1 || version>Current || (version<3 && value.Trip.Journey==JourneyId.Local703) || (version<4 && value.Trip.Journey==JourneyId.Coast705) || (version<7 && value.Trip.Journey==JourneyId.Meet707)))
+            if(!value.IsValid(practice) || epoch<=0 || sequence<=0 || (version<1 || version>Current || (version<3 && value.Trip.Journey==JourneyId.Local703) || (version<4 && value.Trip.Journey==JourneyId.Coast705) || (version<7 && value.Trip.Journey==JourneyId.Meet707)))
                 throw new ArgumentException("Cannot checkpoint invalid state");
+            if(version<8 && (value.Trip.PantographDownTicks!=0 || value.Trip.PantographLowerRequested))
+                throw new ArgumentException("Cannot discard pantograph state");
             using(var buf=new MemoryStream())
             using(var w=new BinaryWriter(buf))
             {
@@ -48,6 +50,7 @@ namespace RailSim
                 }
                 if(version>=7 && t.Journey==JourneyId.Meet707)
                 {var c=t.Traffic;w.Write(c.Began);w.Write(c.EastClear);w.Write(c.WestGranted);w.Write(c.Exited);w.Write(c.ArcPrecise);w.Write(c.Speed);w.Write(c.ReleaseAt);w.Write(c.WestAt);w.Write(c.WaitTicks);w.Write((byte)c.EastThrow);w.Write((byte)c.WestThrow);}
+                if(version>=8){w.Write((byte)t.PantographDownTicks);w.Write(t.PantographLowerRequested);}
                 w.Flush();
                 byte[] body=buf.ToArray();
                 w.Write(Check(body,body.Length));w.Flush();
@@ -55,7 +58,7 @@ namespace RailSim
             }
         }
 
-        internal static DecodeStatus Decode(byte[] bytes,long expectedEpoch,long expectedSequence,out RunRecord value,out ushort version)
+        internal static DecodeStatus Decode(byte[] bytes,long expectedEpoch,long expectedSequence,out RunRecord value,out ushort version,bool practice=false)
         {
             value=default;version=0;
             if(bytes==null || bytes.Length<36 || bytes.Length>MaxBytes) return DecodeStatus.Invalid;
@@ -101,8 +104,9 @@ namespace RailSim
                         if(version<7)return DecodeStatus.Invalid;
                         t.Traffic=new MeetState{Began=Flag(r),EastClear=Flag(r),WestGranted=Flag(r),Exited=Flag(r),ArcPrecise=r.ReadDouble(),Speed=r.ReadSingle(),ReleaseAt=r.ReadSingle(),WestAt=r.ReadSingle(),WaitTicks=r.ReadInt32(),EastThrow=r.ReadByte(),WestThrow=r.ReadByte()};
                     }
+                    if(version>=8){t.PantographDownTicks=r.ReadByte();t.PantographLowerRequested=Flag(r);}
                     if(b.Position!=bytes.Length-4) return DecodeStatus.Invalid;
-                    data.Trip=t;data.View=v;if(!data.Valid) return DecodeStatus.Invalid;
+                    data.Trip=t;data.View=v;if(!data.IsValid(practice)) return DecodeStatus.Invalid;
                     value=data;return DecodeStatus.Good;
                 }
             }

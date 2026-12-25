@@ -130,6 +130,9 @@ namespace RailSim
         string practiceRaw31,practiceWrapped31;
         string HintLabel()
         {
+            string linePower=game.CollectorHint35;if(linePower.Length!=0&&!Run.Emergency)return linePower;
+            string feedback=game.DeskNotice33;
+            if(feedback.Length!=0)return feedback; // existing advisory panel, no additional touch blocker
             if(game.PracticeMode!=PracticeMode31.None){
                 string raw=game.PracticeHint31;if(practiceRaw31!=raw){practiceRaw31=raw;practiceWrapped31=PracticeWrap31(raw,45);}
                 return practiceWrapped31;

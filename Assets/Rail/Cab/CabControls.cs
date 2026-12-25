@@ -12,7 +12,7 @@ namespace RailSim
             public Transform Cap;
             public Text Caption;
             public Vector3 Rest, LabelRest;
-            public float Width;
+            public float Width,FlashUntil;
             public bool VisualSet, Pressed;
             public Color Tint;
         }
@@ -36,31 +36,39 @@ namespace RailSim
         bool wipers;
         float sweep;
 
-        void BuildDeskKey(CabControl kind,float x,float y,float width,string title)
+        void BuildDeskKey(CabControl kind,float x,float y,float width,string title,float restDepth=-.021f)
         {
             var key = new CabGeometry(owned);
             key.Plate(kind==CabControl.Emergency?vermilion:graphite, Vector3.zero, new Vector3(width,.052f,.015f),.008f,.002f);
             key.Plate(aluminium,new Vector3(0,-.021f,-.008f),new Vector3(width*.70f,.0025f,.001f));
-            var rest = new Vector3(x,y,-.021f);
+            var rest = new Vector3(x,y,restDepth);
             var cap = key.Build(fascia,title,rest);
             var labelRest=rest+Vector3.back*.0095f;
             var caption=Label(title,labelRest,.020f,width*.89f,Ice);
             deskKeys.Add(new DeskKey{Kind=kind,Cap=cap,Caption=caption,Rest=rest,LabelRest=labelRest,Width=width});
         }
 
+        int? hornOwner33;NorthLine hornHost33;
+        void EndHeldHorn33(bool cancel){
+            var host=hornHost33;hornOwner33=null;hornHost33=null;
+            if(host!=null)host.DeskHornEnd33(cancel);
+        }
+        void Flash33(CabControl kind){
+            for(int i=0;i<deskKeys.Count;i++)if(deskKeys[i].Kind==kind){deskKeys[i].FlashUntil=Time.unscaledTime+.15f;break;}
+        }
         public void ClearDirectInput()
         {
-            gestures.Clear();
+            gestures.Clear();EndHeldHorn33(true);
         }
         public void ResetControlPanel()
         {
-            gestures.Clear(); wipers=false; sweep=0; PoseWipers(0);
+            ClearDirectInput();foreach(var key in deskKeys)key.FlashUntil=0; wipers=false; sweep=0; PoseWipers(0);
         }
         public bool WipersEnabled => wipers;
         public float WiperSweep => sweep;
         public void RestoreWipers(bool enabled,float phase)
         {
-            gestures.Clear();wipers=enabled;sweep=Mathf.Clamp01(phase);
+            ClearDirectInput();wipers=enabled;sweep=Mathf.Clamp01(phase);
             PoseWipers(GlassKinematics.Degrees(sweep));
         }
 
@@ -78,10 +86,10 @@ namespace RailSim
             if (unproved.gameObject.activeSelf==trip.DoorsLocked) unproved.gameObject.SetActive(!trip.DoorsLocked);
             foreach(var key in deskKeys)
             {
-                bool down=gestures.Down(key.Kind);
+                bool down=gestures.Down(key.Kind)||Time.unscaledTime<key.FlashUntil;
                 if (!key.VisualSet || key.Pressed!=down)
                 {
-                    var push=down ? Vector3.forward*.004f : Vector3.zero;
+                    var push=down ? Vector3.forward*.007f : Vector3.zero;
                     key.Cap.localPosition=key.Rest+push;
                     key.Caption.rectTransform.localPosition=(key.LabelRest+push)*PixelsPerMetre;
                     key.Pressed=down;
@@ -89,10 +97,23 @@ namespace RailSim
                 Color tint;
                 switch(key.Kind)
                 {
-                    case CabControl.Direction:tint=trip.State==RunState.Driving&&trip.Stopped&&trip.Power==0&&!trip.Emergency?Aqua:InactiveKey;break;
+                    case CabControl.Direction:
+                        bool permit=trip.State==RunState.Driving&&trip.Stopped&&trip.Power==0&&!trip.Emergency&&trip.DoorsLocked;
+                        tint=permit?(trip.Direction>0?Aqua:Amber):InactiveKey;
+                        string rev=trip.Direction>0?"РЕВЕРС +":"РЕВЕРС −";if(key.Caption.text!=rev)key.Caption.text=rev;break;
                     case CabControl.Emergency:tint=down?Warning:trip.Emergency?Amber:Ice;
                         string emergencyKey=trip.Emergency&&trip.Stopped?"СБРОС":"ЭКСТР.";
                         if(key.Caption.text!=emergencyKey)key.Caption.text=emergencyKey;break;
+                    case CabControl.Pantograph:
+                        string term;
+                        switch(trip.PantographStatus){
+                            case PantographPhase.RaisedContact:term="ПАНТ. ↑";tint=Aqua;break;
+                            case PantographPhase.RaisedNoContact:term="НЕТ СЕТИ";tint=Warning;break;
+                            case PantographPhase.Raising:term="ПОДЪЁМ";tint=Amber;break;
+                            case PantographPhase.Lowering:term="СПУСК";tint=Amber;break;
+                            default:term="ПАНТ. ↓";tint=InactiveKey;break;
+                        }
+                        if(key.Caption.text!=term)key.Caption.text=term;break;
                     case CabControl.DoorOpen: tint=trip.CanOpenDoors ? Aqua : InactiveKey; break;
                     case CabControl.DoorClose: tint=trip.CanCloseDoors ? Amber : InactiveKey; break;
                     case CabControl.Wipers: tint=wipers ? Aqua : Ice; break;
@@ -118,33 +139,31 @@ namespace RailSim
         // Taps on physical buttons become a look gesture after a drag, not a delayed activation.
         public bool DirectPointer(NorthLine game,Camera eye,int id,Vector2 point,TouchPhase phase,float scale)
         {
-            float x=point.x/scale, y=point.y/scale;
+            if(scale<=0)return false;float x=point.x/scale, y=point.y/scale;
+            double now=Time.realtimeSinceStartupAsDouble;
             if (phase==TouchPhase.Began)
             {
                 CabControl k=Pick(eye,point,scale);
-                return gestures.Begin(id,k,x,y,k==CabControl.Power ? game.Run.Power : game.Run.Brake,Time.realtimeSinceStartupAsDouble);
+                return gestures.Begin(id,k,x,y,k==CabControl.Power ? game.Run.Power : game.Run.Brake,now,game.Run.Emergency,game.Run.Stopped);
             }
-            if (phase==TouchPhase.Stationary) return gestures.Has(id);
-            if (!gestures.Advance(id,x,y,phase==TouchPhase.Ended,phase==TouchPhase.Canceled,out CabMotion motion,Time.realtimeSinceStartupAsDouble)) return false;
+            if (!gestures.Advance(id,x,y,phase==TouchPhase.Ended,phase==TouchPhase.Canceled,out CabMotion motion,now)) return false;
             if (motion.SetLever)
             {
                 if(motion.Control==CabControl.Power) game.Run.SetPower(motion.LeverValue);
                 else game.Run.SetBrake(motion.LeverValue);
             }
             if (motion.PanX!=0 || motion.PanY!=0) game.Look(new Vector2(motion.PanX,motion.PanY));
-            if (motion.Tap && Pick(eye,point,scale)==motion.Control)
-            {
-                switch(motion.Control)
-                {
-                    case CabControl.Direction: game.DeskDirection();break;
-                    case CabControl.Emergency: game.DeskEmergency(motion.Armed);break;
-                    case CabControl.DoorOpen: game.RequestOpen(); break;
-                    case CabControl.DoorClose: game.RequestClose(); break;
-                    case CabControl.Horn: game.Horn(); break;
-                    case CabControl.Wipers: game.ToggleWeatherWipers();break;
-                    case CabControl.Headlamps: game.ToggleHeadlamps();break;
-                    case CabControl.CabLamp: game.ToggleCabLamp();break;
-                }
+            bool ending=phase==TouchPhase.Ended||phase==TouchPhase.Canceled;
+            if(hornOwner33==id && (ending||!gestures.StillDown33(id,CabControl.Horn)))
+                EndHeldHorn33(phase!=TouchPhase.Ended);
+            if(!ending && gestures.HoldCandidate33(id,now)!=CabControl.None &&
+               gestures.FireHold33(id,Pick(eye,point,scale),now,out var held)){
+                Flash33(held.Control);
+                if(held.Control==CabControl.Horn){hornHost33=game;hornOwner33=id;game.DeskHornBegin33();}
+                else game.DeskKeyAction33(held.Control,held.Armed,held.EmergencyWasActive);
+            }
+            if(motion.Tap && Pick(eye,point,scale)==motion.Control){
+                Flash33(motion.Control);game.DeskKeyAction33(motion.Control,motion.Armed,motion.EmergencyWasActive);
             }
             return true;
         }

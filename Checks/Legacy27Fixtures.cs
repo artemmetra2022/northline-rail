@@ -13,7 +13,7 @@ namespace RailSim
                 if(RunCodec.Decode(original,71,1+i,out var r,out var v)!=DecodeStatus.Good||v!=7||!Trip.TryRestore(r.Trip,out var t)
                  ||t.Journey!=JourneyId.Meet707||!r.View.Ultra||r.View.FrameCap!=120||r.View.Weather.Glass==null||r.View.Weather.Choice.Hour!=DayPart.Night
                  ||(i==0?(!t.Red||t.Traffic.WaitTicks!=173):(!t.Red||t.Traffic.EastThrow!=29))
-                 ||Convert.ToBase64String(RunCodec.Encode(r,71,1+i))!=data[i])throw new InvalidOperationException("Released 0.2.7 dispatch checkpoint "+i);
+                 ||Convert.ToBase64String(RunCodec.Encode(r,71,1+i,7))!=data[i])throw new InvalidOperationException("Released 0.2.7 dispatch checkpoint "+i);
             }
             Console.WriteLine("PASS: 2 golden binary files from released 0.2.7: rainy №707 blocked 173 ticks and point motor halfway (29/60 ticks); byte-identical v7 codec roundtrip.");
         }

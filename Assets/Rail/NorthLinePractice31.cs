@@ -69,7 +69,7 @@ namespace RailSim
         {
             get {
                 if(PracticeMode!=PracticeMode31.Lesson||lesson31==null)return "Свободная поездка";
-                if(Page==ScreenMode.Result && endedEarly31)return "Обучение остановлено";
+                if(Page==ScreenMode.Result && endedEarly31)return Run!=null&&(Run.State==RunState.EndOfLine||Run.State==RunState.Overrun)?"Достигнут край учебного пути":"Обучение остановлено";
                 if(lesson31.Stage!=PracticeStage31.Complete)return "Урок · "+StageName31(lesson31.Stage);
                 int mask=lesson31.Snapshot().SkippedMask,n=0;for(int i=0;i<5;i++)n+=(mask>>i)&1;
                 return n==0?"Курс пройден":n==5?"Все этапы пропущены":"Завершено · пропущено "+n;
@@ -82,9 +82,9 @@ namespace RailSim
                 if(!InPractice31||Run==null)return "";
                 var p=Driver31;
                 if(demonstrationNotice31.Length>0 && Time.unscaledTime<demonstrationUntil31)return demonstrationNotice31;
-                if(PracticeMode==PracticeMode31.Free&&p.Protection==PracticeProtection31.Signal)return "Защита остановила у красного. Дождитесь зелёного.";
+                if(PracticeMode==PracticeMode31.Free&&p.Protection==PracticeProtection31.Signal)return p.CanReturnToMark?"Красный проехали. В паузе: «Вернуться к метке» или сдайте назад.":"Красный проехали. Остановитесь сами или вернитесь задним ходом.";
                 if(p!=null&&p.CanReturnToMark)return PracticeMode==PracticeMode31.Lesson?
-                    "Защитная остановка. В паузе нажмите «Повторить этап».":"Защитная остановка. В паузе: «Вернуться к метке».";
+                    "Вы остановились за меткой. В паузе нажмите «Повторить этап».":"Вы остановились за меткой. В паузе: «Вернуться к метке».";
                 if(Run.State==RunState.Boarding){
                     if(Run.Doors==DoorPhase.Opening)return "Двери открываются. Поезд остаётся на месте.";
                     if(Run.Doors==DoorPhase.Closing)return "Дождитесь запирания дверей.";
@@ -97,10 +97,11 @@ namespace RailSim
                         case PracticeStage31.Doors:return "Начните посадку: на стоянке без тяги нажмите «Открыть двери».";
                         case PracticeStage31.Traction:return "Отпустите тормоз. Добавьте тягу и наберите больше 10 км/ч.";
                         case PracticeStage31.Brake:return lesson31.BrakeMotionObserved?"Снимите тягу и тормозите до полной остановки.":"Наберите больше 10 км/ч, затем затормозите до нуля.";
-                        case PracticeStage31.Signal:if(p.ProtectionCount>0)return "Остановила защита. В паузе: повторите этап для зачёта.";return Run.WaitingForSignal?"Поезд в зоне ожидания. Дождитесь зелёного.":"Остановитесь за 10–110 м до красного: здесь ждут зелёного.";
+                        case PracticeStage31.Signal:if(p.ProtectionCount>0)return "Этап не засчитан. В паузе: повторите его для зачёта.";return Run.WaitingForSignal?"Поезд в зоне ожидания. Дождитесь зелёного.":"Остановитесь за 10–110 м до красного: здесь ждут зелёного.";
                         default:return "Учебные упражнения завершены.";
                     }
                 }
+                if(p.Protection!=PracticeProtection31.None)return "Метка пропущена. Остановитесь сами или продолжайте поездку.";
                 if(Run.WaitingForSignal)return "Ожидайте зелёного; баллы не начисляются.";
                 if(Run.CanServeGoal)return "Остановились у метки. Обслужите платформу.";
                 if(Run.Speeding)return "Снизьте скорость до лимита. Штрафа за опоздание нет.";
@@ -174,8 +175,8 @@ namespace RailSim
         }
         void SyncPracticePose31()
         {
-            previousPosition=Run.Position;previousDoor=Run.DoorTravel;previousOppArc=Run.Meeting?Run.Traffic.Arc:0;
-            consist.Place(previousPosition);consist.SetDoors(previousDoor);consist.SetDoorLights(Run.Doors);
+            previousPosition=Run.Position;previousDoor=Run.DoorTravel;previousPanto35=Run.PantographTravel;previousOppArc=Run.Meeting?Run.Traffic.Arc:0;
+            consist.Place(previousPosition,Run.PantographTravel,Run.Journey);consist.SetDoors(previousDoor);consist.SetDoorLights(Run.Doors);
             world.SelectService(Run.Journey);world.UpdateView(previousPosition,Ultra,Run.Red);PositionCamera(previousPosition);consist.UpdateDetail(eye.transform.position,Ultra);
         }
         void RecordPracticeWrite31(PracticeMode31 k,long e,long sequence,PracticeRecord31 d,WriteStatus st)
@@ -214,7 +215,7 @@ namespace RailSim
                 }
                 SyncPracticePose31();ui.CancelCaptures();
             }
-            if(lesson31!=null&&lesson31.Stage==PracticeStage31.Complete||Run.State==RunState.Complete){FinishPractice31(false,lesson31!=null&&lesson31.Stage!=PracticeStage31.Complete);return;}
+            if(lesson31!=null&&lesson31.Stage==PracticeStage31.Complete||Run.Finished){FinishPractice31(false,lesson31!=null&&lesson31.Stage!=PracticeStage31.Complete);return;}
             if((lesson31!=null&&lesson31.Stage!=stage)||protection!=d.Protection||!ReferenceEquals(before,Run))MarkCheckpointSoon();
         }
         void StepPractice31()

@@ -43,7 +43,7 @@ namespace RailSim
                     if(t.Speed>10f/3.6f && t.Direction==1 && t.Power>0)Advance();
                     break;
                 case PracticeStage31.Brake:
-                    if(Drive.ProtectionCount!=before || Drive.Protection!=PracticeProtection31.None)brakeMotion=false;
+                    if(Drive.ProtectionCount!=before || Drive.Protection!=PracticeProtection31.None || t.Finished)brakeMotion=false;
                     else
                     {
                         if(t.Kmh>10f)brakeMotion=true;
@@ -51,7 +51,7 @@ namespace RailSim
                     }
                     break;
                 case PracticeStage31.Signal:
-                    if(!t.Red && Drive.ProtectionCount==0)Advance(); // Protective clamp is not a successful player stop.
+                    if(!t.Red && Drive.ProtectionCount==0)Advance(); // Passing red or a legacy automatic stop is never a successful exercise.
                     break;
             }
         }

@@ -25,3 +25,8 @@
 !Tools/Validation/GeometryChecks/GeometryChecks.csproj
 /Tools/Validation/**/bin/
 /Tools/Validation/**/obj/
+
+# Optional source-only Android refresh-policy harness.
+!Checks/Display34/Display34.csproj
+/Checks/Display34/bin/
+/Checks/Display34/obj/

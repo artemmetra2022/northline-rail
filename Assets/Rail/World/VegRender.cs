@@ -82,7 +82,7 @@ namespace RailSim
                     {
                         var p=pose.Plant;if(!VegPlan.Clear(p.D,p.X,p.Shrub,journey)||!VegPlan.FootprintClear(p,journey))continue;
                         var sq=(pose.Root-eye).sqrMagnitude;
-                        if(sq>(range+140)*(range+140)||p.Shrub&&sq>20736)continue;
+                        if(sq>(range+140)*(range+140)||p.Shrub&&sq>(p.Species>=6?8100:20736))continue;
                         int l=VegPlan.Lod(Mathf.Sqrt(sq),ultra,p.Shrub,pressure);
                         var batch=draws[p.Species,l];
                         // Conservative tight bound of rotated mesh's horizontal extent (including wind).
@@ -101,7 +101,7 @@ namespace RailSim
                     var batch=draws[i,l];
                     if(batch.Count==0)continue;
                     // Upper bound from two 100m chunks is well below Unity's 1023-instance cap.
-                    var rp=new RenderParams(assets.Material){worldBounds=drawBounds[i,l],layer=parent.gameObject.layer,shadowCastingMode=l==0&&ultra&&pressure<2?ShadowCastingMode.On:ShadowCastingMode.Off,receiveShadows=true,lightProbeUsage=LightProbeUsage.Off};
+                    var rp=new RenderParams(assets.Material){worldBounds=drawBounds[i,l],layer=parent.gameObject.layer,shadowCastingMode=i<5&&l==0&&ultra&&pressure<2?ShadowCastingMode.On:ShadowCastingMode.Off,receiveShadows=true,lightProbeUsage=LightProbeUsage.Off};
                     Graphics.RenderMeshInstanced(rp,assets.Meshes[i,l],0,batch);
                     DrawCalls++;
                 }

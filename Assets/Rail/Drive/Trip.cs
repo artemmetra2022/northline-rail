@@ -39,6 +39,7 @@ namespace RailSim
 
     public enum RunState { Driving, Boarding, Complete, SignalPassed, Overrun, EndOfLine, MissedIntermediate, ReverseBlockPassed }
     public enum Aspect { Clear, Caution, Stop }
+    public enum PantographPhase { RaisedContact, RaisedNoContact, Raising, Lowering, Lowered }
     public enum DoorPhase { Locked, Opening, Exchange, AwaitClose, Closing }
     public enum PlatformStop { None, Sosnovaya, Ozyornaya, ForestHalt, Cape }
 
@@ -59,6 +60,35 @@ namespace RailSim
         public float Kmh => Math.Abs(Speed) * 3.6f;
         public int Direction { get; private set; } = 1;
         public float Power { get; private set; }
+        // Integer animation ticks are deterministic in both driving modes and on resume.
+        // Zero/default snapshot fields intentionally mean the original fully raised state.
+        public const int PantographTransitionTicks = 100;
+        int pantographDownTicks;
+        bool pantographLowerRequested;
+        public bool PantographRaisedCommand => !pantographLowerRequested;
+        public float PantographTravel => 1f - pantographDownTicks / (float)PantographTransitionTicks;
+        public bool PantographInContact => PantographGeometry35.HasContact(Journey,Position,PantographTravel);
+        // Power is the driver's lever setting; traction is always gated separately.
+        public float TractionPower => PantographRaisedCommand && PantographInContact ? Power : 0f;
+        public PantographPhase PantographStatus => pantographLowerRequested ?
+            (pantographDownTicks==PantographTransitionTicks?PantographPhase.Lowered:PantographPhase.Lowering) :
+            pantographDownTicks!=0?PantographPhase.Raising :
+            PantographInContact?PantographPhase.RaisedContact:PantographPhase.RaisedNoContact;
+
+        public void SetPantograph(bool raised)
+        {
+            if(Finished)return;
+            pantographLowerRequested=!raised;
+        }
+
+        void StepPantograph()
+        {
+            if(pantographLowerRequested)
+            {
+                if(pantographDownTicks<PantographTransitionTicks)++pantographDownTicks;
+            }
+            else if(pantographDownTicks>0)--pantographDownTicks;
+        }
         public float Brake { get; private set; }
         public float Cylinder { get; private set; }
         public bool Emergency { get; private set; }
@@ -262,6 +292,7 @@ namespace RailSim
         public void Step()
         {
             if (Finished) return;
+            StepPantograph();
             if(Meeting && !(State==RunState.Boarding && (ServiceStop==PlatformStop.Sosnovaya||ServiceStop==Terminal)))
             {
                 traffic.Step(Elapsed,Position,Red && Stopped && Line.InWaitWindow(SignalDistance));
@@ -304,7 +335,7 @@ namespace RailSim
             float change = StepSeconds / (Emergency ? .48f : Brake > Cylinder ? 2.4f : 1.65f);
             Cylinder += Math.Max(-change, Math.Min(Brake - Cylinder, change));
             float v = Math.Abs(Speed);
-            float force = Math.Min(310000, 6600000 / Math.Max(1, v)) * Power;
+            float force = Math.Min(310000, 6600000 / Math.Max(1, v)) * TractionPower;
             float grade = (Line.Grade(Position) + Line.Grade(Position - 60) + Line.Grade(Position - 112)) / 3;
             float applied = Direction * force / Mass - 9.81f * grade;
             float resistance = (4800 + 130 * v + 10 * v * v) / Mass;

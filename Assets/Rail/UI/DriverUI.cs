@@ -21,7 +21,7 @@ namespace RailSim
         Trip Run => game.Run;
         Text speed, limit, timer, distance, aspect, advice, power, brake, reverse, urgent, sound, frameCap, doorText, viewText, focusText;
         RectTransform powerHandle, brakeHandle, bar, open, serviceView, cue;
-        Text saveStatus;
+        Text saveStatus,liveFpsBadge34,collectorExterior35;
         Image doorSurface;
         Image lamp;
         JourneyId choice=JourneyId.Clear;
@@ -283,6 +283,11 @@ namespace RailSim
             Box(pace,186,19,54,54,Frost,ShapeType.Circle);
             limit = Label(pace,"60",180,13,66,66,24,Ink,true,Center);
 
+            // Inside the existing speed tile: no new rectangle can swallow a cab tap.
+            // Keep the counter separate from the speed number, km/h label and limit sign.
+            liveFpsBadge34=Label(pace,game.LiveFpsText34,116,68,64,23,15,Sea,false,Center);
+            Active(liveFpsBadge34.gameObject,game.ShowLiveFPS);
+
             var trip = Box(page,Width/2-237,20,474,Run.Meeting?151:Run.Local?124:93,Panel).rectTransform;
             OpaqueHUD(trip);
             destinationText=Label(trip,Run.GoalName,20,5,170,41,Run.Local?19:23,Frost,true);
@@ -325,6 +330,9 @@ namespace RailSim
             doorSurface=open.GetComponent<Image>();
             viewText = Key(page,"К дверям",Width/2+45,Height-93,179,72,game.ToggleDoorCamera,Panel,Frost,20);
             serviceView=(RectTransform)viewText.transform.parent;
+            // Outside the cab the player can operate the collector while looking at its roof linkage.
+            collectorExterior35=Key(page,game.CollectorButton35,20,123,262,48,game.TogglePantograph35,Panel,Sea,17);
+            Active(collectorExterior35.transform.parent.gameObject,!game.IsCab);
             BuildCabGuide(page);UpdateReadouts();
         }
 
@@ -361,6 +369,8 @@ namespace RailSim
 
         public void UpdateReadouts()
         {
+            if(liveFpsBadge34 && game.ShowLiveFPS)SetText(liveFpsBadge34,game.LiveFpsText34);
+
             if (game.Page != ScreenMode.Running || Time.unscaledTime < refresh) return;
             refresh = Time.unscaledTime + .065f;
             EnsureReadoutCulture();
@@ -399,6 +409,8 @@ namespace RailSim
                 SetText(doorText,DoorLabel());
             }
             headKey.color=game.Conditions.HeadOff?Muted:Amber;wipeKey.color=game.WipersActive?Sea:Muted;
+            if(collectorExterior35){Active(collectorExterior35.transform.parent.gameObject,!game.IsCab);
+                if(!game.IsCab)SetText(collectorExterior35,game.CollectorButton35);}
             SetText(focusText,game.CabFocus ? "Обзор" : "Пульт");
             SetText(viewText,game.DoorCamera ? "В кабину" : "К дверям");
             Active(powerHandle.parent.gameObject,!game.CabFocus);

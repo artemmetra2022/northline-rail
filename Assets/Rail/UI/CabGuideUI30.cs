@@ -4,7 +4,7 @@ namespace RailSim
 {
     public sealed partial class DriverUI
     {
-        const int GuideSlots30=10;
+        const int GuideSlots30=11;
         Text guideToggle,guideLegend,zoomButton;RectTransform[] guideRoots;
         RectTransform[,] corners;DeskPatch30[] previousGuide;float nextGuide;int visibleLast=-1,minLast=-1;
         void BuildCabGuide(RectTransform page)
@@ -27,7 +27,7 @@ namespace RailSim
             }
             var help=Box(page,20,Height-159,276,59,Panel).rectTransform;OpaqueHUD(help);
             guideLegend=Label(help,"Зоны пульта",9,2,258,27,17,Sea,true);
-            Label(help,"Вести рычаг ↑↓  ·  ЭКСТР. 0,6 с",9,28,258,25,15,Frost);
+            Label(help,"Рычаг ↑↓ · сброс ЭКСТР. 0,6 с",9,28,258,25,15,Frost);
         }
         public void RefreshCabGuides(){nextGuide=0;UpdateCabGuides();}
         public void UpdateCabGuides()

@@ -1,0 +1,4 @@
+<Project Sdk="Microsoft.NET.Sdk">
+ <PropertyGroup><TargetFramework>net8.0</TargetFramework><OutputType>Exe</OutputType><ImplicitUsings>disable</ImplicitUsings><Nullable>disable</Nullable><TreatWarningsAsErrors>true</TreatWarningsAsErrors><DefineConstants>UNITY_ANDROID</DefineConstants><NuGetAudit>false</NuGetAudit><EnableDefaultCompileItems>false</EnableDefaultCompileItems></PropertyGroup>
+ <ItemGroup><Compile Include="../../Assets/Rail/MobileDisplay.cs"/><Compile Include="../../Assets/Rail/Drive/DisplayModePolicy34.cs"/><Compile Include="../../Assets/Rail/Drive/MobileDisplayState34.cs"/><Compile Include="../../Assets/Rail/Drive/RenderBudget.cs"/><Compile Include="*.cs"/></ItemGroup>
+</Project>

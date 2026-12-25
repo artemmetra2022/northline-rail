@@ -54,7 +54,7 @@ Shader "RailSim/Flora29"
                 float index=floor(a.tile.x+.5);
                 float2 cell=float2(fmod(index,8.0),floor(index/8.0));
                 float2 coord=frac(a.uv)*.994+.003;
-                o.uv=float2((cell.x+coord.x)/8.0,1.0-(cell.y+coord.y)/4.0);
+                o.uv=float2((cell.x+coord.x)/8.0,1.0-(cell.y+coord.y)/8.0);
                 o.fog=ComputeFogFactor(o.clip.z);
                 float rnd=frac(sin(dot(root.xz,float2(12.9898,78.233)))*43758.5453);
                 float tint=lerp(.83,1.06,rnd);
@@ -128,7 +128,7 @@ Shader "RailSim/Flora29"
                 float index=floor(a.tile.x+.5);
                 float2 cell=float2(fmod(index,8.0),floor(index/8.0));
                 float2 coord=frac(a.uv)*.994+.003;
-                o.uv=float2((cell.x+coord.x)/8.0,1.0-(cell.y+coord.y)/4.0);
+                o.uv=float2((cell.x+coord.x)/8.0,1.0-(cell.y+coord.y)/8.0);
                 return o;
             }
             half4 ShadowFrag(ShadowV p):SV_Target

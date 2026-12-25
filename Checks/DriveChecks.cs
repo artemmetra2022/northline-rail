@@ -310,7 +310,7 @@ namespace RailSim
             PresentationPolicy();
             FrameCadence();
             DoorSafety();
-            TouchGestures();CabInteractionChecks30.Run();
+            TouchGestures();CabInteractionChecks30.Run();PanelGestureChecks33.Run();AutostopAcceptance34.Run();
             PassengerRun(false);
             PassengerRun(true);
             EmergencyAndReverse();
@@ -329,7 +329,7 @@ namespace RailSim
             Meet707Checks.Run();
             PerformanceChecks.Run();
             GlassPerformanceChecks.Run();
-            Legacy27Fixtures.Verify();Legacy29CabFixture.Verify();PracticeDriveChecks31.Run();RunSummaryChecks31.Run();PracticeStoreChecks31.Run();PracticeCadence31.Run();
+            Legacy27Fixtures.Verify();Legacy29CabFixture.Verify();PracticeDriveChecks31.Run();RunSummaryChecks31.Run();PracticeStoreChecks31.Run();PracticeCadence31.Run();PantographChecks35.Run();
             Console.WriteLine($"PASS: {assertions} drive/gesture assertions.");
         }
     }

@@ -14,7 +14,7 @@ namespace RailSim
         public bool Valid
         {
             get {
-                if(!Base.Valid||Base.Trip.State!=RunState.Driving&&Base.Trip.State!=RunState.Boarding||GuardCount<0)return false;
+                if(!Base.IsValid(true)||Base.Trip.State!=RunState.Driving&&Base.Trip.State!=RunState.Boarding||GuardCount<0)return false;
                 if(Mode==PracticeMode31.Free)return Stage==PracticeStage31.Camera&&!BrakeMotion&&Skipped==0&&
                     (Base.Trip.Journey==JourneyId.Clear||Base.Trip.Journey==JourneyId.Coast705)&&PracticeDrive31.TryRestore(Drive,out _);
                 return Mode==PracticeMode31.Lesson && Stage!=PracticeStage31.Complete && PracticeLesson31.TryRestore(Lesson,out _);
@@ -23,13 +23,13 @@ namespace RailSim
     }
     internal static class PracticeCodec31
     {
-        internal const ushort Current=1;internal const int MaxBytes=RunCodec.MaxBytes+56;
+        internal const ushort Current=3;internal const int MaxBytes=RunCodec.MaxBytes+56;
         const uint Magic=0x31504C4Eu;
         static uint Check(byte[] b,int n){uint crc=0xFFFFFFFFu;for(int i=0;i<n;i++){crc^=b[i];for(int j=0;j<8;j++)crc=(crc>>1)^((crc&1)!=0?0xEDB88320u:0u);}return ~crc;}
         internal static byte[] Encode(PracticeRecord31 data,long e,long s)
         {
             if(!data.Valid||e<=0||s<=0)throw new ArgumentException("Invalid practice record");
-            byte[] run=RunCodec.Encode(data.Base,e,s);using(var ms=new MemoryStream())using(var w=new BinaryWriter(ms))
+            byte[] run=RunCodec.Encode(data.Base,e,s,practice:true);using(var ms=new MemoryStream())using(var w=new BinaryWriter(ms))
             {w.Write(Magic);w.Write(Current);w.Write((ushort)0);w.Write(e);w.Write(s);w.Write((byte)data.Mode);w.Write((byte)data.Protection);
              w.Write(data.GuardCount);w.Write((byte)data.Stage);w.Write((byte)(data.BrakeMotion?1:0));w.Write(data.Skipped);w.Write((ushort)run.Length);w.Write(run);w.Flush();
              byte[] body=ms.ToArray();w.Write(Check(body,body.Length));w.Flush();return ms.ToArray();}
@@ -41,11 +41,21 @@ namespace RailSim
                 if(r.ReadUInt32()!=Magic)return DecodeStatus.Invalid;version=r.ReadUInt16();ushort flags=r.ReadUInt16();
                 if(r.ReadInt64()!=e||r.ReadInt64()!=s||e<=0||s<=0)return DecodeStatus.Invalid;
                 ms.Position=b.Length-4;if(r.ReadUInt32()!=Check(b,b.Length-4))return DecodeStatus.Invalid;
-                if(version>Current)return DecodeStatus.Newer;if(version<Current)return DecodeStatus.Older;if(flags!=0)return DecodeStatus.Invalid;
+                if(version>Current)return DecodeStatus.Newer;if(version<1)return DecodeStatus.Older;if(flags!=0)return DecodeStatus.Invalid;
                 ms.Position=24;var d=new PracticeRecord31{Mode=(PracticeMode31)r.ReadByte(),Protection=(PracticeProtection31)r.ReadByte(),GuardCount=r.ReadInt32(),Stage=(PracticeStage31)r.ReadByte()};
                 byte f=r.ReadByte();if(f>1)return DecodeStatus.Invalid;d.BrakeMotion=f!=0;d.Skipped=r.ReadInt32();int n=r.ReadUInt16();
                 if(n>RunCodec.MaxBytes||ms.Position+n!=b.Length-4)return DecodeStatus.Invalid;
-                var status=RunCodec.Decode(r.ReadBytes(n),e,s,out d.Base,out _);if(status!=DecodeStatus.Good)return status;
+                var status=RunCodec.Decode(r.ReadBytes(n),e,s,out d.Base,out ushort runVersion,practice:version>=2);if(status!=DecodeStatus.Good)return status;
+                if((version<3 && runVersion>=8)||(version==3 && runVersion<8))return DecodeStatus.Invalid;
+                if(version==1)
+                {
+                    var t=d.Base.Trip;
+                    if(t.Position<Line.ReverseStop || (t.Red && t.Position>(CapePlan.Coastal(t.Journey)?CapePlan.Signal:Line.Signal)-25))return DecodeStatus.Invalid;
+                    if(d.Protection!=PracticeProtection31.None &&
+                       (t.State!=RunState.Driving || t.Speed!=0 ||
+                        (d.Protection==PracticeProtection31.Signal && (!t.Red || t.Position!=(CapePlan.Coastal(t.Journey)?CapePlan.Signal:Line.Signal)-25)) ||
+                        (d.Protection==PracticeProtection31.ReverseBoundary && t.Position!=Line.ReverseStop)))return DecodeStatus.Invalid;
+                }
                 if(!d.Valid)return DecodeStatus.Invalid;value=d;return DecodeStatus.Good;
             }}catch(Exception ex)when(ex is IOException||ex is ArgumentException||ex is OverflowException){return DecodeStatus.Invalid;}
         }

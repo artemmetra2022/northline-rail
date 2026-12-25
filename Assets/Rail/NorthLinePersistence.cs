@@ -197,13 +197,13 @@ namespace RailSim
             // Last explicit choice in menu wins. Snapshot supplies fallback if preferences are absent.
             bool savedUltra=PlayerPrefs.GetInt("Ultra",v.Ultra?1:0)!=0;
             Sound=PlayerPrefs.GetInt("Sound",v.Sound?1:0)!=0;
-            FrameCap=RenderBudget.ValidRate(PlayerPrefs.GetInt("TargetFps",v.FrameCap));Application.targetFrameRate=FrameCap;
+            FrameCap=RenderBudget.ValidRate(PlayerPrefs.GetInt("TargetFps",v.FrameCap));ApplyDisplay34();
             Ultra=savedUltra;ResetPerformance();
             Page=ScreenMode.Paused;Run=restored;RestoreWeather(v.Weather);
-            previousOppArc=Run.Meeting?Run.Traffic.Arc:0;previousPosition=Run.Position;previousDoor=Run.DoorTravel;noticeUntil=0;
+            previousOppArc=Run.Meeting?Run.Traffic.Arc:0;previousPosition=Run.Position;previousDoor=Run.DoorTravel;previousPanto35=Run.PantographTravel;noticeUntil=0;
             railAudio.ResetSound();SetView((View)v.ViewIndex);CabFocus=v.CabFocus;yaw=v.Yaw;pitch=v.Pitch;
             if(CabFocus)eye.fieldOfView=70;
-            cab.RestoreWipers(v.Wipers,v.Sweep);consist.Place(previousPosition);consist.SetDoors(previousDoor);
+            cab.RestoreWipers(v.Wipers,v.Sweep);consist.Place(previousPosition,Run.PantographTravel,Run.Journey);consist.SetDoors(previousDoor);
             consist.SetDoorLights(Run.Doors);world.SelectService(Run.Journey);world.UpdateView(previousPosition,Ultra,Run.Red);
             PositionCamera(previousPosition);consist.UpdateDetail(eye.transform.position,Ultra);
             SaveMessage=backup?"Восстановлено из резервной копии. Рейс на паузе.":

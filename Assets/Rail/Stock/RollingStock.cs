@@ -15,6 +15,9 @@ namespace RailSim
         private readonly Dictionary<string, Material> finishes = new Dictionary<string, Material>();
         private readonly Vehicle[] vehicles = new Vehicle[CoachCount + 1];
         private RailRoute route;
+        Ep20Collector35 collector35;float collectorTravel35=1f;JourneyId collectorJourney35;
+        public void SetPantograph(float travel){if(!float.IsNaN(lastMetres))Place(lastMetres,travel,collectorJourney35);else collectorTravel35=Mathf.Clamp01(travel);}
+        void OnDestroy()=>collector35?.Dispose();
         PressureBlend detailPressure;
         float lastMetres = float.NaN, lastDoors = float.NaN;
         Material platformLamp,frontLamps,locoPaint,locoSteel;float lastWet=-1;bool lampSet,headState;
@@ -71,9 +74,15 @@ namespace RailSim
                 if (!result[i]) throw new System.InvalidOperationException("Missing rolling stock level: " + key + suffixes[i]);
                 // None of the running gear deforms mesh vertices. Keep the shared GPU mesh;
                 // release readable CPU copies in players only (editor tooling still reads them).
-                if (!Application.isEditor)
-                    foreach (var part in result[i].Parts)
-                        if (part.Mesh.isReadable) part.Mesh.UploadMeshData(true);
+                if(key=="EP20"&&(!result[i].PlayerCollectorBody||!result[i].PlayerCollectorHead||!result[i].TrafficCollectorRaised))
+                    throw new System.InvalidOperationException("EP20 collector import incomplete: "+key+suffixes[i]);
+                if (!Application.isEditor){
+                    foreach (var part in result[i].Parts)if (part.Mesh.isReadable) part.Mesh.UploadMeshData(true);
+                    if(key=="EP20"){
+                        var head=result[i].PlayerCollectorHead;var traffic=result[i].TrafficCollectorRaised;
+                        if(head.isReadable)head.UploadMeshData(true);if(i>0&&traffic.isReadable)traffic.UploadMeshData(true);
+                    }
+                }
             }
             return result;
         }
@@ -93,7 +102,7 @@ namespace RailSim
                 if (next == v.Detail) continue;
                 foreach (DetailPart part in v.Parts)
                     part.Filter.sharedMesh = next == 0 ? part.Near : next == 1 ? part.Mid : part.Far;
-                v.Detail = next;
+                v.Detail = next;if(v==vehicles[0])collector35?.SetDetail(next);
             }
         }
 
@@ -138,9 +147,12 @@ namespace RailSim
             vehicles[0].Root.gameObject.SetActive(visible);
         }
 
-        public void Place(float metres)
+        public void Place(float metres)=>Place(metres,collectorTravel35,collectorJourney35);
+        public void Place(float metres,float travel,JourneyId journey)
         {
-            if (metres == lastMetres) return;
+            float v=Mathf.Clamp01(travel);bool changed=v!=collectorTravel35||journey!=collectorJourney35;
+            collectorTravel35=v;collectorJourney35=journey;
+            if (metres == lastMetres){if(changed)collector35?.Present(route,metres,v,journey);return;}
             lastMetres = metres;
             foreach (var vehicle in vehicles)
             {
@@ -153,8 +165,7 @@ namespace RailSim
 
                 // Keep the frame on the chord while each bogie follows its own tangent.
                 // Distance drives rotation so pausing and reversing are frame-rate independent.
-                float turn = metres / vehicle.WheelRadius * Mathf.Rad2Deg;
-                Quaternion spin = Quaternion.AngleAxis(turn, Vector3.right);
+                Quaternion spin = WheelSpin(metres, vehicle.WheelRadius);
                 for (int i = 0; i < vehicle.Bogies.Length; i++)
                 {
                     TrackPose pivot = i == 0 ? front : i == vehicle.Bogies.Length - 1 ? rear : route.At(centre);
@@ -163,6 +174,16 @@ namespace RailSim
                     vehicle.Axles[i * 2 + 1].localRotation = spin;
                 }
             }
+            collector35?.Present(route,metres,collectorTravel35,collectorJourney35);
+        }
+
+        // Geometry is centred about the transverse X axis; .625/.46 are tread
+        // radii at the rail head, NOT the larger .652/.490 flange radii.
+        // Positive forward displacement requires positive X spin.
+        internal static Quaternion WheelSpin(float forwardMetres,float radius)
+        {
+            double circumference=2.0*System.Math.PI*radius;
+            return Quaternion.AngleAxis((float)((forwardMetres%circumference)/circumference*360.0),Vector3.right);
         }
 
         private Vehicle CreateVehicle(StockModel[] levels, int index)
@@ -186,6 +207,7 @@ namespace RailSim
                 for (int slot = 0; slot < materials.Length; slot++)
                     materials[slot] = loco && part.Materials[slot]=="Lamp"?frontLamps:finishes[part.Materials[slot]];
                 node.AddComponent<MeshRenderer>().sharedMaterials = materials;
+                if(loco&&key=="Body")collector35=new Ep20Collector35(node.transform,levels,materials);
                 nodes.Add(key, node.transform);
             }
 

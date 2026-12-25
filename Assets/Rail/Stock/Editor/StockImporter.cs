@@ -8,7 +8,7 @@ namespace RailSim.Editor
 {
     // Baked geometry only. The originals require Blender and a meshopt + Basis Universal decoder.
     // The stream stores each part in pivot space, in metres (right, up, forward).
-    [ScriptedImporter(2, "railmesh")]
+    [ScriptedImporter(3, "railmesh")]
     public sealed class StockImporter : ScriptedImporter
     {
         public override void OnImportAsset(AssetImportContext context)
@@ -27,6 +27,15 @@ namespace RailSim.Editor
             {
                 string part = reader.ReadString();
                 var mesh = ReadMesh(reader, part, legacyEP20Normals, out var slots);
+                // Retain one common cut Body and two compact collector geometry products.
+                if (legacyEP20Normals && part=="Body")
+                {
+                    CollectorSplit35.Build(mesh, modelName, out model.PlayerCollectorBody, out model.PlayerCollectorHead,out model.TrafficCollectorRaised);
+                    UnityEngine.Object.DestroyImmediate(mesh);
+                    mesh=model.PlayerCollectorBody;
+                    context.AddObjectToAsset("PlayerCollectorHead", model.PlayerCollectorHead);
+                    context.AddObjectToAsset("TrafficCollectorRaised",model.TrafficCollectorRaised);
+                }
                 model.Parts[i] = new StockModel.Part { Mesh = mesh, Materials = slots };
                 context.AddObjectToAsset(part, mesh);
             }

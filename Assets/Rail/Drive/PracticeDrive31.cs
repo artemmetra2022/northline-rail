@@ -3,7 +3,7 @@ using System;
 namespace RailSim
 {
     // A separate practice simulation, never used for ranked services.
-    // These are simulated protective stops, not a model of real train protection.
+    // Historical wire names; now record missed marks, not automatic protective stops.
     public enum PracticeProtection31 : byte { None=0, Signal=1, Intermediate=2, ForwardBoundary=3, ReverseBoundary=4 }
     public struct PracticeDriveSnapshot31
     {
@@ -17,9 +17,8 @@ namespace RailSim
         public Trip Trip { get; private set; }
         public PracticeProtection31 Protection { get; private set; }
         public int ProtectionCount { get; private set; }
-        public bool CanReturnToMark => Trip.Stopped && Trip.State==RunState.Driving &&
-            (Protection==PracticeProtection31.Intermediate || Protection==PracticeProtection31.ForwardBoundary ||
-             Protection==PracticeProtection31.ReverseBoundary);
+        public bool CanReturnToMark => Trip.Stopped && Trip.State==RunState.Driving && !Trip.Emergency &&
+            Trip.PracticeMissedMark31()!=PracticeProtection31.None;
 
         public PracticeDrive31(JourneyId journey)
         {
@@ -42,7 +41,7 @@ namespace RailSim
         public bool ReturnToMark()
         {
             if(!CanReturnToMark) return false;
-            Trip.PracticeReturn31(Protection);
+            Trip.PracticeReturn31(Trip.PracticeMissedMark31());
             Protection=PracticeProtection31.None;
             return true;
         }
@@ -56,20 +55,22 @@ namespace RailSim
             if(r.ProtectionCount<0 || (r.ProtectionCount==0 && r.Protection!=PracticeProtection31.None))return false;
             if(!Trip.TryRestorePractice31(r.Trip,out Trip t))return false;
             if(!t.PracticeProtectionValid31(r.Protection))return false;
-            drive=new PracticeDrive31(t){Protection=r.Protection,ProtectionCount=r.ProtectionCount};
+            // Legacy signal clamps at Signal-25 are released; old history is retained.
+            drive=new PracticeDrive31(t){Protection=r.Protection==PracticeProtection31.Signal && t.SignalDistance>0?PracticeProtection31.None:r.Protection,ProtectionCount=r.ProtectionCount};
             return true;
         }
     }
 
     public sealed partial class Trip
     {
-        // The ranked Step, RunCodec, score formula and existing snapshot contract stay unchanged.
+        // Ranked scoring is independent of practice. Both modes use the same traction and pantograph.
         // Practice calls this explicitly, reusing the physical integrator and real door cycle.
         internal PracticeProtection31 PracticeStep31(PracticeProtection31 previous)
         {
             if(Journey!=JourneyId.Clear && Journey!=JourneyId.Coast705 && Journey!=JourneyId.SignalHold)
                 throw new InvalidOperationException("Unsupported practice line");
             if(Finished)return PracticeProtection31.None;
+            StepPantograph();
             if(State==RunState.Boarding)
             {
                 StepPlatform();
@@ -77,88 +78,59 @@ namespace RailSim
             }
             Elapsed+=StepSeconds;
             Integrate();
-            // The protective stop interrupts the simulated motion. Preserve measured peak and
-            // speeding time even though they are not ranked or used for practice penalties.
             Peak=Math.Max(Peak,Kmh);
             if(Speeding)SpeedingTime+=StepSeconds;
 
-            PracticeProtection31 protection=PracticeProtection31.None;
-            if(Red && Position>WorkingSignal-25)
+            // RailWorld renders track from -350 to 3650/6050. Leave room for
+            // the trailing cars and locomotive nose. End the demonstration,
+            // never fabricate a stop, brake command, or rewind at the edge.
+            if(Position<PracticeRearEdge31 || Position>PracticeFrontEdge31(Journey))
             {
-                PracticeStop31(WorkingSignal-25);
-                protection=PracticeProtection31.Signal;
+                State=Position<PracticeRearEdge31?RunState.EndOfLine:RunState.Overrun;
+                return previous;
             }
-            else if(Coastal && !MidServed && Position>ServicePlan.Halt+35)
-            {
-                PracticeStop31(ServicePlan.Halt+35);
-                protection=PracticeProtection31.Intermediate;
-            }
-            else if(Coastal && !LakeServed && Position>Line.Terminus+35)
-            {
-                PracticeStop31(Line.Terminus+35);
-                protection=PracticeProtection31.Intermediate;
-            }
-            else if(Position>EndMark+35)
-            {
-                PracticeStop31(EndMark+35);
-                protection=PracticeProtection31.ForwardBoundary;
-            }
-            else if(Position<Line.ReverseStop)
-            {
-                PracticeStop31(Line.ReverseStop);
-                protection=PracticeProtection31.ReverseBoundary;
-            }
-            else if(PracticeProtectionValid31(previous))protection=previous;
-
             if(Red)
             {
-                if(Stopped && Line.InWaitWindow(SignalDistance))
+                if(Stopped && Brake>0 && Power==0 && Line.InWaitWindow(SignalDistance))
                 {
-                    if(++heldTicks>=SignalTicks)
-                    {
-                        Red=false;
-                        heldTicks=0;
-                        if(protection==PracticeProtection31.Signal)protection=PracticeProtection31.None;
-                    }
+                    if(++heldTicks>=SignalTicks){Red=false;heldTicks=0;}
                 }
                 else heldTicks=0;
             }
-            return protection;
+            return PracticeMissedMark31();
         }
 
-        private void PracticeStop31(float mark)
+        internal const int PracticeRearEdge31=-220;
+        internal static int PracticeFrontEdge31(JourneyId j)=>CapePlan.Coastal(j)?6030:3630;
+
+        internal PracticeProtection31 PracticeMissedMark31()
         {
-            // Hard boundary in the training world; no fictitious emergency button press.
-            Position=mark;
-            Speed=Power=0;
-            Brake=Cylinder=1;
+            if(State!=RunState.Driving)return PracticeProtection31.None;
+            if(Red && Front>=WorkingSignal)return PracticeProtection31.Signal;
+            if(Goal!=Terminal && Position>=CapePlan.MarkOf(Goal)+35)return PracticeProtection31.Intermediate;
+            if(Position>=EndMark+35)return PracticeProtection31.ForwardBoundary;
+            if(Position<=Line.ReverseStop)return PracticeProtection31.ReverseBoundary;
+            return PracticeProtection31.None;
         }
 
         internal bool PracticeProtectionValid31(PracticeProtection31 p)
         {
-            if(p==PracticeProtection31.None)return true;
-            if(State!=RunState.Driving || !Stopped)return false;
-            switch(p)
-            {
-                case PracticeProtection31.Signal: return Red && Position==WorkingSignal-25;
-                case PracticeProtection31.Intermediate:
-                    return Coastal && (Goal==PlatformStop.ForestHalt || Goal==PlatformStop.Ozyornaya) &&
-                        Position==CapePlan.MarkOf(Goal)+35;
-                case PracticeProtection31.ForwardBoundary: return Goal==Terminal && Position==EndMark+35;
-                case PracticeProtection31.ReverseBoundary: return Position==Line.ReverseStop;
-                default: return false;
-            }
+            if(p==PracticeMissedMark31() || (p==PracticeProtection31.None && State==RunState.Driving &&
+                (Position==Line.ReverseStop || Position==EndMark+35 || (Goal!=Terminal && Position==CapePlan.MarkOf(Goal)+35))))return true;
+            // Decode genuine 0.3.3 active signal stops. They are never repeated.
+            return p==PracticeProtection31.Signal && State==RunState.Driving &&
+                Stopped && Red && Position==WorkingSignal-25;
         }
 
         internal void PracticeReturn31(PracticeProtection31 p)
         {
-            if(p==PracticeProtection31.Signal || p==PracticeProtection31.None || !PracticeProtectionValid31(p))
-                throw new InvalidOperationException("Return requires a protective stop");
+            if(p==PracticeProtection31.None || p!=PracticeMissedMark31() || !Stopped || Emergency)
+                throw new InvalidOperationException("Return requires a manual stop beyond a missed mark");
             Position=p==PracticeProtection31.ReverseBoundary?0:
+                p==PracticeProtection31.Signal?WorkingSignal-25:
                 p==PracticeProtection31.Intermediate?CapePlan.MarkOf(Goal):EndMark;
             Power=Speed=0;
             Brake=Cylinder=1;
-            Emergency=false;
             Direction=1;
             heldTicks=0;
         }
@@ -175,8 +147,6 @@ namespace RailSim
             t=null;
             if(r.Journey!=JourneyId.Clear && r.Journey!=JourneyId.Coast705 && r.Journey!=JourneyId.SignalHold)
                 return false;
-            if(r.Position<Line.ReverseStop || (r.Red && r.Position>(CapePlan.Coastal(r.Journey)?CapePlan.Signal:Line.Signal)-25))
-                return false;
             // Completed practice states retain the real terminal service. The ordinary codec
             // deliberately excludes finished runs, so validate the common locked-door fields
             // as a driving snapshot, then restore the genuine terminal completion.
@@ -189,7 +159,7 @@ namespace RailSim
                    (CapePlan.Coastal(r.Journey) && (!r.MidServed || !r.LakeServed)))return false;
                 r.State=RunState.Driving;
             }
-            if(!TryRestore(r,out t))return false;
+            if(!TryRestore(r,out t,true))return false;
             if(complete)t.State=RunState.Complete;
             return true;
         }

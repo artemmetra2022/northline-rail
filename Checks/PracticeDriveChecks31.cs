@@ -37,17 +37,25 @@ namespace RailSim
             Advance(drive,()=>t.DoorsLocked);
             RoundTrip(drive);
         }
+        static void Stop(PracticeDrive31 d)
+        {
+            d.Trip.SetBrake(1);
+            Advance(d,()=>d.Trip.Stopped || d.Trip.Finished);
+            Require(d.Trip.Stopped&&!d.Trip.Finished,"manual brake reached an unexpected edge");
+        }
         static void FreeClear()
         {
             var drive=new PracticeDrive31(JourneyId.Clear);
             Trip t=drive.Trip;
-            Go(t);
+            // Snapshot near terminal at a controllable speed; actual 50 Hz crossing.
+            var snap=drive.Snapshot();snap.Trip.Position=3034;snap.Trip.Speed=3;snap.Trip.Peak=11;snap.Trip.Power=.2f;
+            Require(PracticeDrive31.TryRestore(snap,out drive),"near terminal restore");
+            t=drive.Trip;
             Advance(drive,()=>drive.Protection==PracticeProtection31.ForwardBoundary);
-            Require(!t.Finished && t.Position==3000+35 && t.Stopped && t.Brake==1 && t.SpeedingTime>0 &&
-                t.Emergencies==0 && drive.ProtectionCount==1,"forward wall altered real statistics or failed ride");
-            for(int i=0;i<100;i++)drive.Step();
-            Require(drive.ProtectionCount==1 && drive.CanReturnToMark,"guard counted repeatedly");
-            RoundTrip(drive);
+            Require(t.Position>3035 && t.Speed>0 && t.Power==.2f && t.Brake==0 && !t.Finished &&
+                !drive.CanReturnToMark,"terminal crossing clamped or teleported");
+            RoundTrip(drive);Stop(drive);RoundTrip(drive);
+            Require(drive.CanReturnToMark && drive.ProtectionCount==1,"manual stop after overrun");
             float elapsed=t.Elapsed,peak=t.Peak;
             Require(drive.ReturnToMark() && t.Position==3000 && t.Elapsed==elapsed && t.Peak==peak &&
                 !t.Finished,"explicit return altered elapsed/peak or completed service");
@@ -58,11 +66,17 @@ namespace RailSim
             drive=new PracticeDrive31(JourneyId.Clear);
             t=drive.Trip;t.ToggleDirection();Go(t);
             Advance(drive,()=>drive.Protection==PracticeProtection31.ReverseBoundary);
-            Require(t.Position==Line.ReverseStop && !t.Finished && drive.CanReturnToMark,"reverse boundary");
-            RoundTrip(drive);
+            Require(t.Position<Line.ReverseStop && t.Speed<0 && t.Power==1 && t.Brake==0 && !t.Finished,
+                "reverse mark interrupted motion");
+            Stop(drive);RoundTrip(drive);
             Require(drive.ReturnToMark() && t.Position==0 && !t.OriginServed,"returned origin faked service");
             Go(t);for(int i=0;i<100;i++)drive.Step();
             Require(t.Position>0 && drive.Protection==PracticeProtection31.None,"cannot continue from return");
+
+            drive=new PracticeDrive31(JourneyId.Clear);t=drive.Trip;Go(t);
+            Advance(drive,()=>t.Finished);
+            Require(t.State==RunState.Overrun && t.Position>Trip.PracticeFrontEdge31(t.Journey) &&
+                t.Speed>0 && t.Power==1 && t.Brake==0,"world boundary must end with truthful motion");
         }
         static void FreeCoast()
         {
@@ -70,27 +84,35 @@ namespace RailSim
             Trip t=drive.Trip;
             Go(t);Advance(drive,()=>drive.Protection==PracticeProtection31.Intermediate);
             Require(t.Goal==PlatformStop.ForestHalt && !t.MidServed && !t.LakeServed &&
-                t.Position==ServicePlan.Halt+35 && !t.Finished,"mid overrun falsely served");
-            RoundTrip(drive);
+                t.Position>ServicePlan.Halt+35 && t.Speed>0 && t.Power==1 && t.Brake==0 && !t.Finished,
+                "mid overrun clamped or falsely served");
+            RoundTrip(drive);Stop(drive);
             Require(drive.ReturnToMark() && !t.MidServed,"return marked mid served");
             Serve(drive,PlatformStop.ForestHalt);
             Require(t.MidServed && t.MidDeparture>=t.MidArrival && t.Goal==PlatformStop.Ozyornaya,"mid not served");
             Go(t);Advance(drive,()=>drive.Protection==PracticeProtection31.Intermediate);
-            Require(!t.LakeServed && t.Position==Line.Terminus+35 && drive.ProtectionCount==2,"lake overrun");
-            RoundTrip(drive);
+            Require(!t.LakeServed && t.Position>Line.Terminus+35 && drive.ProtectionCount==2 && t.Speed>0,"lake overrun");
+            RoundTrip(drive);Stop(drive);
             Require(drive.ReturnToMark() && !t.LakeServed,"lake return falsely served");
             Serve(drive,PlatformStop.Ozyornaya);
             Require(t.LakeServed && t.Red && t.Goal==PlatformStop.Cape,"lake closure and signal missing");
             Go(t);Advance(drive,()=>drive.Protection==PracticeProtection31.Signal);
-            Require(t.Red && t.Front<t.WorkingSignal && t.Stopped && !drive.CanReturnToMark &&
-                drive.ProtectionCount==3,"signal unsafe or bypassable");
+            Require(t.Red && t.Front>=t.WorkingSignal && t.Speed>0 && t.Power==1 && !drive.CanReturnToMark &&
+                drive.ProtectionCount==3,"red crossing incorrectly stopped");
             RoundTrip(drive);
+            t.EmergencyButton();Advance(drive,()=>t.Stopped || t.Finished);RoundTrip(drive);
+            Require(t.Stopped&&!t.Finished&&t.Emergency&&t.Emergencies==1&&!drive.CanReturnToMark,"manual emergency not retained");
+            t.EmergencyButton();
+            Require(!t.Emergency&&drive.CanReturnToMark && drive.ReturnToMark() && t.Red,"red return or manual reset not explicit");
             int i=0;while(t.Red&&i++<=Trip.SignalTicks)drive.Step();
             Require(!t.Red && drive.Protection==PracticeProtection31.None && t.Stopped &&
                 i>=Trip.SignalTicks-1 && i<=Trip.SignalTicks,"signal wait not genuine");
             RoundTrip(drive);
-            Go(t);Advance(drive,()=>drive.Protection==PracticeProtection31.ForwardBoundary);
-            Require(t.Position==CapePlan.End+35 && !t.Finished && drive.ProtectionCount==4,"coast boundary");
+            var snap=drive.Snapshot();snap.Trip.Position=CapePlan.End+34;snap.Trip.Speed=3;snap.Trip.Peak=Math.Max(11,snap.Trip.Peak);
+            snap.Trip.Brake=snap.Trip.Cylinder=0;snap.Trip.Power=.2f;
+            Require(PracticeDrive31.TryRestore(snap,out drive),"near cape restore");t=drive.Trip;
+            Advance(drive,()=>drive.Protection==PracticeProtection31.ForwardBoundary);Stop(drive);
+            Require(t.Position>CapePlan.End+35 && !t.Finished && drive.ProtectionCount==4,"coast boundary");
             Require(drive.ReturnToMark() && t.LakeServed && t.MidServed,"cape return lost visited stations");
             Serve(drive,PlatformStop.Cape);
             Require(t.State==RunState.Complete,"coast terminal not completed");
@@ -123,9 +145,9 @@ namespace RailSim
             for(int i=0;i<1000;i++)lesson.Step();
             Require(lesson.Stage==PracticeStage31.Signal && t.Red,"red cleared outside wait window");
             Go(t);
-            ticks=4000;while(t.Red&&ticks-->0)lesson.Step();
-            Require(lesson.Stage==PracticeStage31.Signal && !t.Red && lesson.Drive.ProtectionCount==1,
-                "automatic red stop was accepted as an unaided exercise");
+            ticks=4000;while(t.Front<t.WorkingSignal&&ticks-->0)lesson.Step();
+            Require(lesson.Stage==PracticeStage31.Signal && t.Red && t.Speed>0 && lesson.Drive.ProtectionCount==1,
+                "red run-through was accepted as an unaided exercise");
             Require(PracticeLesson31.TryRestore(lesson.Snapshot(),out resumed),"retry-needed signal save lost");
             lesson.Repeat();t=lesson.Drive.Trip;Go(t);ticks=2500;
             while(t.SignalDistance>92 && ticks-->0)lesson.Step();

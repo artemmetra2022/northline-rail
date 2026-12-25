@@ -37,8 +37,8 @@ for state in range(8):
   if dx>.001 and dy>.001:intersections.append((state,a[0],b[0],round(dx*1000,1),round(dy*1000,1)))
 if intersections:raise AssertionError(('overlapping ink [mm]',intersections[:8]))
 if night<4.5 or warn<4.5:raise AssertionError(('night palette nominal ratio',night,warn))
-new=[('Центр',93,17),('Метки',110,17),('Приборы',136,18),('Весь пульт',136,18),('Вести рычаг ↑↓  ·  ЭКСТР. 0,6 с',258,15),('Зоны: 10/10  ·  мин. 44 ед.',258,17)]
-for s,w,n in new:assert font(n,s!='Вести рычаг ↑↓  ·  ЭКСТР. 0,6 с').getlength(s)<w-3,(s,w,n)
+new=[('Центр',93,17),('Метки',110,17),('Приборы',136,18),('Весь пульт',136,18),('Рычаг ↑↓ · сброс ЭКСТР. 0,6 с',258,15),('Зоны: 11/11  ·  мин. 44 ед.',258,17)]
+for s,w,n in new:assert font(n,s!='Рычаг ↑↓ · сброс ЭКСТР. 0,6 с').getlength(s)<w-3,(s,w,n)
 safe=[(2750,1260,0,0,0,0),(2750,1260,89,50,0,40),(1920,1080,75,0,0,32),(2340,1080,48,48,0,0),(1600,900,0,0,0,0),(1280,960,0,0,0,0),(1280,1024,0,0,0,0),(1280,800,0,0,0,16),(1180,720,0,0,0,0)]
 for w,h,l,r,t,b in safe:
  sc=min((h-t-b)/720,(w-l-r)/1180);W,H=(w-l-r)/sc,(h-t-b)/sc
@@ -50,8 +50,8 @@ if args.reference and args.out:
  im=Image.open(args.reference).convert('RGB');assert im.size==(1600,900);out=Image.new('RGB',(1656,1220),(13,26,34));d=ImageDraw.Draw(out)
  d.text((28,20),'РАБОЧИЙ ПУЛЬТ  /  ПРОЕКЦИЯ КАСАНИЙ',font=font(39,True),fill=(234,244,240))
  d.text((30,77),'0.3.0 · центр пульта · 1600 × 900 · инженерная проверка внешнего OpenGL, НЕ Unity / Android',font=font(24),fill=(164,193,194))
- ox,oy=28,136;out.paste(im,(ox,oy));rows=list(csv.DictReader((args.layout/'zones.tsv').open(),delimiter='\t'));assert len(rows)==10
- names={'Power':'Тяга','Brake':'Тормоз','DoorOpen':'Открыть двери','DoorClose':'Закрыть двери','Horn':'Гудок','Wipers':'Щётки','Headlamps':'Фары','CabLamp':'Свет кабины','Direction':'Реверс','Emergency':'Экстренный: 0,6 с'}
+ ox,oy=28,136;out.paste(im,(ox,oy));rows=list(csv.DictReader((args.layout/'zones.tsv').open(),delimiter='\t'));assert len(rows) in (10,11)
+ names={'Power':'Тяга','Brake':'Тормоз','DoorOpen':'Открыть двери','DoorClose':'Закрыть двери','Horn':'Гудок','Wipers':'Щётки','Headlamps':'Фары','CabLamp':'Свет кабины','Direction':'Реверс','Emergency':'Экстренный / сброс','Pantograph':'Токоприёмник'}
  for rr in rows:
   i=int(rr['slot']);x,y,hx,hy,vx,vy=[float(rr[k]) for k in ('cx','cy','hx','hy','vx','vy')]
   colour=(255,199,100) if rr['kind'] in ('Brake','Emergency') else (93,239,206)
