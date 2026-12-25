@@ -15,6 +15,25 @@ namespace RailSim
         private readonly Dictionary<string, Material> finishes = new Dictionary<string, Material>();
         private readonly Vehicle[] vehicles = new Vehicle[CoachCount + 1];
         private RailRoute route;
+        PressureBlend detailPressure;
+        float lastMetres = float.NaN, lastDoors = float.NaN;
+        Material platformLamp,frontLamps,locoPaint,locoSteel;float lastWet=-1;bool lampSet,headState;
+        int lampState=-1;
+        static readonly int LampEmission=Shader.PropertyToID("_EmissionColor");
+        internal Transform CoachBody(int i)=>vehicles[i].Body;
+        Material trafficFace;
+        internal Material TrafficFinish(string key,bool locus)
+        {
+            if(locus && key=="Lamp"){if(!trafficFace)trafficFace=Art.Glow("Фары встречного №706",new Color(1f,.88f,.66f),3f);return trafficFace;}
+            return finishes[key];
+        }
+        public Transform FirstCoach => vehicles[1].Body;
+
+        sealed class DetailPart
+        {
+            public MeshFilter Filter;
+            public Mesh Near, Mid, Far;
+        }
 
         private sealed class Vehicle
         {
@@ -26,16 +45,92 @@ namespace RailSim
             public float HalfBase;
             public float AxleOffset;
             public float WheelRadius;
+            public DetailPart[] Parts;
+            public float HalfLength;
+            public int Detail = -1;
+            public Transform[] Leaf;
         }
 
         public void Initialize(RailRoute track)
         {
             route = track;
             CreateFinishes();
-            vehicles[0] = CreateVehicle(Resources.Load<StockModel>(ModelPath + "EP20"), 0);
-            var coach = Resources.Load<StockModel>(ModelPath + "Coach");
+            vehicles[0] = CreateVehicle(LoadLevels("EP20"), 0);
+            var coach = LoadLevels("Coach");
             for (int i = 1; i < vehicles.Length; i++)
                 vehicles[i] = CreateVehicle(coach, i);
+        }
+
+        private static StockModel[] LoadLevels(string key)
+        {
+            var result = new StockModel[3];
+            string[] suffixes = { "", "Mid", "Far" };
+            for (int i = 0; i < result.Length; i++)
+            {
+                result[i] = Resources.Load<StockModel>(ModelPath + key + suffixes[i]);
+                if (!result[i]) throw new System.InvalidOperationException("Missing rolling stock level: " + key + suffixes[i]);
+                // None of the running gear deforms mesh vertices. Keep the shared GPU mesh;
+                // release readable CPU copies in players only (editor tooling still reads them).
+                if (!Application.isEditor)
+                    foreach (var part in result[i].Parts)
+                        if (part.Mesh.isReadable) part.Mesh.UploadMeshData(true);
+            }
+            return result;
+        }
+
+        public void UpdateDetail(Vector3 eye, bool ultra,int pressure=0)
+        {
+            float activePressure=detailPressure.Update(pressure,ultra,Time.unscaledTime);
+            foreach (Vehicle v in vehicles)
+            {
+                if (!v.Root.gameObject.activeSelf) continue;
+                // Body-space OBB avoids switching the end of a long coach right beside the camera.
+                Vector3 p = v.Body.InverseTransformPoint(eye);
+                var edge = new Vector3(Mathf.Max(0, Mathf.Abs(p.x) - 2f),
+                    Mathf.Max(0, Mathf.Abs(p.y - 3f) - 3.2f),
+                    Mathf.Max(0, Mathf.Abs(p.z) - v.HalfLength));
+                int next = VisualPlan.StockDetail(edge.magnitude, v.Detail, ultra,activePressure);
+                if (next == v.Detail) continue;
+                foreach (DetailPart part in v.Parts)
+                    part.Filter.sharedMesh = next == 0 ? part.Near : next == 1 ? part.Mid : part.Far;
+                v.Detail = next;
+            }
+        }
+
+        public void WeatherLights(bool headlights,float wet)
+        {
+            if(!lampSet || headlights!=headState)
+            {
+                lampSet=true;headState=headlights;var tone=new Color(1f,.91f,.7f);
+                frontLamps.SetColor(LampEmission,headlights?tone.linear*3f:Color.black);frontLamps.color=headlights?tone:new Color(.21f,.23f,.23f);
+            }
+            if(Mathf.Abs(wet-lastWet)>.014f){lastWet=wet;locoPaint.SetFloat("_Smoothness",.54f+.28f*wet);locoSteel.SetFloat("_Smoothness",.60f+.17f*wet);}
+        }
+
+        public void SetDoorLights(DoorPhase phase)
+        {
+            int state=phase==DoorPhase.Locked ? 0 : (phase==DoorPhase.Opening || phase==DoorPhase.Closing) ? 2 : 1;
+            if(state==lampState) return;
+            lampState=state;
+            // One material shared across the four coaches. No strobe and no new lights/renderers.
+            platformLamp.SetColor(LampEmission,new Color(.98f,.15f,.08f).linear*(state==2 ? 2.45f : state==1 ? 1.35f : .012f));
+        }
+
+        public void SetDoors(float global)
+        {
+            if (global == lastDoors) return;
+            lastDoors = global;
+            for (int i=1; i<vehicles.Length; i++)
+            {
+                // Both playable platforms are to the right in coach-local orientation.
+                // Left leaves remain flush; jambs, steps and grab rails never move.
+                for (int end=0; end<2; end++)
+                {
+                    bool rear=end==1;
+                    DoorMotion.Travel(global,i,rear,out float outwards,out float slide);
+                    vehicles[i].Leaf[end].localPosition = new Vector3(outwards,0,rear ? slide : -slide);
+                }
+            }
         }
 
         public void ShowLoco(bool visible)
@@ -45,6 +140,8 @@ namespace RailSim
 
         public void Place(float metres)
         {
+            if (metres == lastMetres) return;
+            lastMetres = metres;
             foreach (var vehicle in vehicles)
             {
                 float centre = metres - vehicle.DistanceBehind;
@@ -68,21 +165,26 @@ namespace RailSim
             }
         }
 
-        private Vehicle CreateVehicle(StockModel model, int index)
+        private Vehicle CreateVehicle(StockModel[] levels, int index)
         {
             bool loco = index == 0;
             Transform root = new GameObject(loco ? "ЭП20-029" : $"Вагон {index}").transform;
             root.SetParent(transform, false);
             var nodes = new Dictionary<string, Transform>();
-            foreach (var part in model.Parts)
+            var lodParts = new DetailPart[levels[0].Parts.Length];
+            for (int i = 0; i < lodParts.Length; i++)
             {
+                var part = levels[0].Parts[i];
                 string key = part.Mesh.name;
                 var node = new GameObject(key);
                 node.transform.SetParent(root, false);
-                node.AddComponent<MeshFilter>().sharedMesh = part.Mesh;
+                var filter = node.AddComponent<MeshFilter>();
+                filter.sharedMesh = part.Mesh;
+                lodParts[i] = new DetailPart { Filter = filter, Near = part.Mesh,
+                    Mid = levels[1].Parts[i].Mesh, Far = levels[2].Parts[i].Mesh };
                 var materials = new Material[part.Materials.Length];
                 for (int slot = 0; slot < materials.Length; slot++)
-                    materials[slot] = finishes[part.Materials[slot]];
+                    materials[slot] = loco && part.Materials[slot]=="Lamp"?frontLamps:finishes[part.Materials[slot]];
                 node.AddComponent<MeshRenderer>().sharedMaterials = materials;
                 nodes.Add(key, node.transform);
             }
@@ -90,6 +192,7 @@ namespace RailSim
             var vehicle = new Vehicle
             {
                 Root = root,
+                Parts = lodParts, HalfLength = loco ? 11.28f : 13.5f,
                 Body = nodes["Body"],
                 Bogies = loco ? new[] { nodes["Front"], nodes["Centre"], nodes["Rear"] }
                               : new[] { nodes["Front"], nodes["Rear"] },
@@ -106,6 +209,11 @@ namespace RailSim
                 axle.SetParent(vehicle.Bogies[i / 2], false);
                 float forward = i % 2 == 0 ? vehicle.AxleOffset : -vehicle.AxleOffset;
                 axle.localPosition = new Vector3(0, vehicle.WheelRadius, forward);
+            }
+            if (!loco)
+            {
+                vehicle.Leaf = new[] {nodes["DoorRF"],nodes["DoorRR"],nodes["DoorLF"],nodes["DoorLR"]};
+                foreach (var leaf in vehicle.Leaf) leaf.SetParent(vehicle.Body,false);
             }
             return vehicle;
         }
@@ -129,10 +237,17 @@ namespace RailSim
                 material.SetTexture("_BaseMap", palette);
                 material.SetFloat("_Cull", (float)CullMode.Off);
             }
+            locoPaint=enamel;locoSteel=steel;
             finishes.Add("Enamel", enamel);
             finishes.Add("Steel", steel);
+            frontLamps=Art.Glow("Фары ЭП20",new Color(1f,.91f,.7f),3f);
             finishes.Add("Lamp", Art.Glow("Фары", new Color(1f, .91f, .7f), 3f));
             finishes.Add("RubyLight", Art.Glow("Габариты", new Color(.92f, .04f, .01f)));
+            platformLamp=Art.Surface("Контроль дверей · платформа",new Color(.27f,.045f,.035f),.05f,.52f);
+            platformLamp.EnableKeyword("_EMISSION");
+            finishes.Add("DoorLensR",platformLamp);
+            finishes.Add("DoorLensL",Art.Surface("Контроль дверей · закрыто",new Color(.27f,.045f,.035f),.05f,.52f));
+            SetDoorLights(DoorPhase.Locked);
 
             var glass = Art.Surface("Стекло", new Color(.13f, .23f, .29f, .62f), .22f, .96f);
             glass.SetFloat("_Surface", 1f);

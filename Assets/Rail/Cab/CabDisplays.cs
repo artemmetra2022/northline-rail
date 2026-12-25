@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace RailSim
 {
@@ -18,103 +19,120 @@ namespace RailSim
             }
         }
 
+        // Original EP20-inspired dual monitor arrangement. The information layout
+        // is the simulator's own, not a reconstruction of БЛОК/МСУД.
         void BuildSpeedDisplay(CabGeometry panel)
         {
             BuildMonitor(panel, 0f);
-            var origin = new Vector3(-.092f, .014f, -.020f);
-            for (int i = 0; i <= 40; ++i)
-            {
-                bool major = i % 4 == 0;
-                var orientation = DialAngle(i / 40f);
-                panel.Plate(major ? ivory : divisions,
-                    origin + orientation * Vector3.up * (major ? .079f : .082f),
-                    new Vector3(major ? .0032f : .002f, major ? .012f : .006f, .001f),
-                    orientation: orientation);
-            }
-            var marker = new CabGeometry(owned);
-            marker.Plate(honey, Vector3.up * .079f, new Vector3(.005f, .019f, .001f));
-            speedMark = marker.Build(fascia, "Speed index", origin + Vector3.back * .002f);
-            speed = Label("0", new Vector3(-.092f, .024f, -.022f), .059f, .12f, Ice);
-            Label("км/ч", new Vector3(-.092f, -.014f, -.022f), .016f, .07f, Ice);
-            reverser = Label("НЕЙТРАЛЬ", new Vector3(-.092f, -.051f, -.022f), .016f, .15f, Aqua);
+            InitInstrumentPalette30();
+            Title30("СКОРОСТЬ", -.074f, .097f, .178f);
+            Title30("ЛИМИТ", .111f, .097f, .132f);
+            Rule30(panel, -.002f, .079f, .350f);
+            // Tape travels behind a fixed index. Only ticks entirely within
+            // the aperture are displayed, so no UI masking pass is needed.
+            panel.Plate(tapeBack30,new Vector3(-.147f,.017f,-.020f),
+                new Vector3(.067f,.116f,.001f),.003f);
+            panel.Plate(tapeRule30,new Vector3(-.118f,.017f,-.0215f),
+                new Vector3(.0018f,.106f,.001f));
+            for(int i=0;i<tape30.Length;i++)
+                tape30[i]=Display30("",-.143f,.017f,.018f,.056f,Ice);
+            var cursor=new CabGeometry(owned);
+            cursor.Plate(tapeAmber30,Vector3.zero,new Vector3(.013f,.004f,.001f));
+            speedMark=cursor.Build(fascia,"Tape limit index",new Vector3(-.116f,.017f,-.025f));
+            panel.Plate(tapeWhite30,new Vector3(-.113f,.017f,-.025f),new Vector3(.014f,.004f,.002f));
+            speed=Display30("0",-.049f,.035f,.055f,.125f,Ice);
+            Display30("км/ч",-.049f,-.004f,.017f,.106f,muted30);
+            reverser=Display30("ВПЕРЁД",-.049f,-.032f,.018f,.131f,Aqua);
 
-            var restriction = new Vector3(.048f, .059f, -.020f);
-            panel.Disc(red, restriction, .039f, .001f);
-            panel.Disc(ivory, restriction + Vector3.back * .0014f, .033f, .001f);
-            limit = Label("60", restriction + Vector3.back * .003f, .030f, .07f, Ink);
-            Label("СИГНАЛ", new Vector3(.138f, .089f, -.022f), .013f, .085f, Ice);
-            var lampPosition = new Vector3(.138f, .050f, -.021f);
-            panel.Disc(divisions, lampPosition, .027f, .002f);
-            var stop = new CabGeometry(owned);
-            stop.Disc(red, Vector3.zero, .021f, .003f);
-            stopLamp = stop.Build(fascia, "Stop aspect", lampPosition + Vector3.back * .002f);
-            var caution = new CabGeometry(owned);
-            caution.Disc(honey, Vector3.zero, .021f, .003f);
-            cautionLamp = caution.Build(fascia, "Caution aspect", lampPosition + Vector3.back * .002f);
-            var clear = new CabGeometry(owned);
-            clear.Disc(green, Vector3.zero, .021f, .003f);
-            goLamp = clear.Build(fascia, "Clear aspect", lampPosition + Vector3.back * .002f);
+            panel.Plate(tapeRule30,new Vector3(.022f,.016f,-.021f),
+                new Vector3(.0018f,.116f,.001f));
+            panel.Plate(tapeBack30,new Vector3(.109f,.043f,-.020f),
+                new Vector3(.137f,.063f,.001f),.006f);
+            panel.Plate(tapeAmber30,new Vector3(.109f,.071f,-.022f),
+                new Vector3(.126f,.003f,.001f));
+            limit=Display30("60",.109f,.044f,.050f,.130f,Amber);
 
-            panel.Plate(divisions, new Vector3(.093f, .010f, -.020f), new Vector3(.165f, .0018f, .001f));
-            Label("ДО ЦЕЛИ", new Vector3(.094f, -.010f, -.022f), .015f, .16f, Aqua);
-            remaining = Label("0 м", new Vector3(.094f, -.046f, -.022f), .035f, .17f, Ice);
+            var lampPosition=new Vector3(.056f,-.014f,-.022f);
+            panel.Disc(tapeRule30,lampPosition,.014f,.002f);
+            stopLamp=Lamp30(tapeRed30,"Stop aspect",lampPosition);
+            cautionLamp=Lamp30(tapeAmber30,"Caution aspect",lampPosition);
+            goLamp=Lamp30(tapeGreen30,"Clear aspect",lampPosition);
+            aspect30=Display30("ХОД",.120f,-.014f,.023f,.100f,good30);
+            Display30("СИГНАЛ",.120f,-.037f,.013f,.104f,muted30);
+
+            Rule30(panel,-.002f,-.048f,.350f);
+            targetTitle30=Display30("ДО ЦЕЛИ",-.172f,-.065f,.017f,.131f,muted30,TextAnchor.MiddleLeft);
+            target30=Display30("—",-.040f,-.065f,.022f,.070f,Amber);
+            remaining=Display30("0 м",.175f,-.065f,.025f,.177f,Ice,TextAnchor.MiddleRight);
         }
 
         void BuildEffortDisplay(CabGeometry panel)
         {
-            BuildMonitor(panel, -.43f);
-            traction = Label("0 %", new Vector3(-.354f, .080f, -.022f), .028f, .15f, Aqua, TextAnchor.MiddleRight);
-            braking = Label("0 %", new Vector3(-.354f, -.011f, -.022f), .028f, .15f, Amber, TextAnchor.MiddleRight);
-            Label("ТЯГА", new Vector3(-.506f, .080f, -.022f), .021f, .15f, Ice, TextAnchor.MiddleLeft);
-            Label("ТОРМОЗ", new Vector3(-.506f, -.011f, -.022f), .021f, .15f, Ice, TextAnchor.MiddleLeft);
-            tractionBar = BuildBar(panel, .045f, cyan);
-            brakeBar = BuildBar(panel, -.046f, honey);
+            BuildMonitor(panel,-.43f);
+            Title30("ТЯГА / ТОРМОЗ",-.430f,.097f,.290f);
+            Rule30(panel,-.430f,.079f,.350f);
+            Display30("ТЯГА · КОМ.",-.599f,.061f,.019f,.220f,Ice,TextAnchor.MiddleLeft);
+            traction=Display30("0%",-.261f,.061f,.027f,.100f,Aqua,TextAnchor.MiddleRight);
+            tractionBar=BuildBar30(panel,.036f,tapeAqua30);
+            Display30("ТОРМОЗ · КОМ.",-.599f,.013f,.019f,.232f,Ice,TextAnchor.MiddleLeft);
+            braking=Display30("0%",-.261f,.013f,.027f,.100f,Amber,TextAnchor.MiddleRight);
+            brakeBar=BuildBar30(panel,-.012f,tapeAmber30);
+            Rule30(panel,-.430f,-.028f,.350f);
+            Display30("ДВЕРИ",-.599f,-.054f,.020f,.100f,muted30,TextAnchor.MiddleLeft);
+            doors30=Display30("ЗАКРЫТЫ",-.261f,-.054f,.026f,.220f,good30,TextAnchor.MiddleRight);
         }
 
-        Transform BuildBar(CabGeometry panel, float y, Material colour)
+        Transform BuildBar30(CabGeometry panel,float y,Material colour)
         {
-            const float length = .304f;
-            var background = new Vector3(-.430f, y, -.020f);
-            var start = background - Vector3.right * (length / 2f);
-            panel.Plate(divisions, background, new Vector3(length, .020f, .001f));
-            for (int i = 0; i <= 10; ++i)
-            {
-                panel.Plate(ivory, start + new Vector3(i * length / 10f, -.016f, 0f),
-                    new Vector3(.0015f, i % 5 == 0 ? .008f : .004f, .001f));
-            }
-            var fill = new CabGeometry(owned);
-            fill.Plate(colour, Vector3.right * (length / 2f), new Vector3(length, .020f, .001f));
-            return fill.Build(fascia, "Command level", start + Vector3.back * .0015f);
+            const float length=.340f;
+            var centre=new Vector3(-.430f,y,-.021f);
+            var start=centre-Vector3.right*(length*.5f);
+            panel.Plate(tapeRule30,centre,new Vector3(length,.013f,.001f),.002f);
+            for(int i=0;i<=10;i++)
+                panel.Plate(tapeBack30,start+new Vector3(i*length/10f,0f,-.0012f),
+                    new Vector3(.0016f,.013f,.001f));
+            var fill=new CabGeometry(owned);
+            fill.Plate(colour,Vector3.right*(length*.5f),new Vector3(length,.010f,.001f));
+            return fill.Build(fascia,"Command level",start+Vector3.back*.0028f);
         }
 
-        Transform BuildManometer(CabGeometry panel, float x, string caption)
+        Transform Lamp30(Material material,string title,Vector3 spot)
         {
-            Label(caption, new Vector3(x, .108f, -.013f), .015f, .19f, Ice);
-            var centre = new Vector3(x, .001f, -.024f);
-            panel.Disc(gasket, centre + Vector3.forward * .022f, .092f, .031f, .004f);
-            panel.Disc(aluminium, centre + Vector3.forward * .006f, .084f, .007f, .002f);
-            panel.Disc(graphite, centre + Vector3.forward * .003f, .080f, .004f);
-            panel.Disc(ivory, centre, .076f, .003f);
-            for (int i = 0; i <= 30; ++i)
+            var lamp=new CabGeometry(owned);
+            lamp.Disc(material,Vector3.zero,.0105f,.002f);
+            return lamp.Build(fascia,title,spot+Vector3.back*.003f);
+        }
+
+        // Relative command and actuator response, not measured pressures.
+        // Keep the familiar camera-visible round faces above the door keys.
+        Transform BuildManometer(CabGeometry panel,float x,string caption)
+        {
+            Display30(caption,x,.108f,.020f,.190f,Ice);
+            var centre=new Vector3(x,.008f,-.024f);
+            panel.Disc(gasket,centre+Vector3.forward*.022f,.092f,.031f,.004f);
+            panel.Disc(aluminium,centre+Vector3.forward*.006f,.084f,.007f,.002f);
+            panel.Disc(graphite,centre+Vector3.forward*.003f,.080f,.004f);
+            panel.Disc(tapeBack30,centre,.076f,.003f);
+            for(int i=0;i<=20;i++)
             {
-                var rotation = DialAngle(i / 30f);
-                bool major = i % 5 == 0;
-                float markRadius = major ? .065f : .068f;
-                var radial = rotation * Vector3.up;
-                panel.Plate(gasket, centre + radial * markRadius + Vector3.back * .003f,
-                    new Vector3(major ? .0025f : .0013f, major ? .012f : .006f, .001f), orientation: rotation);
-                if (major)
+                var rotation=DialAngle(i/20f);
+                bool major=i%5==0;
+                var radial=rotation*Vector3.up;
+                panel.Plate(major?tapeWhite30:tapeRule30,centre+radial*(major?.064f:.067f)+Vector3.back*.003f,
+                    new Vector3(major?.0025f:.0015f,major?.012f:.006f,.001f),orientation:rotation);
+                if(major)
                 {
-                    Label((i / 5).ToString(), centre + radial * .049f + Vector3.back * .003f,
-                        .017f, .021f, Ink);
+                    Vector3 pos=centre+radial*.047f+Vector3.back*.006f;
+                    Display30((i*5).ToString(),pos.x,pos.y,.016f,.040f,Ice,depth:pos.z);
                 }
             }
-            Label("бар", centre + new Vector3(0f, -.040f, -.003f), .015f, .06f, Ink);
-            panel.Disc(aluminium, centre + Vector3.back * .010f, .011f, .006f, .001f);
-            panel.Disc(graphite, centre + Vector3.back * .013f, .007f, .003f);
-            var needle = new CabGeometry(owned);
-            needle.Plate(vermilion, Vector3.up * .022f, new Vector3(.004f, .085f, .002f), .0015f);
-            return needle.Build(fascia, caption, centre + Vector3.back * .006f);
+            Text value=Display30("0%",x,-.041f,.024f,.102f,Amber,depth:-.033f);
+            if(x<.43f)commandGauge30=value;else cylinderGauge30=value;
+            panel.Disc(aluminium,centre+Vector3.back*.010f,.011f,.006f,.001f);
+            panel.Disc(graphite,centre+Vector3.back*.013f,.006f,.003f);
+            var needle=new CabGeometry(owned);
+            needle.Plate(tapeAmber30,Vector3.up*.030f,new Vector3(.0035f,.071f,.0025f),.001f);
+            return needle.Build(fascia,caption,centre+Vector3.back*.007f);
         }
     }
 }

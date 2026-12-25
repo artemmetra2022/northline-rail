@@ -15,10 +15,11 @@ namespace RailSim
 
         readonly List<Mesh> owned = new List<Mesh>();
         Material liner, console, graphite, gasket, aluminium, ivory, vermilion;
-        Material glass, divisions, cyan, honey, green, red;
+        Material glass, divisions, cyan, honey, green, red,cabBulb; Light cabinLight; bool cabLit,headLit,lightingReady;
         Transform fascia, lettering, speedMark, lineNeedle, cylinderNeedle;
         Transform tractionBar, brakeBar, throttle, brakeHandle, stopLamp, cautionLamp, goLamp;
         Text speed, limit, remaining, reverser, traction, braking;
+        float lastPowerPose=-1,lastBrakePose=-1;
         int lastSpeed = -1;
         int lastLimit = -1;
         int lastMetres = int.MinValue;
@@ -44,6 +45,10 @@ namespace RailSim
             green = Art.Glow("Cab · clear", new Color32(69, 239, 123, 255), 1.6f);
             red = Art.Glow("Cab · stop", Warning, 1.5f);
 
+            cabBulb=Art.Glow("Cab · saloon light",new Color(.72f,.68f,.57f),0);
+            var dome=new GameObject("Cab dome illumination");dome.transform.SetParent(transform,false);dome.transform.localPosition=new Vector3(-.72f,.36f,-.12f);
+            cabinLight=dome.AddComponent<Light>();cabinLight.type=LightType.Point;cabinLight.color=new Color(1f,.84f,.64f);cabinLight.range=3.15f;
+            cabinLight.intensity=1.10f;cabinLight.shadows=LightShadows.None;cabinLight.enabled=false;
             BuildShell();
             fascia = new GameObject("Driver's desk").transform;
             fascia.SetParent(transform, false);
@@ -55,8 +60,8 @@ namespace RailSim
             BuildDesk(panel);
             BuildSpeedDisplay(panel);
             BuildEffortDisplay(panel);
-            lineNeedle = BuildManometer(panel, .333f, "МАГИСТРАЛЬ");
-            cylinderNeedle = BuildManometer(panel, .531f, "ЦИЛИНДРЫ");
+            lineNeedle = BuildManometer(panel, .333f, "КОМАНДА");
+            cylinderNeedle = BuildManometer(panel, .531f, "ЦИЛИНДР");
             panel.Build(fascia, "Instrument panel", Vector3.zero);
 
             throttle = BuildLever(-.408f, graphite);
@@ -64,34 +69,24 @@ namespace RailSim
             SetInstruments(0f, 0f, 0f, 0, 60, false, Line.Terminus, Aspect.Clear, 0);
         }
 
-        public void SetInstruments(float speedKmh, float power, float brake, int direction,
-            int limitKmh, bool emergency, float metresToStop, Aspect signal, float cylinder)
+        public void SetLighting(bool powered,bool headlights)
         {
-            power = Mathf.Clamp01(power);
-            brake = emergency ? 1f : Mathf.Clamp01(brake);
-            SetNumber(speed, ref lastSpeed, Mathf.RoundToInt(Mathf.Abs(speedKmh)));
-            SetNumber(limit, ref lastLimit, limitKmh);
-            SetNumber(remaining, ref lastMetres, Mathf.RoundToInt(metresToStop), " м");
-            SetNumber(traction, ref lastTraction, Mathf.RoundToInt(power * 100f), " %");
-            SetNumber(braking, ref lastBrake, Mathf.RoundToInt(brake * 100f), " %");
+            headLit=headlights;if(lightingReady&&cabLit==powered)return;lightingReady=true;cabLit=powered;cabinLight.enabled=powered;
+            var warm=new Color(1,.79f,.54f).linear;
+            cabBulb.SetColor("_EmissionColor",powered?warm*1.6f:Color.black);
+            // A small local fill keeps the controls legible on renderers with
+            // additional lights disabled; it never illuminates the external world.
+            void Fill(Material m,float factor){m.EnableKeyword("_EMISSION");m.SetColor("_EmissionColor",powered?m.color.linear*warm*factor:Color.black);}
+            Fill(liner,.19f);Fill(console,.27f);Fill(graphite,.15f);Fill(aluminium,.12f);
+        }
 
-            speed.color = Mathf.Abs(speedKmh) > limitKmh ? Warning : Ice;
-            reverser.text = emergency ? "ЭКСТРЕННО" : direction > 0 ? "ВПЕРЁД" : direction < 0 ? "НАЗАД" : "НЕЙТРАЛЬ";
-            reverser.color = emergency ? Warning : Aqua;
-            stopLamp.gameObject.SetActive(signal == Aspect.Stop);
-            cautionLamp.gameObject.SetActive(signal == Aspect.Caution);
-            goLamp.gameObject.SetActive(signal == Aspect.Clear);
-
-            speedMark.localRotation = DialAngle(Mathf.Abs(speedKmh) / 200f);
-            // Cylinder fill lags the handle. Gauge scales represent indicative pressures in bar.
-            float linePressure = emergency ? 0f : 5f - brake * 1.7f;
-            float cylinderPressure = cylinder * (emergency ? 4.5f : 3.8f);
-            lineNeedle.localRotation = DialAngle(linePressure / 6f);
-            cylinderNeedle.localRotation = DialAngle(cylinderPressure / 6f);
-            tractionBar.localScale = new Vector3(Mathf.Max(.001f, power), 1f, 1f);
-            brakeBar.localScale = new Vector3(Mathf.Max(.001f, brake), 1f, 1f);
-            throttle.localRotation = Quaternion.Euler(12f + power * 28f, 0f, 0f);
-            brakeHandle.localRotation = Quaternion.Euler(30f - brake * 35f, 0f, 0f);
+        public void SetInstruments(float speedKmh, float power, float brake, int direction,
+            int limitKmh, bool emergency, float metresToStop, Aspect signal, float cylinder,DoorPhase doors=DoorPhase.Locked,bool night=false,float targetDistance=0,int targetLimit=-1)
+        {
+            UpdateInstruments30(speedKmh,power,brake,direction,limitKmh,emergency,metresToStop,signal,cylinder,doors,night,targetDistance,targetLimit);
+            float pc=Mathf.Clamp01(power),bc=emergency?1:Mathf.Clamp01(brake);
+            if(pc!=lastPowerPose){throttle.localRotation=DeskMechanics30.PowerRotation(pc);lastPowerPose=pc;}
+            if(bc!=lastBrakePose){brakeHandle.localRotation=DeskMechanics30.BrakeRotation(bc);lastBrakePose=bc;}
         }
 
         static void SetNumber(Text field, ref int previous, int value, string unit = "")

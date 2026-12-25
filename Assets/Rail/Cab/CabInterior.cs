@@ -45,68 +45,43 @@ namespace RailSim
                 BuildWiper(shell, windowX, side);
             }
 
-            shell.Plate(console, new Vector3(Centre, -1.04f, 1.02f), new Vector3(2.98f, 1.06f, .69f), .035f, .012f);
-            shell.Plate(console, new Vector3(Centre, -.623f, .785f), new Vector3(2.955f, .123f, .878f), .037f, .015f);
-            shell.Plate(gasket, new Vector3(Centre, -.591f, .372f), new Vector3(2.925f, .074f, .094f), .026f, .015f);
-            shell.Plate(graphite, new Vector3(Centre, -.357f, 1.118f), new Vector3(2.89f, .187f, .27f));
-            for (int i = 0; i < 9; ++i)
-            {
-                float x = (i - 4f) * .056f;
-                shell.Plate(gasket, new Vector3(x, -.551f, .735f), new Vector3(.047f, .025f, .046f), .004f);
-                shell.Plate(i == 0 ? vermilion : graphite, new Vector3(x, -.534f, .735f),
-                    new Vector3(.038f, .027f, .041f), .004f, .002f, Quaternion.Euler(-13f, 0f, 0f));
-                shell.Plate(i == 0 ? red : ivory, new Vector3(x, -.520f, .731f), new Vector3(.018f, .002f, .004f));
-            }
+            // The desk is a separate, moulded assembly below the glazing.
+            BuildDeskBody30(shell);
             BuildLeverBase(shell, -.408f);
             BuildLeverBase(shell, .408f);
+            shell.Plate(cabBulb,new Vector3(Centre,.426f,-.21f),new Vector3(.41f,.022f,.26f),.015f);
             shell.Build(transform, "Cab shell", Vector3.zero);
         }
 
         void BuildWiper(CabGeometry shell, float x, int side)
         {
-            var pivot = new Vector3(x + side * .46f, -.228f, 1.236f);
-            var joint = new Vector3(x, -.174f, 1.210f);
-            shell.Disc(graphite, pivot, .029f, .060f);
-            shell.Disc(aluminium, pivot + Vector3.back * .031f, .011f, .007f);
-            shell.Rod(gasket, pivot, joint, .008f);
-            shell.Rod(graphite, pivot + Vector3.up * .016f, joint + Vector3.up * .009f, .004f);
-            shell.Plate(gasket, joint, new Vector3(.078f, .023f, .023f), .005f);
-            shell.Plate(gasket, joint + Vector3.up * .014f, new Vector3(.89f, .010f, .014f), .004f);
-        }
-
-        void BuildLeverBase(CabGeometry shell, float x)
-        {
-            shell.Plate(graphite, new Vector3(x, -.559f, .565f), new Vector3(.175f, .052f, .29f), .014f, .005f);
-            shell.Plate(gasket, new Vector3(x, -.532f, .565f), new Vector3(.045f, .005f, .241f));
-            for (int i = -4; i <= 4; ++i)
-            {
-                shell.Plate(aluminium, new Vector3(x + .049f, -.532f, .565f + i * .027f),
-                    new Vector3(i == 0 ? .032f : .017f, .003f, .004f));
-            }
-        }
-
-        Transform BuildLever(float x, Material grip)
-        {
-            var lever = new CabGeometry(owned);
-            lever.Rod(aluminium, Vector3.zero, .139f * Vector3.up, .014f);
-            lever.Rod(gasket, Vector3.up * .001f, Vector3.up * .052f, .023f);
-            lever.Plate(grip, new Vector3(0f, .139f, 0f), new Vector3(.122f, .056f, .069f), .021f, .012f);
-            lever.Plate(aluminium, new Vector3(0f, .139f, -.034f), new Vector3(.074f, .012f, .004f), .005f);
-            return lever.Build(transform, "Controller", new Vector3(x, -.538f, .565f));
+            var origin=new Vector3(x,-.228f,1.236f);var plane=Quaternion.Euler(-GlassKinematics.Tilt,0,0);
+            var pivot=new Vector3(side*GlassKinematics.Pivot,0,0);var joint=new Vector3(0,GlassKinematics.JointY,0);
+            shell.Disc(graphite,origin+plane*pivot,.029f,.060f);
+            shell.Disc(aluminium,origin+plane*pivot+Vector3.back*.031f,.011f,.007f);
+            // The pivots, moving blades and analytic clearing mask all inhabit
+            // this same raked pane, rather than a vertical screen-space plane.
+            var mount=new GameObject("Wiper linkage plane").transform;mount.SetParent(transform,false);
+            mount.localPosition=origin;mount.localRotation=plane;
+            var arm=new CabGeometry(owned);arm.Rod(gasket,Vector3.zero,joint-pivot,.008f);
+            arm.Rod(graphite,Vector3.up*.016f,joint-pivot+Vector3.up*.009f,.004f);
+            int i=side<0?0:1;wiperArms[i]=arm.Build(mount,"Wiper arm",pivot);
+            var head=new CabGeometry(owned);head.Plate(gasket,Vector3.zero,new Vector3(.078f,.023f,.023f),.005f);
+            head.Plate(gasket,Vector3.up*GlassKinematics.BladeY,new Vector3(GlassKinematics.HalfBlade*2,.010f,.014f),.004f);
+            wiperBlades[i]=head.Build(wiperArms[i],"Wiper blade",joint-pivot);
         }
 
         void BuildDesk(CabGeometry panel)
         {
-            panel.Plate(console, new Vector3(Centre, 0f, .075f), new Vector3(2.93f, .351f, .13f), .028f, .008f);
-            panel.Plate(graphite, new Vector3(Centre, .157f, .055f), new Vector3(2.94f, .049f, .187f), .015f, .010f);
-            panel.Plate(aluminium, new Vector3(Centre, .145f, -.039f), new Vector3(2.87f, .003f, .002f));
+            // Independently moulded instrument surround and assistant's wing.
+            panel.Plate(console, new Vector3(-.005f, 0f, .063f), new Vector3(1.43f, .345f, .135f), .032f, .012f);
+            panel.Plate(graphite, new Vector3(-.005f, .154f, .034f), new Vector3(1.435f, .044f, .17f), .014f, .008f);
+            panel.Plate(console, new Vector3(-1.48f, -.009f, .080f), new Vector3(1.48f, .317f, .119f), .029f, .012f);
+            panel.Plate(graphite, new Vector3(-1.48f, .144f, .055f), new Vector3(1.47f, .037f, .146f), .012f, .007f);
             panel.Plate(graphite, new Vector3(.432f, 0f, .003f), new Vector3(.405f, .258f, .022f), .013f, .005f);
-            for (int i = 0; i < 6; ++i)
-            {
-                float x = .27f + i * .065f;
-                panel.Plate(gasket, new Vector3(x, -.109f, -.010f), new Vector3(.046f, .023f, .012f), .004f, .002f);
-                panel.Plate(i == 0 ? green : aluminium, new Vector3(x, -.109f, -.016f), new Vector3(.026f, .007f, .003f));
-            }
+            BuildDeskKey(CabControl.DoorOpen,  .299f, -.119f, .153f, "ОТКР.");
+            BuildDeskKey(CabControl.DoorClose, .550f, -.119f, .153f, "ЗАКР.");
+            BuildDoorProofLamp(panel);
             foreach (float x in new[] { -.647f, -.215f, .215f, .647f })
             {
                 for (int side = -1; side <= 1; side += 2)
@@ -117,22 +92,27 @@ namespace RailSim
                         orientation: Quaternion.Euler(0f, 0f, 35f * side));
                 }
             }
-            panel.Plate(gasket, new Vector3(-.821f, .082f, .002f), new Vector3(.275f, .075f, .019f), .007f, .002f);
-            Label("ЭП20-029", new Vector3(-.821f, .082f, -.009f), .038f, .25f, Ice);
-            for (int i = 0; i < 6; ++i)
+            panel.Plate(graphite, new Vector3(-.923f, -.017f, .002f), new Vector3(.43f, .266f, .021f), .015f, .006f);
+            BuildDeskKey(CabControl.Direction, -.80f, .068f, .19f, "РЕВЕРС");
+            BuildDeskKey(CabControl.Emergency, -1.04f, .068f, .19f, "ЭКСТР.");
+            BuildDeskKey(CabControl.Horn, -.80f, -.034f, .19f, "ГУДОК");
+            BuildDeskKey(CabControl.Wipers, -.80f, -.109f, .19f, "ЩЁТКИ");
+            BuildDeskKey(CabControl.Headlamps,-1.04f,-.034f,.19f,"ФАРЫ");
+            BuildDeskKey(CabControl.CabLamp,-1.04f,-.109f,.19f,"СВЕТ");
+            for (int i = 0; i < 2; ++i)
             {
-                panel.Plate(graphite, new Vector3(-.821f, .009f - i * .021f, -.001f),
-                    new Vector3(.262f, .013f, .023f), .004f, .002f);
-            }
-            for (int i = 0; i < 3; ++i)
-            {
-                float x = -1.22f - i * .354f;
-                panel.Plate(graphite, new Vector3(x, 0f, .002f), new Vector3(.326f, .249f, .026f), .014f, .006f);
-                panel.Plate(gasket, new Vector3(x, .012f, -.012f), new Vector3(.29f, .181f, .008f), .008f);
-                for (int button = -2; button <= 2; ++button)
+                float x = -1.42f - i * .435f;
+                panel.Plate(graphite, new Vector3(x, 0f, .002f), new Vector3(.388f, .249f, .026f), .014f, .006f);
+                panel.Plate(gasket, new Vector3(x, .012f, -.012f), new Vector3(.352f, .181f, .008f), .008f);
+                // Blank removable cover rather than dummy unimplemented keys.
+                panel.Plate(console, new Vector3(x, -.003f, -.018f), new Vector3(.347f, .205f, .010f), .012f, .004f);
+                foreach (float dx in new[] { -.151f, .151f })
+                    foreach (float dy in new[] { -.082f, .082f })
+                        panel.Disc(aluminium, new Vector3(x + dx, dy, -.025f), .005f, .003f);
+                if(i==0)
                 {
-                    panel.Plate(console, new Vector3(x + button * .055f, -.10f, -.017f),
-                        new Vector3(.036f, .019f, .018f), .003f, .001f);
+                    panel.Plate(graphite, new Vector3(x, .054f, -.027f), new Vector3(.265f, .067f, .012f), .008f, .003f);
+                    Label("ЭП20-029", new Vector3(x, .054f, -.035f), .028f, .24f, Ice);
                 }
             }
         }

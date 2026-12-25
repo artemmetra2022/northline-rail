@@ -9,21 +9,56 @@ namespace RailSim
     {
         readonly List<(GameObject group, float centre, float range)> areas =
             new List<(GameObject, float, float)>();
-        readonly List<(MeshRenderer green, MeshRenderer warning)> controlled =
-            new List<(MeshRenderer, MeshRenderer)>();
+        readonly List<(MeshRenderer green, MeshRenderer warning, int at)> controlled =
+            new List<(MeshRenderer, MeshRenderer,int)>();
         readonly List<Mesh> meshes = new List<Mesh>();
+        readonly List<GameObject> localOnly=new List<GameObject>();
+        readonly List<GameObject> legacyVegetation=new List<GameObject>();
+        TextMesh forestBoard,forestHeading;
+        Transform extensionRoot,buildParent;
+        readonly HashSet<int> extraChunks=new HashSet<int>();
+        GameObject oldPortal;
+        SceneryMesh extraBuilder;
+        bool coast,meeting;
+        Transform loopRoot;PointBlades lowPoints,highPoints;MeshRenderer oppGo,oppStop,guardGo,guardStop;bool lastOppGo,lastGuard;
+        SceneryMesh passingReserve;
+        readonly List<GameObject> defaultCover=new List<GameObject>();
+        sealed class FrogPair{public int d;public Transform parent;public GameObject normal,cut;}
+        readonly List<FrogPair> frogs=new List<FrogPair>();
+        int displayCode=-1, displaySeconds=-1;
         RailRoute route;
         Material corridor, lettering, green, yellow, red;
+        VegRender flora;CoastDressing shore;JourneyId selectedJourney;
+        bool surfaceReady;int surfaceProfile=-1;
+        internal bool ReplacementForest=>flora!=null && flora.Ready;
+        public void UpdateEnvironment(float metres,Vector3 eye,bool ultra,int pressure=0)
+        {
+            // Submitted each rendered frame; quality never controls physics or signal clearance.
+            if(surfaceReady)
+            {
+                int key=(ultra?3:0)+pressure;
+                if(surfaceProfile!=key){
+                    surfaceProfile=key;float range=(ultra?145:83)*(pressure==0?1:pressure==1?.84f:.67f);
+                    corridor.SetVector("_SurfaceMaps29",new Vector4(1,ultra?.92f:.72f,range,1));
+                }
+            }
+            shore?.Update(metres,ultra,pressure);
+            if(ReplacementForest)flora.Update(metres,eye,selectedJourney,ultra,pressure);
+        }
         Texture2D grain;
         float lastView = float.NegativeInfinity;
         bool lastUltra, lastRed;
 
         public void Initialize(RailRoute alignment)
         {
-            route = alignment;
-            grain = CreateSurfaceGrain();
+            route = alignment;passingReserve=new SceneryMesh(meshes,1400);
+            grain = Resources.Load<Texture2D>("SurfaceGrain");
             corridor = new Material(Resources.Load<Shader>("Corridor"));
             corridor.SetTexture("_Grain",grain);
+            var gravel=Resources.Load<Texture2D>("Surfaces29/Ballast29");var floor=Resources.Load<Texture2D>("Surfaces29/Floor29");
+            surfaceReady=gravel && floor;
+            if(surfaceReady){corridor.SetTexture("_Ballast29",gravel);corridor.SetTexture("_Floor29",floor);corridor.SetVector("_SurfaceMaps29",new Vector4(1,.92f,145,1));}
+            flora=new VegRender(route,transform,corridor);shore=new CoastDressing(meshes,corridor);
             lettering = new Material(Resources.Load<Shader>("StationType"));
             UpdateFont(Art.Font);
             Font.textureRebuilt += UpdateFont;
@@ -32,17 +67,10 @@ namespace RailSim
             red = Art.Glow("Stop", new Color(1,.025f,.008f),3);
 
             var m = new SceneryMesh(meshes);
+            var reserve=new SceneryMesh(meshes,1400);
             for (int d = -350; d < 3650; d += 100)
             {
-                var part = Area("Line " + d, d+50, 50);
-                Countryside.Section(m,route,d);
-                m.Flush(part,"Land and forest",corridor);
-                TrackWorks.Line(m,route,d);
-                m.Flush(part,"Permanent way",corridor);
-                TrackWorks.CloseDetails(m,route,d);
-                Countryside.Verge(m,route,d);
-                var detail = m.Flush(part,"Clips and grasses",corridor,false);
-                areas.Add((detail.gameObject,d+50,-1));
+                BuildChunk(m,reserve,d,false);
             }
             Station(m,0,"СОСНОВАЯ");
             Station(m,Line.Terminus,"ОЗЁРНАЯ");
@@ -53,30 +81,178 @@ namespace RailSim
             foreach (int d in new[] { 28,360,2220,2650 })
                 Board(m,d,Line.Limit(d).ToString(),false);
             Board(m,Line.Terminus+Line.LocoLength/2,"ОП",true);
+            var halt=LocalChild(Area(ServicePlan.HaltName,ServicePlan.Halt-63,86),"Local 703 halt");
+            ForestHalt.Build(m,route);StationFittings.Build(m,route,PlatformStop.ForestHalt);m.Flush(halt,"Platform, timber shelters and station",corridor);
+            foreach(int d in new[]{ForestHalt.NameA,ForestHalt.NameB})
+                Label(halt,route.At(d),4.96f,3.14f,-.072f,"ЛЕСНАЯ ПОЛЯНА",.072f,Color.white);
+            forestHeading=Label(halt,route.At(ForestHalt.BoardAt),5.15f,3.72f,-.109f,"№ 703  ·  ОЗЁРНАЯ",.052f,new Color(.83f,.93f,.87f));
+            forestBoard=Label(halt,route.At(ForestHalt.BoardAt),5.15f,3.40f,-.109f,"ОТПР.  +"+ServicePlan.Clock(ServicePlan.MidDepartureDue),.049f,new Color(1f,.79f,.31f));
+            Board(m,ServicePlan.Approach,"50",false,true);Board(m,ServicePlan.Release,"100",false,true);
+            Board(m,ServicePlan.Halt+Line.LocoLength/2,"ОП",true,true);
+            SelectService(JourneyId.Clear);
             UpdateView(0,true,false);
+        }
+
+        void BuildChunk(SceneryMesh m,SceneryMesh reserve,int d,bool extra)
+        {
+                var part = Area("Line " + d, d+50, 50);
+                bool site=d<=ServicePlan.DeckEnd+3 && d+100>=ServicePlan.DeckStart-2;
+                bool siding=d+100>=MeetPlan.LowJoin-16&&d<=MeetPlan.HighJoin+16;
+                Countryside.Section(m,route,d,site?reserve:null,d==3550?reserve:null,siding?passingReserve:null,surfaceReady,ReplacementForest);
+                if(passingReserve.HasGeometry)Cover(passingReserve.Flush(part,"Passing reserve trees",corridor).gameObject);
+                if(d==3550){oldPortal=reserve.Flush(part,"Legacy end portal",corridor).gameObject;}
+                if(reserve!=null && reserve.HasGeometry)legacyVegetation.Add(reserve.Flush(part,"Optional forest edge",corridor).gameObject);
+                m.Flush(part,"Land and forest",corridor);shore.Build(part,route,d);
+                if(!extra || d<CapePlan.Exit)
+                {
+                    TrackWorks.Line(m,route,d);var normal=m.Flush(part,"Permanent way",corridor);
+                    if(PassingAlignment.HasFrog(d)){var pair=new FrogPair{d=d,parent=part,normal=normal.gameObject};frogs.Add(pair);if(meeting)SelectFrog(pair,true);}
+                    TrackWorks.CloseDetails(m,route,d);TrackVerge29.Shoulder(m,route,d);
+                }
+                TrackVerge29.Section(m,route,d,site?reserve:null,siding?passingReserve:null);
+                var detail = m.Flush(part,"Clips and grasses",corridor,false);
+                if(reserve!=null && reserve.HasGeometry)legacyVegetation.Add(reserve.Flush(detail.transform,"Optional verge",corridor,false).gameObject);
+                if(passingReserve.HasGeometry)Cover(passingReserve.Flush(detail.transform,"Passing reserve verge",corridor,false).gameObject);
+                areas.Add((detail.gameObject,d+50,-1));
+        }
+        void Cover(GameObject g){defaultCover.Add(g);g.SetActive(!meeting);}
+        void SelectFrog(FrogPair p,bool active)
+        {
+            if(active && p.cut==null)
+            {
+                var m=new SceneryMesh(meshes);TrackWorks.Line(m,route,p.d,true);p.cut=m.Flush(p.parent,"Through way with cast crossing",corridor).gameObject;
+            }
+            p.normal.SetActive(!active);if(p.cut!=null)p.cut.SetActive(active);
+        }
+        void EnsureLoop()
+        {
+            if(loopRoot!=null)return;
+            loopRoot=new GameObject("Passing loop 707").transform;loopRoot.SetParent(transform,false);
+            var m=new SceneryMesh(meshes);buildParent=loopRoot;
+            for(int d=MeetPlan.LowJoin;d<MeetPlan.HighJoin;d+=100)
+            {
+                int end=Mathf.Min(d+100,MeetPlan.HighJoin);var section=Area("Siding "+d,(d+end)*.5f,(end-d)*.5f);
+                PassingWay.Section(m,route,d,end);m.Flush(section,"Siding rail, ballast and overhead",corridor);
+            }
+            foreach(float f in new[]{PassingAlignment.LowFrog,PassingAlignment.HighFrog})
+            {var patch=Area("Cast crossing "+(int)f,f,8);PassingWay.Crossing(m,route,f);m.Flush(patch,"47 mm flangeways and check rails",corridor);}
+            var low=Area("West turnout",MeetPlan.LowJoin+17,30);lowPoints=new PointBlades(low,route,false,corridor,meshes);
+            var high=Area("East turnout",MeetPlan.HighJoin-17,30);highPoints=new PointBlades(high,route,true,corridor,meshes);
+            foreach(int d in new[]{MeetPlan.LowJoin+24,MeetPlan.HighJoin-24})
+            {var g=Area("Point hut "+d,d,12);PassingWay.Cabinet(m,route,d);m.Flush(g,"Point machine cabinets",corridor);}
+            foreach(int d in new[]{MeetPlan.LowParallel+19,MeetPlan.HighParallel-16})
+            {
+                var r=Area("БЕРЕГОВОЙ РАЗЪЕЗД "+d,d,0);var pos=route.At(d);m.Frame(pos);
+                m.Box(11.9f,1.02f,0,.13f,3.55f,.13f,Paint(0x75837E,Steel));m.Box(11.9f,2.62f,0,4.2f,.81f,.15f,Paint(0x284959,Steel));
+                m.Flush(r,"Dispatch identification",corridor);Label(r,pos,11.9f,2.64f,-.085f,"РЗД. БЕРЕГОВОЙ",.073f,Color.white);
+            }
+            var west=Area("Opposing exit 3550",3550,0);var op=PassingAlignment.West(route,MeetPlan.Arc(3550));m.Frame(op);
+            m.Box(3.2f,2.12f,0,.19f,5.25f,.20f,Paint(0xB4BCB8,Steel));m.Box(3.2f,4.53f,-.13f,.64f,1.64f,.24f,Paint(0x253035));
+            m.Flush(west,"Westward signal mast",corridor);oppGo=Lens(m,west,5.04f,green);oppStop=Lens(m,west,4.15f,red);
+            oppGo.enabled=false;oppStop.enabled=true;lastOppGo=false;
+            var back=Area("Reverse guard "+MeetPlan.LowClear,MeetPlan.LowClear,0);var main=route.At(MeetPlan.LowClear);
+            m.Frame(new TrackPose(main.Position,main.Rotation*Quaternion.Euler(0,180,0)));
+            m.Box(3.2f,.47f,0,.24f,2.4f,.24f,Paint(0x9BA8A2,Steel));m.Box(3.2f,1.52f,-.13f,.64f,1.23f,.25f,Paint(0x273234));
+            m.Flush(back,"Reverse block mast",corridor);guardGo=Lens(m,back,1.85f,green);guardStop=Lens(m,back,1.22f,red);
+            guardGo.enabled=true;guardStop.enabled=false;lastGuard=false;buildParent=null;
+        }
+        public void DispatchView(Trip trip)
+        {
+            if(!meeting||loopRoot==null)return;var q=trip.Traffic;
+            lowPoints.Set(1-q.WestThrow/(float)MeetPlan.ThrowTicks);highPoints.Set(q.EastThrow/(float)MeetPlan.ThrowTicks);
+            bool go=q.WestProved && !q.Exited && trip.OppTail>MeetPlan.LowJoin-10;
+            if(go!=lastOppGo){lastOppGo=go;oppGo.enabled=go;oppStop.enabled=!go;}
+            if(trip.WestGuard!=lastGuard){lastGuard=trip.WestGuard;guardGo.enabled=!lastGuard;guardStop.enabled=lastGuard;}
+        }
+        void EnsureExtension()
+        {
+            if(extensionRoot!=null)return;
+            extensionRoot=new GameObject("Coastal extension 705").transform;
+            extensionRoot.SetParent(transform,false);
+            extraBuilder=new SceneryMesh(meshes);var m=extraBuilder;buildParent=extensionRoot;
+            var station=Area(CapePlan.Name,CapePlan.End-60,122);
+            CapeTerminal.Build(m,route);StationFittings.Build(m,route,PlatformStop.Cape);m.Flush(station,"Maritime terminal, jetty and beacon",corridor);
+            foreach(int z in new[]{-129,8})Label(station,route.At(CapePlan.End+z),5.6f,3.36f,-.126f,"СЕВЕРНЫЙ МЫС",.078f,Color.white);
+            Label(station,route.At(CapePlan.End-74),8.06f,5.55f,-.63f,"СЕВЕРНЫЙ МЫС",.063f,Color.white);
+            Board(m,CapePlan.Accel,"85",false);Board(m,CapePlan.Slow,"65",false);Board(m,CapePlan.Approach,"40",false);
+            Board(m,CapePlan.End+Line.LocoLength/2,"ОП",true);
+            Signal(m,CapePlan.Distant,yellow);Signal(m,CapePlan.Signal,red);Signal(m,CapePlan.Exit,red);
+            buildParent=null;
+        }
+        void AddExtra(int d)
+        {
+            if(!extraChunks.Add(d))return;
+            buildParent=extensionRoot;BuildChunk(extraBuilder,null,d,true);buildParent=null;
+        }
+        void StreamExtra(float metres,bool ultra)
+        {
+            if(!coast || metres<(ultra?2150:2720))return;
+            // Under a restored train and its tail there must be track immediately.
+            // Further terrain is filled near-first, at most one new chunk per frame.
+            int nearest=-1;float min=99999;float radius=ultra?1460:895;
+            for(int d=3650;d<6050;d+=100)
+            {
+                if(extraChunks.Contains(d))continue;
+                if(d<=metres+20 && d+100>=metres-135){AddExtra(d);continue;}
+                float dist=Mathf.Abs(d+50-metres);
+                if(dist<min && dist<=radius){nearest=d;min=dist;}
+            }
+            if(nearest>=0)AddExtra(nearest);
+        }
+
+        Transform LocalChild(Transform parent,string name)
+        {
+            var o=new GameObject(name);o.transform.SetParent(parent,false);localOnly.Add(o);return o.transform;
+        }
+        public void SelectService(JourneyId service)
+        {
+            selectedJourney=service;bool changed=coast!=CapePlan.Coastal(service) || meeting!=(service==JourneyId.Meet707);coast=CapePlan.Coastal(service);meeting=service==JourneyId.Meet707;
+            if(meeting)EnsureLoop();if(loopRoot!=null)loopRoot.gameObject.SetActive(meeting);
+            foreach(var o in defaultCover)if(o.activeSelf==meeting)o.SetActive(!meeting);foreach(var p in frogs)SelectFrog(p,meeting);
+            bool local=service==JourneyId.Local703 || coast;
+            if(coast)EnsureExtension();
+            if(extensionRoot!=null)extensionRoot.gameObject.SetActive(coast);
+            oldPortal.SetActive(!coast);
+            if(forestHeading){forestHeading.text=meeting?"№ 707  ·  СЕВЕРНЫЙ МЫС":coast?"№ 705  ·  СЕВЕРНЫЙ МЫС":"№ 703  ·  ОЗЁРНАЯ";forestHeading.characterSize=coast?.0375f:.052f;}
+            if(changed)lastView=float.NegativeInfinity;
+            foreach(var o in localOnly)if(o.activeSelf!=local)o.SetActive(local);
+            foreach(var o in legacyVegetation)if(o.activeSelf==local)o.SetActive(!local);
+            displayCode=displaySeconds=-1;
+        }
+        public void PassengerBoard(Trip trip,float metres)
+        {
+            if(!trip.Local || !forestBoard || Mathf.Abs(metres-ServicePlan.Halt)>290)return;
+            int c=trip.MidServed?4:trip.ServiceStop==PlatformStop.ForestHalt?
+                trip.Doors==DoorPhase.Closing?3:trip.CanCloseDoors?2:1:0;
+            int sec=c==1?Mathf.Max(0,Mathf.CeilToInt(ServicePlan.MidDepartureDue-trip.Elapsed)):0;
+            if(c==displayCode && sec==displaySeconds)return;
+            displayCode=c;displaySeconds=sec;
+            forestBoard.text=c==4?"РЕЙС ОТПРАВЛЕН":c==3?"ДВЕРИ ЗАКРЫВАЮТСЯ":c==2?"К ОТПРАВЛЕНИЮ":
+                c==1?$"ПОСАДКА  ·  {sec} С":"ОТПР.  +"+ServicePlan.Clock(ServicePlan.MidDepartureDue);
         }
 
         Transform Area(string title, float centre, float extent)
         {
             var root = new GameObject(title);
-            root.transform.SetParent(transform,false);
+            root.transform.SetParent(buildParent!=null?buildParent:transform,false);
             areas.Add((root,centre,extent));
             return root.transform;
         }
 
         public void UpdateView(float metres, bool ultra, bool redSignal)
         {
+            int priorCount=extraChunks.Count;StreamExtra(metres,ultra);
             bool initial = float.IsNegativeInfinity(lastView);
             if (initial || lastRed != redSignal)
             {
                 foreach (var lights in controlled)
                 {
-                    lights.green.enabled = !redSignal;
-                    lights.warning.enabled = redSignal;
+                    bool stop=lights.at==Line.Exit?!coast:lights.at==CapePlan.Distant||lights.at==CapePlan.Signal?coast&&redSignal:!coast&&redSignal;
+                    lights.green.enabled=!stop; lights.warning.enabled=stop;
                 }
                 lastRed = redSignal;
             }
-            if (Mathf.Abs(lastView - metres) < 10 && ultra == lastUltra) return;
+            if (priorCount==extraChunks.Count && Mathf.Abs(lastView - metres) < 10 && ultra == lastUltra) return;
             lastView = metres;
             lastUltra = ultra;
             foreach (var area in areas)
@@ -91,14 +267,16 @@ namespace RailSim
         {
             var root = Area(title,stop-62,82);
             PassengerStation.Build(m,route.At(stop),stop != 0);
+            StationFittings.Build(m,route,stop==0?PlatformStop.Sosnovaya:PlatformStop.Ozyornaya);
             m.Flush(root,title,corridor);
             for (int d = -126; d <= 14; d += 70)
                 Label(root,route.At(stop+d),5.4f,3.46f,-.09f,title,.091f,Color.white);
         }
 
-        void Board(SceneryMesh m, int d, string text, bool stopping)
+        void Board(SceneryMesh m, int d, string text, bool stopping, bool local=false)
         {
             var root = Area(text,d,0);
+            if(local)root=LocalChild(root,"Local route marker");
             var pose = route.At(d);
             m.Frame(pose);
             m.Box(2.93f,.74f,0,.1f,3.14f,.1f,Paint(0x73767B,Steel));
@@ -108,7 +286,7 @@ namespace RailSim
             Label(root,pose,2.93f,2.4f,-.083f,text,.065f,stopping ? Color.white : Color.black);
         }
 
-        void Label(Transform root, TrackPose pose, float x, float y, float z, string title, float size, Color ink)
+        TextMesh Label(Transform root, TrackPose pose, float x, float y, float z, string title, float size, Color ink)
         {
             var label = new GameObject(title);
             label.transform.SetParent(root,false);
@@ -123,6 +301,7 @@ namespace RailSim
             var renderer = label.GetComponent<MeshRenderer>();
             renderer.sharedMaterial = lettering;
             renderer.shadowCastingMode = ShadowCastingMode.Off;
+            return type;
         }
 
         void UpdateFont(Font font)
@@ -141,7 +320,7 @@ namespace RailSim
             for (int i = 0; i < 3; i++)
                 m.Box(3.2f,4.59f+i*.54f,-.39f,.48f,.05f,.37f,charcoal);
             m.Flush(root,"Mast",corridor);
-            bool fixedAspect = d == Line.Departure || d == Line.Exit;
+            bool fixedAspect = d == Line.Departure || d == CapePlan.Exit;
             if (fixedAspect)
             {
                 Lens(m,root,restrictive == green ? 5.45f : 4.37f,restrictive);
@@ -149,7 +328,7 @@ namespace RailSim
             }
             var clear = Lens(m,root,5.45f,green);
             var warning = Lens(m,root,restrictive == red ? 4.37f : 4.91f,restrictive);
-            controlled.Add((clear,warning));
+            controlled.Add((clear,warning,d));
         }
 
         MeshRenderer Lens(SceneryMesh m, Transform root, float y, Material glass)
@@ -165,56 +344,12 @@ namespace RailSim
             return m.Flush(root,"Lens",glass,false);
         }
 
-        // RGB stores fine grit, larger patches and the bevelled edges of individual ballast stones.
-        static Texture2D CreateSurfaceGrain()
-        {
-            const int size = 256, cells = 32;
-            var tile = new Texture2D(size,size,TextureFormat.RGBA32,true,true)
-            {
-                name = "Ballast and grit", anisoLevel = 4, filterMode = FilterMode.Trilinear
-            };
-            var random = new System.Random(178);
-            var seeds = new Vector2[cells*cells];
-            var tones = new byte[seeds.Length];
-            for (int i = 0; i < seeds.Length; i++)
-            {
-                seeds[i] = new Vector2((float)random.NextDouble(),(float)random.NextDouble());
-                tones[i] = (byte)random.Next(84,242);
-            }
-            var pixels = new Color32[size*size];
-            for (int y = 0; y < size; y++)
-            for (int x = 0; x < size; x++)
-            {
-                Vector2 pixel = new Vector2(x,y) * (cells / (float)size);
-                int winner = 0;
-                float closest = 8, second = 8;
-                for (int row = (int)pixel.y-1; row <= (int)pixel.y+1; row++)
-                for (int col = (int)pixel.x-1; col <= (int)pixel.x+1; col++)
-                {
-                    int i = ((row + cells) % cells) * cells + (col + cells) % cells;
-                    float distance = (seeds[i] + new Vector2(col,row) - pixel).sqrMagnitude;
-                    if (distance < closest)
-                    {
-                        second = closest;
-                        closest = distance;
-                        winner = i;
-                    }
-                    else if (distance < second) second = distance;
-                }
-                byte bevel = (byte)(tones[winner] * Mathf.Clamp01((second - closest) * 11));
-                pixels[y*size+x] = new Color32((byte)random.Next(256),tones[winner],bevel,255);
-            }
-            tile.SetPixels32(pixels);
-            tile.Apply(true,true);
-            return tile;
-        }
-
         void OnDestroy()
         {
+            flora?.Dispose();shore?.Dispose();
             Font.textureRebuilt -= UpdateFont;
             foreach (Mesh mesh in meshes)
                 Destroy(mesh);
-            Destroy(grain);
             Destroy(corridor);
             Destroy(lettering);
         }

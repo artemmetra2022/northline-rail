@@ -42,7 +42,10 @@ namespace RailSim.Editor
                 }
                 pipeline = UniversalRenderPipelineAsset.Create(renderer);
                 var fields = new SerializedObject(pipeline);
-                fields.FindProperty("m_SoftShadowsSupported").boolValue = true;
+                var soft = fields.FindProperty("m_SoftShadowsSupported");
+                if (soft == null)
+                    throw new BuildFailedException("Pinned URP soft-shadow field not found. Check the installed URP version.");
+                soft.boolValue = true;
                 fields.ApplyModifiedPropertiesWithoutUndo();
                 pipeline.supportsHDR = true;
                 pipeline.shadowDistance = 155;
@@ -75,26 +78,111 @@ namespace RailSim.Editor
                 }
                 AssetDatabase.CreateAsset(mat, path);
             }
+            // The vegetation material was formerly created only at runtime. Unity's
+            // default Strip Unused policy can discard its instanced variants during a build.
+            var veg = Need<Shader>(World + "Flora29/Veg.shader");
+            var atlas = Need<Texture2D>(World + "Flora29/Atlas.png");
+            const string seedPath = Generated + "/Resources/NorthlineFloraInstancing.mat";
+            var seed = AssetDatabase.LoadAssetAtPath<Material>(seedPath);
+            if (!seed)
+            {
+                seed = new Material(veg);
+                seed.enableInstancing = true;
+                seed.SetTexture("_MainTex", atlas);
+                AssetDatabase.CreateAsset(seed, seedPath);
+            }
+            else if (seed.shader != veg || !seed.enableInstancing || seed.GetTexture("_MainTex") != atlas)
+            {
+                seed.shader = veg;
+                seed.enableInstancing = true;
+                seed.SetTexture("_MainTex", atlas);
+                EditorUtility.SetDirty(seed);
+            }
             AssetDatabase.SaveAssets();
         }
 
-        static void ValidateAssets()
+        const string World = "Assets/Rail/World/Resources/";
+        static T Need<T>(string path) where T : UnityEngine.Object
         {
+            var item = AssetDatabase.LoadAssetAtPath<T>(path);
+            if (!item) throw new BuildFailedException("Missing or incorrectly imported " + typeof(T).Name + ": " + path);
+            return item;
+        }
+
+        static void ValidateWorldAssets()
+        {
+            Need<Shader>("Assets/Rail/Resources/Afternoon.shader");
+            foreach (var name in new[] {"Corridor","FieldRain","Passenger","PassengerContact","StationType","WindRain","Flora29/Veg"})
+                Need<Shader>(World + name + ".shader");
+            foreach (var name in new[] {"Flora29/Meshset","Shore29/boulder_01","Shore29/coast_rocks_05","Shore29/rock_07","Traffic/DispatchProxy","People/HikerPoses","People/SeniorPoses","People/WalkerPoses"})
+                Need<TextAsset>(World + name + ".bytes");
+            foreach (var name in new[] {"People/Hiker","People/Senior","People/Walker","Surfaces29/Ballast29","Surfaces29/Floor29"})
+                Need<Texture2D>(World + name + ".png");
+            var atlas=Need<Texture2D>(World + "Flora29/Atlas.png");
+            if(atlas.width!=4096 || atlas.height!=2048)
+                throw new BuildFailedException("Flora atlas must import at 4096 x 2048; check the target override.");
+            var seed=Need<Material>(Generated + "/Resources/NorthlineFloraInstancing.mat");
+            if(!seed.enableInstancing || seed.shader != Need<Shader>(World + "Flora29/Veg.shader") || seed.GetTexture("_MainTex") != atlas)
+                throw new BuildFailedException("Invalid Flora29 GPU-instancing preservation material.");
+        }
+
+        [MenuItem("Northline/Diagnostics/Validate assets")]
+        public static void ValidateAssets()
+        {
+            ValidateWorldAssets();
             const string stock = "Assets/Rail/Stock/Resources/RollingStock/";
             foreach (string name in new[] { "EP20", "Coach" })
             {
-                string path = stock + name + ".railmesh";
-                var model = AssetDatabase.LoadAssetAtPath<StockModel>(path);
-                int expected = name == "EP20" ? 10 : 7;
-                if (!model || model.Parts == null || model.Parts.Length != expected)
-                    throw new BuildFailedException("Invalid rolling stock import: " + path);
-                foreach (var part in model.Parts)
-                    if (!part.Mesh || part.Mesh.vertexCount == 0 || part.Mesh.subMeshCount != part.Materials.Length)
-                        throw new BuildFailedException("Invalid mesh in " + path);
+                var reference = AssetDatabase.LoadAssetAtPath<StockModel>(stock + name + ".railmesh");
+                int expected = name == "EP20" ? 10 : 11;
+                if (!reference || reference.Parts == null || reference.Parts.Length != expected)
+                    throw new BuildFailedException("Invalid stock model: " + name);
+                var required = new System.Collections.Generic.HashSet<string>(name=="EP20"
+                    ? new[] { "Body","Front","Centre","Rear","Axle0","Axle1","Axle2","Axle3","Axle4","Axle5" }
+                    : new[] { "Body","Front","Rear","Axle0","Axle1","Axle2","Axle3","DoorRF","DoorRR","DoorLF","DoorLR" });
+                foreach(var part in reference.Parts)
+                    if(!part.Mesh || !required.Remove(part.Mesh.name))
+                        throw new BuildFailedException("Unexpected or duplicate stock part in " + name);
+                if(required.Count!=0) throw new BuildFailedException("Missing stock pivot in " + name);
+                ulong lastTriangles = ulong.MaxValue;
+                foreach (string suffix in new[] { "", "Mid", "Far" })
+                {
+                    string path = stock + name + suffix + ".railmesh";
+                    var model = AssetDatabase.LoadAssetAtPath<StockModel>(path);
+                    if (!model || model.Parts == null || model.Parts.Length != expected)
+                        throw new BuildFailedException("Invalid rolling stock import: " + path);
+                    ulong triangles = 0;
+                    for (int i = 0; i < expected; i++)
+                    {
+                        var part = model.Parts[i];
+                        var near = reference.Parts[i];
+                        if (!part.Mesh || part.Mesh.vertexCount == 0 || !near.Mesh || part.Mesh.name != near.Mesh.name ||
+                            part.Materials == null || near.Materials == null || part.Mesh.subMeshCount != part.Materials.Length ||
+                            part.Materials.Length != near.Materials.Length)
+                            throw new BuildFailedException("Invalid mesh/binding in " + path);
+                        if (name=="Coach" && part.Mesh.name.StartsWith("Door") &&
+                            (part.Materials.Length!=2 || part.Materials[0]!="Passenger" || part.Materials[1]!="Glass"))
+                            throw new BuildFailedException("Invalid door leaf/window material in " + path);
+                        if (name=="Coach" && part.Mesh.name=="Body" &&
+                            (System.Array.IndexOf(part.Materials,"DoorLensR")<0 || System.Array.IndexOf(part.Materials,"DoorLensL")<0))
+                            throw new BuildFailedException("Missing platform indicators in " + path);
+                        for (int j = 0; j < part.Materials.Length; j++)
+                        {
+                            if (part.Materials[j] != near.Materials[j] || part.Mesh.GetIndexCount(j) == 0)
+                                throw new BuildFailedException("Missing stock material slot in " + path);
+                            triangles += part.Mesh.GetIndexCount(j) / 3;
+                        }
+                    }
+                    if (triangles >= lastTriangles) throw new BuildFailedException("LOD did not reduce geometry: " + path);
+                    lastTriangles = triangles;
+                }
             }
             foreach (string texture in new[] { "body_color", "Enamel", "nrm0", "rough0" })
                 if (!AssetDatabase.LoadAssetAtPath<Texture2D>(stock + texture + ".png"))
                     throw new BuildFailedException("Missing stock texture: " + texture);
+            foreach (string noise in new[] { "CloudGrain", "SurfaceGrain" })
+                if (!AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Rail/Resources/" + noise + ".png"))
+                    throw new BuildFailedException("Missing baked noise: " + noise);
             foreach (string face in new[] { "PTS", "Russo" })
             {
                 var font = AssetDatabase.LoadAssetAtPath<Font>("Assets/Rail/Resources/" + face + ".ttf");
@@ -129,6 +217,18 @@ namespace RailSim.Editor
             if (report.summary.result != BuildResult.Succeeded)
                 throw new BuildFailedException($"Android build failed: {report.summary.totalErrors} errors");
             Debug.Log($"Northline APK built: {report.summary.totalSize} bytes.");
+        }
+    }
+
+    // Cover direct Android player builds in addition to the custom GameCI entry point.
+    public sealed class NorthlineBuildGuard : IPreprocessBuildWithReport
+    {
+        public int callbackOrder => -100;
+        public void OnPreprocessBuild(BuildReport report)
+        {
+            if (report.summary.platform != BuildTarget.Android) return;
+            AndroidBuild.PrepareRendering();
+            AndroidBuild.ValidateAssets();
         }
     }
 }

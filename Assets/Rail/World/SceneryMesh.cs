@@ -8,17 +8,21 @@ namespace RailSim
     // Alpha selects a surface response in Corridor.shader.
     internal sealed class SceneryMesh
     {
-        internal const byte Matte = 0, Stone = 50, Gravel = 100, Steel = 150, Glass = 200, Water = 250;
-        readonly List<Vector3> vertices = new List<Vector3>(18000);
-        readonly List<Vector3> normals = new List<Vector3>(18000);
-        readonly List<Color32> colours = new List<Color32>(18000);
-        readonly List<int> indices = new List<int>(27000);
+        internal const byte Matte = 0, Stone = 50, Gravel = 100, Steel = 150, Glass = 200, Window = 210, Fixture = 230, Water = 250;
+        readonly List<Vector3> vertices;
+        readonly List<Vector3> normals;
+        readonly List<Color32> colours;
+        readonly List<int> indices;
         readonly List<Mesh> owned;
         Vector3 origin, right, up, forward;
 
-        internal SceneryMesh(List<Mesh> ownedMeshes)
+        internal bool HasGeometry => vertices.Count!=0;
+
+        internal SceneryMesh(List<Mesh> ownedMeshes,int capacity=18000)
         {
             owned = ownedMeshes;
+            vertices=new List<Vector3>(capacity);normals=new List<Vector3>(capacity);
+            colours=new List<Color32>(capacity);indices=new List<int>(capacity*3/2);
         }
 
         internal static Color32 Paint(int rgb, byte finish = Matte)
@@ -62,6 +66,13 @@ namespace RailSim
             indices.Add(i + 3);
         }
 
+        internal void FacePaint(Vector3 a,Vector3 b,Vector3 c,Vector3 d,Color32 ca,Color32 cb,Color32 cc,Color32 cd)
+        {
+            Vector3 n=Vector3.Cross(b-a,c-a).normalized;int i=vertices.Count;
+            Vertex(a,n,ca);Vertex(b,n,cb);Vertex(c,n,cc);Vertex(d,n,cd);
+            indices.Add(i);indices.Add(i+1);indices.Add(i+2);indices.Add(i);indices.Add(i+2);indices.Add(i+3);
+        }
+
         internal void Triangle(Vector3 a, Vector3 b, Vector3 c, Color32 colour)
         {
             Vector3 n = Vector3.Cross(b - a, c - a).normalized;
@@ -72,6 +83,12 @@ namespace RailSim
             indices.Add(i);
             indices.Add(i + 1);
             indices.Add(i + 2);
+        }
+
+        internal void TrianglePaint(Vector3 a,Vector3 b,Vector3 c,Color32 ca,Color32 cb,Color32 cc)
+        {
+            Vector3 n=Vector3.Cross(b-a,c-a).normalized;int i=vertices.Count;
+            Vertex(a,n,ca);Vertex(b,n,cb);Vertex(c,n,cc);indices.Add(i);indices.Add(i+1);indices.Add(i+2);
         }
 
         internal void Box(float x, float y, float z, float w, float h, float length, Color32 colour)

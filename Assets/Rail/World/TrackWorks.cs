@@ -22,7 +22,7 @@ namespace RailSim
             m.Face(Offset(a,x0,y0), Offset(b,x0,y0), Offset(b,x1,y1), Offset(a,x1,y1), colour);
         }
 
-        internal static void Line(SceneryMesh m, RailRoute route, int start)
+        internal static void Line(SceneryMesh m, RailRoute route, int start, bool crossing=false)
         {
             TrackPose a = route.At(start);
             for (int d = 2; d <= 100; d += 2)
@@ -34,6 +34,7 @@ namespace RailSim
                 Profile(m, a,b,1.62f,-.24f,2.65f,-.79f,ballast);
                 for (int side = -1; side <= 1; side += 2)
                 {
+                    if(crossing && side==1 && PassingAlignment.FrogCell(start+d-1))continue;
                     // The running faces are 1520 mm apart, railhead width is 74 mm.
                     float x = side * .797f;
                     Profile(m,a,b,x-.077f,-.16f,x+.077f,-.16f,Rust);

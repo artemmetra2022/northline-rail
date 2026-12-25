@@ -9,7 +9,7 @@ namespace RailSim
         static readonly Color32 Iron = Paint(0x42545D,Steel);
         static readonly Color32 Roof = Paint(0x775044,Steel);
         static readonly Color32 Navy = Paint(0x16385A);
-        static readonly Color32 GlassBlue = Paint(0x2F4856,Glass);
+        static readonly Color32 GlassBlue = Paint(0x2F4856,Window);
         static readonly Color32 Yellow = Paint(0xFAC636);
 
         internal static void Build(SceneryMesh m, TrackPose pose, bool terminus)
@@ -27,7 +27,7 @@ namespace RailSim
             {
                 m.Box(8,3.98f,z,.14f,5.9f,.14f,Iron);
                 m.Box(7.4f,6.93f,z,1.32f,.11f,.11f,Iron);
-                m.Box(6.92f,6.82f,z,.57f,.14f,.38f,Ivory);
+                m.Box(6.92f,6.82f,z,.57f,.14f,.38f,Paint(0xEFE8D8,Fixture));
                 m.Box(6.5f,1.5f,z+3,.52f,.12f,2.4f,Paint(0xA36A3B));
                 m.Box(6.75f,1.84f,z+3,.1f,.43f,2.4f,Paint(0x91542E));
                 for (int side = -1; side <= 1; side += 2)
