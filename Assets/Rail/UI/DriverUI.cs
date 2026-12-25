@@ -89,6 +89,8 @@ namespace RailSim
             }, Slate, Amber, 19);
         }
 
+        partial void FleetMenuEntry35(RectTransform root,float top);
+
         void Menu(RectTransform root)
         {
             Box(root, -180, -100, 1050, Height + 200, new Color(.02f,.065f,.10f,.96f), ShapeType.Fade);
@@ -151,6 +153,7 @@ namespace RailSim
             Options(root, left, top+638);
             Key(root,"Погода",left+468,top+638,120,56,OpenEnvironment,Slate,Sea,19);
             PracticeMenuEntry31(root,top);
+            FleetMenuEntry35(root,top);
             int best = PlayerPrefs.GetInt(ServicePlan.RecordKey(choice));
             if (best > 0) Label(root, $"Рекорд  {best}", left+471, top+548, 160, 56, 20, Sea, true);
         }

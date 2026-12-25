@@ -4,7 +4,7 @@ using UnityEngine.Rendering;
 
 namespace RailSim
 {
-    public sealed class RollingStock : MonoBehaviour
+    public sealed partial class RollingStock : MonoBehaviour
     {
         public const float LocoLength = Line.LocoLength;
         private const float CoachPitch = 27.1f;

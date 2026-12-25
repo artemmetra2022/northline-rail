@@ -15,10 +15,10 @@ namespace RailSim
         internal static void Build(SceneryMesh m, TrackPose pose, bool terminus)
         {
             m.Frame(pose);
-            m.Box(5.98f,.15f,-62.5f,8,1.8f,161,Paint(0x90918E,Stone));
-            m.Box(2.07f,.93f,-62.5f,.28f,.24f,161,Ivory);
-            m.Box(2.73f,1.057f,-62.5f,.18f,.014f,161,Yellow);
-            for (int z = -142; z < 18; z += 2)
+            m.Box(5.98f,.15f,-84f,8,1.8f,204,Paint(0x90918E,Stone));
+            m.Box(2.07f,.93f,-84f,.28f,.24f,204,Ivory);
+            m.Box(2.73f,1.057f,-84f,.18f,.014f,204,Yellow);
+            for (int z = -185; z < 18; z += 2)
             {
                 m.Box(2.08f,1.058f,z,.3f,.016f,.9f,Paint(0xCF392A));
                 m.Box(6.42f,1.055f,z,7,.01f,.025f,Paint(0x54504A));

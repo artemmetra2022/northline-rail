@@ -7,7 +7,7 @@ namespace RailSim
     // the same station material. No dynamic lights or per-plank GameObjects.
     internal static class CapeTerminal
     {
-        internal const int Start=CapePlan.End-147,End=CapePlan.End+21;
+        internal const int Start=CapePlan.End-186,End=CapePlan.End+21;
         static readonly Color32 Salt=Paint(0xE2D9CA,Stone),Stonework=Paint(0x939D9D,Stone),Blue=Paint(0x244D60,Steel),
             MidBlue=Paint(0x417588,Steel),Red=Paint(0xBC5942),Light=Paint(0xF5C45A),Pave=Paint(0xACB3AC,Stone),
             Dark=Paint(0x303F43,Steel),GlassBlue=Paint(0x6097A0,Window),Warm=Paint(0xAD8056),Green=Paint(0x42675F);
@@ -18,13 +18,13 @@ namespace RailSim
         internal static void Build(SceneryMesh m,RailRoute route)
         {
             m.Frame(route.At(CapePlan.End));const float x=ServicePlan.InnerEdge,far=8.20f,h=ServicePlan.DeckHeight;
-            for(int z=-147;z<21;z+=3)
+            for(int z=-186;z<21;z+=3)
             {
                 Quad(m,x,-.72f,x,h,z,z+3,Stonework);Quad(m,x,h,x+.18f,h,z,z+3,Salt);
                 Quad(m,x+.18f,h,x+.40f,h,z,z+3,Light);Quad(m,x+.40f,h,far,h,z,z+3,z%6==0?Paint(0xA6B0AB):Pave);
                 Quad(m,far,h,far,-.72f,z,z+3,Stonework);Quad(m,x-.006f,.49f,x-.006f,.64f,z,z+3,MidBlue);
             }
-            foreach(int z in new[]{-147,21})m.Box((x+far)*.5f,.165f,z,far-x,1.77f,.035f,Stonework);
+            foreach(int z in new[]{-186,21})m.Box((x+far)*.5f,.165f,z,far-x,1.77f,.035f,Stonework);
             // Outer concourse takes pedestrians from the platform to the pier.
             m.Box(13.45f,.13f,-74,10.5f,1.84f,68,Salt);
             m.Box(20.1f,.14f,-39,23.8f,1.82f,11.8f,Stonework);

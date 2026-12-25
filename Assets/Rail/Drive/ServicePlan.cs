@@ -7,7 +7,7 @@ namespace RailSim
     {
         public const int Halt=1500, Approach=1180, Release=1610, HaltLimit=50;
         public const int MidArrivalDue=114, MidDepartureDue=129, FinalDue=245;
-        public const int DeckStart=Halt-144, DeckEnd=Halt+18;
+        public const int DeckStart=Halt-186, DeckEnd=Halt+18;
         public const float InnerEdge=1.98f, OuterEdge=6.75f, DeckHeight=1.05f;
         public const string HaltName="Лесная Поляна";
         public static string Title(JourneyId j)=>j==JourneyId.Meet707?"Разъезд №707":j==JourneyId.Coast705?"Береговой №705":j==JourneyId.Local703?"Пригородный №703":j==JourneyId.SignalHold?"Ожидание сигнала":"Свободный путь";

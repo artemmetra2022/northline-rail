@@ -4,7 +4,7 @@ namespace RailSim
 {
     // Eight fixed actors, eight low-profile retractable footbridges, three shared
     // appearances. No per-frame instantiation, raycasting or crowd pathfinding.
-    public sealed class PlatformPassengers:MonoBehaviour
+    public sealed partial class PlatformPassengers:MonoBehaviour
     {
         static readonly string[] Names={"Walker","Hiker","Senior"};
         static readonly int Fade=Shader.PropertyToID("_Fade"),Blend=Shader.PropertyToID("_Blend"),Gait=Shader.PropertyToID("_Gait");

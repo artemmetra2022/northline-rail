@@ -1,0 +1,312 @@
+using System;
+using System.IO;
+
+namespace RailSim
+{
+    // Private supplementary driving services. These are illustrative GAME physics,
+    // not real locomotive operating instructions or a signalling authority.
+    public enum FleetJourney35 : byte { Freight, Passenger }
+    public enum FleetDoor35 : byte { Locked, Opening, Open, Closing }
+    public enum FleetPhase35 : byte { Start, Running, Stop, Final, Complete }
+
+    public sealed class FleetDrive35
+    {
+        public const float StepSeconds=.02f;
+        public const int PantographTicks=100, OpenTicks=80, CloseTicks=90, BoardTicks=300, CargoTicks=200;
+        public const float StopTolerance=3.0f;
+        public const float OpposingStart=4230, OpposingEnd=3490, OpposingTrigger=3350;
+        // Station limits use the active leading vehicle datum. Freight: midpoint of the
+        // entire two-section locomotive; Passenger: EP20 centre. No legacy save IDs.
+        static readonly float[] passengerStops={0,ServicePlan.Halt,Line.Terminus,CapePlan.End};
+        static readonly float[] freightStops={0,Line.Terminus,CapePlan.End};
+        static readonly string[] passengerNames={"Сосновая",ServicePlan.HaltName,"Озёрная",CapePlan.Name};
+        static readonly string[] freightNames={"Сосновая","Грузовой пункт · Озёрная","Грузовой пункт · Северный Мыс"};
+        readonly FleetJourney35 kind;
+        FleetPhase35 phase;
+        FleetDoor35 doors;
+        double position, speed, energy, oppArc;
+        float power, brake, air=1, cylinder, acceleration, oppSpeed;
+        int direction=1,ticks,stop,doorTick,dwell,pantoA=PantographTicks,pantoB,overspeed,overruns;
+        bool emergency,loaded,cargoHandled,cargoAction,raiseA=true,raiseB,contactA,contactB,opposingStarted,failed,overshot;
+        public FleetDrive35(FleetJourney35 kind)
+        {
+            if(kind!=FleetJourney35.Freight&&kind!=FleetJourney35.Passenger)throw new ArgumentOutOfRangeException(nameof(kind));
+            this.kind=kind;phase=Freight?FleetPhase35.Running:FleetPhase35.Start;stop=Freight?1:0;
+            raiseB=Freight;pantoB=Freight?PantographTicks:0;oppArc=MeetPlan.Arc(OpposingStart);brake=1;
+        }
+        bool Freight=>kind==FleetJourney35.Freight;
+        float[] Stops=>Freight?freightStops:passengerStops;
+        string[] Names=>Freight?freightNames:passengerNames;
+        public FleetJourney35 Kind=>kind;
+        public FleetPhase35 Phase=>phase;
+        public float Position=>(float)position;
+        public float Speed=>(float)speed;
+        public float SpeedKmh=>Math.Abs(Speed)*3.6f;
+        public float Kmh=>SpeedKmh;
+        public float Elapsed=>ticks*StepSeconds;
+        public float Power=>power;
+        public float Brake=>brake;
+        public int Direction=>direction;
+        public bool Reverse=>direction<0;
+        public bool Emergency=>emergency;
+        public bool Stopped=>speed==0;
+        public bool Loaded=>loaded;
+        // Pure progress for rendering, normalized empty=0/full=1. Physical
+        // mass and committed Loaded state switch only after the 4s transfer.
+        public float CargoFill01=>!Freight?0f:Serving&&cargoAction?
+            (phase==FleetPhase35.Stop?(float)dwell/CargoTicks:1f-(float)dwell/CargoTicks):(loaded?1f:0f);
+        public bool CargoHandled=>cargoHandled;
+        public FleetDoor35 Doors=>doors;
+        public bool DoorsLocked=>doors==FleetDoor35.Locked;
+        public float DoorTravel=>doors==FleetDoor35.Open?1f:doors==FleetDoor35.Opening?doorTick/(float)OpenTicks:doors==FleetDoor35.Closing?1f-doorTick/(float)CloseTicks:0;
+        bool Serving=>phase==FleetPhase35.Start||phase==FleetPhase35.Stop||phase==FleetPhase35.Final;
+        public bool DoorCommandAvailable=>!Freight&&Serving&&Stopped&&!emergency&&power==0&&(DoorsLocked||doors==FleetDoor35.Open&&dwell>=BoardTicks);
+        public bool CargoCommandAvailable=>Freight&&Serving&&Stopped&&!emergency&&power==0&&!cargoAction&&(phase==FleetPhase35.Stop?!loaded&& !cargoHandled:phase==FleetPhase35.Final&&loaded&&cargoHandled);
+        public float DwellElapsed=>dwell*StepSeconds;
+        public float DwellRequired=>Freight?CargoTicks*StepSeconds:BoardTicks*StepSeconds;
+        public float ServiceProgress=>Serving?Math.Min(1f,(float)dwell/(Freight?CargoTicks:BoardTicks)):0f;
+        public bool PantographACommand=>raiseA;
+        public bool PantographBCommand=>raiseB;
+        public float PantographATravel=>pantoA/(float)PantographTicks;
+        public float PantographBTravel=>pantoB/(float)PantographTicks;
+        public bool ContactA=>contactA&&raiseA&&pantoA==PantographTicks;
+        public bool ContactB=>Freight&&contactB&&raiseB&&pantoB==PantographTicks;
+        public bool TractionAvailable=>!Finished&&phase==FleetPhase35.Running&&DoorsLocked&&direction!=0&&!emergency&&(ContactA||ContactB);
+        public float EffectiveTraction=>TractionAvailable&&brake<.08f&&cylinder<.14f?power:0;
+        public float Air=>air;
+        public float BrakeCylinder=>cylinder;
+        public float EnergyKwh=>(float)energy;
+        public float Acceleration=>acceleration;
+        public float MassKg=>FleetProfile36.Mass(Freight,loaded);
+        public int StopIndex=>stop;
+        public int StopCount=>Stops.Length;
+        public float Target=>Stops[stop];
+        public float DistanceToTarget=>Target-Position;
+        public string TargetName=>Names[stop];
+        public float MaxKmh=>Math.Min(CapePlan.Limit(Position),Freight?85:100);
+        // Conservative GAME driver hint only. Looks ahead to board restrictions
+        // and the required stop; it never applies brakes or controls the vehicle.
+        static readonly float[] advisoryMarks={360,1180,1610,2220,2650,3160,4540,5030};
+        static readonly int[] advisoryLimits={100,50,100,60,40,85,65,40};
+        public float AdvisoryKmh
+        {
+            get {
+                if(phase!=FleetPhase35.Running)return 0;
+                double remain=direction<0?-DistanceToTarget:DistanceToTarget;
+                if(remain<0)return 0;
+                double want=Math.Min(MaxKmh/3.6,Math.Sqrt(2*.32*Math.Max(0,remain-1.15)));
+                if(direction>=0)for(int i=0;i<advisoryMarks.Length;i++)
+                {
+                    float d=advisoryMarks[i]-Position;if(d<=0||d>=remain)continue;
+                    want=Math.Min(want,Math.Sqrt(Math.Pow(Math.Min(advisoryLimits[i],Freight?85:100)/3.6,2)+2*.44*Math.Max(0,d-12)));
+                }
+                else for(int i=advisoryMarks.Length-1;i>=0;i--)
+                {
+                    float d=Position-advisoryMarks[i];if(d<=0||d>=remain)continue;
+                    int limit=i==0?60:advisoryLimits[i-1];
+                    want=Math.Min(want,Math.Sqrt(Math.Pow(Math.Min(limit,Freight?85:100)/3.6,2)+2*.44*Math.Max(0,d-12)));
+                }
+                if(remain<90)want=Math.Min(want,Math.Max(.64,.075*(remain-1.75)));
+                return remain<=2.1?0:(float)(want*3.6);
+            }
+        }
+        public bool Complete=>phase==FleetPhase35.Complete&&!failed;
+        public bool Failed=>failed;
+        public bool Finished=>phase==FleetPhase35.Complete;
+        public int Score=>failed?0:(int)Math.Max(0L,100L-(overspeed/100L)-overruns*5L);
+        // Entire 44.9 m pair remains inside the parallel (7.2 m lateral) corridor.
+        // At west and east limits there is >7 m buffer even with a 46 m bounding envelope.
+        public bool OpposingActive=>true;
+        public float OpposingChain=>MeetPlan.Chain((float)oppArc);
+        public float OpposingDistance=>Math.Max(0,MeetPlan.Arc(OpposingStart)-(float)oppArc);
+        public float OpposingSpeed=>oppSpeed;
+        public bool OpposingStarted=>opposingStarted;
+        public string Notice
+        {
+            get {
+                if(Failed)return "Граница маршрута пройдена. Рейс завершён.";
+                if(Complete)return Freight?"Уголь доставлен и выгружен. Рейс завершён.":"Пассажирский рейс завершён.";
+                if(emergency)return "Экстренное торможение · сбросьте на остановке";
+                if(Serving)
+                {
+                    if(Freight)return cargoAction?"Идёт обслуживание груза":phase==FleetPhase35.Final?"Выгрузите уголь":"Загрузите уголь";
+                    if(doors==FleetDoor35.Opening)return "Открываются двери";
+                    if(doors==FleetDoor35.Closing)return "Закрываются двери";
+                    if(doors==FleetDoor35.Open)return dwell<BoardTicks?"Посадка / высадка":"Закройте двери для отправления";
+                    return "Откройте двери у платформы";
+                }
+                if(!ContactA&&!ContactB)return "Нет контакта · тяга отключена";
+                if(overshot&&DistanceToTarget < -StopTolerance)return "Вернитесь к метке остановки";
+                if(SpeedKmh>MaxKmh+1)return "Превышение скорости";
+                return "";
+            }
+        }
+        static float Unit(float x)=>float.IsNaN(x)||float.IsInfinity(x)?0:Math.Max(0,Math.Min(1,x));
+        static float Approach(float from,float target,float step)=>from<target?Math.Min(target,from+step):Math.Max(target,from-step);
+        public void SetPower(float value){if(!Finished)power=Serving||emergency?0:Unit(value);}
+        public void SetBrake(float value){if(!Finished)brake=Unit(value);}
+        public void SetReverser(int next)
+        {if(!Finished&&Stopped&&power==0&&next>=-1&&next<=1)direction=next;}
+        public void ToggleEmergency()
+        {
+            if(Finished)return;
+            if(emergency){if(Stopped){emergency=false;brake=1;}return;}
+            emergency=true;power=0;
+        }
+        public void TogglePantographA(){if(!Finished){raiseA=!raiseA;if(!raiseA)contactA=false;}}
+        public void TogglePantographB(){if(Freight&&!Finished){raiseB=!raiseB;if(!raiseB)contactB=false;}}
+        public void ToggleDoor()
+        {
+            if(!DoorCommandAvailable)return;
+            if(DoorsLocked){doors=FleetDoor35.Opening;doorTick=0;dwell=0;power=0;}
+            else{doors=FleetDoor35.Closing;doorTick=0;power=0;}
+        }
+        public void SetLoaded(bool value)
+        {
+            if(!CargoCommandAvailable||value!=(phase==FleetPhase35.Stop))return;
+            cargoAction=true;power=0;dwell=0;
+        }
+        void Depart()
+        {
+            if(phase==FleetPhase35.Final)
+            {phase=FleetPhase35.Complete;power=0;brake=1;contactA=contactB=false;return;}
+            phase=FleetPhase35.Running;stop++;overshot=false;power=0;brake=1;
+            dwell=0;doorTick=0;cargoAction=false;
+        }
+        void Service()
+        {
+            speed=0;acceleration=0;power=0;
+            if(emergency)return;
+            if(Freight)
+            {
+                if(cargoAction&&++dwell>=CargoTicks){loaded=phase==FleetPhase35.Stop;if(loaded)cargoHandled=true;Depart();}
+                return;
+            }
+            if(doors==FleetDoor35.Opening&&++doorTick>=OpenTicks){doors=FleetDoor35.Open;doorTick=0;dwell=0;}
+            else if(doors==FleetDoor35.Open&&dwell<BoardTicks)dwell++;
+            else if(doors==FleetDoor35.Closing&&++doorTick>=CloseTicks){doors=FleetDoor35.Locked;doorTick=0;Depart();}
+        }
+        void OpposingStep()
+        {
+            if(!opposingStarted&&Position>=OpposingTrigger)opposingStarted=true;
+            if(!opposingStarted)return;
+            double end=MeetPlan.Arc(OpposingEnd),remain=Math.Max(0,oppArc-end);
+            float want=Math.Min(9.2f,(float)Math.Sqrt(2*.6*remain));
+            float old=oppSpeed;
+            oppSpeed=Approach(oppSpeed,want,.6f*StepSeconds);
+            double move=(oppSpeed+old)*.5*StepSeconds;
+            if(move>=remain){oppArc=end;oppSpeed=0;}
+            else oppArc-=move;
+        }
+        public void Step(bool hasContactA,bool hasContactB)
+        {
+            if(Finished)return;
+            if(ticks<int.MaxValue)ticks++;
+            pantoA=Math.Max(0,Math.Min(PantographTicks,pantoA+(raiseA?1:-1)));
+            pantoB=Freight?Math.Max(0,Math.Min(PantographTicks,pantoB+(raiseB?1:-1))):0;
+            contactA=hasContactA&&raiseA&&pantoA==PantographTicks;contactB=Freight&&hasContactB&&raiseB&&pantoB==PantographTicks;
+            // Reservoir and cylinder are dimensionless indicators for the game.
+            float aim=emergency?1:brake;float prior=cylinder;
+            cylinder=Approach(cylinder,aim,StepSeconds*(emergency?4.5f:aim>cylinder?1.4f:2.2f));
+            air=Unit(air+StepSeconds*(aim<.15f?.036f:.007f)-Math.Max(0,cylinder-prior)*(emergency?.28f:.19f));
+            OpposingStep();
+            if(Serving){Service();return;}
+            double mass=MassKg,velocity=speed;
+            double grade=FleetProfile36.Grade(Freight,loaded,Position);
+            double engine=(Freight?340000:214000)*EffectiveTraction;
+            engine=Math.Min(engine,(Freight?8.3e6:4.8e6)*EffectiveTraction/Math.Max(1,Math.Abs(velocity)));
+            double drive=engine*direction-mass*9.81*grade;
+            double drag=mass*9.81*.0018+Math.Abs(velocity)*Math.Abs(velocity)*50;
+            double brakeForce=FleetProfile36.ServiceForce(Freight,loaded)*(emergency?1.45:1)*cylinder*(.45+.55*air);
+            double resistance=drag+brakeForce;
+            double net=drive-(velocity==0?Math.Sign(drive):Math.Sign(velocity))*resistance;
+            if(velocity==0&&Math.Abs(drive)<=resistance)net=0;
+            double next=velocity+net/mass*StepSeconds;
+            if(velocity!=0&&velocity*next<=0&&Math.Abs(drive)<=resistance)next=0;
+            if(velocity!=0&&velocity*next<0&&drive*velocity>=0)next=0;
+            if(Math.Abs(next)<.0008&&Math.Abs(drive)<=resistance)next=0;
+            acceleration=(float)((next-velocity)/StepSeconds);speed=next;
+            position+=(velocity+next)*.5*StepSeconds;
+            energy+=Math.Max(0,engine*direction*(velocity+next)*.5)*StepSeconds/3600000;
+            if(SpeedKmh>MaxKmh+1&&overspeed<int.MaxValue)overspeed++;
+            if(position>Target+StopTolerance&&!overshot){overshot=true;if(overruns<int.MaxValue)overruns++;}
+            if(position<-46||position>CapePlan.End+26)
+            {failed=true;phase=FleetPhase35.Complete;speed=0;power=0;brake=1;contactA=contactB=false;return;}
+            if(Stopped&&Math.Abs(position-Target)<=StopTolerance)
+            {phase=stop==Stops.Length-1?FleetPhase35.Final:FleetPhase35.Stop;power=0;brake=1;dwell=0;cargoAction=false;}
+        }
+
+        // Snapshot payload has a fixed schema. FleetSave35 independently authenticates
+        // this payload and journal generation before any state is restored.
+        internal byte[] Capture()
+        {
+            using(var outp=new MemoryStream())using(var w=new BinaryWriter(outp))
+            {
+                w.Write((byte)kind);w.Write((byte)phase);w.Write((byte)doors);
+                w.Write(position);w.Write(speed);w.Write(energy);w.Write(oppArc);
+                w.Write(power);w.Write(brake);w.Write(air);w.Write(cylinder);w.Write(acceleration);w.Write(oppSpeed);
+                w.Write(direction);w.Write(ticks);w.Write(stop);w.Write(doorTick);w.Write(dwell);w.Write(pantoA);w.Write(pantoB);w.Write(overspeed);w.Write(overruns);
+                w.Write(emergency);w.Write(loaded);w.Write(cargoHandled);w.Write(cargoAction);w.Write(raiseA);w.Write(raiseB);w.Write(contactA);w.Write(contactB);w.Write(opposingStarted);w.Write(failed);w.Write(overshot);
+                w.Flush();return outp.ToArray();
+            }
+        }
+        static bool Range(double a,double lo,double hi)=>!double.IsNaN(a)&&!double.IsInfinity(a)&&a>=lo&&a<=hi;
+        bool Valid()
+        {
+            if(!Range((int)phase,0,4)||!Range((int)doors,0,3)||stop<0||stop>=Stops.Length||
+                !Range(position,-48,CapePlan.End+28)||!Range(speed,-90,90)||!Range(energy,0,10000000)||
+                !Range(oppArc,MeetPlan.Arc(OpposingEnd)-.001,MeetPlan.Arc(OpposingStart)+.001)||
+                !Range(power,0,1)||!Range(brake,0,1)||!Range(air,0,1)||!Range(cylinder,0,1)||!Range(acceleration,-200,200)||!Range(oppSpeed,0,9.3)||
+                !Range(direction,-1,1)||!Range(ticks,0,int.MaxValue)||!Range(pantoA,0,PantographTicks)||!Range(pantoB,0,PantographTicks)||overspeed<0||overspeed>ticks||overruns<0||overruns>ticks||
+                contactA&&(!raiseA||pantoA!=PantographTicks)||contactB&&(!raiseB||pantoB!=PantographTicks)||
+                !opposingStarted&&(oppSpeed!=0||oppArc!=MeetPlan.Arc(OpposingStart))||
+                oppArc<=MeetPlan.Arc(OpposingEnd)&&oppSpeed!=0)
+                return false;
+            if(Serving&&(speed!=0||power!=0||Math.Abs(position-Target)>StopTolerance)||
+                !Serving&&!DoorsLocked||emergency&&power!=0||failed&&!Finished||
+                Finished&&(speed!=0||power!=0)||!failed&&Finished&&(stop!=Stops.Length-1||Math.Abs(position-Target)>StopTolerance)||
+                phase==FleetPhase35.Start&&(Freight||stop!=0)||phase==FleetPhase35.Running&&stop==0||
+                phase==FleetPhase35.Stop&&(stop<1||stop>=Stops.Length-1)||phase==FleetPhase35.Final&&stop!=Stops.Length-1)
+                return false;
+            if(Freight)
+            {
+                if(!DoorsLocked||doorTick!=0||dwell<0||dwell>CargoTicks||stop==0||
+                    stop==1&&cargoHandled||stop==2&&!cargoHandled||
+                    phase==FleetPhase35.Running&&(cargoAction||dwell!=0||loaded!=(stop==2))||
+                    phase==FleetPhase35.Stop&&(loaded||!cargoAction&&dwell!=0||dwell>=CargoTicks)||
+                    phase==FleetPhase35.Final&&(!loaded||!cargoAction&&dwell!=0||dwell>=CargoTicks)||
+                    !failed&&Finished&&(loaded||!cargoHandled||!cargoAction||dwell!=CargoTicks))
+                    return false;
+            }
+            else
+            {
+                if(loaded||cargoHandled||cargoAction||raiseB||pantoB!=0||contactB||dwell<0||dwell>BoardTicks||
+                    doors==FleetDoor35.Opening&&(doorTick<0||doorTick>=OpenTicks||dwell!=0)||
+                    doors==FleetDoor35.Closing&&(doorTick<0||doorTick>=CloseTicks||dwell!=BoardTicks)||
+                    phase==FleetPhase35.Running&&dwell!=0||!failed&&Finished&&dwell!=BoardTicks||
+                    Serving&&DoorsLocked&&dwell!=0||
+                    (doors==FleetDoor35.Locked||doors==FleetDoor35.Open)&&doorTick!=0)return false;
+            }
+            return true;
+        }
+        internal static bool Restore(byte[] payload,FleetJourney35 expected,out FleetDrive35 drive)
+        {
+            drive=null;
+            try {
+                using(var r=new BinaryReader(new MemoryStream(payload,false)))
+                {
+                    var k=(FleetJourney35)r.ReadByte();if(k!=expected)return false;
+                    var x=new FleetDrive35(k){phase=(FleetPhase35)r.ReadByte(),doors=(FleetDoor35)r.ReadByte(),
+                        position=r.ReadDouble(),speed=r.ReadDouble(),energy=r.ReadDouble(),oppArc=r.ReadDouble(),
+                        power=r.ReadSingle(),brake=r.ReadSingle(),air=r.ReadSingle(),cylinder=r.ReadSingle(),acceleration=r.ReadSingle(),oppSpeed=r.ReadSingle(),
+                        direction=r.ReadInt32(),ticks=r.ReadInt32(),stop=r.ReadInt32(),doorTick=r.ReadInt32(),dwell=r.ReadInt32(),pantoA=r.ReadInt32(),pantoB=r.ReadInt32(),overspeed=r.ReadInt32(),overruns=r.ReadInt32(),
+                        emergency=r.ReadBoolean(),loaded=r.ReadBoolean(),cargoHandled=r.ReadBoolean(),cargoAction=r.ReadBoolean(),raiseA=r.ReadBoolean(),raiseB=r.ReadBoolean(),contactA=r.ReadBoolean(),contactB=r.ReadBoolean(),opposingStarted=r.ReadBoolean(),failed=r.ReadBoolean(),overshot=r.ReadBoolean()};
+                    if(r.BaseStream.Position!=r.BaseStream.Length||!x.Valid())return false;
+                    // Reject all noncanonical encodings, including bool bytes >1.
+                    var exact=x.Capture();for(int i=0;i<exact.Length;i++)if(exact[i]!=payload[i])return false;
+                    drive=x;return true;
+                }
+            }catch(ArgumentException){return false;}catch(IOException){return false;}
+        }
+    }
+}

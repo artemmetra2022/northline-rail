@@ -20,7 +20,7 @@ namespace RailSim
             if(a<(shrub?7.2f:13f)||a>295f)return false;
             if(d>=BaseEnd&&!CapePlan.Coastal(journey))return false;
             if(Mathf.Abs(d-128)<(shrub?22:29)&&a<113)return false;
-            if(((d>=-230&&d<145)||(d>=2760&&d<3145)||(d>=5225&&d<5455))&&a<(shrub?37:46))return false;
+            if(((d>=-230&&d<145)||(d>=2760&&d<3145)||(d>=5205&&d<5455))&&a<(shrub?37:46))return false;
             if(x<0&&d>=550&&d<1000&&a<51)return false;
             // Keep lakeside trees offshore of the rail and permit the dry far bank.
             if(x>0&&d>=2270&&d<=2800&&a>9&&a<108)return false;

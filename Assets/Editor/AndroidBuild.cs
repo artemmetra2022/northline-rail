@@ -9,7 +9,7 @@ using UnityEngine.Rendering.Universal;
 namespace RailSim.Editor
 {
     // Generate with the installed version of URP so all renderer shader references are native.
-    public static class AndroidBuild
+    public static partial class AndroidBuild
     {
         const string Generated = "Assets/Generated";
         const string PipelinePath = Generated + "/Northline.asset";
@@ -126,10 +126,12 @@ namespace RailSim.Editor
                 throw new BuildFailedException("Invalid Flora29 GPU-instancing preservation material.");
         }
 
+        static partial void ValidateAdditionalFleet35();
         [MenuItem("Northline/Diagnostics/Validate assets")]
         public static void ValidateAssets()
         {
             ValidateWorldAssets();
+            ValidateAdditionalFleet35();
             const string stock = "Assets/Rail/Stock/Resources/RollingStock/";
             foreach (string name in new[] { "EP20", "Coach" })
             {

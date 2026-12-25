@@ -1,0 +1,3 @@
+northline-rail/0.3.5/private-complete
+freight_tank,freight_gondola,double_deck,vl85,track_scan
+No public distribution. See Docs/Fleet-0.3.5/RIGHTS.md.

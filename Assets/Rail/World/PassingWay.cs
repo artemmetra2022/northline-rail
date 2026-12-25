@@ -22,10 +22,10 @@ namespace RailSim
         }
         static void Rail(SceneryMesh m,TrackPose a,TrackPose b,float x)
         {
-            Strip(m,a,b,x-.077f,x+.077f,x-.077f,x+.077f,-.161f,Web);
-            Side(m,a,b,x-.010f,x-.010f,-.16f,-.043f,Web,false);Side(m,a,b,x+.010f,x+.010f,-.16f,-.043f,Web,true);
+            Strip(m,a,b,x-.077f,x+.077f,x-.077f,x+.077f,-.161f,TrackScan35.Finish(Web,TrackScan35.Upright));
+            Side(m,a,b,x-.010f,x-.010f,-.16f,-.043f,TrackScan35.Finish(Web,TrackScan35.Upright),false);Side(m,a,b,x+.010f,x+.010f,-.16f,-.043f,TrackScan35.Finish(Web,TrackScan35.Upright),true);
             Strip(m,a,b,x-.037f,x+.037f,x-.037f,x+.037f,0,Top);
-            Side(m,a,b,x-.037f,x-.037f,-.04f,0,Web,false);Side(m,a,b,x+.037f,x+.037f,-.04f,0,Web,true);
+            Side(m,a,b,x-.037f,x-.037f,-.04f,0,TrackScan35.Finish(Web,TrackScan35.Upright),false);Side(m,a,b,x+.037f,x+.037f,-.04f,0,TrackScan35.Finish(Web,TrackScan35.Upright),true);
         }
         internal static Vector3 Contact(RailRoute main,float s,float height=6.10f)
         {
@@ -41,10 +41,10 @@ namespace RailSim
                 int next=Math.Min(s+2,end);float mid=(s+next)*.5f;var a=PassingAlignment.At(route,s);var b=PassingAlignment.At(route,next);
                 float da=MeetPlan.Offset(s),db=MeetPlan.Offset(next);
                 // Only expose ballast to the right of the existing main bed at the toe.
-                Strip(m,a,b,Math.Max(-1.68f,1.63f-da),1.69f,Math.Max(-1.68f,1.63f-db),1.69f,-.253f,Ballast);
+                Strip(m,a,b,Math.Max(-1.68f,1.63f-da),1.69f,Math.Max(-1.68f,1.63f-db),1.69f,-.253f,TrackScan35.Finish(Ballast,TrackScan35.Bed));
                 var ba=P(a,1.69f,-.253f);var bb=P(b,1.69f,-.253f);
-                m.Face(ba,bb,P(b,2.50f,-.76f),P(a,2.50f,-.76f),Ballast);
-                if(Math.Min(da,db)>3.9f)m.Face(P(a,-2.50f,-.76f),P(b,-2.50f,-.76f),P(b,-1.68f,-.253f),P(a,-1.68f,-.253f),Ballast);
+                m.Face(ba,bb,P(b,2.50f,-.76f),P(a,2.50f,-.76f),TrackScan35.Finish(Ballast,TrackScan35.Bed));
+                if(Math.Min(da,db)>3.9f)m.Face(P(a,-2.50f,-.76f),P(b,-2.50f,-.76f),P(b,-1.68f,-.253f),P(a,-1.68f,-.253f),TrackScan35.Finish(Ballast,TrackScan35.Bed));
                 bool movable=mid<MeetPlan.LowJoin+Toe||mid>MeetPlan.HighJoin-Toe;
                 if(!movable)
                 {
@@ -58,8 +58,8 @@ namespace RailSim
             {
                 float s=start+(i+.5f)*.625f,off=MeetPlan.Offset(s);
                 if(off<.025f)continue;
-                if(off<2.86f){m.Frame(route.At(s));m.Box(1.36f+off*.5f,-.225f,0,off,.106f,.247f,Tie);}
-                else{m.Frame(PassingAlignment.At(route,s));m.Box(0,-.224f,0,2.71f,.108f,.25f,Tie);}
+                if(off<2.86f){m.Frame(route.At(s));m.Box(1.36f+off*.5f,-.225f,0,off,.106f,.247f,TrackScan35.Finish(Tie,TrackScan35.Tie));}
+                else{m.Frame(PassingAlignment.At(route,s));m.Box(0,-.224f,0,2.71f,.108f,.25f,TrackScan35.Finish(Tie,TrackScan35.Tie));}
             }
             for(int s=start;s<end;s+=50)
             {
@@ -67,7 +67,7 @@ namespace RailSim
                 m.Beam(Contact(route,s),Contact(route,t),.021f,.020f,Wire);
                 m.Beam(Contact(route,s,7.50f),Contact(route,t,7.50f),.022f,.020f,Wire);
                 float side=Math.Max(4.65f,10.45f-MeetPlan.Offset(s));m.Frame(a);
-                m.Box(side,3.8f,0,.24f,9.3f,.25f,Tie);m.Box(side,-.11f,0,.51f,1.45f,.48f,Dark);
+                m.Box(side,3.8f,0,.24f,9.3f,.25f,TrackScan35.Finish(Tie,TrackScan35.Tie));m.Box(side,-.11f,0,.51f,1.45f,.48f,Dark);
                 m.Beam(m.Point(side,7.53f),m.Point(-.42f,7.53f),.075f,.07f,Wire);
                 m.Beam(m.Point(side,5.55f),m.Point(.35f,7.48f),.07f,.07f,Wire);
                 m.Beam(m.Point(.28f,7.51f),m.Point(0,6.12f),.043f,.043f,Wire);

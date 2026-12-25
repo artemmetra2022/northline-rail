@@ -23,7 +23,7 @@ namespace RailSim
                 int chips=2+rng.Next(3);for(int k=0;k<chips;k++)
                 {
                     float d=s+(U(rng)-.5f)*1.1f,ax=centre+(U(rng)-.5f)*.19f;
-                    if(side>0 && (d>=-169&&d<=20||d>=ServicePlan.DeckStart-2&&d<=ServicePlan.DeckEnd+2||d>=2831&&d<=3021||d>=CapeTerminal.Start-2&&d<=CapeTerminal.End+2) && ax>2.05f)continue;
+                    if(side>0 && (d>=-188&&d<=20||d>=ServicePlan.DeckStart-2&&d<=ServicePlan.DeckEnd+2||d>=2812&&d<=3021||d>=CapeTerminal.Start-2&&d<=CapeTerminal.End+2) && ax>2.05f)continue;
                     float x=side*ax;float y=-.24f-Mathf.Clamp01((ax-1.62f)/1.03f)*.55f;
                     var f=route.At(d);var p=f.Position+f.Rotation*new Vector3(x,y-.009f,0);float w=.021f+.044f*U(rng),h=.015f+.032f*U(rng);
                     var t=f.Rotation*new Vector3(1,-(ax>1.62f?side*.534f:0),0);
@@ -47,7 +47,7 @@ namespace RailSim
                 float s=start+U(rng)*100,side=U(rng)>.5f?1:-1;
                 float x=side*(2.92f+5.23f*U(rng));float patch=Mathf.PerlinNoise(815+s*.060f,38+x*.115f);
                 if(U(rng)>(.23f+.92f*patch))continue;
-                if(side>0 && ((s>=-230&&s<145)||(s>=2760&&s<3145)||(s>=5225&&s<5455)))continue;
+                if(side>0 && ((s>=-230&&s<145)||(s>=2760&&s<3145)||(s>=5205&&s<5455)))continue;
                 var mesh=local!=null&&ServicePlan.SiteStrip(s,x)?local:passing!=null&&MeetPlan.Site(s,x)?passing:m;
                 var root=Countryside.Surface(route,x,s)-Vector3.up*.016f;
                 bool dry=Mathf.Abs(x)<4.0f||U(rng)<.17f;float baseAngle=U(rng)*6.283185f;

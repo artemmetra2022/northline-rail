@@ -3,7 +3,7 @@ using UnityEngine;
 namespace RailSim
 {
     // Procedural loops avoid external samples. Whole cycles over two seconds keep the joint quiet.
-    public sealed class RailAudio : MonoBehaviour
+    public sealed partial class RailAudio : MonoBehaviour
     {
         const int Rate = 24000;
         const float Cycle = 2 * Mathf.PI;

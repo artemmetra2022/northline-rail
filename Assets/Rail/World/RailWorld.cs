@@ -5,7 +5,7 @@ using static RailSim.SceneryMesh;
 
 namespace RailSim
 {
-    public sealed class RailWorld : MonoBehaviour
+    public sealed partial class RailWorld : MonoBehaviour
     {
         readonly List<(GameObject group, float centre, float range)> areas =
             new List<(GameObject, float, float)>();
@@ -60,6 +60,7 @@ namespace RailSim
             var gravel=Resources.Load<Texture2D>("Surfaces29/Ballast29");var floor=Resources.Load<Texture2D>("Surfaces29/Floor29");
             surfaceReady=gravel && floor;
             if(surfaceReady){corridor.SetTexture("_Ballast29",gravel);corridor.SetTexture("_Floor29",floor);corridor.SetVector("_SurfaceMaps29",new Vector4(1,.92f,145,1));}
+            TrackScan35.Bind(corridor);
             flora=new VegRender(route,transform,corridor);shore=new CoastDressing(meshes,corridor);workers=TrackWorkers34.TryCreate(route,transform);
             lettering = new Material(Resources.Load<Shader>("StationType"));
             UpdateFont(Art.Font);
@@ -81,7 +82,7 @@ namespace RailSim
             foreach (int d in new[] { 28,360,2220,2650 })
                 Board(m,d,Line.Limit(d).ToString(),false);
             Board(m,Line.Terminus+Line.LocoLength/2,"ОП",true);
-            var halt=LocalChild(Area(ServicePlan.HaltName,ServicePlan.Halt-63,86),"Local 703 halt");
+            var halt=LocalChild(Area(ServicePlan.HaltName,ServicePlan.Halt-84,108),"Local 703 halt");
             ForestHalt.Build(m,route);StationFittings.Build(m,route,PlatformStop.ForestHalt);m.Flush(halt,"Platform, timber shelters and station",corridor);
             foreach(int d in new[]{ForestHalt.NameA,ForestHalt.NameB})
                 Label(halt,route.At(d),4.96f,3.14f,-.072f,"ЛЕСНАЯ ПОЛЯНА",.072f,Color.white);
@@ -167,7 +168,7 @@ namespace RailSim
             extensionRoot=new GameObject("Coastal extension 705").transform;
             extensionRoot.SetParent(transform,false);
             extraBuilder=new SceneryMesh(meshes);var m=extraBuilder;buildParent=extensionRoot;
-            var station=Area(CapePlan.Name,CapePlan.End-60,122);
+            var station=Area(CapePlan.Name,CapePlan.End-82,145);
             CapeTerminal.Build(m,route);StationFittings.Build(m,route,PlatformStop.Cape);m.Flush(station,"Maritime terminal, jetty and beacon",corridor);
             foreach(int z in new[]{-129,8})Label(station,route.At(CapePlan.End+z),5.6f,3.36f,-.126f,"СЕВЕРНЫЙ МЫС",.078f,Color.white);
             Label(station,route.At(CapePlan.End-74),8.06f,5.55f,-.63f,"СЕВЕРНЫЙ МЫС",.063f,Color.white);
@@ -190,7 +191,7 @@ namespace RailSim
             for(int d=3650;d<6050;d+=100)
             {
                 if(extraChunks.Contains(d))continue;
-                if(d<=metres+20 && d+100>=metres-135){AddExtra(d);continue;}
+                if(d<=metres+20 && d+100>=metres-205){AddExtra(d);continue;}
                 float dist=Mathf.Abs(d+50-metres);
                 if(dist<min && dist<=radius){nearest=d;min=dist;}
             }
@@ -261,7 +262,7 @@ namespace RailSim
 
         void Station(SceneryMesh m, int stop, string title)
         {
-            var root = Area(title,stop-62,82);
+            var root = Area(title,stop-83,106);
             PassengerStation.Build(m,route.At(stop),stop != 0);
             StationFittings.Build(m,route,stop==0?PlatformStop.Sosnovaya:PlatformStop.Ozyornaya);
             m.Flush(root,title,corridor);
@@ -309,7 +310,7 @@ namespace RailSim
         {
             var root=Area("Signal "+d,d,0);
             bool distant=d==Line.Distant||d==CapePlan.Distant;
-            Aspect? fixedAspect=d==Line.Departure?Aspect.Clear:d==CapePlan.Exit?Aspect.Stop:(Aspect?)null;
+            Aspect? fixedAspect=d==CapePlan.Exit?Aspect.Stop:(Aspect?)null;
             var head=SignalOptics34.Build(m,root,route.At(d),corridor,signalPalette,meshes,5.45f,4.25f,distant,fixedAspect);
             head.Set(SignalAspect34.Forward(d,coast,false));
             controlled.Add((head,d));
