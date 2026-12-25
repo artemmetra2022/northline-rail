@@ -220,7 +220,10 @@ namespace RailSim
 
         private void CreateFinishes()
         {
-            var coach = Art.Surface("Вагон", Color.white, 1f, 1f);
+            // Original tevy v1 passenger-coach_body0.metallicFactor = 0. URP's
+            // map-enabled Lit pass reads R directly, so the map is authored with R=0
+            // as well. The scalar protects the no-map variant; A retains smoothness.
+            var coach = Art.Surface("Вагон", Color.white, 0f, 1f);
             coach.SetTexture("_BaseMap", Resources.Load<Texture2D>(ModelPath + "body_color"));
             coach.SetTexture("_BumpMap", Resources.Load<Texture2D>(ModelPath + "nrm0"));
             coach.SetTexture("_MetallicGlossMap", Resources.Load<Texture2D>(ModelPath + "rough0"));

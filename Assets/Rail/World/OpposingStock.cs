@@ -27,7 +27,10 @@ namespace RailSim
                     int nv=r.ReadUInt16(),nt=r.ReadUInt16();if(nv<16||nv>20000||nt<12||nt>(j==0?7500:3900))throw new InvalidDataException("Traffic proxy count");
                     var q=new Vector3[nv];for(int i=0;i<nv;i++)q[i]=new Vector3(r.ReadSingle(),r.ReadSingle(),r.ReadSingle());
                     var pos=new Vector3[3*nt];var index=new int[pos.Length];var colors=new Color32[pos.Length];
-                    for(int i=0;i<pos.Length;i++){int k=r.ReadUInt16();if(k>=nv)throw new InvalidDataException("Traffic index");pos[i]=q[k];index[i]=i;}
+                    for(int i=0;i<pos.Length;i++){int k=r.ReadUInt16();if(k>=nv)throw new InvalidDataException("Traffic index");pos[i]=q[k];
+                        // Proxy positions retain the mirrored source winding. Reorient these
+                        // flat triangles before Unity derives their normals and culls back faces.
+                        index[i]=i%3==1?i+1:i%3==2?i-1:i;}
                     for(int i=0;i<nt;i++){var c=new Color32(r.ReadByte(),r.ReadByte(),r.ReadByte(),SceneryMesh.Matte);colors[3*i]=colors[3*i+1]=colors[3*i+2]=c;}
                     var m=new Mesh{name=j==0?"№706 EP20 proxy":"№706 coach proxy"};m.vertices=pos;m.colors32=colors;m.triangles=index;m.RecalculateNormals();m.RecalculateBounds();m.UploadMeshData(true);models[j]=m;
                 }

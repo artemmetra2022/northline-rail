@@ -24,8 +24,8 @@ PlayerSettings:
   applicationIdentifier:
     Android: com.northline.rail
   overrideDefaultApplicationIdentifier: 1
-  bundleVersion: 0.3.1
-  AndroidBundleVersionCode: 13
+  bundleVersion: 0.3.2
+  AndroidBundleVersionCode: 14
   AndroidMinSdkVersion: 26
   AndroidTargetSdkVersion: 0
   AndroidTargetArchitectures: 2

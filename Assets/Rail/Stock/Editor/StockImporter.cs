@@ -8,7 +8,7 @@ namespace RailSim.Editor
 {
     // Baked geometry only. The originals require Blender and a meshopt + Basis Universal decoder.
     // The stream stores each part in pivot space, in metres (right, up, forward).
-    [ScriptedImporter(1, "railmesh")]
+    [ScriptedImporter(2, "railmesh")]
     public sealed class StockImporter : ScriptedImporter
     {
         public override void OnImportAsset(AssetImportContext context)
@@ -16,13 +16,17 @@ namespace RailSim.Editor
             using var file = File.OpenRead(context.assetPath);
             using var compressed = new GZipStream(file, CompressionMode.Decompress);
             using var reader = new BinaryReader(compressed);
+            // The shipped EP20 meshes have converted positions but source-axis normals.
+            // Correct only these three legacy assets; the coach already uses Unity axes.
+            string modelName = Path.GetFileNameWithoutExtension(context.assetPath);
+            bool legacyEP20Normals = modelName == "EP20" || modelName == "EP20Mid" || modelName == "EP20Far";
             int count = reader.ReadInt32();
             var model = ScriptableObject.CreateInstance<StockModel>();
             model.Parts = new StockModel.Part[count];
             for (int i = 0; i < count; i++)
             {
                 string part = reader.ReadString();
-                var mesh = ReadMesh(reader, part, out var slots);
+                var mesh = ReadMesh(reader, part, legacyEP20Normals, out var slots);
                 model.Parts[i] = new StockModel.Part { Mesh = mesh, Materials = slots };
                 context.AddObjectToAsset(part, mesh);
             }
@@ -30,7 +34,7 @@ namespace RailSim.Editor
             context.SetMainObject(model);
         }
 
-        private static Mesh ReadMesh(BinaryReader reader, string part, out string[] slots)
+        private static Mesh ReadMesh(BinaryReader reader, string part, bool legacyEP20Normals, out string[] slots)
         {
             int count = reader.ReadInt32();
             var vertices = new Vector3[count];
@@ -39,7 +43,8 @@ namespace RailSim.Editor
             for (int i = 0; i < count; i++)
             {
                 vertices[i] = new Vector3(reader.ReadSingle(), reader.ReadSingle(), reader.ReadSingle());
-                normals[i] = new Vector3(reader.ReadSingle(), reader.ReadSingle(), reader.ReadSingle());
+                var normal = new Vector3(reader.ReadSingle(), reader.ReadSingle(), reader.ReadSingle());
+                normals[i] = legacyEP20Normals ? new Vector3(-normal.y, normal.z, normal.x) : normal;
                 uv[i] = new Vector2(reader.ReadSingle(), reader.ReadSingle());
             }
 
