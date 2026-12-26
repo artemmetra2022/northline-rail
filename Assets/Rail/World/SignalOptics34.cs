@@ -49,11 +49,22 @@ namespace RailSim
             internal void Dispose(){foreach(var m in materials)Object.Destroy(m);}
         }
         readonly MeshRenderer clear, caution, stop;MeshRenderer white37;bool yardOnly37;MeshRenderer[] originalLenses37;SosnovayaPack37 source37;
-        internal void SetYard37(bool allow){if(yardOnly37)Set(allow?(Aspect)3:Aspect.Stop);}
+        bool yardWhite39;
+        internal void SetYard37(bool allow){yardWhite39=allow;if(yardOnly37&&!allow)Set(Aspect.Stop);}
+        internal void TickYard39(float clock){if(yardOnly37)Animate39(yardWhite39?(Aspect)3:Aspect.Stop,false,clock);}
         Aspect current=(Aspect)(-1);
         SignalOptics34(MeshRenderer g,MeshRenderer y,MeshRenderer r)
         {clear=g;caution=y;stop=r;}
 
+        Aspect target39=(Aspect)(-1); float changeAt39,lastTime39;
+        internal void Animate39(Aspect next, bool flash,float time){
+            // Evaluate in simulation seconds, freezing even mid-flash on pause. A new stop is immediate.
+            if(target39!=next||time<lastTime39){
+                changeAt39=target39==(Aspect)(-1)||time<lastTime39?time-1:time;target39=next;
+            }
+            lastTime39=time;bool blank=next!=Aspect.Stop&&((time-changeAt39)<.075f||flash&&time%1.10f>=.60f);
+            Set(blank?(Aspect)(-2):next);
+        }
         internal void Set(Aspect a)
         {
             if((int)a==3&&!yardOnly37)a=Aspect.Stop;
@@ -84,11 +95,11 @@ namespace RailSim
             float top=upper+.36f;
             m.Box(X,top*.5f-.25f,0,.22f,top+.5f,.22f,Paint(0xD6D5CD,Steel));
             m.Box(X,(upper+restrictive)*.5f,-.15f,.80f,upper-restrictive+.72f,.28f,Paint(0x232527));
-            Socket(m,upper);Socket(m,restrictive);
+            Socket(m,upper);Socket(m,restrictive);if(distant)Socket(m,lower);
             m.Flush(root,"Signal mast, bezels and hoods",body);
             var g=fixedAspect==null||fixedAspect==Aspect.Clear?Lit(root,pose,upper,Aspect.Clear,palette,meshes):null;
             var w=fixedAspect==null||fixedAspect==Aspect.Stop?Lit(root,pose,restrictive,distant?Aspect.Caution:Aspect.Stop,palette,meshes):null;
-            return new SignalOptics34(g,distant?w:null,distant?null:w);
+            return new SignalOptics34(g,distant?w:null,distant?Lit(root,pose,lower,Aspect.Stop,palette,meshes):w);
         }
 
         static Vector3 Ring(SceneryMesh m,float y,float a,float radius,float z)

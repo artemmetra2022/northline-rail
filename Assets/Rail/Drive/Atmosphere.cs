@@ -1,14 +1,14 @@
 using System;
 namespace RailSim
 {
-    public enum WeatherKind:byte{Clear,Cloud,Rain}
+    public enum WeatherKind:byte{Clear,Cloud,Rain,Snow}
     public enum DayPart:byte{Day,Dusk,Night}
     public enum LampMode:byte{Auto,On,Off}
     public struct WeatherChoice
     {
         public WeatherKind Sky; public DayPart Hour; public LampMode Stations;
         public bool HeadOff,CabOn;
-        public bool Valid=> (byte)Sky<=2 && (byte)Hour<=2 && (byte)Stations<=2;
+        public bool Valid=> (byte)Sky<=3 && (byte)Hour<=2 && (byte)Stations<=2;
         public int Packed=>(int)Sky | ((int)Hour<<2) | ((int)Stations<<4) | (HeadOff?64:0) | (CabOn?128:0);
         public static bool TryUnpack(int value,out WeatherChoice c)
         {
@@ -153,8 +153,8 @@ namespace RailSim
         public readonly WindGlass Glass=new WindGlass();public float RainTime{get;private set;}
         public static float Unit(float x)=>Math.Max(0,Math.Min(1,x));
         public static float Smooth(float x){x=Unit(x);return x*x*(3-2*x);}
-        public static WeatherFrame Target(WeatherChoice c)=>new WeatherFrame{Cloud=c.Sky==WeatherKind.Rain?1:c.Sky==WeatherKind.Cloud?.76f:0,
-            Rain=c.Sky==WeatherKind.Rain?1:0,Dusk=c.Hour==DayPart.Dusk?1:0,Night=c.Hour==DayPart.Night?1:0,Wet=c.Sky==WeatherKind.Rain?1:0};
+        public static WeatherFrame Target(WeatherChoice c)=>new WeatherFrame{Cloud=(c.Sky==WeatherKind.Rain||c.Sky==WeatherKind.Snow)?1:c.Sky==WeatherKind.Cloud?.76f:0,
+            Rain=c.Sky==WeatherKind.Rain||c.Sky==WeatherKind.Snow?1:0,Dusk=c.Hour==DayPart.Dusk?1:0,Night=c.Hour==DayPart.Night?1:0,Wet=c.Sky==WeatherKind.Rain?1:c.Sky==WeatherKind.Snow?.26f:0};
         public void Set(WeatherChoice c,bool snap=false){if(!c.Valid)throw new ArgumentException("Weather choice");Choice=c;if(snap)Frame=Target(c);}
         static float Towards(float a,float b,float k){float v=a+(b-a)*k;return Math.Abs(v-b)<.00025f?b:v;}
         public void Step(float skyDt,float effectDt,float beforeSweep,bool wipers)

@@ -80,11 +80,12 @@ namespace RailSim
                 sweep=GlassKinematics.PhaseAfter(sweep,wipers,dt);
                 PoseWipers(GlassKinematics.Degrees(sweep));
             }
-            DrawPanelR4(trip.DoorsLocked,trip.State==RunState.Driving&&trip.Stopped&&trip.Power==0&&!trip.Emergency&&trip.DoorsLocked,trip.Direction,trip.Emergency,trip.Stopped,trip.PantographStatus,trip.CanOpenDoors,trip.CanCloseDoors);
+            DrawPanelR4(trip.DoorsLocked,trip.State==RunState.Driving&&trip.Stopped&&trip.Power==0&&!trip.Emergency&&trip.DoorsLocked,trip.LocalGear39,trip.Emergency,trip.Stopped,trip.PantographStatus,trip.CanOpenDoors,trip.CanCloseDoors);
         }
         internal void DrawPanelR4(bool locked,bool permit,int direction,bool emergency,bool stopped,PantographPhase collector,bool canOpen,bool canClose)
         {
             if (!gameObject.activeInHierarchy) return;
+            if(NewCab39&&ep39!=null)ep39.Buttons(gestures,cabLit,headLit,wipers,emergency,collector==PantographPhase.RaisedContact);
             if (proved.gameObject.activeSelf!=locked) proved.gameObject.SetActive(locked);
             if (unproved.gameObject.activeSelf==locked) unproved.gameObject.SetActive(!locked);
             foreach(var key in deskKeys)
@@ -149,7 +150,7 @@ namespace RailSim
             readonly NorthLine game;internal RegularDeskR4(NorthLine g){game=g;}
             public float Power=>game.Run.Power;public float Brake=>game.Run.Brake;public bool Emergency=>game.Run.Emergency;public bool Stopped=>game.Run.Stopped;
             public void Lever(bool p,float v){if(p)game.Run.SetPower(v);else game.Run.SetBrake(v);}
-            public void Look(Vector2 v)=>game.Look(v);public void Key(CabControl k,bool held,bool was)=>game.DeskKeyAction33(k,held,was);
+            public void Look(Vector2 v)=>game.Look(v);public void Key(CabControl k,bool held,bool was){if(k==CabControl.Whistle)game.CabWhistle39();else game.DeskKeyAction33(k,held,was);}
             public void BeginHorn()=>game.DeskHornBegin33();public void EndHorn(bool c)=>game.DeskHornEnd33(c);
         }
         public bool DirectPointer(NorthLine game,Camera eye,int id,Vector2 point,TouchPhase phase,float scale)

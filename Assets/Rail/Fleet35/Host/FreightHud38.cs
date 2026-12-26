@@ -6,7 +6,7 @@ namespace RailSim {
     // a brass notch scale and manual section transfer are specific to this engine.
     static readonly Color Enamel38=new Color32(16,43,41,234),Cream38=new Color32(241,234,203,255),Brass38=new Color32(238,185,104,255),Mint38=new Color32(150,221,183,255);
     Text speed38,route38,progress38,pA38,pB38,cam38,desk38,sec38,ahead38,back38,em38,load38,stat38,shunt38,ta38,tb38,note38,fp38;
-    RectTransform ha38,hb38,boxnote38;Text switch38,head38,cabLamp38,wipe38;
+    RectTransform ha38,hb38,boxnote38;Text head38,cabLamp38,wipe38;
     RectTransform Lever38(RectTransform p,bool pull,out Text label){float w=108;var box=Box(p,pull?18:Width-w-18,Height-360,w,245,Enamel38).rectTransform;
         Label(box,pull?"КМ • ТЯГА":"КРАН • ТМ",0,6,w,26,15,Cream38,true,C);label=Label(box,"0",0,34,w,32,22,pull?Mint38:Brass38,true,C);
         Box(box,51,80,6,130,Ink,ShapeType.Plain);for(int i=0;i<7;i++){Box(box,25,81+21.5f*i,i%3==0?19:11,2,Brass38,ShapeType.Plain);}
@@ -24,7 +24,6 @@ namespace RailSim {
         Key709(p,"Пауза",w-97,16,79,70,host.Pause,Enamel38,Cream38,15);
         pA38=Key709(p,"ТП I",18,122,105,66,()=>host.Key38(VlKey38.PantoA),Enamel38,Mint38,15);
         pB38=Key709(p,"ТП II",132,122,108,66,()=>host.Key38(VlKey38.PantoB),Enamel38,Mint38,15);
-        switch38=Key709(p,"Сменить кабину",w-238,98,220,68,host.CabSwitch38,Enamel38,Cream38,17);
         head38=Key709(p,"Фары",18,200,105,65,()=>host.Key38(VlKey38.Light),Enamel38,Cream38,17);
         cabLamp38=Key709(p,"Свет",132,200,108,65,()=>host.Key38(VlKey38.Dome),Enamel38,Cream38,17);
         wipe38=Key709(p,"Щётки",18,277,105,65,()=>host.Key38(VlKey38.Wiper),Enamel38,Cream38,17);
@@ -39,9 +38,9 @@ namespace RailSim {
         if(!speed38||!speed38.gameObject.activeInHierarchy)return;
         var r=host.Run;bool d=host.Focus38&&host.IsCab38;int km=Mathf.RoundToInt(r.Kmh);
         Set(speed38,km.ToString());speed38.color=km>r.MaxKmh?Red:Cream38;Set(fp38,host.Owner.ShowLiveFPS?host.Owner.LiveFpsText34:"ЛИМИТ "+Mathf.RoundToInt(r.MaxKmh));
-        Set(route38,"801  /  "+(r.StopIndex==1?"Озёрная":"Северный Мыс")+"   "+Fmt(r.DistanceToTarget));Set(progress38,"12 вагонов  ·  "+Mathf.RoundToInt(r.MassKg/1000f)+" т  ·  "+(r.Loaded?"с грузом":"порожний"));Set(sec38,(host.Rear38?"II":"I")+" · РЕВ: "+VlDirection38.Name(host.LocalGear38)+" · "+(host.LocalMotion38==0?"СТОЯНКА":("ХОД: "+VlDirection38.Name(host.LocalMotion38))));
+        Set(route38,"801  /  "+(r.Return39?"Сосновая":r.StopIndex==1?"Озёрная":"Северный Мыс")+"   "+Fmt(r.DistanceToTarget*r.CabSign39));Set(progress38,"12 вагонов  ·  "+Mathf.RoundToInt(r.MassKg/1000f)+" т  ·  "+(r.Loaded?"с грузом":"порожний"));Set(sec38,(host.Rear38?"II":"I")+" · РЕВ: "+VlDirection38.Name(host.LocalGear38)+" · "+(host.LocalMotion38==0?"СТОЯНКА":("ХОД: "+VlDirection38.Name(host.LocalMotion38))));
         Set(pA38,"ТП I  "+(r.ContactA?"есть":r.PantographACommand?"ход":"нет"));Set(pB38,"ТП II  "+(r.ContactB?"есть":r.PantographBCommand?"ход":"нет"));pA38.color=r.ContactA?Mint38:Brass38;pB38.color=r.ContactB?Mint38:Brass38;
-        Set(desk38,d?"Обзор":"Пульт");Set(cam38,host.IsCab38?"Камера":host.ViewName);switch38.color=host.CabChange38?Cream38:Muted;
+        Set(desk38,d?"Обзор":"Пульт");Set(cam38,host.IsCab38?"Камера":host.ViewName);
         head38.color=host.Owner.Conditions.HeadOff?Muted:Brass38;cabLamp38.color=host.Owner.Conditions.CabOn?Brass38:Muted;wipe38.color=host.Owner.WipersActive?Mint38:Muted;
         Show709(ha38.parent.gameObject,!d);Show709(hb38.parent.gameObject,!d);ha38.anchoredPosition=new Vector2(14,-197+130*r.Power);hb38.anchoredPosition=new Vector2(14,-197+130*r.Brake);
         Set(ta38,"ПОЗ. "+Mathf.RoundToInt(r.Power*12));Set(tb38,Mathf.RoundToInt(r.Brake*100)+"%");ahead38.color=host.LocalGear38>0?Mint38:Muted;back38.color=host.LocalGear38<0?Mint38:Muted;

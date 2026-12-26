@@ -46,10 +46,12 @@ namespace RailSim
             crossingVis?.Update(eye,ultra,pressure);pack37?.Update(eye,ultra,pressure);
             workers?.Present(metres,eye,selectedJourney,ultra,pressure,visualSeconds);
             shore?.Update(metres,ultra,pressure);
-            if(ReplacementForest)flora.Update(metres,eye,selectedJourney,ultra,pressure);
+            if(ReplacementForest)flora.Update(Focus39(metres),eye,selectedJourney,ultra,pressure);
         }
         Texture2D grain;
         float lastView = float.NegativeInfinity;
+        internal float CameraFocus39=float.NaN;float lastCamera39=float.NaN;int drawRev39=-1;
+        float Focus39(float player)=>float.IsNaN(CameraFocus39)?player:CameraFocus39;
         bool lastUltra, lastRed;
 
         public void Initialize(RailRoute alignment)
@@ -61,7 +63,7 @@ namespace RailSim
             var gravel=Resources.Load<Texture2D>("Surfaces29/Ballast29");var floor=Resources.Load<Texture2D>("Surfaces29/Floor29");
             surfaceReady=gravel && floor;
             if(surfaceReady){corridor.SetTexture("_Ballast29",gravel);corridor.SetTexture("_Floor29",floor);corridor.SetVector("_SurfaceMaps29",new Vector4(1,.92f,145,1));}
-            TrackScan35.Bind(corridor);
+            TrackScan35.Bind(corridor);corridor.SetTexture("_Water39",Resources.Load<Texture2D>("Environment39/LakeWave39"));
             flora=new VegRender(route,transform,corridor);shore=new CoastDressing(meshes,corridor);workers=TrackWorkers34.TryCreate(route,transform);
             lettering = new Material(Resources.Load<Shader>("StationType"));
             UpdateFont(Art.Font);
@@ -76,6 +78,7 @@ namespace RailSim
             }
             pack37=SosnovayaPack37.Open();if(pack37!=null)NewStation37(m);else Station(m,0,"СОСНОВАЯ");
             Station(m,Line.Terminus,"ОЗЁРНАЯ");
+            BackSignal39(m,GameBlock39.WestEnd);
             Signal(m,Line.Departure);
             Signal(m,Line.Distant);
             Signal(m,Line.Signal);
@@ -87,10 +90,11 @@ namespace RailSim
             ForestHalt.Build(m,route);StationFittings.Build(m,route,PlatformStop.ForestHalt);m.Flush(halt,"Platform, timber shelters and station",corridor);
             foreach(int d in new[]{ForestHalt.NameA,ForestHalt.NameB})
                 Label(halt,route.At(d),4.96f,3.14f,-.072f,"ЛЕСНАЯ ПОЛЯНА",.072f,Color.white);
-            forestHeading=Label(halt,route.At(ForestHalt.BoardAt),5.15f,3.72f,-.109f,"№ 703  ·  ОЗЁРНАЯ",.052f,new Color(.83f,.93f,.87f));
-            forestBoard=Label(halt,route.At(ForestHalt.BoardAt),5.15f,3.40f,-.109f,"ОТПР.  +"+ServicePlan.Clock(ServicePlan.MidDepartureDue),.049f,new Color(1f,.79f,.31f));
+            forestHeading=Label(halt,route.At(ForestHalt.BoardAt),5.15f,3.76f,-.109f,"№ 703  ·  ОЗЁРНАЯ",.052f,new Color(.83f,.93f,.87f));
+            forestBoard=Label(halt,route.At(ForestHalt.BoardAt),5.15f,3.33f,-.109f,"ОТПР.  +"+ServicePlan.Clock(ServicePlan.MidDepartureDue),.049f,new Color(1f,.79f,.31f));
             Board(m,ServicePlan.Approach,"50",false,true);Board(m,ServicePlan.Release,"100",false,true);
             Board(m,ServicePlan.Halt+Line.LocoLength/2,"ОП",true,true);
+            PutEnvironment39();ExtStation39(halt,ServicePlan.Halt-38,5.95f,260);
             crossingVis=CrossVisual38.Create(route,transform,corridor,meshes);SelectService(JourneyId.Clear);
             UpdateView(0,true,false);
         }
@@ -131,6 +135,7 @@ namespace RailSim
             if(loopRoot!=null)return;
             loopRoot=new GameObject("Passing loop 707").transform;loopRoot.SetParent(transform,false);
             var m=new SceneryMesh(meshes);buildParent=loopRoot;
+            Wayside39(6,3511,3.60f,180);Wayside39(6,4251,3.60f,0); // between fully separated tracks
             for(int d=MeetPlan.LowJoin;d<MeetPlan.HighJoin;d+=100)
             {
                 int end=Mathf.Min(d+100,MeetPlan.HighJoin);var section=Area("Siding "+d,(d+end)*.5f,(end-d)*.5f);
@@ -152,18 +157,20 @@ namespace RailSim
             opposingHead=SignalOptics34.Build(m,west,op,corridor,signalPalette,meshes,5.04f,4.15f,false,null,pack37);
             if(pack37!=null)SignalFoundation37.Install(meshes,west,corridor,route,3550,op,false);
             opposingHead.Set(Aspect.Stop);
-            var back=Area("Reverse guard "+MeetPlan.LowClear,MeetPlan.LowClear,0);var main=route.At(MeetPlan.LowClear);
-            var reverse=new TrackPose(main.Position,main.Rotation*Quaternion.Euler(0,180,0));
-            guardHead=SignalOptics34.Build(m,back,reverse,corridor,signalPalette,meshes,1.85f,1.22f,false,null,pack37);
-            if(pack37!=null)SignalFoundation37.Install(meshes,back,corridor,route,MeetPlan.LowClear,reverse,false);
+            guardHead=BackSignal39(m,MeetPlan.LowClear);
             guardHead.Set(Aspect.Clear);buildParent=null;
         }
         public void DispatchView(Trip trip)
         {
+            foreach(var lamp in controlled){
+                var a=GameBlock39.Legacy(trip,lamp.at,1,true);lamp.head.Animate39(a,GameBlock39.Blink(a,lamp.at),trip.Elapsed);
+            }
+            foreach(var lamp in returning39){
+                var a=GameBlock39.Legacy(trip,lamp.at,-1,true);lamp.head.Animate39(a,GameBlock39.Blink(a,lamp.at),trip.Elapsed);
+            }
             if(!meeting||loopRoot==null)return;var q=trip.Traffic;
             lowPoints.Set(1-q.WestThrow/(float)MeetPlan.ThrowTicks);highPoints.Set(q.EastThrow/(float)MeetPlan.ThrowTicks);
-            opposingHead.Set(SignalAspect34.Opposing(q,trip.OppTail));
-            guardHead.Set(SignalAspect34.Reverse(trip.WestGuard));
+            opposingHead.Animate39(q.WestProved&&!q.Exited&&trip.OppCentre-Line.LocoLength*.5f>3550?Aspect.Clear:Aspect.Stop,false,trip.Elapsed);
         }
         void EnsureExtension()
         {
@@ -172,12 +179,12 @@ namespace RailSim
             extensionRoot.SetParent(transform,false);
             extraBuilder=new SceneryMesh(meshes);var m=extraBuilder;buildParent=extensionRoot;
             var station=Area(CapePlan.Name,CapePlan.End-82,145);
-            CapeTerminal.Build(m,route);StationFittings.Build(m,route,PlatformStop.Cape);m.Flush(station,"Maritime terminal, jetty and beacon",corridor);
+            ExtStation39(station,CapePlan.End-77,7.37f,260);CapeTerminal.Build(m,route);StationFittings.Build(m,route,PlatformStop.Cape);m.Flush(station,"Maritime terminal, jetty and beacon",corridor);
             foreach(int z in new[]{-129,8})Label(station,route.At(CapePlan.End+z),5.6f,3.36f,-.126f,"СЕВЕРНЫЙ МЫС",.078f,Color.white);
             Label(station,route.At(CapePlan.End-74),8.06f,5.55f,-.63f,"СЕВЕРНЫЙ МЫС",.063f,Color.white);
             Board(m,CapePlan.Accel,"85",false);Board(m,CapePlan.Slow,"65",false);Board(m,CapePlan.Approach,"40",false);
             Board(m,CapePlan.End+Line.LocoLength/2,"ОП",true);
-            Signal(m,CapePlan.Distant);Signal(m,CapePlan.Signal);Signal(m,CapePlan.Exit);
+            BackSignal39(m,MeetPlan.LowClear);Signal(m,CapePlan.Distant);Signal(m,CapePlan.Signal);Signal(m,CapePlan.Exit);
             buildParent=null;
         }
         void AddExtra(int d)
@@ -187,15 +194,15 @@ namespace RailSim
         }
         void StreamExtra(float metres,bool ultra)
         {
-            if(!coast || metres<(ultra?2150:2720))return;
+            if(!coast || Mathf.Max(metres,Focus39(metres))<3650-(ultra?1460:895)*ViewSettings39.Scale-100)return;
             // Under a restored train and its tail there must be track immediately.
             // Further terrain is filled near-first, at most one new chunk per frame.
-            int nearest=-1;float min=99999;float radius=ultra?1460:895;
+            int nearest=-1;float min=99999;float radius=(ultra?1460:895)*ViewSettings39.Scale;float cameraS=Focus39(metres);
             for(int d=3650;d<6050;d+=100)
             {
                 if(extraChunks.Contains(d))continue;
                 if(d<=metres+20 && d+100>=metres-205){AddExtra(d);continue;}
-                float dist=Mathf.Abs(d+50-metres);
+                float dist=Mathf.Abs(d+50-cameraS);
                 if(dist<min && dist<=radius){nearest=d;min=dist;}
             }
             if(nearest>=0)AddExtra(nearest);
@@ -207,11 +214,10 @@ namespace RailSim
         }
         public void SelectService(JourneyId service)
         {
-            StationMessage37("СОСНОВАЯ  /  ПУТЬ I",false);selectedJourney=service;bool changed=coast!=CapePlan.Coastal(service) || meeting!=(service==JourneyId.Meet707);coast=CapePlan.Coastal(service);meeting=service==JourneyId.Meet707;
-            if(meeting)EnsureLoop();if(loopRoot!=null)loopRoot.gameObject.SetActive(meeting);
+            CameraFocus39=float.NaN;StationMessage37("СОСНОВАЯ  /  ПУТЬ I",false);selectedJourney=service;bool changed=coast!=CapePlan.Coastal(service) || meeting!=(service==JourneyId.Meet707);coast=CapePlan.Coastal(service);meeting=service==JourneyId.Meet707;
+            if(coast)EnsureExtension();if(meeting)EnsureLoop();if(loopRoot!=null)loopRoot.gameObject.SetActive(meeting);
             foreach(var o in defaultCover)if(o.activeSelf==meeting)o.SetActive(!meeting);foreach(var p in frogs)SelectFrog(p,meeting);
             bool local=service==JourneyId.Local703 || coast;
-            if(coast)EnsureExtension();
             if(extensionRoot!=null)extensionRoot.gameObject.SetActive(coast);
             oldPortal.SetActive(!coast);
             if(forestHeading){forestHeading.text=meeting?"№ 707  ·  СЕВЕРНЫЙ МЫС":coast?"№ 705  ·  СЕВЕРНЫЙ МЫС":"№ 703  ·  ОЗЁРНАЯ";forestHeading.characterSize=coast?.0375f:.052f;}
@@ -224,13 +230,15 @@ namespace RailSim
         {
             if(pack37!=null&&Mathf.Abs(metres)<330)StationMessage37(trip.DoorsLocked?(trip.OriginServed?"ПУТЬ I  /  ОТПРАВЛЕНИЕ":"ПУТЬ I  /  "+trip.GoalName):"ПУТЬ I  /  ПОСАДКА",false);
             if(!trip.Local || !forestBoard || Mathf.Abs(metres-ServicePlan.Halt)>290)return;
+            string dest39=trip.Return39?"ОБРАТНЫЙ / СОСНОВАЯ":meeting?"№ 707  ·  СЕВЕРНЫЙ МЫС":coast?"№ 705  ·  СЕВЕРНЫЙ МЫС":"№ 703  ·  ОЗЁРНАЯ";
+            if(forestHeading&&forestHeading.text!=dest39)forestHeading.text=dest39;
             int c=trip.MidServed?4:trip.ServiceStop==PlatformStop.ForestHalt?
                 trip.Doors==DoorPhase.Closing?3:trip.CanCloseDoors?2:1:0;
-            int sec=c==1?Mathf.Max(0,Mathf.CeilToInt(ServicePlan.MidDepartureDue-trip.Elapsed)):0;
+            int sec=c==1?Mathf.Max(0,Mathf.CeilToInt((trip.Return39?(int)(trip.Due*(1f-ServicePlan.Halt/(float)trip.EndMark))+12:ServicePlan.MidDepartureDue)-trip.Elapsed)):0;
             if(c==displayCode && sec==displaySeconds)return;
             displayCode=c;displaySeconds=sec;
             forestBoard.text=c==4?"РЕЙС ОТПРАВЛЕН":c==3?"ДВЕРИ ЗАКРЫВАЮТСЯ":c==2?"К ОТПРАВЛЕНИЮ":
-                c==1?$"ПОСАДКА  ·  {sec} С":"ОТПР.  +"+ServicePlan.Clock(ServicePlan.MidDepartureDue);
+                c==1?$"ПОСАДКА  ·  {sec} С":"ОТПР.  +"+ServicePlan.Clock(trip.Return39?(int)(trip.Due*(1f-ServicePlan.Halt/(float)trip.EndMark))+12:ServicePlan.MidDepartureDue);
         }
 
         Transform Area(string title, float centre, float extent)
@@ -253,13 +261,14 @@ namespace RailSim
                 }
                 lastRed = redSignal;
             }
-            if (priorCount==extraChunks.Count && Mathf.Abs(lastView - metres) < 10 && ultra == lastUltra) return;
+            float cs=Focus39(metres);if(priorCount==extraChunks.Count&&Mathf.Abs(lastView-metres)<10&&Mathf.Abs(lastCamera39-cs)<10&&drawRev39==ViewSettings39.Revision&&ultra==lastUltra)return;
+            lastCamera39=cs;drawRev39=ViewSettings39.Revision;
             lastView = metres;
             lastUltra = ultra;
             foreach (var area in areas)
             {
-                float radius = area.range < 0 ? (ultra ? 240 : 135) : area.range + (ultra ? 1300 : 730);
-                bool visible = Mathf.Abs(metres - area.centre) <= radius;
+                float radius = area.range < 0 ? (ultra ? 240 : 135)*ViewSettings39.Scale : area.range + (ultra ? 1300 : 730)*ViewSettings39.Scale;
+                bool visible = Mathf.Abs(cs-area.centre)<=radius || Mathf.Abs(metres-area.centre)<=Mathf.Min(radius,210f+Mathf.Max(0,area.range));
                 if (area.group.activeSelf != visible) area.group.SetActive(visible);
             }
         }
@@ -278,6 +287,7 @@ namespace RailSim
         {
             var root = Area(text,d,0);
             if(local)root=LocalChild(root,"Local route marker");
+            if(stopping){PlaceSign39(root,9,d,4.35f,180,true);return;}
             var pose = route.At(d);
             m.Frame(pose);
             m.Box(2.93f,.74f,0,.1f,3.14f,.1f,Paint(0x73767B,Steel));
@@ -305,11 +315,49 @@ namespace RailSim
             return type;
         }
 
+        string boardHeading39,boardStatus39;bool boardDirty39=true;int boardSettle39;
+        static void FitBoard39(TextMesh text,float maxWidth,float maxHeight){
+            if(!text)return;
+            var rr=text.GetComponent<MeshRenderer>();if(!rr)return;
+            text.transform.localScale=Vector3.one;
+            // Bounds are in local space, independent of track bearing, camera angle and DPI.
+            var bounds=rr.localBounds;float width=bounds.size.x+2*Mathf.Abs(bounds.center.x);
+            float height=bounds.size.y+2*Mathf.Abs(bounds.center.y);
+            float fit=Mathf.Min(1f,Mathf.Min(maxWidth/Mathf.Max(.001f,width),maxHeight/Mathf.Max(.001f,height)));
+            text.transform.localScale=Vector3.one*fit;
+        }
+        void LateUpdate(){
+            if(!forestBoard||!forestHeading)return;if(!forestBoard.gameObject.activeInHierarchy||!forestHeading.gameObject.activeInHierarchy){boardDirty39=true;return;}
+            if(boardDirty39||boardHeading39!=forestHeading.text||boardStatus39!=forestBoard.text)boardSettle39=3;
+            if(boardSettle39<=0)return;boardSettle39--;
+            boardDirty39=false;boardHeading39=forestHeading.text;boardStatus39=forestBoard.text;
+            FitBoard39(forestHeading,4.40f,.38f);FitBoard39(forestBoard,4.40f,.36f);
+        }
         void UpdateFont(Font font)
         {
-            if (font == Art.Font) lettering.mainTexture = font.material.mainTexture;
+            if (font == Art.Font){lettering.mainTexture = font.material.mainTexture;boardDirty39=true;}
         }
 
+        readonly List<(SignalOptics34 head,int at)> returning39=new List<(SignalOptics34,int)>();
+        SignalOptics34 BackSignal39(SceneryMesh m,int at){
+            foreach(var b in returning39)if(b.at==at)return b.head;
+            var root=Area("Обратный сигнал "+at,at,0);var p=route.At(at);
+            var west=new TrackPose(p.Position,p.Rotation*Quaternion.Euler(0,180,0));
+            var h=SignalOptics34.Build(m,root,west,corridor,signalPalette,meshes,5.45f,4.25f,false,null,pack37);
+            if(pack37!=null)SignalFoundation37.Install(meshes,root,corridor,route,at,west,false);
+            h.Set(at==GameBlock39.WestEnd?Aspect.Stop:Aspect.Clear);returning39.Add((h,at));return h;
+        }
+        internal void FleetSignals39(FleetDrive35 r,float front,float tail){
+            float clock=r.Elapsed;foreach(var lamp in controlled){
+                var a=GameBlock39.Head(lamp.at,1,true,Aspect.Clear,tail,front,true,false,0,0);
+                lamp.head.Animate39(a,GameBlock39.Blink(a,lamp.at),clock);
+            }
+            foreach(var lamp in returning39){
+                var a=GameBlock39.Head(lamp.at,-1,true,Aspect.Clear,tail,front,true,false,0,0);
+                lamp.head.Animate39(a,GameBlock39.Blink(a,lamp.at),clock);
+            }
+            if(meeting&&loopRoot!=null)opposingHead.Animate39(r.OpposingStarted&&r.OpposingChain-FleetProfile36.FreightLead*.5f>3550?Aspect.Clear:Aspect.Stop,false,clock);
+        }
         void Signal(SceneryMesh m, int d)
         {
             var root=Area("Signal "+d,d,0);
@@ -318,7 +366,7 @@ namespace RailSim
             var head=SignalOptics34.Build(m,root,route.At(d),corridor,signalPalette,meshes,5.45f,4.25f,distant,fixedAspect,pack37);
             if(pack37!=null)SignalFoundation37.Install(meshes,root,corridor,route,d,route.At(d),false);
             head.Set(SignalAspect34.Forward(d,coast,false));
-            controlled.Add((head,d));
+            controlled.Add((head,d));if(d!=CapePlan.Exit)BackSignal39(m,d);
         }
 
         CrossVisual38 crossingVis;internal void RoadState38(Crossing38 r){crossingVis?.Present(r);}

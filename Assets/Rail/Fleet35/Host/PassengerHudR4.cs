@@ -55,7 +55,7 @@ namespace RailSim {
             return handle;
         }
 
-        const int GuideSlots30=11;
+        int GuideSlots30=>host.Owner.ModernEp39?12:11;
         Text guideToggle,guideLegend,zoomButton;RectTransform[] guideRoots;
         RectTransform[,] corners;DeskPatch30[] previousGuide;float nextGuide;int visibleLast=-1,minLast=-1;
         void BuildCabGuide(RectTransform page)
@@ -144,7 +144,7 @@ namespace RailSim {
             Box(trip,16+434f*Line.Terminus/CapePlan.End,76,8,9,Amber709,ShapeType.Circle);
             stop709=Label(trip,"",20,89,434,29,17,Sea709);
             focus709=Key709(page,"Пульт",Width-350,20,93,68,host.FocusPassengerR4,Panel709,Sea709,16);
-            Key709(page,"Камера",Width-248,20,142,68,host.CameraNext,Panel709,Frost709);
+            Key709(page,host.Extended39?host.ViewName:"Камера",Width-248,20,142,68,host.CameraNext,Panel709,Frost709);
             lights709=Key709(page,"Фары",Width-248,98,107,48,host.Owner.ToggleHeadlamps,Panel709,Sea709,17);
             wipers709=Key709(page,"Щётки",Width-132,98,112,48,host.Owner.ToggleWeatherWipers,Panel709,Sea709,17);
             float minimum=Mathf.CeilToInt(44f/CanvasUnit30());var pause=Box(page,Width-90,20,Mathf.Max(70,minimum),Mathf.Max(68,minimum),Panel709).rectTransform;Button(pause,host.Pause);
@@ -171,16 +171,16 @@ namespace RailSim {
             int kmh=Mathf.RoundToInt(r.Kmh),lim=Mathf.RoundToInt(r.MaxKmh);
             Set(v709,kmh.ToString());v709.color=kmh>lim?Coral709:Frost709;Set(limit709,lim.ToString());
             Show709(fps709.gameObject,host.Owner.ShowLiveFPS);if(host.Owner.ShowLiveFPS)Set(fps709,host.Owner.LiveFpsText34);
-            Set(target709,r.TargetName);Set(timer709,Clock35(r.Elapsed));Set(range709,Fmt(r.DistanceToTarget));
+            Set(target709,r.TargetName);Set(timer709,Clock35(r.Elapsed));Set(range709,Fmt(r.DistanceToTarget*r.CabSign39));
             Aspect a=host.NextSignalR4(out float range);
-            lamp709.color=r.Reverse?Muted709:a==Aspect.Clear?Sea709:a==Aspect.Caution?Amber709:Coral709;
-            Set(aspect709,r.Reverse?"Задний ход":(a==Aspect.Clear?"Зелёный":a==Aspect.Caution?"Жёлтый":"Красный")+"  ·  "+Fmt(range));
-            bar709.sizeDelta=new Vector2(434*Mathf.Clamp01(r.Position/CapePlan.End),3);
+            lamp709.color=r.Direction*r.CabSign39<0?Muted709:a==Aspect.Clear?Sea709:a==Aspect.Caution?Amber709:Coral709;
+            Set(aspect709,r.Direction*r.CabSign39<0?"Задний ход":(a==Aspect.Clear?"Зелёный":a==Aspect.Caution?"Жёлтый":"Красный")+"  ·  "+Fmt(range));
+            bar709.sizeDelta=new Vector2(434*Mathf.Clamp01(r.Return39?1-r.Position/CapePlan.End:r.Position/CapePlan.End),3);
             Set(stop709,"№709  ·  "+(r.StopIndex+1)+"/"+r.StopCount+"  ·  "+(r.DoorsLocked?"Двери заперты":"Посадка / высадка"));
             powerHandle709.anchoredPosition=new Vector2(15,-286+r.Power*212);
             brakeHandle709.anchoredPosition=new Vector2(15,-286+r.Brake*212);
             Set(traction709,Mathf.RoundToInt(100*r.Power)+"%");Set(brake709,Mathf.RoundToInt(100*r.Brake)+"%");
-            Set(reverse709,r.Direction<0?"Назад":"Вперёд");reverse709.color=host.CanReverseR4?Frost709:Muted709;
+            Set(reverse709,r.Direction*r.CabSign39<0?"Назад":"Вперёд");reverse709.color=host.CanReverseR4?Frost709:Muted709;
             Set(urgent709,r.Emergency&&r.Stopped?"Сброс":"Экстренный");Set(focus709,focus?"Обзор":"Пульт");
             Show709(powerHandle709.parent.gameObject,!focus);Show709(brakeHandle709.parent.gameObject,!focus);
             bool at=r.Phase==FleetPhase35.Start||r.Phase==FleetPhase35.Stop||r.Phase==FleetPhase35.Final;

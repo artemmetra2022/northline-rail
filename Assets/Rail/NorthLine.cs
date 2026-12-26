@@ -6,7 +6,7 @@ namespace RailSim
 
     public sealed partial class NorthLine : MonoBehaviour
     {
-        enum View { Cab, Front, Chase, Panorama, Doors }
+        enum View { Cab, Front, Chase, Panorama, Doors, Platform39, Trackside39, Side39, Roof39, Passenger39, Free39, Loco39 }
 
         public Trip Run { get; private set; }
         public ScreenMode Page { get; private set; }
@@ -31,13 +31,19 @@ namespace RailSim
         View view;
         float yaw, pitch, previousPosition, previousDoor, previousPanto35=1f;
 
+        internal string CameraName39=>Extended39?RailCamera39.Name((Lens39)((int)view-5)):"Камера";
+        internal void ChangeRange39(){ViewSettings39.CycleRange();sky.Apply(Ultra,RenderPressure);if(enabled&&world&&Run!=null)world.UpdateView(Run.Position,Ultra,Run.Red);}
+        internal bool PassengerView39=>view==View.Passenger39;
+        internal bool Extended39=>(int)view>=5;
+        readonly RailCamera39 cinema39=new RailCamera39();
+        internal void Pair39(Vector2 pan,float spread){if(Extended39 && Page==ScreenMode.Running)cinema39.Pair((Lens39)((int)view-5),pan,spread,yaw,pitch);}
         void Start()
         {
             Screen.sleepTimeout = SleepTimeout.NeverSleep;
             Input.multiTouchEnabled = true;
             Input.simulateMouseWithTouches = false;
             Time.fixedDeltaTime = Trip.StepSeconds;
-            InitialWeather();InitialPerformance();InitialDesk();
+            ViewSettings39.Load();InitialWeather();InitialPerformance();InitialDesk();
             Ultra = PlayerPrefs.GetInt("Ultra", 1) != 0;
             Sound = PlayerPrefs.GetInt("Sound", 1) != 0;
             FrameCap = RenderBudget.ValidRate(PlayerPrefs.GetInt("TargetFps",60));
@@ -91,7 +97,7 @@ namespace RailSim
 
         void SetView(View mode)
         {
-            LeaveInstrumentView(false);view = mode;
+            LeaveInstrumentView(false);cinema39.Reset();view = mode;
             CabFocus=false;
             if (ui) ui.CancelCaptures();
             else cab.ClearDirectInput();
@@ -103,7 +109,7 @@ namespace RailSim
             eye.fieldOfView = Page == ScreenMode.Menu ? 38 : driver ? 60 : 48;
         }
 
-        public void CycleCamera() {SetView((View)(((int)view + 1) % 5));ui.RefreshDrivingView();ObservePracticeCamera31();}
+        public void CycleCamera() {int n=(int)view;do{n=(n+1)%12;}while(n>=5&&!RailCamera39.Available((Lens39)(n-5),true,Run.Position,Run.Local,Run.Coastal)); SetView((View)n);if(Extended39)Tell(RailCamera39.Name((Lens39)(n-5)));ui.RefreshDrivingView();ObservePracticeCamera31();}
         public void ToggleDoorCamera() {SetView(DoorCamera ? View.Cab : View.Doors);ui.RefreshDrivingView();ObservePracticeCamera31();}
         public void ToggleDeskView()
         {
@@ -142,7 +148,7 @@ namespace RailSim
         public void Look(Vector2 delta)
         {
             if (Page != ScreenMode.Running) return;
-            yaw -= delta.x * (CabFocus ? .088f : .135f);
+            yaw -= ViewSettings39.X(delta.x) * (CabFocus ? .088f : .135f);
             pitch += delta.y * (CabFocus ? .080f : .105f);
             if (view == View.Cab) yaw = Mathf.Clamp(yaw, -80, 80);
             if (view == View.Doors) yaw = Mathf.Clamp(yaw,-54,54);
@@ -153,7 +159,7 @@ namespace RailSim
         {
             if(PracticeQuestion31){AnswerPractice31(false);return;}
             if(NewRunQuestion){AnswerNew(false);return;}
-            if (Page == ScreenMode.Running) { LeaveInstrumentView(true);StopPerformance();Page = ScreenMode.Paused; }
+            if (Page == ScreenMode.Running) { LeaveInstrumentView(true);StopPerformance();Page = ScreenMode.Paused; railAudio.ResetSound(); }
             else if (Page == ScreenMode.Paused) { Page = ScreenMode.Running; StopPerformance(true); }
             else return;
             previousPosition=Run.Position;
@@ -252,7 +258,7 @@ namespace RailSim
 
             RetireCurrent();
             Page = ScreenMode.Result;
-            if (Run.State == RunState.Complete)
+            if (Run.State == RunState.Complete && !Run.Assisted39 && !Run.Return39)
             {
                 string key = ServicePlan.RecordKey(Run.Journey);
                 PlayerPrefs.SetInt(key, Mathf.Max(Run.Score, PlayerPrefs.GetInt(key)));
@@ -261,10 +267,12 @@ namespace RailSim
             ui.Rebuild();
         }
 
+        partial void SourceMix39(float metres,ref bool handled);
         void LateUpdate()
         {
             float t = (Time.time - Time.fixedTime) / Time.fixedDeltaTime;
             float metres = Page == ScreenMode.Running ? Mathf.Lerp(previousPosition, Run.Position, t) : Run.Position;
+            world.CameraFocus39=Extended39?cinema39.StreamChain(metres,(Lens39)((int)view-5)):metres;
             if (Page == ScreenMode.Running || Page == ScreenMode.Result || Page==ScreenMode.Paused)
             {
                 if(Page!=ScreenMode.Paused)consist.Place(metres,Page==ScreenMode.Running?Mathf.Lerp(previousPanto35,Run.PantographTravel,t):Run.PantographTravel,Run.Journey);
@@ -283,13 +291,13 @@ namespace RailSim
             PositionCamera(metres);world.UpdateEnvironment(metres,eye.transform.position,Ultra,RenderPressure,Page==ScreenMode.Running?Time.unscaledDeltaTime:0);
             ui.UpdateCabGuides();
             var conditions=atmosphere.Choice;var frame=atmosphere.Frame;
-            sky.Weather(frame,conditions,metres);cab.SetLighting(conditions.CabOn,!conditions.HeadOff);consist.WeatherLights(!conditions.HeadOff,frame.Wet);
+            sky.Weather(frame,conditions,metres);cab.SetLighting(conditions.CabOn,!conditions.HeadOff);consist.WeatherLights(!conditions.HeadOff,frame.Wet,Run.Return39);
             otherTrain.Present(Run,Run.Meeting?(Page==ScreenMode.Running?Mathf.Lerp(previousOppArc,Run.Traffic.Arc,t):Run.Traffic.Arc):0,eye.transform.position,Ultra,RenderPressure);
-            weatherFx.Present(atmosphere,Run,metres,eye.transform.position,Ultra,view==View.Cab && Page!=ScreenMode.Menu,Time.unscaledTime,RenderPressure);
+            weatherFx.Present(atmosphere,Run,metres,eye.transform.position,Ultra,view==View.Cab && Page!=ScreenMode.Menu,Time.unscaledTime,RenderPressure,consist.CoachBody(0));
             float doors=Page==ScreenMode.Running && !Run.DoorsLocked?Mathf.Lerp(previousDoor,Run.DoorTravel,t):Run.DoorTravel;
             crowd.Present(Run,metres,doors,Page==ScreenMode.Running?Mathf.Clamp01(t):0f,eye.transform.position,Ultra,Page==ScreenMode.Running || Page==ScreenMode.Menu?Time.unscaledDeltaTime:0,RenderPressure);
             consist.UpdateDetail(eye.transform.position, Ultra,RenderPressure);
-            railAudio.Mix(Run, Sound && Page == ScreenMode.Running, view == View.Cab);
+            bool mixed39=false;SourceMix39(metres,ref mixed39);if(!mixed39)railAudio.Mix(Run, Sound && Page == ScreenMode.Running, view == View.Cab);
         }
 
         void PositionCamera(float metres)
@@ -297,13 +305,14 @@ namespace RailSim
             TrackPose pose = route.At(metres);
             if (Page == ScreenMode.Menu)
             {
-                Vector3 position = new Vector3(-10 + .6f * Mathf.Sin(Time.time * .18f), 3.8f, 24);
+                Vector3 position = new Vector3(RailCamera39.MenuX(Time.time), 3.8f, 24);
                 eye.transform.position = position;
                 eye.transform.LookAt(new Vector3(8.7f, 2.45f, 5));
                 return;
             }
             if (view == View.Cab)
             {
+                if(Run.Return39)pose=new TrackPose(pose.Position,pose.Rotation*Quaternion.Euler(0,180,0));
                 float sway = .006f * Mathf.Clamp01(Run.Kmh / 55);
                 var offset = new Vector3(.75f + sway * Mathf.Sin(metres * .43f),
                     3.59f + sway * Mathf.Cos(metres * .61f), 9.35f);
@@ -312,11 +321,15 @@ namespace RailSim
                 Vector3 head = CabFocus ? position+pose.Rotation*(InstrumentView?new Vector3(-.09f,.025f,-.075f):new Vector3(DeskEyeX30,DeskEyeY30,DeskEyeZ30)) : position;
                 eye.transform.SetPositionAndRotation(head, pose.Rotation * Quaternion.Euler((InstrumentView?23f:CabFocus?DeskPitch30:8f) + pitch, yaw, 0));
                 Run.NextTarget(out float targetRange,out int targetLimit);
-                cab.SetInstruments(Run.Kmh, Run.Power, Run.Brake, Run.Direction, Run.Limit,
+                cab.SetInstruments(Run.Kmh, Run.Power, Run.Brake, Run.LocalGear39, Run.Limit,
                     Run.Emergency, Run.ToGoal, Run.NextAspect, Run.Cylinder,Run.Doors,atmosphere.Frame.Darkness>.48f,targetRange,targetLimit);
                 return;
             }
 
+            if(Extended39){
+                if(view==View.Platform39&&!RailCamera39.Available(Lens39.Platform,true,metres,Run.Local,Run.Coastal))SetView(View.Trackside39);
+                cinema39.Place((Lens39)((int)view-5),eye,route,metres,Run.Reversing,Run.EndMark,Run.Local,Run.Coastal,RollingStock.LocoLength,consist.FirstCoach,false,yaw,pitch,Page==ScreenMode.Running);return;
+            }
             if (view == View.Doors)
             {
                 Transform frame=consist.FirstCoach;

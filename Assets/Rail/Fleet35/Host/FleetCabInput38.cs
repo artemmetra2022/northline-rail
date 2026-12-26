@@ -14,15 +14,12 @@ namespace RailSim {
     internal sealed partial class FleetHost35 {
         internal bool Rear38{get;private set;} internal bool Focus38{get;private set;}
         internal bool IsCab38=>IsFreight&&(View==FleetView35.Cab||View==FleetView35.RearCab);
-        internal bool CabChange38=>IsFreight&&Run.Stopped&&Run.Power==0&&Run.Brake>=.5f&&!Run.Emergency;
+        internal bool CabChange38=>IsFreight&&Page==FleetPage35.Result&&Run.CanTurn39;
         internal string CabNote38{get;private set;}="";
         float noteEnd38;
         internal string CabHint38=>Time.unscaledTime<noteEnd38?CabNote38:"";
         internal void Note38(string s){CabNote38=s;noteEnd38=Time.unscaledTime+2.4f;}
-        internal void CabSwitch38(){if(Page!=FleetPage35.Driving||!IsFreight)return;
-            if(!CabChange38){Note38("Для смены секции: остановка, тяга 0, тормоз ≥ 50%");ui.Refresh();return;}
-            ui.CancelCaptures();Run.SetRearDuty38(!Rear38);Rear38=Run.RearDuty38;View=Rear38?FleetView35.RearCab:FleetView35.Cab;Focus38=false;yaw=pitch=0;Present(1);ui.Rebuild();
-        }
+        internal void CabSwitch38(){if(CabChange38)Turn39();}
         internal void Desk38(){if(Page!=FleetPage35.Driving||!IsFreight)return;ui.CancelCaptures();Focus38=!IsCab38||!Focus38;View=Rear38?FleetView35.RearCab:FleetView35.Cab;yaw=pitch=0;Present(1);ui.Rebuild();}
         internal void Centre38(){if(!IsCab38)return;ui.CancelCaptures();yaw=pitch=0;PositionCam(Run.Position);}
         internal void Cycle38(){

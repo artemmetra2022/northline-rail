@@ -3,7 +3,7 @@ namespace RailSim
 {
     public sealed partial class DriverCab
     {
-        internal int DeskCount=>2+deskKeys.Count;
+        internal int DeskCount=>NewCab39?12:2+deskKeys.Count;
         // CabControls.BuildDeskKey: a .052m high, .015m thick Plate with
         // .008m corners and .002m bevel. The main front face is at -.0075m.
         const float KeyFaceZ=-.0075f;
@@ -13,6 +13,7 @@ namespace RailSim
 
         internal bool ProjectDeskTarget(int slot,Camera eye,float scale,out CabControl kind,out DeskPatch30 patch)
         {
+            if(NewCab39&&ep39!=null)return ep39.Project(slot,eye,scale,out kind,out patch);
             kind=CabControl.None;patch=default;
             if(slot<0||slot>=DeskCount||eye==null||!(scale>0))return false;
             Transform frame;Vector3 local;float w,h;
@@ -78,6 +79,7 @@ namespace RailSim
         // world point is on the physical main cap face, not the label/overlay.
         internal bool RayDeskKey(int slot,Camera eye,Vector2 point,out Vector3 hit,out float distance)
         {
+            if(NewCab39&&ep39!=null)return ep39.PhysicalHit(slot,eye,point,out hit,out distance);
             hit=default;distance=0;
             if(eye==null||!InsideDeskSafeArea(point))return false;
             Ray ray=eye.ScreenPointToRay(new Vector3(point.x,point.y,0));
@@ -88,6 +90,7 @@ namespace RailSim
         CabControl Pick(Camera eye,Vector2 point,float scale)
         {
             if(eye==null||!(scale>0)||!InsideDeskSafeArea(point))return CabControl.None;
+            if(NewCab39&&ep39!=null)return ep39.Pick(eye,point,scale);
             Ray ray=eye.ScreenPointToRay(new Vector3(point.x,point.y,0));
             CabControl best=CabControl.None,physical=CabControl.None;
             float least=1.00021f,closest=float.MaxValue;

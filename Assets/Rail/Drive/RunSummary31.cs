@@ -93,13 +93,13 @@ namespace RailSim
             if (run == null) throw new ArgumentNullException(nameof(run));
             if (protections < -1) throw new ArgumentOutOfRangeException(nameof(protections));
             var r = run.Snapshot();
-            var terminal = CapePlan.Terminal(r.Journey);
+            var terminal = run.Terminal;
             bool coast = CapePlan.Coastal(r.Journey);
             bool local = r.Journey == JourneyId.Local703 || coast;
             var rows = new List<string>();
             var stops = new List<string>();
             rows.Add((scored ? "Оценочный рейс" : "Свободный / учебный рейс · без баллов") + " · " + ServicePlan.Title(r.Journey));
-            rows.Add("Сосновая — " + ServicePlan.StopName(terminal) + " · " + Number(CapePlan.EndOf(r.Journey) / 1000f, "0.0") + " км");
+            rows.Add(ServicePlan.StopName(run.StartStop39)+" — "+ServicePlan.StopName(terminal) + " · " + Number(CapePlan.EndOf(r.Journey) / 1000f, "0.0") + " км");
             rows.Add(scored ? (run.Finished ? "Баллы: " + run.Score + " / 100" : "Баллы: не начислены") : "Баллы и рекорд не начисляются");
             rows.Add("Время рейса: " + Clock(r.Elapsed) + " · план конечной " + Clock(CapePlan.Due(r.Journey)));
             rows.Add("Пик скорости: " + Number(r.Peak, "0.0") + " км/ч · превышение: " + Number(r.SpeedingTime, "0.00") + " с");
@@ -112,12 +112,16 @@ namespace RailSim
             if (r.State == RunState.ReverseBlockPassed) rows.Add("Нарушена граница занятого встречного участка");
             if (r.Journey == JourneyId.Meet707) rows.Add("Ожидание у сигнала разъезда: " + Number(run.DispatchWaitSeconds, "0.00") + " с");
             rows.Add("Время остановок: запрос открытия / запирание дверей; дверные циклы начальной и конечной не входят в таймер");
-            stops.Add(Origin(r));
+            if(run.Return39){
+                stops.Add(ServicePlan.StopName(run.StartStop39)+" · "+(r.OriginServed?"посадка проведена":"посадка не отмечена"));
+                if(coast)stops.Add(Intermediate(r,PlatformStop.Ozyornaya,r.LakeServed,r.LakeArrival,r.LakeDeparture,r.LakeError,(int)(run.Due*(1f-Line.Terminus/(float)run.EndMark)),(int)(run.Due*(1f-Line.Terminus/(float)run.EndMark))+12));
+                if(local)stops.Add(Intermediate(r,PlatformStop.ForestHalt,r.MidServed,r.MidArrival,r.MidDeparture,r.MidError,(int)(run.Due*(1f-ServicePlan.Halt/(float)run.EndMark)),(int)(run.Due*(1f-ServicePlan.Halt/(float)run.EndMark))+12));
+            }else{stops.Add(Origin(r));
             if (local) stops.Add(Intermediate(r, PlatformStop.ForestHalt, r.MidServed,
                 r.MidArrival, r.MidDeparture, r.MidError, ServicePlan.MidArrivalDue, ServicePlan.MidDepartureDue));
             if (coast) stops.Add(Intermediate(r, PlatformStop.Ozyornaya, r.LakeServed,
                 r.LakeArrival, r.LakeDeparture, r.LakeError, CapePlan.LakeArrival, CapePlan.LakeDeparture));
-            stops.Add(Terminal(r, terminal, CapePlan.Due(r.Journey)));
+            }stops.Add(Terminal(r, terminal, CapePlan.Due(r.Journey)));
             return new RunSummary31 { Title = (!scored && (r.State==RunState.Overrun || r.State==RunState.EndOfLine)?"Достигнут край учебного пути":TitleFor(r.State, userEnded)), Rows = rows.ToArray(), StopRows = stops.ToArray() };
         }
     }

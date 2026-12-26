@@ -14,6 +14,36 @@ namespace RailSim
         internal readonly int[] Idle=new int[2],Walk=new int[2];
         internal int TriangleCount(int lod)=>triangles[lod];
         readonly int[] triangles=new int[2];
+        readonly bool donor39;readonly int donorId39;
+        static byte[] soleSamples39;
+        static float Millimetres39(int at){return (short)(soleSamples39[at]|(soleSamples39[at+1]<<8))*.0001f;}
+        float Sole39(float phase,float gait,int lod){
+            float g=Mathf.Clamp01(gait)*4f;int g0=Mathf.Min(3,(int)g);
+            float v=Mathf.Repeat(phase,1f)*64f;int k=(int)v&63;
+            int a=(((lod*20+donorId39)*5+g0)*64+k)*2,b=a+(((k+1)&63)-k)*2;
+            return Mathf.Lerp(Mathf.Lerp(Millimetres39(a),Millimetres39(b),v-(int)v),
+                Mathf.Lerp(Millimetres39(a+128),Millimetres39(b+128),v-(int)v),g-g0);
+        }
+        internal PassengerAssets(int id,Shader shader)
+        {
+            donor39=true;donorId39=id;
+            if(soleSamples39==null){var asset=Resources.Load<TextAsset>("Environment39/Soles39");if(!asset||asset.bytes.Length!=25600)throw new InvalidDataException("Crowd39 sole map");soleSamples39=asset.bytes;}
+            var near=Resources.Load<StockModel>("Environment39/Crowd39Near");
+            var far=Resources.Load<StockModel>("Environment39/Crowd39Far");
+            if(id<0||id>=20||!near||!far||near.Parts.Length!=20||far.Parts.Length!=20)throw new InvalidDataException("Crowd39 inventory");
+            string expected="NPC"+(id+1).ToString("00");Skin=new Material(shader){name="Пассажир "+(id+1)};
+            var tex=Resources.Load<Texture2D>("Environment39/CrowdAtlas"+(id/4));if(!tex)throw new InvalidDataException("Crowd39 atlas");
+            Skin.SetTexture("_MainTex",tex);int cell=id%4;
+            Skin.SetVector("_Tile39",new Vector4(488f/1024,488f/1024,((cell%2)*512+12)/1024f,((1-cell/2)*512+12)/1024f));
+            float[] shoulder={1.405f,1.387f,1.404f,1.413f,1.441f,1.436f,1.446f,1.424f,1.320f,1.292f,1.286f,1.280f,1.290f,1.387f,1.317f,1.371f,1.359f,1.332f,1.366f,1.344f};
+            Skin.SetVector("_Shoulder39",new Vector4(.167f,shoulder[id],0,0));
+            for(int l=0;l<2;l++){
+                var m=(l==0?near:far).Parts[id].Mesh;if(!m||m.name!=expected)throw new InvalidDataException("Crowd39 order");
+                Idle[l]=Walk[l]=1;triangles[l]=(int)(m.GetIndexCount(0)/3);Clips[l]=new[]{m,m};
+            }
+        }
+        internal void Pose39(MaterialPropertyBlock b,float phase,bool walking,float strength,int lod){
+            if(donor39)b.SetVector("_Anim39",new Vector4(phase,walking?1:0,Sole39(phase,walking?strength:0,lod),0));}
         internal PassengerAssets(string name,Shader shader)
         {
             var raw=Resources.Load<TextAsset>("People/"+name+"Poses");var atlas=Resources.Load<Texture2D>("People/"+name);
@@ -58,7 +88,7 @@ namespace RailSim
         }
         internal void Dispose()
         {
-            foreach(var levels in Clips)if(levels!=null)foreach(var m in levels)UnityEngine.Object.Destroy(m);
+            if(!donor39)foreach(var levels in Clips)if(levels!=null)foreach(var m in levels)UnityEngine.Object.Destroy(m);
             UnityEngine.Object.Destroy(Skin);
         }
     }

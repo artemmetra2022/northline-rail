@@ -4,7 +4,7 @@ namespace RailSim
 {
     public sealed partial class DriverUI
     {
-        const int GuideSlots30=11;
+        int GuideSlots30=>game.ModernEp39?12:11;
         Text guideToggle,guideLegend,zoomButton;RectTransform[] guideRoots;
         RectTransform[,] corners;DeskPatch30[] previousGuide;float nextGuide;int visibleLast=-1,minLast=-1;
         void BuildCabGuide(RectTransform page)

@@ -8,10 +8,11 @@ namespace RailSim
         readonly RailRoute rail;readonly Transform cab;readonly SceneLamps lamps=new SceneLamps();
         readonly Mesh glassMesh;readonly Mesh[] rainMeshes;static readonly int[] MeshSizes={48,64,88,136,192};readonly Texture2D wipe;readonly Color32[] pixels=new Color32[WindGlass.Cells];
         readonly Material glassMat,rainMat;readonly GameObject panes,field;readonly MeshFilter fieldFilter;
+        readonly DriverCab driver39;float clock39;bool haveClock39,lastSnow39;
         bool quality,weatherReady;float density,lastRainTime,submittedDensity=float.NaN;int meshSize=88,revision=-1;float lastUpload=-999;
         internal WeatherEffects(Transform owner,Transform cab,RailRoute route)
         {
-            rail=route;this.cab=cab;
+            rail=route;this.cab=cab;driver39=cab.GetComponent<DriverCab>();
             panes=Node("Windshield water · two panes",cab,out var pm,out var pr);glassMat=new Material(Resources.Load<Shader>("WindRain"));
             glassMesh=GlassMesh();pm.sharedMesh=glassMesh;pr.sharedMaterial=glassMat;
             wipe=new Texture2D(GlassKinematics.Cols,GlassKinematics.Rows,TextureFormat.RGBA32,false,true){name="Wiper history",wrapMode=TextureWrapMode.Clamp,filterMode=FilterMode.Bilinear};
@@ -51,12 +52,22 @@ namespace RailSim
             var m=new Mesh{name="Rain "+count};m.vertices=p;m.uv=u;m.uv2=id;m.triangles=ix;
             m.bounds=new Bounds(Vector3.zero,new Vector3(50,36,50));m.UploadMeshData(true);return m;
         }
-        internal void Present(Atmosphere a,Trip trip,float metres,Vector3 eye,bool ultra,bool interior,float unscaled,int pressure=0)
+        internal void Present(Atmosphere a,Trip trip,float metres,Vector3 eye,bool ultra,bool interior,float unscaled,int pressure=0,Transform ep20Body=null)
+        {
+            var beam=ep20Body?HeadlightFrame39.FromBody(ep20Body,trip.Return39,false):HeadlightFrame39.Ep20Chord(rail,metres,trip.Return39);
+            Present39(a,metres,eye,ultra,interior,unscaled,pressure,PassengerFlow.Nearest(trip,metres),beam);
+        }
+        internal void Present39(Atmosphere a,float metres,Vector3 eye,bool ultra,bool interior,float unscaled,int pressure,PlatformStop stop,HeadlightFrame39 beam)
         {
             var f=a.Frame;float station=f.LampPower(a.Choice.Stations);
             Shader.SetGlobalVector("_NLWet",new Vector4(f.Wet,station,a.Choice.HeadOff?0:.18f+1.23f*f.Darkness+.27f*f.Rain,a.RainTime));
-            lamps.Apply(rail,trip,metres,eye,f);
-            bool show=interior && cab.gameObject.activeInHierarchy && a.Glass.Visible;
+            lamps.Apply(rail,stop,eye,f,beam);
+            if(a.Choice.Sky==WeatherKind.Snow)lastSnow39=true;else if(a.Choice.Sky==WeatherKind.Rain)lastSnow39=false;bool snow=lastSnow39;
+            Shader.SetGlobalFloat("_NLSnow39",snow?1:0);glassMat.SetFloat("_GlassSnow39",snow?1:0);
+            float wetDt=haveClock39?(a.RainTime>=clock39?a.RainTime-clock39:a.RainTime+4096-clock39):0;
+            clock39=a.RainTime;haveClock39=true;
+            if(driver39&&driver39.NewCab39)driver39.Weather39(Mathf.Min(.25f,wetDt),f.Rain,snow,ultra&&pressure<2);
+            bool show=interior && cab.gameObject.activeInHierarchy && a.Glass.Visible && (!driver39||!driver39.NewCab39);
             if(panes.activeSelf!=show)panes.SetActive(show);
             if(show && revision!=a.Glass.Revision && (unscaled-lastUpload>=.048f || revision<0))
             {
@@ -83,14 +94,14 @@ namespace RailSim
             var car=rail.At(metres);var forward=car.Rotation*Vector3.forward;var right=car.Rotation*Vector3.right;var up=car.Rotation*Vector3.up;
             Shader.SetGlobalVector("_NLRainEye",new Vector4(eye.x,eye.y,eye.z,a.RainTime));
             rainMat.SetVector("_Car",car.Position);rainMat.SetVector("_Forward",forward);rainMat.SetVector("_Right",right);rainMat.SetVector("_Up",up);
-            var stop=PassengerFlow.Nearest(trip,metres);var st=rail.At(CapePlan.MarkOf(stop));
+            var st=rail.At(CapePlan.MarkOf(stop));
             rainMat.SetVector("_Station",new Vector4(st.Position.x,st.Position.y,st.Position.z,(int)stop));
             rainMat.SetVector("_StationRight",st.Rotation*Vector3.right);rainMat.SetVector("_StationDir",st.Rotation*Vector3.forward);rainMat.SetVector("_StationUp",st.Rotation*Vector3.up);
         }
         internal void Dispose()
         {
             Object.Destroy(glassMesh);foreach(var mesh in rainMeshes)Object.Destroy(mesh);Object.Destroy(wipe);Object.Destroy(glassMat);Object.Destroy(rainMat);
-            Object.Destroy(field);Object.Destroy(panes);Shader.SetGlobalVector("_NLWet",Vector4.zero);Shader.SetGlobalVector("_NLAtmo",Vector4.zero);Shader.SetGlobalVector("_NLRainBudget",Vector4.zero);
+            Object.Destroy(field);Object.Destroy(panes);Shader.SetGlobalVector("_NLWet",Vector4.zero);Shader.SetGlobalVector("_NLAtmo",Vector4.zero);Shader.SetGlobalFloat("_NLSnow39",0);Shader.SetGlobalVector("_NLRainBudget",Vector4.zero);
         }
     }
 }

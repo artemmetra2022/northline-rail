@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace RailSim
 {
-    internal enum CabControl { None, Power, Brake, DoorOpen, DoorClose, Horn, Wipers, Headlamps, CabLamp, Direction, Emergency, Pantograph }
+    internal enum CabControl { None, Power, Brake, DoorOpen, DoorClose, Horn, Wipers, Headlamps, CabLamp, Direction, Emergency, Pantograph, Whistle }
     internal struct CabMotion
     {
         public CabControl Control;

@@ -56,6 +56,20 @@ namespace RailSim
                 return $"{state}  ·  {r.Position/1000f:0.00} км  ·  {Math.Abs(r.Speed)*3.6f:0} км/ч";
             }
         }
+        internal void ObserverToggle39(){
+            if(Page!=ScreenMode.Paused||InPractice31)return;
+            Run.SetObserver39(!Run.Observer39);SaveNow();ui.Rebuild();
+        }
+        internal void Turn39(){
+            if(Page!=ScreenMode.Result||InPractice31||!Run.Turn39())return;
+            Page=ScreenMode.Running;previousPosition=Run.Position;previousDoor=Run.DoorTravel;previousPanto35=Run.PantographTravel;
+            previousOppArc=Run.Meeting?Run.Traffic.Arc:0;SetView(View.Cab);railAudio.ResetSound();PositionCamera(Run.Position);
+            var first=CaptureCurrent();SaveSlot made=default;
+            if(vault!=null&&slot.Status==SlotStatus.Empty&&vault.Begin(slot.Epoch,first,out made)==WriteStatus.Saved){
+                slot=made;liveEpoch=made.Epoch;issued=made.HighWater;memoryOnlyCopy=false;
+            }else{liveEpoch=issued=0;KeepInMemory(first);}
+            nextAutosave=Time.unscaledTime+AutoSeconds;ui.Rebuild();
+        }
         void OpenStorage()
         {
             try
@@ -145,12 +159,14 @@ namespace RailSim
             if(vault!=null)slot=vault.Read();
         }
         public void StartTrip(bool delayed) => StartTrip(delayed?JourneyId.SignalHold:JourneyId.Clear);
-        public void StartTrip(JourneyId journey)
+        bool wantObserver39;
+        public void StartTrip(JourneyId journey)=>StartTrip39(journey,false);
+        internal void StartTrip39(JourneyId journey,bool observer)
         {
             if(InPractice31||PracticeQuestion31||!ServicePlan.Valid(journey))return;
             if(prompt!=NewRunPrompt.None)return;
             if(Page==ScreenMode.Running)TogglePause();
-            pendingJourney=journey;expectedEpoch=slot.Epoch;
+            wantObserver39=observer;pendingJourney=journey;expectedEpoch=slot.Epoch;
             if(slot.Status==SlotStatus.Unavailable && !CanCapture && !memoryOnlyCopy)
             {prompt=NewRunPrompt.Offline;ui.Rebuild();return;}
             if(CanCapture || memoryOnlyCopy || slot.NeedsReplacementConsent)
@@ -166,7 +182,7 @@ namespace RailSim
         }
         void BeginConfirmed(bool offline)
         {
-            var next=new Trip(pendingJourney);
+            var next=new Trip(pendingJourney);next.SetObserver39(wantObserver39);
             var first=MakeRecord(next,new ViewSnapshot{ViewIndex=0,FrameCap=FrameCap,Ultra=Ultra,Sound=Sound,Weather=WeatherForNew()});
             SaveSlot created=default;
             var result=(!offline && vault!=null)?vault.Begin(expectedEpoch,first,out created):WriteStatus.Unavailable;

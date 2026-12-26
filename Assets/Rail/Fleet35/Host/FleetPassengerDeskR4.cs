@@ -28,6 +28,7 @@ namespace RailSim {
                 case CabControl.DoorOpen:if(Run.DoorsLocked)Run.ToggleDoor();break;
                 case CabControl.DoorClose:if(Run.Doors==FleetDoor35.Open)Run.ToggleDoor();break;
                 case CabControl.Horn:Horn();break;
+                case CabControl.Whistle:CabWhistle39();break;
                 case CabControl.Pantograph:Run.TogglePantographA();break;
                 case CabControl.Headlamps:Owner.ToggleHeadlamps();break;
                 case CabControl.CabLamp:Owner.ToggleCabLamp();break;
@@ -48,6 +49,13 @@ namespace RailSim {
         // Do NOT mix a station braking target or a future speed limit with the distance to the next signal.
         internal void NextTargetR4(out float distance,out int limit){
             float s=Run.Position,goal=Run.Target;limit=0;
+            if(Run.Return39&&Run.Direction<=0){
+                // First approaching downward limit or station in the active cab direction.
+                // Keep the new cab station-distance readout distinct from this old cab restriction display.
+                for(int i=CapePlan.Mark.Length-1;i>0;i--)if(CapePlan.Mark[i]<s&&CapePlan.Mark[i]>goal&&CapePlan.Speed[i-1]<CapePlan.Speed[i]){
+                    distance=s-CapePlan.Mark[i];limit=CapePlan.Speed[i-1];return;}
+                distance=Mathf.Max(0,s-goal);return;
+            }
             if(Run.Reverse){
                 if(s>=goal-FleetDrive35.StopTolerance){distance=Mathf.Max(0,s-goal);return;}
                 for(int i=CapePlan.Mark.Length-1;i>0;i--)if(s>CapePlan.Mark[i]&&CapePlan.Speed[i-1]<CapePlan.Speed[i]){
@@ -58,7 +66,7 @@ namespace RailSim {
                 distance=CapePlan.Mark[i]-s;limit=CapePlan.Speed[i];return;}
             distance=Mathf.Max(0,goal-s);
         }
-        internal Aspect NextSignalR4(out float range){return world.FleetNextR4(FleetProfile36.Front(false,Run.Position),FleetProfile36.Tail(false,Run.Position),out range);}
+        internal Aspect NextSignalR4(out float range){bool f=IsFreight;float front=FleetProfile36.Front(f,Run.Position),tail=FleetProfile36.Tail(f,Run.Position);int d=Run.CabSign39;float nose=d>0?front:tail;int m=GameBlock39.Next(nose,d,true);range=m==int.MinValue?0:(m-nose)*d;return m==int.MinValue?Aspect.Stop:GameBlock39.Head(m,d,true,Aspect.Clear,tail,front,false,false,0,0);}
     }
     public sealed partial class NorthLine {
         internal void FleetToggleGuideR4(){DeskGuide=!DeskGuide;PlayerPrefs.SetInt(GuidePrefKey,DeskGuide?1:0);PlayerPrefs.Save();}

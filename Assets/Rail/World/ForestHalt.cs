@@ -50,8 +50,8 @@ namespace RailSim
             foreach(int d in new[]{NameA,NameB}){m.Frame(route.At(d));NameBoard(m);}
             m.Frame(route.At(BoardAt));
             m.Box(5.15f,2.50f,0,.13f,2.94f,.16f,Dark);
-            m.Box(5.15f,3.54f,0,3.05f,.85f,.15f,Teal);
-            m.Box(5.15f,3.54f,-.084f,2.91f,.72f,.025f,Night);
+            m.Box(5.15f,3.54f,0,4.72f,1.03f,.15f,Teal);
+            m.Box(5.15f,3.54f,-.084f,4.56f,.90f,.025f,Night);
             // Sheltered bicycle stand and fencing on the outer edge, well outside loading gauge.
             m.Frame(route.At(ServicePlan.Halt-113));
             for(int i=0;i<5;i++)

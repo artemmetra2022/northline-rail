@@ -24,7 +24,7 @@ namespace RailSim.Editor
         // A partial packet is not an absent optional packet. Never silently omit a broken personal asset.
         static partial void ValidateAdditionalFleet35()
         {
-            ValidateSosnovaya37();
+            ValidateSosnovaya37();ValidateEp20Cab39();
             if(File.Exists(PrivateMarker35))ValidateCab38();
             bool all=File.Exists(PrivateMarker35);
             if(all){

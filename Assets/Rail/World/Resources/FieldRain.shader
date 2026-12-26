@@ -11,7 +11,7 @@ Shader "Northline/FieldRain"
    #pragma fragment Frag
    #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
    #include "NorthAtmosphere.hlsl"
-   float4 _NLRainBudget;
+   float4 _NLRainBudget;float _NLSnow39;
    float4 _NLRainEye,_Car,_Forward,_Right,_Up,_Station,_StationRight,_StationDir,_StationUp;
    struct A{float3 p:POSITION;float2 uv:TEXCOORD0;float2 id:TEXCOORD1;};
    struct V{float4 clip:SV_POSITION;float2 uv:TEXCOORD0;half alpha:TEXCOORD1;half light:TEXCOORD2;};
@@ -36,11 +36,13 @@ Shader "Northline/FieldRain"
     V o;float id=x.id.x+1;float3 span=float3(38,17,38),eye=_NLRainEye.xyz;
     float3 seed=float3(Hash(id*2.1),Hash(id*4.3),Hash(id*7.7))*span;
     float t=_NLRainEye.w;float3 flow=float3(.95,-(9.8+Hash(id)*4.4),.35);
+    if(_NLSnow39>.5){flow=float3(.43,-1.15-.61*Hash(id),.15);seed.x+=.22*sin(t*1.35+id);seed.z+=.13*cos(t+id);}
     // World-space periodic lattice: camera travel does not drag precipitation.
     float3 delta=frac((seed+flow*t-eye)/span+.5)*span-span*.5;
     float3 centre=eye+delta;float d=length(delta);
     float3 across=normalize(cross(float3(0,1,0),delta)+float3(.0001,0,0));
     float3 wp=centre+across*(x.uv.x-.5)*(.019+.008*Hash(id*6))+normalize(flow)*(x.uv.y-.5)*(.22+.12*Hash(id*5));
+    if(_NLSnow39>.5){float q=.052+.046*Hash(id);wp=centre+across*(x.uv.x-.5)*q+float3(0,1,0)*(x.uv.y-.5)*q;}
     o.clip=TransformWorldToHClip(wp);o.uv=x.uv;
     o.alpha=saturate((d-1.6)/1.8)*saturate((18.8-d)/4.2)*_NLAtmo.y*(_NLAtmo.z>.6?.22:.38);
     if(_NLRainBudget.x>0)o.alpha*=saturate(_NLRainBudget.x-id);
@@ -49,6 +51,7 @@ Shader "Northline/FieldRain"
    }
    half4 Frag(V i):SV_Target
    {
+    if(_NLSnow39>.5){half flake=(1-smoothstep(.25,.51,length(i.uv-.5)))*i.alpha*1.7;clip(flake-.01h);return half4(.91,.95,1,flake);}
     half a=i.alpha*(1-abs(2*i.uv.x-1))*sin(3.141593*i.uv.y);clip(a-.008h);
     return half4(lerp(half3(.66,.77,.84),half3(1,.88,.68),i.light),a);
    }

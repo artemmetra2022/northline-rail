@@ -66,6 +66,7 @@ namespace RailSim
 
             throttle = BuildLever(-.408f, graphite);
             brakeHandle = BuildLever(.408f, vermilion);
+            InitCab39();
             SetInstruments(0f, 0f, 0f, 0, 60, false, Line.Terminus, Aspect.Clear, 0);
         }
 
@@ -83,6 +84,7 @@ namespace RailSim
         public void SetInstruments(float speedKmh, float power, float brake, int direction,
             int limitKmh, bool emergency, float metresToStop, Aspect signal, float cylinder,DoorPhase doors=DoorPhase.Locked,bool night=false,float targetDistance=0,int targetLimit=-1)
         {
+            if(NewCab39&&ep39!=null)ep39.Instruments(speedKmh,power,brake,direction,limitKmh,emergency,cylinder,doors,signal,night,metresToStop);
             UpdateInstruments30(speedKmh,power,brake,direction,limitKmh,emergency,metresToStop,signal,cylinder,doors,night,targetDistance,targetLimit);
             float pc=Mathf.Clamp01(power),bc=emergency?1:Mathf.Clamp01(brake);
             if(pc!=lastPowerPose){throttle.localRotation=DeskMechanics30.PowerRotation(pc);lastPowerPose=pc;}
@@ -137,6 +139,7 @@ namespace RailSim
 
         void OnDestroy()
         {
+            ep39?.Dispose();
             foreach (var mesh in owned)
                 Destroy(mesh);
         }

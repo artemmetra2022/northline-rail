@@ -116,7 +116,7 @@ namespace RailSim
             Label(free,practiceRoute31==JourneyId.Clear?"Сосновая — Озёрная":"Сосновая — Северный Мыс",20,113,388,29,18,Muted);
             Label(free,"Погода",20,153,154,48,20,Frost);
             Key(free,NorthLine.WeatherName(practiceSky31),190,153,218,48,
-                ()=>{practiceSky31=(WeatherKind)(((int)practiceSky31+1)%3);Rebuild();},Panel,Sea,20);
+                ()=>{practiceSky31=(WeatherKind)(((int)practiceSky31+1)%4);Rebuild();},Panel,Sea,20);
             Label(free,"Время суток",20,207,168,45,20,Frost);
             Key(free,NorthLine.HourName(practiceHour31),190,207,218,45,
                 ()=>{practiceHour31=(DayPart)(((int)practiceHour31+1)%3);Rebuild();},Panel,Sea,20);

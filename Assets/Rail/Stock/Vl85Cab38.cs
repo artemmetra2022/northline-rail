@@ -15,7 +15,7 @@ namespace RailSim {
     readonly MeshRenderer[] lights=new MeshRenderer[5];readonly Transform[] gauges=new Transform[9];readonly Light dome;
     static readonly Color[] colours={new Color(.14f,.91f,.29f),new Color(1f,.76f,.17f),new Color(1f,.53f,.12f),new Color(1f,.13f,.06f),new Color(.82f,.86f,1f)};
     readonly MaterialPropertyBlock block=new MaterialPropertyBlock();
-    int lod=-1,lastAspect=-1;float wipe;
+    int lod=-1,lastAspect=-1;readonly WetPane39 pane39;
     internal Transform Root=>root;
     internal Vector3 WorldAnchor38(string role,Vector3 localOffset)=>nodes[role].TransformPoint(localOffset);
     internal static bool Available=>Resources.Load<TextAsset>(Path+"Cab038Ready");
@@ -52,9 +52,12 @@ namespace RailSim {
             if(!Application.isEditor){if(a.Mesh.isReadable)a.Mesh.UploadMeshData(true);}
         }
         var bulb=new GameObject("Плафон секции");bulb.transform.SetParent(root,false);bulb.transform.localPosition=new Vector3(.73f,1.99f,-.06f);dome=bulb.AddComponent<Light>();dome.type=LightType.Point;dome.intensity=1.1f;dome.range=3.0f;dome.shadows=LightShadows.None;dome.color=new Color(1,.87f,.68f);dome.enabled=false;
+        nodes["WipeL"].gameObject.SetActive(false);nodes["WipeR"].gameObject.SetActive(false);
+        pane39=new WetPane39(root,1.407f,1.164f,.967f,1.325f,.783f,true);pane39.SelectEnd(rear);
+        Extinguisher39.Put(root,new Vector3(-1.32f,.048f,-.58f),Quaternion.Euler(0,68,0),.64f);
         Detail(ultra);
     }
-    internal void Mount(Transform owner,bool rear){root.SetParent(owner,false);root.localRotation=Quaternion.Euler(0,rear?180:0,0);root.localPosition=root.localRotation*Offset;}
+    internal void Mount(Transform owner,bool rear){root.SetParent(owner,false);root.localRotation=Quaternion.Euler(0,rear?180:0,0);root.localPosition=root.localRotation*Offset;pane39?.SelectEnd(rear);}
     internal void Visible(bool value){root.gameObject.SetActive(value);if(!value)dome.enabled=false;}
     internal void Detail(bool ultra){int n=ultra?0:1;if(lod==n)return;lod=n;var model=Model(n);for(int i=0;i<filters.Length;i++){var m=meshes[n][i];if(!m){m=model.Parts[i].Mesh;if(m.name!=filters[i].gameObject.name)throw new InvalidOperationException("VL85-v3 LOD role mismatch");meshes[n][i]=m;if(!Application.isEditor&&m.isReadable)m.UploadMeshData(true);}filters[i].sharedMesh=m;}}
     void Rotation(string k,float x,float y,float z){nodes[k].localRotation=Quaternion.Euler(x,y,z);}
@@ -71,13 +74,14 @@ namespace RailSim {
         Rotation("Brake",0,-72*r.Brake,0);Rotation("Aux",0,-58*r.Aux38,0);
         Rotation("PantoA",r.PantographACommand?17:-6,0,0);Rotation("PantoB",r.PantographBCommand?17:-6,0,0);
         Rotation("Light",headlights?16:-4,0,0);Rotation("Dome",lamp?16:-4,0,0);Rotation("Wiper",sweep?16:-4,0,0);Rotation("Emergency",r.Emergency?22:0,0,0);
-        // Park continuously when switched off. Freeze on pause.
-        if(dt>0){if(sweep)wipe=Mathf.Repeat(wipe+dt*1.45f,2);else if(wipe>0){wipe+=dt*1.45f;if(wipe>=2)wipe=0;}}
-        float wave=1-Mathf.Cos(wipe*Mathf.PI);Rotation("WipeL",0,0,-wave*23);Rotation("WipeR",0,0,wave*23);
-        int a=rear||r.Reverse?4:aspect==Aspect.Clear?0:aspect==Aspect.Caution?1:3;
+        // White means travel away from the active cab's forward view, not travel west.
+        // On a normal return in cab II the coordinate direction is negative but the cab faces forward.
+        int travel=r.Stopped?r.Direction:Math.Sign(r.Speed);
+        int a=VlDirection38.Local(rear,travel)<0?4:aspect==Aspect.Clear?0:aspect==Aspect.Caution?1:3;
         if(a!=lastAspect){lastAspect=a;for(int i=0;i<lights.Length;i++){block.Clear();Color c=colours[i];block.SetColor("_BaseColor",i==a?c:c*.15f);block.SetColor("_EmissionColor",i==a?c.linear*.9f:Color.black);lights[i].SetPropertyBlock(block);}}
         if(dome.enabled!=lamp)dome.enabled=lamp;
     }
-    public void Dispose(){if(root)UnityEngine.Object.Destroy(root.gameObject);}
+    internal void Film39(float dt,float wet,bool snow,bool sweep){pane39.Advance(dt,wet,snow,sweep);}
+    public void Dispose(){pane39.Dispose();if(root)UnityEngine.Object.Destroy(root.gameObject);}
  }
 }

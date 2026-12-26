@@ -11,8 +11,12 @@ namespace RailSim
         float previousAxle;
         float previousCylinder;
 
+        partial void Init39(ref bool taken);
+        partial void Reset39(ref bool taken);
+        partial void Horn39(int kind,ref bool taken);
         public void Initialize()
         {
+            bool taken=false;Init39(ref taken);if(taken)return;
             traction = Make("Traction", (t,n) => .45f * Mathf.Sin(Cycle*92*t) +
                 .22f * Mathf.Sin(Cycle*185*t) + .08f * Mathf.Sin(Cycle*440*t) + .11f*n);
             wheels = Make("Rolling", (t,n) => .75f*n + .12f*Mathf.Sin(Cycle*55*t) + .1f*Mathf.Sin(Cycle*73*t));
@@ -56,9 +60,10 @@ namespace RailSim
         bool heldHorn33,fadingHorn33;
         const float HornGain33=.54f;
         void AttackHorn33(){fadingHorn33=false;horn.volume=HornGain33;horn.Play();}
-        public void Horn(){if(!heldHorn33)AttackHorn33();}
-        public void DeskHornBegin33(){if(heldHorn33)return;heldHorn33=true;AttackHorn33();}
+        public void Horn(){bool taken=false;Horn39(0,ref taken);if(taken)return;if(!heldHorn33)AttackHorn33();}
+        public void DeskHornBegin33(){bool taken=false;Horn39(1,ref taken);if(taken)return;if(heldHorn33)return;heldHorn33=true;AttackHorn33();}
         public void DeskHornEnd33(bool cancel){
+            bool taken=false;Horn39(cancel?3:2,ref taken);if(taken)return;
             if(!heldHorn33)return;heldHorn33=false;
             if(cancel){fadingHorn33=false;horn.Stop();horn.volume=HornGain33;}
             else fadingHorn33=true; // short release ramp, not an extra playback attack
@@ -77,6 +82,7 @@ namespace RailSim
 
         public void ResetSound()
         {
+            bool taken=false;Reset39(ref taken);if(taken)return;
             heldHorn33=fadingHorn33=false;horn.Stop();horn.volume=HornGain33;
             joints.Stop();
             previousAxle = previousCylinder = 0;
@@ -105,7 +111,7 @@ namespace RailSim
 
         void OnDestroy()
         {
-            foreach (var source in GetComponents<AudioSource>()) Destroy(source.clip);
+            foreach (var source in new[]{traction,wheels,air,horn,joints}) if(source!=null && source.clip!=null) Destroy(source.clip);
         }
     }
 }

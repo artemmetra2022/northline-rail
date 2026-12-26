@@ -6,9 +6,9 @@ namespace RailSim
     // appearances. No per-frame instantiation, raycasting or crowd pathfinding.
     public sealed partial class PlatformPassengers:MonoBehaviour
     {
-        static readonly string[] Names={"Walker","Hiker","Senior"};
+        // Original passenger movement sampler is retained; new appearances do not alter any train state.
         static readonly int Fade=Shader.PropertyToID("_Fade"),Blend=Shader.PropertyToID("_Blend"),Gait=Shader.PropertyToID("_Gait");
-        readonly PassengerAssets[] assets=new PassengerAssets[3];
+        readonly PassengerAssets[] assets=new PassengerAssets[20];
         sealed class Rider
         {
             internal Transform Anchor;internal MeshFilter Mesh;internal MeshRenderer Renderer;
@@ -20,8 +20,8 @@ namespace RailSim
         PressureBlend detailPressure;PassengerContacts contacts;RailRoute route;RollingStock train;float idleClock;Mesh plateMesh;Material plateMat;float previousPlate=-1;
         internal void Initialize(RailRoute alignment,RollingStock stock)
         {
-            route=alignment;train=stock;var shader=Resources.Load<Shader>("Passenger");
-            for(int i=0;i<3;i++)assets[i]=new PassengerAssets(Names[i],shader);
+            route=alignment;train=stock;var shader=Resources.Load<Shader>("Environment39/Crowd39");
+            for(int i=0;i<assets.Length;i++)assets[i]=new PassengerAssets(i,shader);
             for(int i=0;i<riders.Length;i++)
             {
                 var o=new GameObject("Passenger "+(i+1),typeof(MeshFilter),typeof(MeshRenderer));o.transform.SetParent(transform,false);
@@ -81,15 +81,15 @@ namespace RailSim
                 if(!p.Active || alpha<=.002f){Hide(obj);contacts.Drop(i);continue;}
                 if(p.X>=2.31f && dist<58f)contacts.Put(i,basis.Position+basis.Rotation*new Vector3(p.X,1.076f,0),basis.Rotation,
                     alpha*PassengerFlow.Clamp((58-dist)/12f)*PassengerFlow.Clamp((p.X-2.31f)/.35f));else contacts.Drop(i);
-                var skin=assets[p.Look];int lod=VisualPlan.PassengerDetail(dist,obj.Level,ultra,activePressure);
+                int look39=(i*7+(int)station*11+p.Look)%assets.Length;var skin=assets[look39];int lod=VisualPlan.PassengerDetail(dist,obj.Level,ultra,activePressure);
                 bool walk=p.Walk>0;int count=walk?skin.Walk[lod]:skin.Idle[lod];
                 float ph=walk?p.Walk/1.26f:(idleClock+i*.81f+(int)station*.37f)/5f;float cycle=(ph-Mathf.Floor(ph))*count;
                 int frame=Mathf.Min((int)cycle,count-1);float fraction=cycle-frame;
                 if(walk)frame+=skin.Idle[lod];float gait=walk?p.Strength:1f;
-                if(obj.Look!=p.Look){obj.Renderer.sharedMaterial=skin.Skin;obj.Frame=-1;obj.Look=p.Look;}
+                bool changed39=obj.Look!=look39||obj.Frame!=frame||obj.Level!=lod;if(obj.Look!=look39){obj.Renderer.sharedMaterial=skin.Skin;obj.Frame=-1;obj.Look=look39;}
                 if(obj.Frame!=frame || obj.Level!=lod){obj.Mesh.sharedMesh=skin.Clips[lod][frame];obj.Frame=frame;obj.Level=lod;}
-                if(Mathf.Abs(alpha-obj.Alpha)>.002f || Mathf.Abs(fraction-obj.Fraction)>.002f || Mathf.Abs(gait-obj.Gait)>.002f)
-                {obj.Props.SetFloat(Fade,alpha);obj.Props.SetFloat(Blend,fraction);obj.Props.SetFloat(Gait,gait);obj.Renderer.SetPropertyBlock(obj.Props);obj.Alpha=alpha;obj.Fraction=fraction;obj.Gait=gait;}
+                if(changed39||Mathf.Abs(alpha-obj.Alpha)>.002f || Mathf.Abs(fraction-obj.Fraction)>.002f || Mathf.Abs(gait-obj.Gait)>.002f)
+                {skin.Pose39(obj.Props,fraction,walk,gait,lod);obj.Props.SetFloat(Fade,alpha);obj.Props.SetFloat(Blend,fraction);obj.Props.SetFloat(Gait,gait);obj.Renderer.SetPropertyBlock(obj.Props);obj.Alpha=alpha;obj.Fraction=fraction;obj.Gait=gait;}
                 if(obj.S!=p.S || obj.X!=p.X || obj.Y!=p.Y || obj.Heading!=p.Yaw || !obj.Anchor.gameObject.activeSelf)
                 {obj.Anchor.SetPositionAndRotation(position,rotation*Quaternion.Euler(0,p.Yaw,0));obj.S=p.S;obj.X=p.X;obj.Y=p.Y;obj.Heading=p.Yaw;}
                 if(obj.Scale!=p.Scale){obj.Anchor.localScale=Vector3.one*p.Scale;obj.Scale=p.Scale;}

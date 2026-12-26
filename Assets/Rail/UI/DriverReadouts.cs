@@ -78,7 +78,7 @@ namespace RailSim
         string TimetableLabel()
         {
             string service=Run.Meeting?"№707":Run.Coastal?"№705":"№703";
-            int index=!Run.MidServed?1:Run.Coastal&&Run.LakeServed?3:2;
+            int index=Run.Return39?(Run.Coastal&&!Run.LakeServed?1:!Run.MidServed?(Run.Coastal?2:1):(Run.Coastal?3:2)):!Run.MidServed?1:Run.Coastal&&Run.LakeServed?3:2;
             bool mid=Run.AtIntermediate;int kind=mid?1:0;
             long journeyGoal=((long)Run.Journey<<8)+(int)Run.Goal;
             int due=mid?Run.DepartDue:Run.GoalDue;
@@ -89,7 +89,13 @@ namespace RailSim
         string AspectLabel(float range,int upcoming)
         {
             int kind;float v;int lim=upcoming;
-            if(Run.Reversing){kind=upcoming>0?0:1;v=range;}
+            if(Run.Return39){
+                // Lower chainage ahead. The eastbound 360m and release signs may already be behind.
+                if(Run.HoldForSignal39(out float gap)){kind=2;v=gap;}
+                else if(!Run.Reversing){kind=upcoming>0?0:1;v=range;}
+                else{kind=upcoming>0?4:5;v=range;}
+            }
+            else if(Run.Reversing){kind=upcoming>0?0:1;v=range;}
             else if(Run.Red && Run.NextAspect==Aspect.Stop){kind=2;v=Run.SignalDistance;}
             else if(Run.Red && Run.NextAspect==Aspect.Caution){kind=3;v=Run.SignalDistance;}
             else if(Run.Position<360){kind=4;v=360-Run.Position;lim=100;}

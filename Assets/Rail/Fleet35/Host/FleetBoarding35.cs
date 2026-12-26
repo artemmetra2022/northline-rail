@@ -77,7 +77,7 @@ namespace RailSim
                     int count=moving?s.Walk[lod]:s.Idle[lod];float time=moving?(outbound?f:1-f)*2.12f:(run.Elapsed+i*.42f)/5f;
                     float cycle=(time-Mathf.Floor(time))*count;int k=Mathf.Clamp((int)cycle,0,count-1);float fract=cycle-k;
                     if(moving)k+=s.Idle[lod];if(a.frame!=k||a.level!=lod){a.filter.sharedMesh=s.Clips[lod][k];a.frame=k;a.level=lod;}
-                    a.block.SetFloat(Fade,1);a.block.SetFloat(Blend,fract);a.block.SetFloat(Gait,moving?.96f:1);a.rend.SetPropertyBlock(a.block);
+                    s.Pose39(a.block,fract,moving,moving?.96f:1,lod);a.block.SetFloat(Fade,1);a.block.SetFloat(Blend,fract);a.block.SetFloat(Gait,moving?.96f:1);a.rend.SetPropertyBlock(a.block);
                 }
             }
         }

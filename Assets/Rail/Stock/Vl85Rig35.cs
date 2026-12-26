@@ -98,7 +98,7 @@ namespace RailSim {
   
  }
  static void SetLevel(Section s,int lod){if(lod==s.Level)return;s.Level=lod;var all=new[]{s.Hull,s.Base,s.Shoe,s.White,s.Red};var sh=lod<2?ShadowCastingMode.On:ShadowCastingMode.Off;foreach(var p in all){p.Detail(lod);p.Renderer.shadowCastingMode=sh;}foreach(var p in s.Trucks){p.Detail(lod);p.Renderer.shadowCastingMode=sh;}foreach(var p in s.Wheels){p.Detail(lod);p.Renderer.shadowCastingMode=sh;}}
- internal void ShowCab38(bool show,bool rear,bool ultra,FleetDrive35 run,bool lamp,bool headlights,bool sweep,Aspect aspect,float dt){
+ internal void ShowCab38(bool show,bool rear,bool ultra,FleetDrive35 run,bool lamp,bool headlights,bool sweep,Aspect aspect,float dt,float rain39=0f,bool snow39=false){
   int target=show?(rear?1:0):-1;
   if(target!=selectedCab){
     if(selectedCab>=0)sections[selectedCab].Hull.Renderer.enabled=true;
@@ -109,6 +109,7 @@ namespace RailSim {
       s.Hull.Renderer.enabled=false;cab38.Visible(true);
     }else if(cab38!=null)cab38.Visible(false);
   }
+  cab38?.Film39(dt,rain39,snow39,sweep);
   if(target>=0){cab38.Detail(ultra);cab38.Values(run,lamp,headlights,sweep,aspect,rear,dt);}
  }
  public void Dispose(){if(disposed)return;disposed=true;cab38?.Dispose();foreach(var s in sections){s.Lift?.Dispose();}foreach(var m in white)if(m)UnityEngine.Object.Destroy(m);foreach(var m in red)if(m)UnityEngine.Object.Destroy(m);if(root)UnityEngine.Object.Destroy(root.gameObject);}

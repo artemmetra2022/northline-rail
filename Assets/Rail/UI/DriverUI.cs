@@ -35,6 +35,8 @@ namespace RailSim
             Setup();
         }
 
+        protected override bool PairEnabled39=>game!=null&&game.Extended39&&game.Page==ScreenMode.Running;
+        protected override void Pair39(Vector2 delta,float spread)=>game.Pair39(delta,spread);
         protected override void Pan(Vector2 delta) => game.Look(delta);
         protected override bool WorldPointer(int id,Vector2 point,TouchPhase phase,float scale) =>
             game.DirectPointer(id,point,phase,scale);
@@ -102,7 +104,7 @@ namespace RailSim
                                i == 2 ? Frost : Amber, ShapeType.Plain);
                 slat.rectTransform.localRotation = Quaternion.Euler(0, 0, -26);
             }
-            Label(root, "ЭП20-029    /    ПАССАЖИРСКИЙ", left+65, top+43, 480, 38, 19, Frost, true);
+            Key(root,game.ModernEp39?"ЭП20  /  Новая кабина  ›":"ЭП20  /  Старая кабина  ›",left+65,top+25,356,72,()=>{game.NextEp39();Rebuild();},Slate,Sea,20);
             Label(root, "СЕВЕРНАЯ", left-4, top+99, 600, 88, 78, Color.white, true);
             Label(root, "ЛИНИЯ", left-4, top+176, 550, 88, 78, Color.white, true);
 
@@ -142,11 +144,12 @@ namespace RailSim
                 choice==JourneyId.SignalHold?"Остановитесь перед красным и дождитесь зелёного.":
                                              "Соблюдайте скорость и остановитесь у знака «ОП».";
             Label(root,description,left,top+477,600,43,20,Frost);
-            var go = Key(root, game.ShowResumePanel ? "Новый рейс" : "Начать рейс", left, top+540, 457, 76,
-                         () => game.StartTrip(choice), Amber, Ink, 29);
+            var go = Key(root, game.ShowResumePanel ? "Новый рейс" : "Начать рейс", left, top+540, 268, 76,
+                         () => game.StartTrip(choice), Amber, Ink, 26);
+            Key(root,"Наблюдать",left+278,top+540,179,76,()=>game.StartTrip39(choice,true),Slate,Sea,23);
             var button = (RectTransform)go.transform.parent;
-            var up = Box(button, 410, 23, 21, 4, Ink, ShapeType.Plain).rectTransform;
-            var down = Box(button, 410, 51, 21, 4, Ink, ShapeType.Plain).rectTransform;
+            var up = Box(button, 245, 23, 21, 4, Ink, ShapeType.Plain).rectTransform;
+            var down = Box(button, 245, 51, 21, 4, Ink, ShapeType.Plain).rectTransform;
             up.localRotation = Quaternion.Euler(0,0,-45);
             down.localRotation = Quaternion.Euler(0,0,45);
             if (game.ShowResumePanel) ResumeCard(root,top);
@@ -232,7 +235,8 @@ namespace RailSim
             Key(p,"Погода и свет",55,288,Run.Meeting?220:450,55,OpenEnvironment,Slate,Sea,Run.Meeting?19:22);
             if(Run.Meeting)Key(p,"Диспетчер",285,288,220,55,OpenDispatch,Slate,Amber,19);
             Key(p,"Продолжить",55,358,450,67,game.TogglePause,Amber,Ink,26);
-            Key(p,"Начать заново",55,438,450,57,() => game.StartTrip(Run.Journey),Slate,Frost);
+            Key(p,"Начать заново",55,430,209,72,() => game.StartTrip(Run.Journey),Slate,Frost,19);
+            Key(p,Run.Observer39?"Наблюдатель: вкл":"Наблюдатель: выкл",272,430,233,72,game.ObserverToggle39,Slate,Sea,18);
             Key(p,"В меню",55,507,450,57,game.Menu,Slate,Frost);
         }
 
@@ -242,7 +246,7 @@ namespace RailSim
             bool arrived = Run.State == RunState.Complete;
             string reason = Run.State switch
             {
-                RunState.Complete => Run.Coastal?"Прибытие на Северный Мыс":"Прибытие на Озёрную",
+                RunState.Complete => Run.Return39?"Возвращение на Сосновую":Run.Coastal?"Прибытие на Северный Мыс":"Прибытие на Озёрную",
                 RunState.SignalPassed => "Проезд на красный",
                 RunState.ReverseBlockPassed => "Закрытый блок позади",
                 RunState.Overrun => "Пропуск остановки",
@@ -265,9 +269,15 @@ namespace RailSim
             if(Run.Meeting&&!game.SaveProblem)Label(p,$"Разъезд: ожидание {Run.DispatchWaitSeconds:0.0} с  ·  №706",14,505,532,31,18,Sea,false,Center);
             if(game.SaveProblem)Label(p,"Диск не подтвердил закрытие сохранения.",10,Run.Local?509:423,540,30,16,Amber,false,Center);
             int rowY=Run.Local?548:466;
-            Key(p,"Повторить",28,rowY,166,70,() => game.StartTrip(Run.Journey),Amber,Ink,21);
-            Key(p,"Разбор",204,rowY,151,70,OpenSummary31,Slate,Sea,21);
-            Key(p,"В меню",365,rowY,167,70,game.Menu,Slate,Frost,21);
+            if(Run.CanTurn39){
+                Key(p,"Сменить кабину",16,rowY,174,74,game.Turn39,Amber,Ink,19);
+                Key(p,"Повторить",196,rowY,125,74,()=>game.StartTrip(Run.Journey),Slate,Frost,17);
+                Key(p,"Разбор",327,rowY,99,74,OpenSummary31,Slate,Sea,17);
+                Key(p,"В меню",432,rowY,112,74,game.Menu,Slate,Frost,17);
+            }else{
+                Key(p,"Повторить",28,rowY,166,70,()=>game.StartTrip(Run.Journey),Amber,Ink,21);
+                Key(p,"Разбор",204,rowY,151,70,OpenSummary31,Slate,Sea,21);Key(p,"В меню",365,rowY,167,70,game.Menu,Slate,Frost,21);
+            }
         }
 
         void Row(RectTransform parent, int y, string title, string value)
@@ -310,7 +320,7 @@ namespace RailSim
                 if(Run.Meeting)dispatchText=Label(trip,"",20,116,434,26,16,Amber);
             }
             focusText=Key(page,"Пульт",Width-350,20,93,68,game.ToggleDeskView,Panel,Sea,16);
-            Key(page,"Камера",Width-248,20,142,68,game.CycleCamera,Panel,Frost);
+            cinemaLabel39=Key(page,game.CameraName39,Width-248,20,142,68,game.CycleCamera,Panel,Frost);
             headKey=Key(page,"Фары",Width-248,98,107,48,game.ToggleHeadlamps,Panel,Sea,17);
             wipeKey=Key(page,"Щётки",Width-132,98,112,48,game.ToggleWeatherWipers,Panel,Sea,17);
             if(Run.Meeting)Key(page,"Диспетчер",Width-248,153,228,45,OpenDispatch,Panel,Amber,17);
@@ -364,6 +374,7 @@ namespace RailSim
 
         static string Clock(float seconds) => $"{(int)seconds / 60:00}:{(int)seconds % 60:00}";
 
+        Text cinemaLabel39;
         public void RefreshDrivingView()
         {
             refresh=0;
@@ -381,7 +392,7 @@ namespace RailSim
             speed.color = Run.Speeding ? Coral : Frost;
             SetText(limit,IntText(ref limitMemo,Run.Limit));
             SetText(timer,TimerLabel());
-            SetText(destinationText,Run.GoalName);
+            SetText(destinationText,Run.GoalName);if(cinemaLabel39)SetText(cinemaLabel39,game.CameraName39);
             SetText(distance,DistanceLabel());
             if(Run.Local)
             {
@@ -390,15 +401,15 @@ namespace RailSim
                 if(Run.Meeting)SetText(dispatchText,Run.DispatchText);
                 SetText(timetableText,TimetableLabel());
             }
-            bar.sizeDelta = new Vector2(434 * Mathf.Clamp01(Run.Position/Run.EndMark),3);
-            lamp.color = Run.Reversing ? Muted : Run.NextAspect == Aspect.Clear ? Sea : Run.NextAspect == Aspect.Caution ? Amber : Coral;
+            bar.sizeDelta = new Vector2(434 * Mathf.Clamp01(Run.Return39?1-Run.Position/Run.EndMark:Run.Position/Run.EndMark),3);
+            lamp.color = Run.Reversing!=Run.Return39 ? Muted : Run.NextAspect == Aspect.Clear ? Sea : Run.NextAspect == Aspect.Caution ? Amber : Coral;
             Run.NextTarget(out float range, out int upcoming);
             SetText(aspect,AspectLabel(range,upcoming));
             powerHandle.anchoredPosition = new Vector2(15, -286+Run.Power*212);
             brakeHandle.anchoredPosition = new Vector2(15, -286+Run.Brake*212);
             SetText(power,Number(ref powerMemo,Run.Power*100,1));
             SetText(brake,Number(ref brakeMemo,Run.Brake*100,1));
-            SetText(reverse,Run.Direction > 0 ? "Вперёд" : "Назад");
+            SetText(reverse,Run.LocalGear39 > 0 ? "Вперёд" : "Назад");
             reverse.color = Run.Stopped && Run.Power == 0 ? Frost : Muted;
             SetText(urgent,Run.Emergency && Run.Stopped ? "Сброс" : "Экстренный");
             bool platformUI=Run.State==RunState.Boarding || (Run.AtPlatform!=PlatformStop.None && Run.Stopped);
@@ -430,13 +441,13 @@ namespace RailSim
             {
                 switch(Run.Doors)
                 {
-                    case DoorPhase.Opening: return "Справа открываются двери. Тяга заблокирована";
-                    case DoorPhase.Exchange: return Run.ServiceStop==PlatformStop.Sosnovaya ? "Идёт посадка на Сосновой" : Run.AtIntermediate?"Посадка и высадка: "+Run.GoalName:Run.Coastal?"Идёт высадка на Северном Мысе":"Идёт высадка на Озёрной";
+                    case DoorPhase.Opening: return "Открываются двери. Тяга заблокирована";
+                    case DoorPhase.Exchange: if(Run.Return39)return "Обслуживание: "+ServicePlan.StopName(Run.ServiceStop);return Run.ServiceStop==PlatformStop.Sosnovaya ? "Идёт посадка на Сосновой" : Run.AtIntermediate?"Посадка и высадка: "+Run.GoalName:Run.Coastal?"Идёт высадка на Северном Мысе":"Идёт высадка на Озёрной";
                     case DoorPhase.AwaitClose: return Run.DispatchWait>0?$"По графику: подождите {Mathf.CeilToInt(Run.DispatchWait)} с":"Обслуживание завершено. Закройте двери";
                     case DoorPhase.Closing: return "Двери закрываются. Тяга заблокирована";
                 }
             }
-            if (Run.CanServeGoal) return "Остановка выполнена. Откройте двери справа";
+            if (Run.CanServeGoal) return "Откройте двери со стороны платформы";
             if (Run.Emergency) return Run.Stopped ? "Нажмите «Сброс» для отпуска тормоза" : "Экстренное торможение";
             if(Run.Meeting && Run.Red && Run.Stopped && Line.InWaitWindow(Run.SignalDistance))
                 return Run.Traffic.EastClear?"Хвост прошёл. Проверка стрелки":$"Ждите №706 · хвосту до границы {Mathf.Max(0,Run.OppTail-MeetPlan.HighClear):0} м";
@@ -444,7 +455,8 @@ namespace RailSim
             if (Run.WaitingForSignal) return $"Ожидание зелёного    ·    {Mathf.CeilToInt(Run.WaitRemaining)} с";
             if (Run.Speeding) return "Превышение скорости";
             if (game.Notice.Length!=0) return game.Notice;
-            if (Run.Reversing)
+            if(Run.Observer39)return Run.Return39?"Режим просмотра · обратный рейс":"Режим просмотра · автоматическое ведение";
+            if (Run.Reversing!=Run.Return39)
             {
                 if (Run.BrakeAdvised) return "Снижайте скорость при движении назад";
                 if (Run.ToGoal <= Line.Tolerance) return "Сдайте назад и остановитесь у метки «ОП»";

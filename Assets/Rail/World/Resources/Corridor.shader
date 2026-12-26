@@ -2,6 +2,7 @@ Shader "RailSim/Corridor"
 {
     Properties
     {
+        _Water39("Water photograph: signed ripple detail, crest and roughness", 2D) = "gray" {}
         _Grain("Tileable stone and grain", 2D) = "gray" {}
         _Ballast29("CC0 crushed stone: value, normal XY, ambient", 2D) = "gray" {}
         _Floor29("CC0 forest bed: value, normal XY, moss", 2D) = "gray" {}
@@ -26,6 +27,7 @@ Shader "RailSim/Corridor"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             #include "Packages/com.unity.render-pipelines.core/ShaderLibrary/Color.hlsl"
             #include "NorthAtmosphere.hlsl"
+            TEXTURE2D(_Water39); SAMPLER(sampler_Water39);
             TEXTURE2D(_Grain);
             SAMPLER(sampler_Grain);
             TEXTURE2D(_Ballast29);SAMPLER(sampler_Ballast29);
@@ -175,14 +177,17 @@ Shader "RailSim/Corridor"
                 {
                     if (kind > .96)
                     {
-                        half2 ripple = SAMPLE_TEXTURE2D(_Grain, sampler_Grain,
-                            p.world.xz * float2(.02,.13) + _Time.y * .024).rg - .5h;
-                        if(_SurfaceMaps29.x>.5)
-                        {
-                            half2 crossing=SAMPLE_TEXTURE2D(_Grain,sampler_Grain,p.world.zx*float2(.055,.108)-_Time.y*.017).rg-.5h;
-                            ripple=ripple+crossing.yx*(.42h+.45h*_NLAtmo.y);
-                        }
-                        n=normalize(n+half3(ripple.x,0,ripple.y)*(.18h+(_SurfaceMaps29.x*.065h*_NLAtmo.y)));
+                        // Both samples come from the supplied image. Do not bake its bright blue into night water.
+                        float2 wuv=p.world.xz*.069;float t=_Time.y;
+                        half4 a=SAMPLE_TEXTURE2D(_Water39,sampler_Water39,wuv+float2(.010,-.006)*t);
+                        float2 bUV=float2(dot(wuv,float2(.8,.6)),dot(wuv,float2(-.6,.8)))*1.71;
+                        half4 b=SAMPLE_TEXTURE2D(_Water39,sampler_Water39,bUV+float2(-.009,.013)*t);
+                        half2 g=b.rg-.5h;
+                        half2 ripple=(a.rg-.5h)+half2(.8h*g.x-.6h*g.y,.6h*g.x+.8h*g.y)*.55h;
+                        half range=saturate(1-distance(p.world,_WorldSpaceCameraPos.xyz)*.0024);
+                        n=normalize(n+half3(ripple.x,0,ripple.y)*(.46h+.34h*_NLAtmo.y)*range);
+                        base*=.88h+.20h*a.b+.07h*b.b;
+                        base=lerp(base,half3(.019h,.092h,.11h),.15h+.22h*_NLAtmo.x);
                     }
                     half horizon = 1 - saturate(dot(view,n));
                     half3 skyReflection=half3(.44,.67,.85);
@@ -192,7 +197,13 @@ Shader "RailSim/Corridor"
                         skyReflection=lerp(skyReflection,half3(.54,.36,.33),_NLAtmo.w*.72h);
                         skyReflection=lerp(skyReflection,half3(.11,.15,.23),_NLAtmo.z*.86h);
                     }
-                    base=lerp(base,skyReflection,horizon*horizon*.64h);
+                    if(kind>.96h){
+                        half3 reflected=reflect(-view,n);
+                        half skyBand=smoothstep(-.06h,.30h,reflected.y);
+                        half3 reflectedSky=lerp(skyReflection*.56h,skyReflection,skyBand);
+                        half fresnel=.022h+.83h*pow(horizon,5.0h);
+                        base=lerp(base,reflectedSky,fresnel);
+                    }else base=lerp(base,skyReflection,horizon*horizon*.64h);
                     sparkle = .9h;
                 }
                 if(scanFade>.0001h)

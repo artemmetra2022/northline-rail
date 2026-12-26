@@ -20,7 +20,7 @@ namespace RailSim
         void OnDestroy()=>collector35?.Dispose();
         PressureBlend detailPressure;
         float lastMetres = float.NaN, lastDoors = float.NaN;
-        Material platformLamp,frontLamps,locoPaint,locoSteel;float lastWet=-1;bool lampSet,headState;
+        Material platformLamp,frontLamps,rearLamps39,locoPaint,locoSteel;bool rearLast39;float lastWet=-1;bool lampSet,headState;
         int lampState=-1;
         static readonly int LampEmission=Shader.PropertyToID("_EmissionColor");
         internal Transform CoachBody(int i)=>vehicles[i].Body;
@@ -106,12 +106,15 @@ namespace RailSim
             }
         }
 
-        public void WeatherLights(bool headlights,float wet)
+        public void WeatherLights(bool headlights,float wet,bool rear=false)
         {
-            if(!lampSet || headlights!=headState)
+            if(!lampSet || headlights!=headState || rearLast39!=rear)
             {
-                lampSet=true;headState=headlights;var tone=new Color(1f,.91f,.7f);
-                frontLamps.SetColor(LampEmission,headlights?tone.linear*3f:Color.black);frontLamps.color=headlights?tone:new Color(.21f,.23f,.23f);
+                lampSet=true;headState=headlights;rearLast39=rear;var tone=new Color(1f,.91f,.7f);
+                var driving=rear?rearLamps39:frontLamps;var tail=rear?frontLamps:rearLamps39;
+                driving.SetColor(LampEmission,headlights?tone.linear*3f:Color.black);driving.color=headlights?tone:new Color(.21f,.23f,.23f);
+                // As before, the non-driving end remains a red marker independent of the projector switch.
+                var red=new Color(.92f,.04f,.01f);tail.SetColor(LampEmission,red.linear*1.5f);tail.color=red;
             }
             if(Mathf.Abs(wet-lastWet)>.014f){lastWet=wet;locoPaint.SetFloat("_Smoothness",.54f+.28f*wet);locoSteel.SetFloat("_Smoothness",.60f+.17f*wet);}
         }
@@ -205,7 +208,7 @@ namespace RailSim
                     Mid = levels[1].Parts[i].Mesh, Far = levels[2].Parts[i].Mesh };
                 var materials = new Material[part.Materials.Length];
                 for (int slot = 0; slot < materials.Length; slot++)
-                    materials[slot] = loco && part.Materials[slot]=="Lamp"?frontLamps:finishes[part.Materials[slot]];
+                    materials[slot] = loco && part.Materials[slot]=="Lamp"?frontLamps:loco && part.Materials[slot]=="RubyLight"?rearLamps39:finishes[part.Materials[slot]];
                 node.AddComponent<MeshRenderer>().sharedMaterials = materials;
                 if(loco&&key=="Body")collector35=new Ep20Collector35(node.transform,levels,materials);
                 nodes.Add(key, node.transform);
@@ -265,6 +268,7 @@ namespace RailSim
             locoPaint=enamel;locoSteel=steel;
             finishes.Add("Enamel", enamel);
             finishes.Add("Steel", steel);
+            rearLamps39=Art.Glow("Задние линзы ЭП20",new Color(.92f,.04f,.01f));
             frontLamps=Art.Glow("Фары ЭП20",new Color(1f,.91f,.7f),3f);
             finishes.Add("Lamp", Art.Glow("Фары", new Color(1f, .91f, .7f), 3f));
             finishes.Add("RubyLight", Art.Glow("Габариты", new Color(.92f, .04f, .01f)));

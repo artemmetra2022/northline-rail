@@ -18,14 +18,15 @@ namespace RailSim
         static float Angle(float a,float b,float t){float d=(b-a+540)%360-180;return a+d*E(t);}
         static float Weight(float t,float span)=>E(Math.Min(t,span-t)/.16f);
         static float Along(float t,float d,float duration){return d*Clamp(t/duration);}
-        public static bool Served(Trip t,PlatformStop p)=>p==PlatformStop.Sosnovaya?t.OriginServed:p==PlatformStop.ForestHalt?t.MidServed:
+        public static bool Served(Trip t,PlatformStop p)=>p==t.StartStop39?t.OriginServed:p==PlatformStop.ForestHalt?t.MidServed:
             p==PlatformStop.Ozyornaya&&t.Coastal?t.LakeServed:t.State==RunState.Complete;
-        public static PlatformStop Nearest(Trip trip,float centre)
+        public static PlatformStop Nearest(Trip trip,float centre)=>Nearest39(centre,trip.Local,trip.Coastal);
+        public static PlatformStop Nearest39(float centre,bool local,bool coastal)
         {
             if(Math.Abs(centre)<392)return PlatformStop.Sosnovaya;
-            if(trip.Local&&Math.Abs(centre-ServicePlan.Halt)<392)return PlatformStop.ForestHalt;
+            if(local&&Math.Abs(centre-ServicePlan.Halt)<392)return PlatformStop.ForestHalt;
             if(Math.Abs(centre-Line.Terminus)<392)return PlatformStop.Ozyornaya;
-            return trip.Coastal&&Math.Abs(centre-CapePlan.End)<392?PlatformStop.Cape:PlatformStop.None;
+            return coastal&&Math.Abs(centre-CapePlan.End)<392?PlatformStop.Cape:PlatformStop.None;
         }
         public static float Clock(Trip t,float substep=0)
         {
@@ -56,7 +57,7 @@ namespace RailSim
             {
                 a.S=mark-22-(id-Actors)*27.1f;a.X=3.92f;a.Y=Deck;a.Yaw=-76+((stat*11+id*13)%34);return a;
             }
-            bool board=p==PlatformStop.Sosnovaya || (p!=t.Terminal && (id+stat)%2==0);
+            bool board=p==t.StartStop39 || (p!=t.Terminal && (id+stat)%2==0);
             bool already=Served(t,p),active=t.State==RunState.Boarding&&t.ServiceStop==p && !already;
             a.Boarder=board;
             float anchor=nom+(id%2==0?.14f:-.14f),door=trainCentre-offset;

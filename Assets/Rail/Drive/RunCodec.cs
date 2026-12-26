@@ -7,7 +7,7 @@ namespace RailSim
     internal static class RunCodec
     {
         const uint Magic=0x53524C4E; // NLRS in little-endian byte order
-        internal const ushort Current=10;
+        internal const ushort Current=11;
         internal const int MaxBytes=768;
         static uint Check(byte[] data,int count)
         {
@@ -24,6 +24,7 @@ namespace RailSim
         {
             if(!value.IsValid(practice) || epoch<=0 || sequence<=0 || (version<1 || version>Current || (version<3 && value.Trip.Journey==JourneyId.Local703) || (version<4 && value.Trip.Journey==JourneyId.Coast705) || (version<7 && value.Trip.Journey==JourneyId.Meet707)))
                 throw new ArgumentException("Cannot checkpoint invalid state");
+            if(version<11 && (value.Trip.Return39||value.Trip.Assisted39||value.Trip.Observer39||value.Trip.TrafficOffset39!=0))throw new ArgumentException("Cannot discard duty state");
             if(version<8 && (value.Trip.PantographDownTicks!=0 || value.Trip.PantographLowerRequested))
                 throw new ArgumentException("Cannot discard pantograph state");
             using(var buf=new MemoryStream())
@@ -52,6 +53,7 @@ namespace RailSim
                 {var c=t.Traffic;w.Write(c.Began);w.Write(c.EastClear);w.Write(c.WestGranted);w.Write(c.Exited);w.Write(c.ArcPrecise);w.Write(c.Speed);w.Write(c.ReleaseAt);w.Write(c.WestAt);w.Write(c.WaitTicks);w.Write((byte)c.EastThrow);w.Write((byte)c.WestThrow);}
                 if(version>=8){w.Write((byte)t.PantographDownTicks);w.Write(t.PantographLowerRequested);}
                 if(version>=9)t.Crossing.Write(w);
+                if(version>=11){w.Write(t.Return39);w.Write(t.Observer39);w.Write(t.Assisted39);w.Write(t.TrafficOffset39);}
                 w.Flush();
                 byte[] body=buf.ToArray();
                 w.Write(Check(body,body.Length));w.Flush();
@@ -112,6 +114,7 @@ namespace RailSim
                                 wants|=Crossing38.Wants(MeetPlan.Chain(t.Traffic.Arc)-Line.LocoLength*.5f,MeetPlan.TailS(t.Traffic),-t.Traffic.Speed);
                             t.Crossing.UpgradeR2(wants);}
                     }
+                    if(version>=11){t.Return39=Flag(r);t.Observer39=Flag(r);t.Assisted39=Flag(r);t.TrafficOffset39=r.ReadSingle();}
                     if(b.Position!=bytes.Length-4) return DecodeStatus.Invalid;
                     data.Trip=t;data.View=v;if(!data.IsValid(practice)) return DecodeStatus.Invalid;
                     value=data;return DecodeStatus.Good;

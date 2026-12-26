@@ -46,7 +46,7 @@ namespace RailSim
         public void DeskDirection()
         {
             int before=Run.Direction;Run.ToggleDirection();
-            if(before!=Run.Direction){TellDesk33(Run.Direction>0?"Реверс: вперёд":"Реверс: назад");MarkCheckpointSoon();}
+            if(before!=Run.Direction){TellDesk33(Run.LocalGear39>0?"Реверс: вперёд":"Реверс: назад");MarkCheckpointSoon();}
             else TellDesk33(!Run.DoorsLocked?"Для реверса заприте двери":!Run.Stopped?"Для реверса остановите поезд":
                     Run.Emergency?"Сначала сбросьте экстренное":"Сначала снимите тягу");
         }

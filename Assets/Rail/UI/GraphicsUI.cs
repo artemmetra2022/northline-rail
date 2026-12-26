@@ -4,10 +4,10 @@ namespace RailSim
 {
     public sealed partial class DriverUI
     {
-        bool graphicsPanel,screenDetails34;float nextDisplayText34;
+        bool graphicsPanel,screenDetails34,viewSettings39;float nextDisplayText34;
         Text pacingLabel34;Text[] displayLines34;
-        void OpenGraphics(){graphicsPanel=true;screenDetails34=false;Rebuild();}
-        public bool TryCloseGraphics(){if(!graphicsPanel)return false;if(screenDetails34)screenDetails34=false;else graphicsPanel=false;Rebuild();return true;}
+        void OpenGraphics(){graphicsPanel=true;screenDetails34=false;viewSettings39=false;Rebuild();}
+        public bool TryCloseGraphics(){if(!graphicsPanel)return false;if(viewSettings39)viewSettings39=false;else if(screenDetails34)screenDetails34=false;else graphicsPanel=false;Rebuild();return true;}
         public void RefreshDisplay34()
         {
             if(!graphicsPanel || Time.unscaledTime<nextDisplayText34)return;nextDisplayText34=Time.unscaledTime+1;
@@ -17,7 +17,7 @@ namespace RailSim
         void GraphicsDialog(RectTransform root)
         {
             pacingLabel34=null;displayLines34=null;nextDisplayText34=0;
-            if(screenDetails34){DeviceDialog34(root);return;}
+            if(viewSettings39){ViewSettingsDialog39(root);return;}if(screenDetails34){DeviceDialog34(root);return;}
             var p=Modal(root,688);Label(p,"Графика и кадры",15,5,530,48,35,Frost,true,Center);
             void Item(int y,string label,string value,System.Action click){
                 Label(p,label,26,y,235,48,21,Frost);Key(p,value,268,y,264,48,()=>{click();Rebuild();},Slate,Sea,21);}
@@ -26,9 +26,10 @@ namespace RailSim
             Item(165,"Автоподстройка",game.Adaptive?"Включена":"Выключена",game.ToggleAdaptive);
             Item(218,"Счётчик FPS",game.ShowLiveFPS?"На экране":"Скрыт",game.ToggleLiveFPS34);
             Label(p,"Предел нагрузки: "+game.BudgetName+"  ·  физика: 50 Гц",14,271,532,26,17,Amber,false,Center);
-            pacingLabel34=Label(p,game.PacingNote,12,299,536,27,16,Muted,false,Center);
-            Key(p,"Экран и 120 Гц",52,335,456,48,()=>{screenDetails34=true;Rebuild();},Panel,Sea,20);
-            Label(p,"Замеры активного рейса",22,391,516,32,21,Frost,true,Center);
+            pacingLabel34=Label(p,game.PacingNote,12,297,536,23,16,Muted,false,Center);
+            Key(p,"Камера и видимость",22,322,253,72,()=>{viewSettings39=true;Rebuild();},Panel,Sea,19);
+            Key(p,"Экран и 120 Гц",285,322,250,72,()=>{screenDetails34=true;Rebuild();},Panel,Sea,20);
+            Label(p,"Замеры активного рейса",22,397,516,28,21,Frost,true,Center);
             Label(p,game.PerformanceSummary,10,426,540,29,20,Sea,true,Center);
             Label(p,game.SampleWindow,10,456,540,27,16,Muted,false,Center);
             Label(p,"Среднее / p95 / p99",16,492,528,24,16,Muted,false,Center);
@@ -38,6 +39,18 @@ namespace RailSim
             Label(p,game.NativeTimes(false),224,551,310,27,16,Frost,false,Right);
             Label(p,"Окно до 12 с. Для p95 нужно 20 кадров, для p99 — 100.",12,590,536,25,15,Muted,false,Center);
             Key(p,"Назад",52,628,456,48,()=>TryCloseGraphics(),Amber,Ink,22);
+        }
+        partial void SoundLevelRow39(RectTransform p);
+        void ViewSettingsDialog39(RectTransform root){
+            var p=Modal(root,482);Label(p,"Камера и видимость",12,16,536,58,32,Frost,true,Center);
+            Label(p,"Дальность обзора",26,92,235,58,21,Frost);
+            Key(p,ViewSettings39.RangeLabel(game.Ultra),268,83,264,72,()=>{game.ChangeRange39();Rebuild();},Slate,Sea,22);
+            Label(p,"Инверсия оси X",26,165,235,58,21,Frost);
+            Key(p,ViewSettings39.Invert?"Включена":"Выключена",268,164,264,72,()=>{ViewSettings39.ToggleX();Rebuild();},Slate,Sea,22);
+            Label(p,"Внешний вид: один палец вращает; щипок меняет масштаб.",12,240,536,26,16,Muted,false,Center);
+            Label(p,"Свободный вид: два пальца смещают камеру, щипок двигает вперёд.",12,271,536,35,14,Muted,false,Center);
+            SoundLevelRow39(p);
+            Key(p,"Назад к графике",52,402,456,72,()=>TryCloseGraphics(),Amber,Ink,22);
         }
         void DeviceDialog34(RectTransform root)
         {

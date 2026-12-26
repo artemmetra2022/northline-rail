@@ -52,7 +52,7 @@ namespace RailSim
             if(!Ready)return;
             int end=CapePlan.Coastal(journey)?VegPlan.CoastEnd:VegPlan.BaseEnd;
             int centre=VegPlan.Start+Mathf.FloorToInt((metres-VegPlan.Start)/VegPlan.Chunk)*VegPlan.Chunk;
-            int range=ultra?1000:700;if(pressure>1)range-=200; // preserve the 100 m cache lattice
+            int range=ultra?1000:700;if(pressure>1)range-=200;range=ViewSettings39.Vegetation(range); // preserve the 100 m cache lattice
             int lo=Mathf.Max(VegPlan.Start,centre-range),hi=Mathf.Min(end-VegPlan.Chunk,centre+range);
             // Warm-start current and immediately visible corridor after restore; two surrounding chunks per frame.
             if(!cache.ContainsKey(centre))
@@ -83,7 +83,7 @@ namespace RailSim
                         var p=pose.Plant;if(!VegPlan.Clear(p.D,p.X,p.Shrub,journey)||!VegPlan.FootprintClear(p,journey))continue;
                         var sq=(pose.Root-eye).sqrMagnitude;
                         if(sq>(range+140)*(range+140)||p.Shrub&&sq>(p.Species>=6?8100:20736))continue;
-                        int l=VegPlan.Lod(Mathf.Sqrt(sq),ultra,p.Shrub,pressure);
+                        int l=VegPlan.Lod(Mathf.Sqrt(sq)/ViewSettings39.Scale,ultra,p.Shrub,pressure);
                         var batch=draws[p.Species,l];
                         // Conservative tight bound of rotated mesh's horizontal extent (including wind).
                         var e=assets.Extents[p.Species,l];

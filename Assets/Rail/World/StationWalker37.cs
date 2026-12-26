@@ -22,7 +22,7 @@ namespace RailSim
             bool on=d<(high?170:105);if(point.gameObject.activeSelf!=on)point.gameObject.SetActive(on);if(!on)return;
             point.SetPositionAndRotation(pos,Quaternion.LookRotation(forward,Vector3.up));int lod=d>(high?38:25)?1:0;bool moving=at>.002f&&at<len-.002f;
             int n=moving?skin.Walk[lod]:skin.Idle[lod];float time=Mathf.Repeat(elapsed*(moving?1.12f:.21f)+offset*.041f,1f)*n;int frame=Mathf.Clamp((int)time,0,n-1);
-            block.SetFloat(Fade,1);block.SetFloat(Gait,moving?.96f:1);block.SetFloat(Blend,time-frame);mr.SetPropertyBlock(block);if(moving)frame+=skin.Idle[lod];
+            skin.Pose39(block,time-frame,moving,moving?.96f:1,lod);block.SetFloat(Fade,1);block.SetFloat(Gait,moving?.96f:1);block.SetFloat(Blend,time-frame);mr.SetPropertyBlock(block);if(moving)frame+=skin.Idle[lod];
             if(frame!=last||lod!=previousLod){mf.sharedMesh=skin.Clips[lod][frame];last=frame;previousLod=lod;}
         }
         public void Dispose(){if(point)UnityEngine.Object.Destroy(point.gameObject);}
@@ -33,6 +33,6 @@ namespace RailSim
             if(pack37==null||pedestrians37!=null||skins==null||skins.Length<2)return;
             pedestrians37=new[]{new StationWalker37(stationParent37,skins[0],pack37,route.At(0),0),new StationWalker37(stationParent37,skins[1],pack37,route.At(0),34)};
         }
-        internal void StationTime37(float elapsed,Vector3 eye,bool high){if(pedestrians37!=null)foreach(var a in pedestrians37)a.Present(elapsed,eye,high);}
+        internal void StationTime37(float elapsed,Vector3 eye,bool high){yardHead37?.TickYard39(elapsed);if(pedestrians37!=null)foreach(var a in pedestrians37)a.Present(elapsed,eye,high);}
     }
 }

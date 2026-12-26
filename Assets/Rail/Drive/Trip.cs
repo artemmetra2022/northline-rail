@@ -77,7 +77,7 @@ namespace RailSim
 
         public void SetPantograph(bool raised)
         {
-            if(Finished)return;
+            if(Finished||Observer39&&!driver39)return;
             pantographLowerRequested=!raised;
         }
 
@@ -104,13 +104,63 @@ namespace RailSim
         public bool EastBlocked=>Meeting && !traffic.EastProved;
         public float DispatchWaitSeconds=>traffic.WaitTicks*StepSeconds;
         public bool WestGuard=>Meeting && traffic.WestGranted && !traffic.Exited;
+        // Stationary turnarounds are operations of the game timetable, not a teleported/new consist.
+        public bool Return39 {get;private set;}
+        public bool Observer39 {get;private set;}
+        public bool Assisted39 {get;private set;}
+        bool driver39;
+        float trafficOffset39;
+        public int CabSign39=>Return39?-1:1;
+        public int LocalGear39=>Direction*CabSign39;
+        public PlatformStop StartStop39=>Return39?CapePlan.Terminal(Journey):PlatformStop.Sosnovaya;
+        public bool HoldForSignal39(out float gap){
+            int d=CabSign39;float nose=d>0?Front:Position-MeetPlan.PlayerTail;gap=float.MaxValue;
+            int mark=GameBlock39.Next(nose,d,Coastal);
+            if(mark==int.MinValue)return false; gap=(mark-nose)*d;
+            return GameBlock39.Legacy(this,mark,d,false)==Aspect.Stop;
+        }
+        public bool CanTurn39=>State==RunState.Complete && DoorsLocked && Stopped && Math.Abs(Position-CapePlan.MarkOf(Terminal))<=Line.Tolerance;
+        public bool Turn39(){
+            if(!CanTurn39)return false;
+            Return39=!Return39;Direction=CabSign39;Assisted39=Observer39;
+            if(Return39){trafficOffset39=Meeting?Elapsed:0;}else{trafficOffset39=0;if(Meeting)traffic=MeetState.Initial;}
+            State=RunState.Driving;Power=0;Brake=1;Emergency=false;Elapsed=Peak=SpeedingTime=0;Emergencies=0;
+            Red=!Return39&&Delayed;heldTicks=dwellTicks=doorTicks=0;Doors=DoorPhase.Locked;ServiceStop=PlatformStop.None;
+            OriginServed=MidServed=LakeServed=false;LakeArrival=LakeDeparture=MidArrival=MidDeparture=MidError=LakeError=0;
+            return true;
+        }
+        public void SetObserver39(bool on){if(Finished||Emergency&&on)return;Observer39=on;if(on){Power=0;Assisted39=true;}}
+        void Pilot39(){
+            if(!Observer39)return;
+            driver39=true;
+            try{
+                if(!PantographRaisedCommand)SetPantograph(true);
+                if(CanCloseDoors){CloseDoors();return;}
+                if(State!=RunState.Driving)return;
+                if((AtPlatform==StartStop39&&!OriginServed||CanServeGoal)&&Stopped){SetPower(0);OpenDoors();return;}
+                bool correcting=ToGoal < -Line.Tolerance || Direction==-CabSign39&&ToGoal<0;
+                int wanted=correcting?-CabSign39:CabSign39;
+                if(Direction!=wanted){SetPower(0);SetBrake(1);if(Stopped)ToggleDirection();return;}
+                if(correcting){
+                    float slow=Math.Min(1.5f,(float)Math.Sqrt(.65f*Math.Max(0,-ToGoal-1.6f)));
+                    float e=slow-Speed*wanted;SetBrake(slow==0?.9f:Math.Max(0,-e));SetPower(Math.Max(0,e*.65f));return;
+                }
+                NextTarget(out float range,out int limit);
+                if(HoldForSignal39(out float gap)&&gap<range+2){range=Math.Max(0,gap-17);limit=0;}
+                double k=Math.Max(0,limit-3)/3.6;
+                double want=Math.Min(Math.Sqrt(k*k+2*.48*Math.Max(0,range-1.6f)),(Limit-3)/3.6);
+                if(range<=2f&&limit==0)want=0;
+                float error=(float)want-Speed*CabSign39;
+                SetBrake(want==0?.86f:Math.Max(0f,-error*.85f));SetPower(Math.Max(0f,error*.78f));
+            }finally{driver39=false;}
+        }
         public string DispatchText=>!traffic.Began?"№706 отправится с Мыса в +04:27":traffic.Exited?"№706 освободил линию":traffic.Holding?"№706 ждёт на боковом пути":
             !traffic.EastClear?"№706 принимает боковой путь":!traffic.EastProved?"Хвост прошёл · перевод стрелки":!traffic.WestProved?"Встречный на боковом · главный свободен":
             OppCentre>MeetPlan.LowJoin?"№706 следует по боковому":"№706 проследовал к Сосновой";
         public bool Local => Journey==JourneyId.Local703 || Coastal;
         public int EndMark => CapePlan.EndOf(Journey);
         public int Due => CapePlan.Due(Journey);
-        public PlatformStop Terminal => CapePlan.Terminal(Journey);
+        public PlatformStop Terminal => Return39?PlatformStop.Sosnovaya:CapePlan.Terminal(Journey);
         public bool OriginServed { get; private set; }
         public float DoorSeconds => doorTicks*StepSeconds;
         public bool LakeServed { get; private set; }
@@ -118,16 +168,16 @@ namespace RailSim
         public float LakeDeparture { get; private set; }
         public float LakeError { get; private set; }
         public int WorkingSignal => Coastal?CapePlan.Signal:Line.Signal;
-        public int GoalDue => Goal==PlatformStop.ForestHalt?ServicePlan.MidArrivalDue:Coastal&&Goal==PlatformStop.Ozyornaya?CapePlan.LakeArrival:Due;
-        public int DepartDue => ServiceStop==PlatformStop.Ozyornaya && Coastal?CapePlan.LakeDeparture:ServicePlan.MidDepartureDue;
+        public int GoalDue => Return39?(int)(Due*(1f-CapePlan.MarkOf(Goal)/(float)EndMark)):  Goal==PlatformStop.ForestHalt?ServicePlan.MidArrivalDue:Coastal&&Goal==PlatformStop.Ozyornaya?CapePlan.LakeArrival:Due;
+        public int DepartDue => Return39?GoalDue+12:  ServiceStop==PlatformStop.Ozyornaya && Coastal?CapePlan.LakeDeparture:ServicePlan.MidDepartureDue;
         public bool AtIntermediate => ServiceStop==PlatformStop.ForestHalt || (ServiceStop==PlatformStop.Ozyornaya && Coastal);
         public bool MidServed { get; private set; }
         public float MidArrival { get; private set; }
         public float MidDeparture { get; private set; }
         public float MidError { get; private set; }
-        public PlatformStop Goal => Local&&!MidServed ? PlatformStop.ForestHalt : Coastal&&!LakeServed?PlatformStop.Ozyornaya:Terminal;
+        public PlatformStop Goal => Return39?(Coastal&&!LakeServed?PlatformStop.Ozyornaya:Local&&!MidServed?PlatformStop.ForestHalt:PlatformStop.Sosnovaya):  Local&&!MidServed ? PlatformStop.ForestHalt : Coastal&&!LakeServed?PlatformStop.Ozyornaya:Terminal;
         public string GoalName => ServicePlan.StopName(Goal);
-        public float ToGoal => CapePlan.MarkOf(Goal)-Position;
+        public float ToGoal => (CapePlan.MarkOf(Goal)-Position)*CabSign39;
         public bool CanServeGoal => CanOpenDoors && AtPlatform==Goal;
         public float DispatchWait => AtIntermediate && Doors==DoorPhase.AwaitClose
             ? Math.Max(0f,DepartDue-ClosingTicks*StepSeconds-Elapsed) : 0f;
@@ -152,7 +202,7 @@ namespace RailSim
         {
             get
             {
-                if (Math.Abs(Position) <= Line.Tolerance) return PlatformStop.Sosnovaya;
+                if (Math.Abs(Position-CapePlan.MarkOf(StartStop39)) <= Line.Tolerance) return StartStop39;
                 if(Math.Abs(ToGoal)<=Line.Tolerance)return Goal;
                 return PlatformStop.None;
             }
@@ -166,7 +216,7 @@ namespace RailSim
         public float Peak { get; private set; }
         public int Emergencies { get; private set; }
         public int Limit => Coastal?CapePlan.Limit(Position):Local && Position>=ServicePlan.Approach && Position<ServicePlan.Release ? ServicePlan.HaltLimit : Line.Limit(Position);
-        public float Remaining => EndMark - Position;
+        public float Remaining => Return39?Position:EndMark-Position;
         public float Front => Position + Line.LocoLength * .5f;
         public float SignalDistance => WorkingSignal - Front;
         // Actual direction of travel also covers gravity rollback; at rest use the reverser.
@@ -175,17 +225,8 @@ namespace RailSim
         {
             get
             {
-                if(Coastal)
-                {
-                    if(Front<Line.Exit)return Aspect.Clear;
-                    if(Front<CapePlan.Distant)return Red?Aspect.Caution:Aspect.Clear;
-                    if(Front<CapePlan.Signal)return Red?Aspect.Stop:Aspect.Clear;
-                    return Aspect.Stop;
-                }
-                if (Front < Line.Departure) return Aspect.Clear;
-                if (Front < Line.Distant) return Red ? Aspect.Caution : Aspect.Clear;
-                if (Front < Line.Signal) return Red ? Aspect.Stop : Aspect.Clear;
-                return Aspect.Stop;
+                int d=CabSign39;float nose=Return39?Position-MeetPlan.PlayerTail:Front;
+                int next=GameBlock39.Next(nose,d,Coastal);return next==int.MinValue?Aspect.Stop:GameBlock39.Legacy(this,next,d,false);
             }
         }
         public bool Stopped => Speed == 0;
@@ -206,26 +247,27 @@ namespace RailSim
 
         public void SetPower(float value)
         {
-            if (State != RunState.Driving || Emergency || Brake > 0) return;
+            if (Observer39&&!driver39 || State != RunState.Driving || Emergency || Brake > 0) return;
             Power = Math.Max(0, Math.Min(value, 1));
         }
 
         public void SetBrake(float value)
         {
-            if (State != RunState.Driving || Emergency) return;
+            if (Observer39&&!driver39 || State != RunState.Driving || Emergency) return;
             Brake = Math.Max(0, Math.Min(value, 1));
             if (Brake > 0) Power = 0;
         }
 
         public void ToggleDirection()
         {
-            if (State == RunState.Driving && Stopped && Power == 0 && !Emergency)
+            if ((!Observer39||driver39) && State == RunState.Driving && Stopped && Power == 0 && !Emergency)
                 Direction *= -1;
         }
 
         public void EmergencyButton()
         {
             if (State != RunState.Driving) return;
+            Observer39=false;
             if (Emergency)
             {
                 if (Stopped)
@@ -242,7 +284,7 @@ namespace RailSim
 
         public void OpenDoors()
         {
-            if (!CanOpenDoors) return;
+            if (Observer39&&!driver39 || !CanOpenDoors) return;
             ServiceStop = AtPlatform;
             if(ServiceStop==PlatformStop.ForestHalt)
             {MidArrival=Elapsed;MidError=Math.Abs(Position-ServicePlan.Halt);}
@@ -257,7 +299,7 @@ namespace RailSim
 
         public void CloseDoors()
         {
-            if (!CanCloseDoors) return;
+            if (Observer39&&!driver39 || !CanCloseDoors) return;
             Doors = DoorPhase.Closing;
             doorTicks = 0;
         }
@@ -281,9 +323,9 @@ namespace RailSim
             {
                 Doors = DoorPhase.Locked;
                 doorTicks = 0;
-                if(ServiceStop==PlatformStop.Sosnovaya)OriginServed=true;
+                if(ServiceStop==StartStop39)OriginServed=true;
                 if(ServiceStop==PlatformStop.ForestHalt){MidServed=true;MidDeparture=Elapsed;}
-                if(Coastal && ServiceStop==PlatformStop.Ozyornaya){LakeServed=true;LakeDeparture=Elapsed;Red=!Meeting || !traffic.EastProved;}
+                if(Coastal && ServiceStop==PlatformStop.Ozyornaya){LakeServed=true;LakeDeparture=Elapsed;Red=!Return39&&(!Meeting || !traffic.EastProved);}
                 State = ServiceStop == Terminal ? RunState.Complete : RunState.Driving;
                 ServiceStop = PlatformStop.None;
             }
@@ -300,11 +342,11 @@ namespace RailSim
         public void Step()
         {
             if (Finished) return;
-            RoadTick38();StepPantograph();
-            if(Meeting && !(State==RunState.Boarding && (ServiceStop==PlatformStop.Sosnovaya||ServiceStop==Terminal)))
+            Pilot39();RoadTick38();StepPantograph();
+            if(Meeting && !(State==RunState.Boarding && (ServiceStop==StartStop39||ServiceStop==Terminal)))
             {
-                traffic.Step(Elapsed,Position,Red && Stopped && Line.InWaitWindow(SignalDistance));
-                Red=LakeServed && !traffic.EastProved;
+                traffic.Step(Elapsed+trafficOffset39,Position,Red && Stopped && Line.InWaitWindow(SignalDistance));
+                Red=!Return39 && LakeServed && !traffic.EastProved;
             }
             if (State == RunState.Boarding)
             {
@@ -331,7 +373,8 @@ namespace RailSim
                 }
                 else heldTicks = 0;
             }
-            if(Local && !MidServed && Position>ServicePlan.Halt+35) State=RunState.MissedIntermediate;
+            if(Return39){if(ToGoal < -35)State=Goal==Terminal?RunState.Overrun:RunState.MissedIntermediate;}
+            else if(Local && !MidServed && Position>ServicePlan.Halt+35) State=RunState.MissedIntermediate;
             else if(Coastal && !LakeServed && Position>Line.Terminus+35)State=RunState.MissedIntermediate;
             else if (Position > EndMark + 35) State = RunState.Overrun;
             if (Position < Line.ReverseBoundary) State = RunState.EndOfLine;
@@ -357,6 +400,18 @@ namespace RailSim
 
         public void NextTarget(out float distance, out int limit)
         {
+            if(Return39){
+                float s=Position, goal=CapePlan.MarkOf(Goal);
+                if(WestGuard)goal=Math.Max(goal,MeetPlan.LowClear+MeetPlan.PlayerTail+25);
+                distance=Math.Max(0,s-goal);limit=0;
+                for(int i=CapePlan.Mark.Length-1;i>0;i--){
+                    float mark=CapePlan.Mark[i];if(mark>=s||mark<=goal)continue;
+                    int west=Coastal?CapePlan.Limit(mark-.1f):Local&&mark-.1f>=ServicePlan.Approach&&mark-.1f<ServicePlan.Release?ServicePlan.HaltLimit:Line.Limit(mark-.1f);
+                    int east=Coastal?CapePlan.Limit(mark+.1f):Local&&mark+.1f>=ServicePlan.Approach&&mark+.1f<ServicePlan.Release?ServicePlan.HaltLimit:Line.Limit(mark+.1f);
+                    if(west<east){distance=s-mark;limit=west;break;}
+                }
+                return;
+            }
             if(Coastal)
             {
                 CapePlan.Target(this,out distance,out limit);
@@ -423,6 +478,38 @@ namespace RailSim
         }
     }
 
+    // Signalling for the fictional game line. Overlap uses the complete vehicle/body envelope,
+    // not the cab camera. Separate siding traffic occupies only the parts that join the main.
+    public static class GameBlock39 {
+        public const int WestEnd=-246;
+        static readonly int[] marks={WestEnd,Line.Departure,Line.Distant,Line.Signal,Line.Exit,MeetPlan.LowClear,CapePlan.Distant,CapePlan.Signal,CapePlan.Exit};
+        internal static bool Used(int m,int d,bool coast)=>!(m==WestEnd&&d>0)&&!(m==MeetPlan.LowClear&&d>0)&&!(m==CapePlan.Exit&&d<0)&&(coast||m<=Line.Exit);
+        public static int Next(float point,int d,bool coast){
+            if(d>0){for(int i=0;i<marks.Length;i++)if(marks[i]>point&&Used(marks[i],d,coast))return marks[i];}
+            else {for(int i=marks.Length-1;i>=0;i--)if(marks[i]<point&&Used(marks[i],d,coast))return marks[i];}
+            return int.MinValue;
+        }
+        static bool Span(float a,float b,float lo,float hi)=>lo<=hi&&hi>=Math.Min(a,b)&&lo<=Math.Max(a,b);
+        static bool MainAI(float a,float b,float lo,float hi)=>Span(a,b,lo,Math.Min(hi,MeetPlan.LowParallel))||Span(a,b,Math.Max(lo,MeetPlan.HighParallel),hi);
+        public static Aspect Head(int at,int d,bool coast,Aspect command,float low,float high,bool hasPlayer,bool hasAi,float aiLo,float aiHi){
+            int end=Next(at,d,coast);
+            if(command==Aspect.Stop||end==int.MinValue)return Aspect.Stop;
+            bool occ=(hasPlayer&&Span(at,end,low,high))||(hasAi&&MainAI(at,end,aiLo,aiHi));
+            if(occ)return Aspect.Stop;
+            int following=Next(end,d,coast);
+            return following!=int.MinValue&&((hasPlayer&&Span(end,following,low,high))||(hasAi&&MainAI(end,following,aiLo,aiHi)))?Aspect.Caution:command;
+        }
+        public static Aspect Legacy(Trip t,int mark,int dir,bool player){
+            Aspect a=dir>0?ForwardCommand(t,mark):mark==WestEnd||mark==MeetPlan.LowClear&&t.WestGuard?Aspect.Stop:Aspect.Clear;
+            return Head(mark,dir,t.Coastal,a,t.Position-MeetPlan.PlayerTail,t.Front,player,t.Meeting&&t.Traffic.Began&&!t.Traffic.Exited,t.OppCentre-Line.LocoLength*.5f,t.OppTail);
+        }
+        static Aspect ForwardCommand(Trip t,int m){
+            if(m==CapePlan.Exit||m==Line.Exit&&!t.Coastal)return Aspect.Stop;
+            if(m==t.WorkingSignal&&t.Red)return Aspect.Stop;
+            if((t.Coastal?CapePlan.Distant:Line.Distant)==m&&t.Red)return Aspect.Caution;return Aspect.Clear;
+        }
+        public static bool Blink(Aspect a,int m)=>a==Aspect.Caution&&(m==Line.Distant||m==CapePlan.Distant);
+    }
     // Self-contained road scenery for the game. It reads rolling-stock envelopes; it never commands a train.
     public struct Crossing38
     {
