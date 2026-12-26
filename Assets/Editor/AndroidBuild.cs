@@ -98,6 +98,7 @@ namespace RailSim.Editor
                 seed.SetTexture("_MainTex", atlas);
                 EditorUtility.SetDirty(seed);
             }
+            PrepareGrass();
             AssetDatabase.SaveAssets();
         }
 

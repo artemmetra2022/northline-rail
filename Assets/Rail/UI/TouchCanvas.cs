@@ -12,7 +12,8 @@ namespace RailSim
         {
             public RectTransform Target;
             public Action<Vector2> Drag;
-            public Action Tap;
+            public Action Tap, Hold;
+            public float PressedAt;
             public int? Owner;
         }
 
@@ -81,9 +82,12 @@ namespace RailSim
                 100, 0, SpriteMeshType.FullRect, Vector4.one * (radius == 12 ? 13 : 0));
         }
 
+        protected virtual Vector2 ReferenceSize(Rect safeArea) => new Vector2(1180,720);
+
         public void Rebuild()
         {
             ClearTouches();
+            cameraList=null;
             controls.Clear();
             blockers.Clear();
             if (root)
@@ -92,7 +96,8 @@ namespace RailSim
                 Destroy(root.gameObject);
             }
             screenArea = Screen.safeArea;
-            float scale = Mathf.Min(screenArea.height / 720f, screenArea.width / 1180f);
+            var reference = ReferenceSize(screenArea);
+            float scale = Mathf.Min(screenArea.height / reference.y, screenArea.width / reference.x);
             canvas.scaleFactor = Mathf.Max(.1f, scale);
             Width = screenArea.width / canvas.scaleFactor;
             Height = screenArea.height / canvas.scaleFactor;
@@ -151,6 +156,50 @@ namespace RailSim
             controls.Add(new Region { Target = target, Tap = tapped });
         }
 
+        RectTransform cameraList;
+        int firstCameraButton;
+
+        protected void CameraHold(Text label,int count,Func<int> current,Func<int,string> name,
+            Func<int,bool> available,Action<int> select)
+        {
+            var button=controls.FindLast(control=>control.Target==label.transform.parent);
+            button.Hold=()=>
+            {
+                CloseCameraList();
+                firstCameraButton=controls.Count;
+                var panel=Box(root,Width-386,96,368,310,new Color32(9,22,31,246)).rectTransform;
+                cameraList=panel;
+                int slot=0;
+                for(int i=0;i<count;i++)
+                {
+                    int index=i;
+                    string title=name(index);
+                    if(title==null)continue;
+                    bool enabled=available(index), selected=current()==index;
+                    var bg=selected?new Color32(95,235,206,255):new Color32(42,63,76,255);
+                    var fg=selected?Color.black:enabled?Color.white:Color.gray;
+                    var row=Box(panel,8+178*(slot%2),8+50*(slot/2),174,44,bg).rectTransform;
+                    Label(row,title,0,0,174,44,17,fg,true,TextAnchor.MiddleCenter);
+                    Button(row,()=>
+                    {
+                        if(!enabled)return;
+                        CloseCameraList();
+                        select(index);
+                    });
+                    slot++;
+                }
+            };
+        }
+
+        void CloseCameraList()
+        {
+            if(!cameraList)return;
+            cameraList.gameObject.SetActive(false);
+            Destroy(cameraList.gameObject);
+            cameraList=null;
+            controls.RemoveRange(firstCameraButton,controls.Count-firstCameraButton);
+        }
+
         protected void Drag(RectTransform target, Action<Vector2> moved)
         {
             controls.Add(new Region { Target = target, Drag = moved });
@@ -173,7 +222,11 @@ namespace RailSim
             return true;
         }
 
-        public void CancelCaptures() => ClearTouches();
+        public void CancelCaptures()
+        {
+            CloseCameraList();
+            ClearTouches();
+        }
 
         public void ReadInput()
         {
@@ -211,18 +264,23 @@ namespace RailSim
         {
             if (phase == TouchPhase.Began)
             {
-                for (int i = controls.Count - 1; i >= 0; i--)
+                if(cameraList && !RectTransformUtility.RectangleContainsScreenPoint(cameraList,point))
+                    CloseCameraList();
+                int first=cameraList?firstCameraButton:0;
+                for (int i = controls.Count - 1; i >= first; i--)
                 {
                     var region = controls[i];
                     if (!region.Target.gameObject.activeInHierarchy ||
                         !RectTransformUtility.RectangleContainsScreenPoint(region.Target, point)) continue;
                     if (region.Owner.HasValue) return;
                     region.Owner = id;
+                    region.PressedAt = Time.unscaledTime;
                     active[id] = region;
                     break;
                 }
                 if (!active.ContainsKey(id))
                 {
+                    if(cameraList)return;
                     bool blocked=ObscuresCab(point);if(blocked&&PairEnabled39)return;
                     if (!blocked && WorldPointer(id,point,phase,canvas.scaleFactor)) return;
                     looking[id] = point;
@@ -232,6 +290,16 @@ namespace RailSim
             bool release = phase == TouchPhase.Ended || phase == TouchPhase.Canceled;
             if (active.TryGetValue(id, out Region hit))
             {
+                if(hit.Hold!=null && phase!=TouchPhase.Canceled &&
+                    Time.unscaledTime-hit.PressedAt>=.45f &&
+                    hit.Target.gameObject.activeInHierarchy &&
+                    RectTransformUtility.RectangleContainsScreenPoint(hit.Target,point))
+                {
+                    hit.Owner=null;
+                    active.Remove(id);
+                    hit.Hold();
+                    return;
+                }
                 if (release)
                 {
                     if (phase==TouchPhase.Ended && hit.Drag!=null && hit.Target.gameObject.activeInHierarchy)

@@ -9,7 +9,7 @@ namespace RailSim
         internal float CabPrecip39=>atmosphere.Frame.Rain;
         bool lastSnow39;internal bool CabSnow39 {get{if(Conditions.Sky==WeatherKind.Snow)lastSnow39=true;else if(Conditions.Sky==WeatherKind.Rain)lastSnow39=false;return lastSnow39;}}
         public bool WipersActive=>cab.WipersEnabled;
-        public static string WeatherName(WeatherKind s)=>s==WeatherKind.Snow?"Снег":s==WeatherKind.Rain?"Дождь":s==WeatherKind.Cloud?"Пасмурно":"Ясно";
+        public static string WeatherName(WeatherKind s)=>s==WeatherKind.Fog?"Туман":s==WeatherKind.Snow?"Снег":s==WeatherKind.Rain?"Дождь":s==WeatherKind.Cloud?"Пасмурно":"Ясно";
         public static string HourName(DayPart t)=>t==DayPart.Night?"Ночь":t==DayPart.Dusk?"Вечер":"День";
         public static string LampName(LampMode m)=>m==LampMode.On?"Вкл.":m==LampMode.Off?"Выкл.":"Авто";
         public string EnvironmentSummary=>WeatherName(Conditions.Sky)+"  ·  "+HourName(Conditions.Hour);
@@ -26,7 +26,7 @@ namespace RailSim
             atmosphere.Set(c);if(!InPractice31){PlayerPrefs.SetInt(WeatherPrefs,c.Packed);PlayerPrefs.Save();}
             if(Page==ScreenMode.Paused && (CanCapture||ActivePractice31))SaveNow();else MarkCheckpointSoon();
         }
-        public void NextWeather(){var c=Conditions;c.Sky=(WeatherKind)(((int)c.Sky+1)%4);Choose(c);}
+        public void NextWeather(){var c=Conditions;c.Sky=WeatherChoice.NextSky(c.Sky);Choose(c);}
         public void NextHour(){var c=Conditions;c.Hour=(DayPart)(((int)c.Hour+1)%3);Choose(c);}
         public void NextStationLamps(){var c=Conditions;c.Stations=(LampMode)(((int)c.Stations+1)%3);Choose(c);}
         public void ToggleHeadlamps(){var c=Conditions;c.HeadOff=!c.HeadOff;Choose(c);}

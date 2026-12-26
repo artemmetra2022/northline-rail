@@ -2,6 +2,7 @@ Shader "RailSim/Corridor"
 {
     Properties
     {
+        _GrassGround("GrassPack ground", 2D) = "white" {}
         _Water39("Water photograph: signed ripple detail, crest and roughness", 2D) = "gray" {}
         _Grain("Tileable stone and grain", 2D) = "gray" {}
         _Ballast29("CC0 crushed stone: value, normal XY, ambient", 2D) = "gray" {}
@@ -27,6 +28,7 @@ Shader "RailSim/Corridor"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             #include "Packages/com.unity.render-pipelines.core/ShaderLibrary/Color.hlsl"
             #include "NorthAtmosphere.hlsl"
+            TEXTURE2D(_GrassGround); SAMPLER(sampler_GrassGround);
             TEXTURE2D(_Water39); SAMPLER(sampler_Water39);
             TEXTURE2D(_Grain);
             SAMPLER(sampler_Grain);
@@ -39,6 +41,7 @@ Shader "RailSim/Corridor"
             #endif
             float4 _TrackScan35;
             float4 _SurfaceMaps29;
+            float _NLUltraLighting;
             struct Vertex
             {
                 float3 position : POSITION;
@@ -145,6 +148,11 @@ Shader "RailSim/Corridor"
                         if(bank>.015h){half4 stone=SAMPLE_TEXTURE2D(_Ballast29,sampler_Ballast29,p.groundUvFade.xy*.44);
                             scan.rgb=lerp(scan.rgb,stone.rgb,bank);scan.r*=lerp(1,stone.a*.19h+.81h,bank);}
                     }
+                    if(soil && bank<.99h)
+                    {
+                        half3 grass=SAMPLE_TEXTURE2D(_GrassGround,sampler_GrassGround,p.world.xz*.25).rgb;
+                        base=lerp(base,grass,.48h*(1-bank)*p.groundUvFade.z);
+                    }
                     half detail=p.groundUvFade.z;
                     base*=.43h+1.12h*scan.r;
                     if(ballast)base*=.74h+.26h*scan.a;
@@ -184,9 +192,19 @@ Shader "RailSim/Corridor"
                         half4 b=SAMPLE_TEXTURE2D(_Water39,sampler_Water39,bUV+float2(-.009,.013)*t);
                         half2 g=b.rg-.5h;
                         half2 ripple=(a.rg-.5h)+half2(.8h*g.x-.6h*g.y,.6h*g.x+.8h*g.y)*.55h;
+                        // Broad swells remain visible beyond the range of the fine normal map.
+                        float2 wavePos=p.world.xz;
+                        float swell=sin(dot(wavePos,float2(.28,.61))+t*.72);
+                        float crossWave=sin(dot(wavePos,float2(-.49,.18))-t*.53+swell*.38);
+                        half2 slope=half2(.42,.91)*swell+half2(-.94,.34)*crossWave*.58h;
                         half range=saturate(1-distance(p.world,_WorldSpaceCameraPos.xyz)*.0024);
+                        n=normalize(n+half3(slope.x,0,slope.y)*(.038h+.035h*_NLAtmo.y)*(.4h+.6h*range));
                         n=normalize(n+half3(ripple.x,0,ripple.y)*(.46h+.34h*_NLAtmo.y)*range);
-                        base*=.88h+.20h*a.b+.07h*b.b;
+                        half crest=smoothstep(.57h,.94h,a.b*.64h+b.b*.36h);
+                        half3 deep=half3(.012h,.074h,.102h);
+                        base=lerp(deep,base,.54h+.19h*swell+.08h*crossWave);
+                        base*=.90h+.16h*a.b+.08h*b.b;
+                        base+=half3(.034h,.061h,.066h)*crest*range;
                         base=lerp(base,half3(.019h,.092h,.11h),.15h+.22h*_NLAtmo.x);
                     }
                     half horizon = 1 - saturate(dot(view,n));
@@ -201,7 +219,8 @@ Shader "RailSim/Corridor"
                         half3 reflected=reflect(-view,n);
                         half skyBand=smoothstep(-.06h,.30h,reflected.y);
                         half3 reflectedSky=lerp(skyReflection*.56h,skyReflection,skyBand);
-                        half fresnel=.022h+.83h*pow(horizon,5.0h);
+                        half fresnel=.036h+.86h*pow(horizon,4.0h);
+                        reflectedSky+=half3(.17h,.14h,.10h)*(1-skyBand)*(1-_NLAtmo.z);
                         base=lerp(base,reflectedSky,fresnel);
                     }else base=lerp(base,skyReflection,horizon*horizon*.64h);
                     sparkle = .9h;
@@ -235,9 +254,42 @@ Shader "RailSim/Corridor"
                 if (sparkle > 0)
                 {
                     half3 h = SafeNormalize(sun.direction + view);
-                    lit += direct * sparkle * pow(saturate(dot(n,h)), 62.0h);
+                    half nh=saturate(dot(n,h));
+                    if(kind>.96h)
+                    {
+                        half glint=.32h*pow(nh,48.0h)+1.62h*pow(nh,384.0h);
+                        lit+=direct*glint*(1-.72h*_NLAtmo.x);
+                    }
+                    else lit+=direct*sparkle*pow(nh,62.0h);
                 }
-                return half4(MixFog(lit, p.fog), 1);
+                if (_NLUltraLighting > .5)
+                {
+                    half clearSky = 1 - _NLAtmo.x;
+                    half towardSun = saturate(dot(-view,sun.direction));
+                    half glow = pow(towardSun, 12.0h);
+                    // Backlit haze builds beyond the cab and the immediate track.
+                    float3 offset = p.world - _WorldSpaceCameraPos.xyz;
+                    half haze = smoothstep(1600.0,160000.0,dot(offset,offset));
+                    lit += sun.color * glow * clearSky * haze * (.075h+.14h*_NLAtmo.w);
+                    if (kind > .96h || wet > .02h)
+                    {
+                        // Screen-independent glints follow the light and the actual surface normal.
+                        half3 reflectedView = reflect(-view,n);
+                        half highlight = saturate(dot(reflectedView,sun.direction));
+                        half gloss = kind > .96h ? .48h : .26h*wet;
+                        lit += direct * gloss * pow(highlight,96.0h);
+                        half grazing = 1 - saturate(dot(n,view));
+                        half3 horizonLight = unity_FogColor.rgb * (.35h+.65h*saturate(n.y));
+                        lit = lerp(lit,horizonLight,gloss*grazing*grazing*.40h);
+                    }
+                }
+                half3 fogged=MixFog(lit,p.fog);
+                if(_NLFogDensity>.001h && _NLWet.z>0)
+                {
+                    half beam=NLCone(p.world,n,_NLHeadOrigin.xyz,_NLHeadDir.xyz,1);
+                    fogged=lerp(fogged,lit,saturate(beam*1.35h)*_NLFogDensity);
+                }
+                return half4(fogged, 1);
             }
             ENDHLSL
         }

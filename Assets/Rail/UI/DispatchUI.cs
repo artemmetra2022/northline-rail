@@ -5,17 +5,6 @@ namespace RailSim
     public sealed partial class DriverUI
     {
         bool dispatchPanel,returnDriving;Text dispatchText;
-        void MeetCard(RectTransform root,float top)
-        {
-            bool selected=choice==JourneyId.Meet707;
-            var card=Box(root,Width-462,top+157,424,219,Panel).rectTransform;
-            Box(card,0,13,4,190,selected?Amber:Sea,ShapeType.Plain);
-            Label(card,"ДИСПЕТЧЕРСКИЙ РЕЙС  /  5,4 КМ",21,13,384,28,16,Sea,true);
-            Label(card,"Встречный на разъезде",21,49,384,47,26,Frost,true);
-            Label(card,"Пропустите №706 на боковой путь.",21,100,384,31,19,Muted);
-            Key(card,"№707 разъезд",21,146,382,52,()=>{choice=JourneyId.Meet707;Rebuild();},
-                selected?Amber:Slate,selected?Ink:Frost,21);
-        }
         public void OpenDispatch()
         {
             if(!Run.Meeting)return;

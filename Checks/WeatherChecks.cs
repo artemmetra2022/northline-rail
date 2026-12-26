@@ -21,6 +21,15 @@ namespace RailSim
                 C(f.LampPower(lamp)>=0&&f.LampPower(lamp)<=1,"lamp level");
             }
             C(!WeatherChoice.TryUnpack(259,out _)&&WeatherChoice.TryUnpack(3,out var snow39)&&snow39.Sky==WeatherKind.Snow&&!WeatherChoice.TryUnpack(12,out _),"bad settings accepted");
+            C(WeatherChoice.NextSky(WeatherKind.Snow)==WeatherKind.Fog &&
+                WeatherChoice.NextSky(WeatherKind.Fog)==WeatherKind.Clear,"fog selector cycle");
+            for(int packed=0;packed<256;packed++)
+            {
+                bool oldValid=((packed>>2)&3)<3 && ((packed>>4)&3)<3;
+                bool valid=WeatherChoice.TryUnpack(packed,out var item);
+                if(oldValid)C(valid && (int)item.Sky==(packed&3) && item.Packed==packed,"legacy weather byte");
+                if(valid)C(item.Packed==packed,"weather byte alias");
+            }
             var end=Choice(WeatherKind.Rain,DayPart.Night);float[] values=new float[3];int i=0;
             foreach(int fps in new[]{30,60,120})
             {
@@ -86,7 +95,7 @@ namespace RailSim
                 var t=new Trip(j);var baseline=new Trip(j);var a=new Atmosphere();float phase=0;
                 for(int n=0;n<36000&&!t.Finished;n++)
                 {
-                    if(n%317==0){int k=n/317;a.Set(new WeatherChoice{Sky=(WeatherKind)(k%4),Hour=(DayPart)((k/4)%3),Stations=(LampMode)((k+1)%3),HeadOff=(k%2==0),CabOn=(k%3==0)});}
+                    if(n%317==0){int k=n/317;a.Set(new WeatherChoice{Sky=(WeatherKind)(k%5),Hour=(DayPart)((k/5)%3),Stations=(LampMode)((k+1)%3),HeadOff=(k%2==0),CabOn=(k%3==0)});}
                     Pilot(t,n);Pilot(baseline,n);bool wipe=n/383%2==0;
                     a.Step(Trip.StepSeconds,Trip.StepSeconds,phase,wipe);phase=GlassKinematics.PhaseAfter(phase,wipe,Trip.StepSeconds);
                     t.Step();baseline.Step();C(t.Snapshot().Equals(baseline.Snapshot()),"weather changed route "+j);
@@ -100,8 +109,8 @@ namespace RailSim
                 }
                 C(t.State==RunState.Complete&&t.Score==baseline.Score,"route incomplete "+j);
             }
-            Console.WriteLine($"PASS: all services driven under rotating twelve weather/time selections; {steps} exact physics steps against a no-weather baseline, with weather-bearing checkpoint reloads. Same schedules and scores.");
+            Console.WriteLine($"PASS: all services driven under rotating fifteen weather/time selections; {steps} exact physics steps against a no-weather baseline, with weather-bearing checkpoint reloads. Same schedules and scores.");
         }
-        internal static void Run(){assertions=0;Transitions();Glass();JourneyIsolation();Console.WriteLine($"PASS: {assertions} weather/visibility/save assertions, 12 sky/time combinations, independent switches and full wet-map resume.");}
+        internal static void Run(){assertions=0;Transitions();Glass();JourneyIsolation();Console.WriteLine($"PASS: {assertions} weather/visibility/save assertions, 15 sky/time combinations, independent switches and full wet-map resume.");}
     }
 }

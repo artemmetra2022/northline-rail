@@ -52,6 +52,8 @@ namespace RailSim
             weatherPanel=false;
             if(dispatchPanel && game.Page==ScreenMode.Paused && Run.Meeting){DispatchBoard(page);return;}dispatchPanel=false;
             if(DrawPractice31(page))return;
+            if(game.Page==ScreenMode.Menu&&cabPicker){CabMenu(page);return;}
+            if(game.Page==ScreenMode.Menu&&(journeyPicker||menuTimetable)){JourneyMenu(page);return;}
             switch (game.Page)
             {
                 case ScreenMode.Menu: Menu(page); break;
@@ -91,74 +93,157 @@ namespace RailSim
             }, Slate, Amber, 19);
         }
 
-        partial void FleetMenuEntry35(RectTransform root,float top);
+        partial void FleetMenuEntry35(RectTransform root,float x,float y,float width);
+
+        bool journeyPicker, menuTimetable, cabPicker;
+        bool CompactMenu => game && game.Page == ScreenMode.Menu && !practiceHub31 &&
+            !graphicsPanel && !weatherPanel;
+        protected override Vector2 ReferenceSize(Rect safeArea)
+        {
+            return CompactMenu && safeArea.width < safeArea.height
+                ? new Vector2(640, 1050) : base.ReferenceSize(safeArea);
+        }
+
+        static string MenuJourneyName(JourneyId id)
+        {
+            switch (id)
+            {
+                case JourneyId.SignalHold: return "Ожидание у красного";
+                case JourneyId.Local703: return "№703 · Местный";
+                case JourneyId.Coast705: return "№705 · Береговой";
+                case JourneyId.Meet707: return "№707 · Встречный на разъезде";
+                default: return "Свободный рейс";
+            }
+        }
 
         void Menu(RectTransform root)
         {
-            Box(root, -180, -100, 1050, Height + 200, new Color(.02f,.065f,.10f,.96f), ShapeType.Fade);
-            float top = (Height - 720) * .5f;
-            const int left = 54;
-            for (int i = 0; i < 3; i++)
-            {
-                var slat = Box(root, left + 10 + i * 14, top + 50, 9, 24,
-                               i == 2 ? Frost : Amber, ShapeType.Plain);
-                slat.rectTransform.localRotation = Quaternion.Euler(0, 0, -26);
-            }
-            Key(root,game.ModernEp39?"ЭП20  /  Новая кабина  ›":"ЭП20  /  Старая кабина  ›",left+65,top+25,356,72,()=>{game.NextEp39();Rebuild();},Slate,Sea,20);
-            Label(root, "СЕВЕРНАЯ", left-4, top+99, 600, 88, 78, Color.white, true);
-            Label(root, "ЛИНИЯ", left-4, top+176, 550, 88, 78, Color.white, true);
+            bool stacked=Width<1100;
+            const float left=0;
+            float top=0;
+            float scale=stacked?1f:.88f;
+            float panelHeight=game.ShowResumePanel?758:616;
+            float y=stacked?Height-panelHeight-24:(Height-panelHeight*scale)*.5f;
+            if(stacked)
+                Box(root,-32,y-12,Width+64,Height-y+44,Panel,ShapeType.Plain);
+            else
+                Box(root,-180,-100,1030,Height+200,new Color(.02f,.065f,.10f,.94f),ShapeType.Fade);
 
-            if(choice==JourneyId.Local703 || CapePlan.Coastal(choice))
+            var content=Box(root,stacked?(Width-600)*.5f:42,y,600,panelHeight,
+                Color.clear,ShapeType.Plain).rectTransform;
+            content.localScale=Vector3.one*scale;
+            root=content;
+            Label(root,"Северная линия",left,0,600,63,46,Frost,true);
+
+            if(game.ShowResumePanel)
             {
-                bool coast=CapePlan.Coastal(choice);
-                string[] stops=coast?new[]{"Сосновая",ServicePlan.HaltName,"Озёрная",CapePlan.Name}:new[]{"Сосновая",ServicePlan.HaltName,"Озёрная"};
-                string[] times=coast?new[]{"Отправление  00:00","Приб.  "+Clock(ServicePlan.MidArrivalDue)+"   /   отпр.  "+Clock(ServicePlan.MidDepartureDue),"Приб.  "+Clock(CapePlan.LakeArrival)+"   /   отпр.  "+Clock(CapePlan.LakeDeparture),"Прибытие  "+Clock(CapePlan.Due(choice))}:
-                    new[]{"Отправление  00:00","Приб.  "+Clock(ServicePlan.MidArrivalDue)+"   /   отпр.  "+Clock(ServicePlan.MidDepartureDue),"Прибытие  "+Clock(ServicePlan.FinalDue)};
-                int gap=coast?32:42;
-                Box(root,left+8,top+288,2,(stops.Length-1)*gap,Muted,ShapeType.Plain);
-                for(int i=0;i<stops.Length;i++)
+                var saved=Box(root,left,top+77,600,125,Panel).rectTransform;
+                Box(saved,0,0,4,125,game.CanResume?Sea:Amber,ShapeType.Plain);
+                Label(saved,game.ResumeTitle,20,12,560,31,24,Frost,true);
+                Label(saved,game.ResumeDetails,20,46,560,27,17,Muted);
+                if(game.CanResume)
+                    Key(saved,"Продолжить рейс",20,78,560,40,game.ResumeTrip,Sea,Ink,21);
+                else
+                    Label(saved,game.ResumeSource,20,78,560,36,17,Amber);
+            }
+
+            float routeY=top+(game.ShowResumePanel?219:77);
+            var route=Box(root,left,routeY,600,255,new Color32(36,56,69,199)).rectTransform;
+            bool coast=CapePlan.Coastal(choice);
+            string destination=coast?CapePlan.Name:"Озёрная";
+            Label(route,MenuJourneyName(choice),20,12,560,40,29,Frost,true);
+            Label(route,"Сосновая — "+destination,20,57,560,35,23,Sea,true);
+            string details=choice==JourneyId.Meet707?"5,4 км · Пропустите встречный №706":coast?"5,4 км · Лесная Поляна, Озёрная":choice==JourneyId.Local703?
+                "3,0 км · Остановка на Лесной Поляне":choice==JourneyId.SignalHold?
+                "Остановитесь перед красным и дождитесь зелёного.":"3,0 км · Остановка у знака «ОП»";
+            Label(route,details,20,99,560,40,19,Muted);
+            int best=PlayerPrefs.GetInt(ServicePlan.RecordKey(choice));
+            if(best>0)Label(route,"Рекорд  "+best,20,145,560,29,18,Sea);
+            Key(route,"Сменить рейс",20,190,268,48,OpenJourneyPicker,Ink,Frost,20);
+            Key(route,"Расписание",300,190,280,48,()=>{menuTimetable=true;Rebuild();},Ink,Frost,20);
+
+            float linksY=routeY+270;
+            Key(root,game.ModernEp39?"ЭП20 · Duo2":"ЭП20 · Классика",0,linksY,210,48,
+                ()=>{cabPicker=true;Rebuild();},Slate,Sea,19);
+            FleetMenuEntry35(root,220,linksY,136);
+            PracticeMenuEntry31(root,366,linksY,234);
+            float optionsY=linksY+62;
+            float actionY=optionsY+72;
+            Options(root,left,optionsY);
+            Key(root,"Погода",left+468,optionsY,132,56,OpenEnvironment,Slate,Sea,19);
+            Key(root,game.ShowResumePanel?"Новый рейс":"Начать рейс",left,actionY,405,66,
+                ()=>game.StartTrip(choice),game.CanResume?Slate:Amber,game.CanResume?Frost:Ink,26);
+            Key(root,"Наблюдать",left+417,actionY,183,66,()=>game.StartTrip39(choice,true),Slate,Sea,20);
+        }
+
+        void CabMenu(RectTransform page)
+        {
+            var panel=Modal(page,536);
+            Label(panel,"ЭП20 · Кабина машиниста",20,14,520,50,29,Frost,true,Center);
+            var frame=Box(panel,20,78,520,275,Slate,ShapeType.Plain);
+            var image=new GameObject("Duo2",typeof(RectTransform),typeof(RawImage));
+            var rect=(RectTransform)image.transform;
+            rect.SetParent(frame.transform,false);
+            rect.anchorMin=Vector2.zero;
+            rect.anchorMax=Vector2.one;
+            rect.offsetMin=rect.offsetMax=Vector2.zero;
+            var graphic=image.GetComponent<RawImage>();
+            graphic.texture=Resources.Load<Texture2D>("Ep20DuoMenu");
+            graphic.raycastTarget=false;
+            Label(panel,"Вид из кабины Duo2",20,354,520,32,17,Muted,false,Center);
+            void Select(bool modern)
+            {
+                if(game.ModernEp39!=modern)game.NextEp39();
+                TryCloseJourneyMenu();
+            }
+            bool duo=game.ModernEp39;
+            Key(panel,"Классическая",20,393,254,55,()=>Select(false),duo?Slate:Sea,duo?Frost:Ink);
+            Key(panel,"Duo2",286,393,254,55,()=>Select(true),duo?Sea:Slate,duo?Ink:Frost);
+            Key(panel,"Назад",20,462,520,55,()=>TryCloseJourneyMenu(),Slate,Frost);
+        }
+
+        void OpenJourneyPicker(){journeyPicker=true;Rebuild();}
+        public bool TryCloseJourneyMenu()
+        {
+            if(!journeyPicker&&!menuTimetable&&!cabPicker)return false;
+            journeyPicker=menuTimetable=cabPicker=false;
+            Rebuild();
+            return true;
+        }
+
+        void JourneyMenu(RectTransform page)
+        {
+            var panel=Modal(page,530);
+            Label(panel,journeyPicker?"Выбор рейса":"Расписание",20,18,520,50,33,Frost,true,Center);
+            if(journeyPicker)
+            {
+                Label(panel,"Свободная поездка и сигналы",24,72,512,26,17,Muted);
+                Label(panel,"По графику",24,233,512,26,17,Muted);
+                for(int i=0;i<5;i++)
                 {
-                    float y=top+275+i*gap;
-                    Box(root,left,y+9,17,17,i>0&&i<stops.Length-1?Amber:Sea,ShapeType.Circle);
-                    Label(root,stops[i],left+31,y,227,35,coast?21:23,Frost,true);
-                    Label(root,times[i],left+265,y,285,35,coast?18:19,Muted);
+                    var route=(JourneyId)i;
+                    Key(panel,MenuJourneyName(route),24,103+i*60+(i>=2?41:0),512,51,
+                        ()=>{choice=route;TryCloseJourneyMenu();},choice==route?Sea:Slate,
+                        choice==route?Ink:Frost,21);
                 }
             }
             else
             {
-                Box(root,left+8,top+297,2,60,Muted,ShapeType.Plain);
-                Box(root,left,top+288,18,18,Sea,ShapeType.Circle);
-                Box(root,left,top+348,18,18,Amber,ShapeType.Circle);
-                Label(root,"Сосновая",left+36,top+276,270,42,29,Frost,true);
-                Label(root,"Озёрная",left+36,top+336,270,42,29,Frost,true);
-                Label(root,"3,0 км   /   4 вагона",left+268,top+285,230,32,21,Muted);
-                Label(root,"По графику   03:52",left+268,top+345,230,32,21,Muted);
+                bool coast=CapePlan.Coastal(choice);
+                bool local=choice==JourneyId.Local703||coast;
+                Label(panel,MenuJourneyName(choice),24,79,512,42,24,Sea,true);
+                Label(panel,"Сосновая  ·  отправление 00:00",24,142,512,44,21,Frost);
+                if(local)
+                    Label(panel,ServicePlan.HaltName+"  ·  "+Clock(ServicePlan.MidArrivalDue)+" / "+
+                        Clock(ServicePlan.MidDepartureDue),24,194,512,44,21,Frost);
+                Label(panel,"Озёрная  ·  "+(coast?Clock(CapePlan.LakeArrival)+" / "+
+                    Clock(CapePlan.LakeDeparture):local?Clock(ServicePlan.FinalDue):"03:52"),
+                    24,246,512,44,21,Frost);
+                if(coast)
+                    Label(panel,CapePlan.Name+"  ·  прибытие "+Clock(CapePlan.Due(choice)),
+                        24,298,512,44,21,Frost);
             }
-            Choice(root,left,top+420,130,"Свободный",JourneyId.Clear);
-            Choice(root,left+137,top+420,104,"Сигнал",JourneyId.SignalHold);
-            Choice(root,left+248,top+420,153,"№703 местный",JourneyId.Local703);
-            Choice(root,left+408,top+420,176,"№705 береговой",JourneyId.Coast705);
-            MeetCard(root,top);
-            string description=choice==JourneyId.Meet707?"№707  ·  Скрещение со встречным №706 на разъезде.":choice==JourneyId.Coast705?"5,4 км  ·  Две стоянки, сигнал и конечная у маяка.":
-                choice==JourneyId.Local703?"Две остановки: Поляна, затем Озёрная. Следите за графиком.":
-                choice==JourneyId.SignalHold?"Остановитесь перед красным и дождитесь зелёного.":
-                                             "Соблюдайте скорость и остановитесь у знака «ОП».";
-            Label(root,description,left,top+477,600,43,20,Frost);
-            var go = Key(root, game.ShowResumePanel ? "Новый рейс" : "Начать рейс", left, top+540, 268, 76,
-                         () => game.StartTrip(choice), Amber, Ink, 26);
-            Key(root,"Наблюдать",left+278,top+540,179,76,()=>game.StartTrip39(choice,true),Slate,Sea,23);
-            var button = (RectTransform)go.transform.parent;
-            var up = Box(button, 245, 23, 21, 4, Ink, ShapeType.Plain).rectTransform;
-            var down = Box(button, 245, 51, 21, 4, Ink, ShapeType.Plain).rectTransform;
-            up.localRotation = Quaternion.Euler(0,0,-45);
-            down.localRotation = Quaternion.Euler(0,0,45);
-            if (game.ShowResumePanel) ResumeCard(root,top);
-            Options(root, left, top+638);
-            Key(root,"Погода",left+468,top+638,120,56,OpenEnvironment,Slate,Sea,19);
-            PracticeMenuEntry31(root,top);
-            FleetMenuEntry35(root,top);
-            int best = PlayerPrefs.GetInt(ServicePlan.RecordKey(choice));
-            if (best > 0) Label(root, $"Рекорд  {best}", left+471, top+548, 160, 56, 20, Sea, true);
+            Key(panel,"Назад",24,457,512,53,()=>TryCloseJourneyMenu(),Ink,Frost,21);
         }
 
         void OpenEnvironment(){weatherPanel=true;Rebuild();}
@@ -181,16 +266,6 @@ namespace RailSim
             Item(397,"Освещение станций",NorthLine.LampName(c.Stations),game.NextStationLamps);
             Key(p,"Назад",52,485,456,62,()=>TryCloseEnvironment(),Amber,Ink,23);
         }
-        void ResumeCard(RectTransform page,float top)
-        {
-            var card=Box(page,Width-462,top+407,424,214,Panel).rectTransform;
-            Box(card,0,14,4,185,game.CanResume?Sea:Amber,ShapeType.Plain);
-            Label(card,game.ResumeSource,23,14,382,24,16,game.CanResume?Sea:Amber,true);
-            Label(card,game.ResumeTitle,23,46,382,39,26,Frost,true);
-            Label(card,game.ResumeDetails,23,90,382,34,18,Muted);
-            if(game.CanResume)Key(card,"Продолжить рейс",21,139,382,54,game.ResumeTrip,Sea,Ink,22);
-            else Label(card,"Можно начать новый рейс.",23,144,375,42,19,Frost);
-        }
         void RefreshSaveText()
         {
             if(saveStatus && saveStatus.gameObject.activeInHierarchy)
@@ -205,16 +280,6 @@ namespace RailSim
             Label(p,off?"Новый рейс будет доступен только до выхода.":"Рекорды и настройки останутся.",12,131,536,34,21,Muted,false,Center);
             Key(p,"Назад",52,194,456,58,()=>game.AnswerNew(false),Slate,Frost,22);
             Key(p,off?"Начать без записи":"Заменить и начать",52,266,456,62,()=>game.AnswerNew(true),Amber,Ink,23);
-        }
-
-        void Choice(RectTransform root, float x, float y, float w, string text, JourneyId id)
-        {
-            bool selected = choice == id;
-            Key(root, text, x, y, w, 52, () =>
-            {
-                choice = id;
-                Rebuild();
-            }, selected ? Frost : Slate, selected ? Ink : Frost, 18);
         }
 
         RectTransform Modal(RectTransform page, float height)
@@ -321,6 +386,7 @@ namespace RailSim
             }
             focusText=Key(page,"Пульт",Width-350,20,93,68,game.ToggleDeskView,Panel,Sea,16);
             cinemaLabel39=Key(page,game.CameraName39,Width-248,20,142,68,game.CycleCamera,Panel,Frost);
+            CameraHold(cinemaLabel39,12,()=>game.CameraIndex,game.CameraLabel,game.CanUseCamera,game.SelectCamera);
             headKey=Key(page,"Фары",Width-248,98,107,48,game.ToggleHeadlamps,Panel,Sea,17);
             wipeKey=Key(page,"Щётки",Width-132,98,112,48,game.ToggleWeatherWipers,Panel,Sea,17);
             if(Run.Meeting)Key(page,"Диспетчер",Width-248,153,228,45,OpenDispatch,Panel,Amber,17);

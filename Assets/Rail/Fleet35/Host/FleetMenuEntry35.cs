@@ -3,9 +3,9 @@ namespace RailSim
 {
     public sealed partial class DriverUI
     {
-        partial void FleetMenuEntry35(RectTransform root,float top)
+        partial void FleetMenuEntry35(RectTransform root,float x,float y,float width)
         {
-            Key(root,"Депо   /   Новые составы",Width-462,top+63,424,74,game.OpenFleet35,Sea,Ink,22);
+            Key(root,"Депо",x,y,width,48,game.OpenFleet35,Slate,Frost,19);
         }
     }
 }

@@ -13,6 +13,7 @@ Shader "Northline/Afternoon"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             TEXTURE2D(_Noise);
             SAMPLER(sampler_Noise);
+            float _NLUltraLighting, _NLFogDensity;
             float3 _SunDir;float4 _NLAtmo,_NLWet;
 
             struct Varyings
@@ -63,6 +64,30 @@ Shader "Northline/Afternoon"
                 overcast*=.64+.57*smoothstep(.28,.79,detail);
                 overcast*=1-.42*dusk-.89*night;
                 sky=lerp(sky,overcast,cloudiness*(.73+.22*_NLAtmo.y));
+                if (_NLUltraLighting > .5)
+                {
+                    // A second cloud deck moves more slowly above the broken low clouds.
+                    float2 highUV = dir.xz / (y + .095) * float2(.063,.19);
+                    highUV += _NLWet.w * float2(.00018,-.00007);
+                    float veil = smoothstep(.44,.81,SAMPLE_TEXTURE2D(_Noise,sampler_Noise,highUV).r);
+                    float clear = 1 - cloudiness;
+                    float day = saturate(1 - dusk - night);
+                    float sunward = pow(alignment, 12);
+                    float visible = smoothstep(.015,.23,y);
+                    float3 warm = lerp(float3(1,.89,.73),float3(1,.46,.21),dusk);
+                    sky = lerp(sky,float3(.82,.86,.92),veil*visible*day*clear*(1-cover)*.20);
+                    // Light the cloud edges facing the low sun and shade the dense cores.
+                    float rim = 4 * cover * (1 - cover);
+                    float3 sunsetCloud = lerp(float3(.17,.14,.23),float3(.65,.31,.23),sunward);
+                    float3 nightCloud = float3(.021,.032,.066);
+                    sky = lerp(sky,sunsetCloud*dusk + nightCloud*night + sky*day,cover*clear*.87);
+                    sky += warm * clear * (day+dusk) * sunward * (.15 + .72*rim);
+                    sky += float3(.29,.44,.74) * night * clear * pow(alignment,22) * (.13+.16*rim);
+                    // Match distant geometry at the skyline while retaining the sun disc.
+                    float haze = (1-smoothstep(.0,.145,y)) * (1-smoothstep(.98,.9999,alignment));
+                    sky = lerp(sky,unity_FogColor.rgb,haze*.93);
+                }
+                sky=lerp(sky,unity_FogColor.rgb,_NLFogDensity*(1-.18*smoothstep(.03,.6,y)));
                 return half4(sky,1);
             }
             ENDHLSL

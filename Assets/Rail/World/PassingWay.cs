@@ -7,7 +7,7 @@ namespace RailSim
     internal static class PassingWay
     {
         internal const int Toe=34;
-        static readonly Color32 Top=Paint(0xB8B8B4,Steel),Web=Paint(0x81563F),Ballast=Paint(0x716C5B,Gravel),Tie=Paint(0x9D9990,Stone),Dark=Paint(0x515C5D,Steel),Wire=Paint(0x424443,Steel),Blue=Paint(0x315A66,Steel);
+        static readonly Color32 Top=Paint(0xB8B8B4,Steel),Web=Paint(0x81563F),Ballast=Paint(0x716C5B,Gravel),Tie=Paint(0x9D9990,Stone),Dark=Paint(0x515C5D,Steel),Blue=Paint(0x315A66,Steel);
         static Vector3 P(TrackPose s,float x,float y)=>s.Position+s.Rotation*new Vector3(x,y,0);
         static void Strip(SceneryMesh m,TrackPose a,TrackPose b,float la,float ra,float lb,float rb,float y,Color32 c)
         {
@@ -65,14 +65,11 @@ namespace RailSim
             for(int s=start;s<end;s+=50)
             {
                 int t=Math.Min(end,s+50);var a=PassingAlignment.At(route,s);
-                m.Beam(Contact(route,s),Contact(route,t),.021f,.020f,Wire);
-                m.Beam(Contact(route,s,7.50f),Contact(route,t,7.50f),.022f,.020f,Wire);
-                float side=Math.Max(4.65f,10.45f-MeetPlan.Offset(s));m.Frame(a);
-                m.Box(side,3.8f,0,.24f,9.3f,.25f,TrackScan35.Finish(Tie,TrackScan35.Tie));m.Box(side,-.11f,0,.51f,1.45f,.48f,Dark);
-                m.Beam(m.Point(side,7.53f),m.Point(-.42f,7.53f),.075f,.07f,Wire);
-                m.Beam(m.Point(side,5.55f),m.Point(.35f,7.48f),.07f,.07f,Wire);
-                m.Beam(m.Point(.28f,7.51f),m.Point(0,6.12f),.043f,.043f,Wire);
-                for(int h=1;h<=3;h++){float u=s+(t-s)*h/4f;m.Beam(Contact(route,u),Contact(route,u,7.50f),.014f,.014f,Wire);}
+                var contact=Contact(route,s);
+                float stagger=Vector3.Dot(contact-a.Position,a.Rotation*Vector3.right);
+                float post=Math.Max(4.65f,10.45f-MeetPlan.Offset(s));
+                Catenary.Support(m,a,post,stagger);
+                Catenary.Wires(m,contact,Contact(route,t));
             }
         }
         static float[] Edges(float s)

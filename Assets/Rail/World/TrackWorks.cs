@@ -9,7 +9,6 @@ namespace RailSim
         static readonly Color32 Chrome = Paint(0xB2B4B1, Steel);
         static readonly Color32 Wire = Paint(0x3B3730, Steel);
         static readonly Color32 Grey = Paint(0xA6A39C, Stone);
-        static readonly Color32 Ceramics = Paint(0x553832, Glass);
 
         static Vector3 Offset(TrackPose frame, float x, float y)
         {
@@ -52,41 +51,7 @@ namespace RailSim
                 m.Box(0,-.224f,0,2.71f,.108f,.25f, i % 7 == 0 ? Paint(0x8B8479, TrackScan35.Tie) : TrackScan35.Finish(Grey, TrackScan35.Tie));
             }
             for (int d = start; d < start + 100; d += 50)
-                Catenary(m, route, d);
-        }
-
-        static void Catenary(SceneryMesh m, RailRoute route, int d)
-        {
-            TrackPose a = route.At(d), b = route.At(d + 50);
-            m.Frame(a);
-            float x = (d % 100 == 0) ? .21f : -.21f;
-            if(d>=-300&&d<=100){
-                foreach(float post in new[]{-15.15f,9.65f}){m.Box(post,3.65f,0,.24f,8.95f,.25f,Grey);m.Box(post,.03f,0,.44f,1.7f,.44f,Grey);}
-                m.Box(-2.75f,8.03f,0,25.08f,.23f,.23f,Grey);
-                m.Beam(m.Point(x,8.0f,0),m.Point(x,6.12f,0),.035f,.035f,Wire);
-                m.Beam(m.Point(-4.64f+x,8.0f,0),m.Point(-4.64f+x,6.12f,0),.035f,.035f,Wire);
-            }else{
-            m.Box(-3.45f,3.8f,0,.26f,9.3f,.26f,Grey);
-            m.Box(-3.45f,.04f,0,.44f,1.68f,.44f,Paint(0x666762,Stone));
-            m.Box(-3.45f,.52f,0,.45f,.25f,.45f,Paint(0xEEEEEB));
-            m.Box(-1.48f,7.53f,0,4,.075f,.075f,Wire);
-            m.Beam(m.Point(-3.45f,5.25f),m.Point(-.42f,7.53f),.085f,.085f,Wire);
-            m.Beam(m.Point(-1.6f,6.65f),m.Point(x,6.12f),.045f,.045f,Wire);
-            for (int i = 0; i < 5; i++)
-                m.Box(-2.87f + .09f*i,7.53f,0,.05f,.24f,.24f,Ceramics);
-            }
-            Vector3 previous = Offset(a,x,7.5f);
-            Vector3 from = Offset(a,x,6.1f), to = Offset(b,-x,6.1f);
-            m.Beam(from,to,.022f,.022f,Wire);
-            for (int i = 1; i <= 6; i++)
-            {
-                float t = i / 6f;
-                Vector3 contact = Vector3.Lerp(from,to,t);
-                Vector3 support = contact + Vector3.up * (1.4f - 3.5f * t * (1 - t));
-                m.Beam(previous,support,.025f,.025f,Wire);
-                m.Beam(contact,support,.014f,.014f,Wire);
-                previous = support;
-            }
+                Catenary.Main(m, route, d);
         }
 
         internal static void CloseDetails(SceneryMesh m, RailRoute route, int start)

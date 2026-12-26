@@ -1,0 +1,101 @@
+using System.IO;
+using UnityEngine;
+
+namespace RailSim
+{
+    // Geometry from the simulator modules, combined into the existing visibility chunks.
+    internal static class Catenary
+    {
+        sealed class Module
+        {
+            readonly Vector3[] points, normals;
+            readonly Color32[] colours;
+            readonly int[] indices;
+
+            internal Module(BinaryReader input, bool stationHangers=false)
+            {
+                int count=input.ReadInt32();
+                indices=new int[input.ReadInt32()];
+                points=new Vector3[count];
+                normals=new Vector3[count];
+                colours=new Color32[count];
+                for(int i=0;i<count;i++)
+                {
+                    var p=new Vector3(input.ReadSingle(),input.ReadSingle(),input.ReadSingle());
+                    // Move the inner two suspension points from ±2.95 m to ±2.32 m.
+                    if(stationHangers)p.x-=Mathf.Sign(p.x)*.63f;
+                    points[i]=p;
+                    normals[i]=new Vector3(input.ReadSingle(),input.ReadSingle(),input.ReadSingle());
+                    colours[i]=new Color32(input.ReadByte(),input.ReadByte(),input.ReadByte(),input.ReadByte());
+                }
+                for(int i=0;i<indices.Length;i++)indices[i]=input.ReadUInt16();
+            }
+
+            internal void Place(SceneryMesh mesh,Matrix4x4 transform) =>
+                mesh.AppendModule(points,normals,colours,indices,transform);
+        }
+
+        static readonly Module Pole, Plus, Minus, Span, Portal, Hangers;
+        static Catenary()
+        {
+            var asset=Resources.Load<TextAsset>("Catenary");
+            if(!asset)throw new InvalidDataException("Missing Catenary.bytes");
+            using var input=new BinaryReader(new MemoryStream(asset.bytes,false));
+            if(input.ReadUInt32()!=0x31544143)throw new InvalidDataException("Invalid catenary format");
+            Pole=new Module(input);
+            Plus=new Module(input);
+            Minus=new Module(input);
+            Span=new Module(input);
+            Portal=new Module(input);
+            Hangers=new Module(input,true);
+        }
+
+        static float Stagger(int d) => d%100==0 ? .21f : -.21f;
+
+        internal static void Wires(SceneryMesh mesh,Vector3 start,Vector3 end)
+        {
+            // The collector uses the same straight chord and 11 mm contact radius.
+            Vector3 chord=end-start;
+            var rotation=Quaternion.LookRotation(chord,Vector3.up);
+            Span.Place(mesh,Matrix4x4.TRS(start,rotation,new Vector3(1,1,chord.magnitude/50f)));
+        }
+
+        internal static void Support(SceneryMesh mesh,TrackPose frame,float post,float contact)
+        {
+            // Rotate the complete assembly on the left side to preserve triangle winding.
+            bool left=post<0;
+            var rotation=left ? frame.Rotation*Quaternion.Euler(0,180,0) : frame.Rotation;
+            var axis=rotation*Vector3.right;
+            float distance=Mathf.Abs(post);
+            float target=left ? -contact : contact;
+            float source=target>=0 ? .30f : -.30f;
+            Pole.Place(mesh,Matrix4x4.TRS(frame.Position+axis*(distance-3.5f),rotation,Vector3.one));
+            // Fit only the arm between the anchor and the wire, leaving the mast at its true width.
+            float scale=(distance-target)/(3.5f-source);
+            var origin=frame.Position+axis*(distance-3.5f*scale);
+            (target>=0 ? Plus : Minus).Place(mesh,Matrix4x4.TRS(origin,rotation,new Vector3(scale,1,1)));
+            mesh.Frame(frame);
+            mesh.Box(post,-.76f,0,.68f,.54f,.68f,SceneryMesh.Paint(0x747470,SceneryMesh.Stone));
+        }
+
+        internal static void Main(SceneryMesh mesh, RailRoute route,int d)
+        {
+            var a=route.At(d);
+            var b=route.At(d+50);
+            float x=Stagger(d);
+            if(d>=-300 && d<=100)
+            {
+                var right=a.Rotation*Vector3.right;
+                Portal.Place(mesh,Matrix4x4.TRS(a.Position-right*2.75f,a.Rotation,Vector3.one));
+                Hangers.Place(mesh,Matrix4x4.TRS(a.Position+right*(RailWorld.Side37*.5f+x),a.Rotation,Vector3.one));
+                mesh.Frame(a);
+                foreach(float post in new[]{-15.15f,9.65f})
+                    mesh.Box(post,-.72f,0,.72f,.72f,.72f,SceneryMesh.Paint(0x747470,SceneryMesh.Stone));
+            }
+            else Support(mesh,a,-3.45f,x);
+            const float height=PantographGeometry35.WireHeight;
+            Wires(mesh,a.Position+a.Rotation*new Vector3(x,height,0),
+                b.Position+b.Rotation*new Vector3(-x,height,0));
+        }
+    }
+}

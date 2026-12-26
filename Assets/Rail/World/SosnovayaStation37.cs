@@ -27,9 +27,10 @@ namespace RailSim
                 m.Frame(p);m.Box(0,-.492f,25,4.35f,.48f,50,Paint(0x746C60,Gravel));m.Box(0,-.30f,25,3.3f,.11f,50,Paint(0x7D7467,TrackScan35.Bed));
                 for(int i=0;i<80;i++)m.Box(0,-.224f,(i+.5f)*.625f,2.71f,.108f,.25f,Paint(0x99958C,TrackScan35.Tie));
                 var end=StationTrack37(begin+50);PassingWay.StationRail37(m,p,end,-.797f);PassingWay.StationRail37(m,p,end,.797f);
-                float x=(begin%100==0?.21f:-.21f);var a=p.Position+p.Rotation*new Vector3(x,6.1f,0);var b=end.Position+end.Rotation*new Vector3(-x,6.1f,0);m.Beam(a,b,.022f,.022f,Paint(0x3B3730,Steel));
-                m.Beam(a+Vector3.up*1.14f,b+Vector3.up*1.14f,.025f,.025f,Paint(0x3B3730,Steel));
-                for(int j=0;j<5;j++){var at=Vector3.Lerp(a,b,j*.2f);m.Beam(at,at+Vector3.up*1.14f,.014f,.014f,Paint(0x3B3730,Steel));}
+                float x=begin%100==0 ? .21f : -.21f;
+                const float height=PantographGeometry35.WireHeight;
+                Catenary.Wires(m,p.Position+p.Rotation*new Vector3(x,height,0),
+                    end.Position+end.Rotation*new Vector3(-x,height,0));
                 m.Flush(site,"Второй путь 1520 мм и контактный провод",corridor);
             }
             foreach(int end in new[]{-294,94}){var p=StationTrack37(end);m.Frame(p);m.Box(0,1.02f,0,2.48f,.24f,.28f,Paint(0x9E3D35,Steel));

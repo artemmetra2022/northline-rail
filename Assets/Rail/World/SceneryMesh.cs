@@ -50,6 +50,17 @@ namespace RailSim
             colours.Add(colour);
         }
 
+        internal void AppendModule(Vector3[] points,Vector3[] directions,Color32[] paint,
+            int[] triangles,Matrix4x4 transform)
+        {
+            int first=vertices.Count;
+            var normalMatrix=transform.inverse.transpose;
+            for(int i=0;i<points.Length;i++)
+                Vertex(transform.MultiplyPoint3x4(points[i]),
+                    normalMatrix.MultiplyVector(directions[i]).normalized,paint[i]);
+            foreach(int index in triangles)indices.Add(first+index);
+        }
+
         internal void Face(Vector3 a, Vector3 b, Vector3 c, Vector3 d, Color32 colour)
         {
             Vector3 n = Vector3.Cross(b - a, c - a).normalized;

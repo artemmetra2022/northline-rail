@@ -21,6 +21,7 @@ namespace RailSim {
         progress38=Label(way,"",12,43,353,27,17,Brass38);sec38=Label(way,"",12,72,353,23,15,Mint38,true);
         desk38=Key709(p,"Пульт",w-324,16,101,70,host.Desk38,Enamel38,Mint38,18);
         cam38=Key709(p,"Камера",w-216,16,111,70,host.CameraNext,Enamel38,Cream38,18);
+        CameraHold(cam38,13,()=>host.CameraIndex,host.CameraLabel,host.CanUseCamera,host.SelectCamera);
         Key709(p,"Пауза",w-97,16,79,70,host.Pause,Enamel38,Cream38,15);
         pA38=Key709(p,"ТП I",18,122,105,66,()=>host.Key38(VlKey38.PantoA),Enamel38,Mint38,15);
         pB38=Key709(p,"ТП II",132,122,108,66,()=>host.Key38(VlKey38.PantoB),Enamel38,Mint38,15);

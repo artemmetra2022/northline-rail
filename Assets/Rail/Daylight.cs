@@ -9,11 +9,20 @@ namespace RailSim
         Camera view;
         int rangeRevision39=-1;bool lastQuality,weatherSet,probeDirty=true;int probeKey=-1;float nextProbe;
         WeatherFrame lastWeather;
+        internal float Mist => mist;
+        float mist;
+        bool mistReady;
+        CameraOverrideOption initialDepth;
+        UniversalAdditionalCameraData cameraData;
         Light sun;
         bool budgetReady;float shadowTarget,shadowTime;
         Material sky;
         Texture2D clouds;
         VolumeProfile profile;
+        Bloom bloom;
+        ColorAdjustments grade;
+        Vignette vignette;
+        static readonly int UltraLighting = Shader.PropertyToID("_NLUltraLighting");
         ReflectionProbe probe;
         UniversalRenderPipelineAsset pipeline;
         UniversalRenderPipelineAsset previous;
@@ -53,17 +62,17 @@ namespace RailSim
             var volume = gameObject.AddComponent<Volume>();
             volume.isGlobal = true;
             profile = volume.profile;
-            profile.Add<Tonemapping>().mode.Override(TonemappingMode.Neutral);
-            var bloom = profile.Add<Bloom>();
-            bloom.threshold.Override(1.03f);
-            bloom.intensity.Override(.095f);
-            bloom.scatter.Override(.59f);
-            bloom.highQualityFiltering.Override(true);
-            var grade = profile.Add<ColorAdjustments>();
-            grade.saturation.Override(2);
-            grade.contrast.Override(3);
+            profile.Add<Tonemapping>().mode.Override(TonemappingMode.ACES);
+            bloom = profile.Add<Bloom>();
+            grade = profile.Add<ColorAdjustments>();
+            vignette = profile.Add<Vignette>();
+            vignette.smoothness.Override(.43f);
+            vignette.rounded.Override(true);
+            GradeWeather(default);
             var cam = camera.GetUniversalAdditionalCameraData();
             cam.renderShadows = true;
+            cameraData=cam;
+            initialDepth=cam.requiresDepthOption;
 
             probe = new GameObject("Station reflections").AddComponent<ReflectionProbe>();
             probe.mode = ReflectionProbeMode.Realtime;
@@ -83,7 +92,8 @@ namespace RailSim
             shadowTarget=VisualPlan.ShadowDistance(ultra,pressure);
             view.farClipPlane=(ultra?1430:810)*ViewSettings39.Scale;
             if(rangeRevision39!=ViewSettings39.Revision){rangeRevision39=ViewSettings39.Revision;weatherSet=false;}
-            if(budgetReady && lastQuality==ultra)return; // only distance changes under adaptive pressure
+            bloom.highQualityFiltering.Override(pressure < 2);
+            if(budgetReady && lastQuality==ultra)return;
             budgetReady=true;shadowTime=Time.unscaledTime;lastQuality=ultra;weatherSet=false;probeDirty=true;
             pipeline.renderScale = ultra ? 1f : .76f;
             pipeline.msaaSampleCount = ultra ? 4 : 2;
@@ -92,6 +102,7 @@ namespace RailSim
             pipeline.shadowCascadeCount = ultra ? 2 : 1;
             sun.shadows = ultra ? LightShadows.Soft : LightShadows.Hard;
             
+            Shader.SetGlobalFloat(UltraLighting,ultra ? 1f : 0f);
             view.allowHDR = ultra;
             view.allowMSAA = true;
             view.GetUniversalAdditionalCameraData().renderPostProcessing = ultra;
@@ -103,6 +114,21 @@ namespace RailSim
 
         }
 
+        // Keep exposure independent of headlights and instrument brightness.
+        void GradeWeather(WeatherFrame frame)
+        {
+            float dusk = frame.Dusk;
+            float night = frame.Night;
+            float cloud = frame.Cloud;
+            grade.postExposure.Override(.06f + .12f * cloud + .18f * dusk + .36f * night);
+            grade.contrast.Override(5f - 3f * cloud - 8f * night);
+            grade.saturation.Override(-4f - 5f * cloud + 3f * dusk);
+            bloom.threshold.Override(1.12f - .12f * dusk - .19f * night);
+            bloom.intensity.Override(.16f + .06f * dusk + .035f * night);
+            bloom.scatter.Override(.63f + .06f * dusk);
+            vignette.intensity.Override(.16f - .06f * night);
+        }
+
         static Color Tone(Color day,Color dusk,Color night,Color cloud,WeatherFrame a)
         {
             Color baseColor=day*(1-a.Dusk-a.Night)+dusk*a.Dusk+night*a.Night;
@@ -110,12 +136,23 @@ namespace RailSim
         }
         public void Weather(WeatherFrame a,WeatherChoice choice,float metres)
         {
-            // Pressure changes only the shadow draw distance, not target allocation.
+            // Smooth shadow range changes without reallocating the atlas.
             float dt=Mathf.Clamp(Time.unscaledTime-shadowTime,0,.10f);shadowTime=Time.unscaledTime;
             float next=VisualPlan.Approach(pipeline.shadowDistance,shadowTarget,48*dt);
             if(next!=pipeline.shadowDistance)pipeline.shadowDistance=next;
             // Fixed quality budgets. Smooth changes only touch light/sky constants,
             // not URP creation, MSAA targets, shadow cascades or probe rendering.
+            float fogTarget=choice.Sky==WeatherKind.Fog ? 1f : 0f;
+            float nextMist=mistReady ? Mathf.MoveTowards(mist,fogTarget,dt*.4f) : fogTarget;
+            mistReady=true;
+            if(nextMist!=mist)
+            {
+                mist=nextMist;
+                weatherSet=false;
+                Shader.SetGlobalFloat("_NLFogDensity",mist);
+            }
+            var depth=mist>0 && !choice.HeadOff ? CameraOverrideOption.On : initialDepth;
+            if(cameraData.requiresDepthOption!=depth)cameraData.requiresDepthOption=depth;
             if(!weatherSet || !lastWeather.Same(a))
             {
                 lastWeather=a;weatherSet=true;
@@ -127,6 +164,28 @@ namespace RailSim
                 sun.intensity=a.SunPower*(1.04f-.10f*a.Cloud);sun.color=Tone(new Color(1,.895f,.745f),new Color(1,.52f,.30f),new Color(.50f,.65f,.91f),new Color(.83f,.89f,1),a);
                 var dir=(new Vector3(.74f,-.57f,-.46f)*(1-a.Dusk-a.Night)+new Vector3(.94f,-.13f,-.31f)*a.Dusk+new Vector3(-.44f,-.66f,-.71f)*a.Night).normalized;
                 sun.transform.rotation=Quaternion.LookRotation(dir);sun.shadowStrength=Mathf.Lerp(.79f,.25f,a.Cloud)*(1-.16f*a.Night);
+                if(lastQuality)
+                {
+                    GradeWeather(a);
+                    float clear = 1f - a.Cloud;
+                    float gold = a.Dusk * clear;
+                    float day = (1f - a.Dusk - a.Night) * clear;
+                    RenderSettings.ambientSkyColor *= new Color(.97f,1f,1.05f);
+                    RenderSettings.ambientEquatorColor *= 1f - .09f * day;
+                    RenderSettings.fogColor = Color.Lerp(RenderSettings.fogColor,
+                        new Color(.89f,.55f,.39f),.32f * gold);
+                    RenderSettings.fogStartDistance *= 1f - .32f * day - .45f * gold;
+                    sun.color = Color.Lerp(sun.color,new Color(1f,.62f,.34f),.45f * gold);
+                    sun.intensity *= 1f + .08f * day + .18f * gold;
+                }
+                if(mist>0)
+                {
+                    Color haze=Color.Lerp(new Color(.73f,.77f,.79f),new Color(.14f,.18f,.24f),a.Darkness);
+                    RenderSettings.fogColor=Color.Lerp(RenderSettings.fogColor,haze,mist);
+                    RenderSettings.fogStartDistance=Mathf.Lerp(RenderSettings.fogStartDistance,4f,mist);
+                    RenderSettings.fogEndDistance=Mathf.Lerp(RenderSettings.fogEndDistance,168f,mist);
+                    sun.shadowStrength*=1f-.76f*mist;
+                }
                 sky.SetVector("_SunDir",-sun.transform.forward);
                 Shader.SetGlobalVector("_NLAtmo",new Vector4(a.Cloud,a.Rain,a.Night,a.Dusk));
             }
@@ -138,6 +197,9 @@ namespace RailSim
 
         void OnDestroy()
         {
+            Shader.SetGlobalFloat("_NLFogDensity",0f);
+            if(cameraData)cameraData.requiresDepthOption=initialDepth;
+            Shader.SetGlobalFloat(UltraLighting,0f);
             if (pipeline) QualitySettings.renderPipeline = previous;
             if (probe) Destroy(probe.gameObject);
             Destroy(pipeline);

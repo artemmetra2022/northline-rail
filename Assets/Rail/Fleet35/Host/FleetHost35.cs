@@ -49,6 +49,7 @@ namespace RailSim
             string line=IsFreight?"I  ·  801  ГРУЗОВОЙ":r.DoorsLocked?(r.Return39?"I  ·  709  СОСНОВАЯ":"I  ·  709  СЕВЕРНЫЙ МЫС"):"I  ·  709  ПОСАДКА";
             world.StationMessage37(line+"  /  "+(stationFault37?"II: НЕТ СОСТАВА":r.ShuntMessage37),stationMotor37!=null&&r.ShuntWhite37);
         }
+        TrainWind freightWind;
         Transform scene,westRoot; FreightRig35[] cargo;DoubleDeckRig35[] coaches;Vl85Rig35 head,opposing;FleetBoarding35 boarding;FleetYard35 yard;
         Func<float,TrackPose> mainPath,westPath;
         
@@ -162,21 +163,49 @@ namespace RailSim
         internal void Reverse(){if(Page!=FleetPage35.Driving)return;if(IsFreight){Key38(VlKey38.Reverse);return;}Run.SetReverser(Run.Direction<0?1:-1);ui.Refresh();}
         internal void Horn(){if(Page==FleetPage35.Driving&&Owner.Sound)sound.Horn();}
         internal void ToggleControls(){if(Page!=FleetPage35.Driving)return;if(!IsFreight){FocusPassengerR4();return;}Desk38();}
-        internal void CameraNext(){
-            if(Page!=FleetPage35.Driving)return;
-            ui.CancelCaptures();if(IsFreight)Focus38=false;else ResetPassengerLookR4();
-            int n=(int)View;for(int i=0;i<13;i++){
-                n=(n+1)%13;var v=(FleetView35)n;
-                if(v==FleetView35.RearCab||v==FleetView35.Station||v==FleetView35.Meet&&!MeetingInView)continue;
-                if(n>=6&&!RailCamera39.Available((Lens39)(n-6),!IsFreight,Run.Position,true,true))continue;
-                View=v==FleetView35.Cab&&IsFreight&&Rear38?FleetView35.RearCab:v;break;
+        internal int CameraIndex => View==FleetView35.RearCab?0:(int)View;
+        internal string CameraLabel(int n)
+        {
+            if(n>=6)return RailCamera39.Name((Lens39)(n-6));
+            switch((FleetView35)n)
+            {
+                case FleetView35.Cab:return Rear38||Run.Return39?"Кабина II":"Кабина I";
+                case FleetView35.Train:return "Состав";
+                case FleetView35.Detail:return IsFreight?"Полувагон":"Тамбур";
+                case FleetView35.Meet:return "Разъезд";
+                case FleetView35.Station:return "Станция";
+                default:return null;
             }
-            yaw=pitch=0;cinema39.Reset();Present(1);ui.Rebuild();
+        }
+        internal bool CanUseCamera(int n)
+        {
+            if(n>=6)return RailCamera39.Available((Lens39)(n-6),!IsFreight,Run.Position,true,true);
+            if(n==(int)FleetView35.Meet)return MeetingInView;
+            if(n==(int)FleetView35.Station)return StationNear37;
+            return n!=(int)FleetView35.RearCab;
+        }
+        internal void CameraNext()
+        {
+            if(Page!=FleetPage35.Driving)return;
+            int n=(int)View;
+            do { n=(n+1)%13; } while(n==(int)FleetView35.Station || !CanUseCamera(n));
+            SelectCamera(n);
+        }
+        internal void SelectCamera(int n)
+        {
+            if(Page!=FleetPage35.Driving || !CanUseCamera(n))return;
+            ui.CancelCaptures();
+            if(IsFreight)Focus38=false;else ResetPassengerLookR4();
+            View=n==0&&IsFreight&&Rear38?FleetView35.RearCab:(FleetView35)n;
+            yaw=pitch=0;
+            cinema39.Reset();
+            Present(1);
+            ui.Rebuild();
         }
         internal void Look(Vector2 delta){
             if(Page!=FleetPage35.Driving||Controls)return;
-            if(!IsFreight&&View==FleetView35.Cab){yaw=Mathf.Clamp(yaw-ViewSettings39.X(delta.x)*(FocusR4?.088f:.135f),-80,80);pitch=Mathf.Clamp(pitch+delta.y*(FocusR4?.080f:.105f),-30,36);return;}
-            yaw-=ViewSettings39.X(delta.x)*.11f;pitch+=delta.y*.095f;bool cabin=View==FleetView35.Cab||View==FleetView35.RearCab;
+            if(!IsFreight&&View==FleetView35.Cab){yaw=Mathf.Clamp(yaw-ViewSettings39.X(delta.x)*(FocusR4?.088f:.135f),-80,80);pitch=Mathf.Clamp(pitch+ViewSettings39.Y(delta.y)*(FocusR4?.080f:.105f),-30,36);return;}
+            yaw-=ViewSettings39.X(delta.x)*.11f;pitch+=ViewSettings39.Y(delta.y)*.095f;bool cabin=View==FleetView35.Cab||View==FleetView35.RearCab;
             yaw=cabin?Mathf.Clamp(yaw,-80,80):Mathf.Repeat(yaw+180,360)-180;pitch=Mathf.Clamp(pitch,cabin?-30:-10,38);
         }
         partial void SourceMix39(float s,bool cabin,ref bool handled);
@@ -216,6 +245,13 @@ namespace RailSim
             world.CameraFocus39=Extended39?cinema39.StreamChain(s,(Lens39)((int)View-6)):s;world.UpdateView(s,Owner.Ultra,false);
             bool doorOpen=!r.DoorsLocked;world.FleetSigns35(IsFreight,spacing.LeadEnd(s),spacing.LastEnd(s),IsFreight?"ПРОХОД БЕЗ ОСТАНОВКИ":doorOpen?"ПОСАДКА • ДВУХЭТАЖНЫЙ":"ДВУХЭТАЖНЫЙ • ПО РАСПИСАНИЮ",r.Return39);
             world.FleetSignals39(r,spacing.LeadEnd(s),spacing.LastEnd(s));world.RoadState38(r.VisibleCrossing38);PositionCam(s);pos=eye.transform.position;StationPresentation37(s,pos,ultra,t);world.StationTime37(r.Elapsed,pos,ultra);
+            float windSpeed = Page==FleetPage35.Driving ? r.Kmh : 0f;
+            if (IsFreight)
+            {
+                if (!freightWind) freightWind = head.Body.gameObject.AddComponent<TrainWind>();
+                freightWind.Present(windSpeed, r.RearDuty38 ? head.RearBody : head.Body);
+            }
+            else old.GrassWind.Present(windSpeed);
             world.UpdateEnvironment(s,pos,Owner.Ultra,Owner.RenderPressure,Page==FleetPage35.Driving?Time.unscaledDeltaTime:0);
             boarding?.Present(r,s,door,pos,ultra);yard?.Present(r,pos,Owner.Ultra);
             Owner.FleetWeather35(s,pos,cabin&&!IsFreight,Page==FleetPage35.Driving,r.Elapsed);
@@ -267,6 +303,7 @@ namespace RailSim
             if(cargo!=null){foreach(var c in cargo)c?.Dispose();cargo=null;}
             if(coaches!=null){foreach(var c in coaches)c?.Dispose();coaches=null;}
             head?.Dispose();head=null;opposing?.Dispose();opposing=null;westRoot=null;
+            freightWind=null;
             if(scene){scene.gameObject.SetActive(false);Destroy(scene.gameObject);scene=null;}
         }
         void OnApplicationPause(bool p){if(p&&active&&Page==FleetPage35.Driving)Pause();}

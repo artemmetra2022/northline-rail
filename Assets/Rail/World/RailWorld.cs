@@ -29,6 +29,7 @@ namespace RailSim
         RailRoute route;
         Material corridor, lettering;
         SignalOptics34.Palette signalPalette;
+        GrassVerge grass;
         VegRender flora;CoastDressing shore;TrackWorkers34 workers;JourneyId selectedJourney;
         bool surfaceReady;int surfaceProfile=-1;
         internal bool ReplacementForest=>flora!=null && flora.Ready;
@@ -46,6 +47,7 @@ namespace RailSim
             crossingVis?.Update(eye,ultra,pressure);pack37?.Update(eye,ultra,pressure);
             workers?.Present(metres,eye,selectedJourney,ultra,pressure,visualSeconds);
             shore?.Update(metres,ultra,pressure);
+            grass.Update(Focus39(metres),eye,selectedJourney,ultra,pressure);
             if(ReplacementForest)flora.Update(Focus39(metres),eye,selectedJourney,ultra,pressure);
         }
         Texture2D grain;
@@ -64,6 +66,7 @@ namespace RailSim
             surfaceReady=gravel && floor;
             if(surfaceReady){corridor.SetTexture("_Ballast29",gravel);corridor.SetTexture("_Floor29",floor);corridor.SetVector("_SurfaceMaps29",new Vector4(1,.92f,145,1));}
             TrackScan35.Bind(corridor);corridor.SetTexture("_Water39",Resources.Load<Texture2D>("Environment39/LakeWave39"));
+            grass=new GrassVerge(route,transform,corridor);
             flora=new VegRender(route,transform,corridor);shore=new CoastDressing(meshes,corridor);workers=TrackWorkers34.TryCreate(route,transform);
             lettering = new Material(Resources.Load<Shader>("StationType"));
             UpdateFont(Art.Font);

@@ -144,7 +144,8 @@ namespace RailSim {
             Box(trip,16+434f*Line.Terminus/CapePlan.End,76,8,9,Amber709,ShapeType.Circle);
             stop709=Label(trip,"",20,89,434,29,17,Sea709);
             focus709=Key709(page,"Пульт",Width-350,20,93,68,host.FocusPassengerR4,Panel709,Sea709,16);
-            Key709(page,host.Extended39?host.ViewName:"Камера",Width-248,20,142,68,host.CameraNext,Panel709,Frost709);
+            var cameraKey=Key709(page,host.Extended39?host.ViewName:"Камера",Width-248,20,142,68,host.CameraNext,Panel709,Frost709);
+            CameraHold(cameraKey,13,()=>host.CameraIndex,host.CameraLabel,host.CanUseCamera,host.SelectCamera);
             lights709=Key709(page,"Фары",Width-248,98,107,48,host.Owner.ToggleHeadlamps,Panel709,Sea709,17);
             wipers709=Key709(page,"Щётки",Width-132,98,112,48,host.Owner.ToggleWeatherWipers,Panel709,Sea709,17);
             float minimum=Mathf.CeilToInt(44f/CanvasUnit30());var pause=Box(page,Width-90,20,Mathf.Max(70,minimum),Mathf.Max(68,minimum),Panel709).rectTransform;Button(pause,host.Pause);

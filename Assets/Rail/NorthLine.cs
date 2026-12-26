@@ -61,7 +61,7 @@ namespace RailSim
             crowd=new GameObject("Пассажиры платформ").AddComponent<PlatformPassengers>();crowd.Initialize(route,consist);world.StationCrowd37(crowd.FleetSkins35());
             cab = new GameObject("Кабина").AddComponent<DriverCab>();
             cab.Initialize();
-            weatherFx=new WeatherEffects(transform,cab.transform,route);
+            weatherFx=new WeatherEffects(transform,cab.transform,route,sky);
             railAudio = gameObject.AddComponent<RailAudio>();
             railAudio.Initialize();
             OpenStorage();OpenPracticeStorage31();
@@ -109,7 +109,24 @@ namespace RailSim
             eye.fieldOfView = Page == ScreenMode.Menu ? 38 : driver ? 60 : 48;
         }
 
-        public void CycleCamera() {int n=(int)view;do{n=(n+1)%12;}while(n>=5&&!RailCamera39.Available((Lens39)(n-5),true,Run.Position,Run.Local,Run.Coastal)); SetView((View)n);if(Extended39)Tell(RailCamera39.Name((Lens39)(n-5)));ui.RefreshDrivingView();ObservePracticeCamera31();}
+        static readonly string[] BaseViews={"Кабина","Спереди","За поездом","Панорама","Двери"};
+        internal int CameraIndex => (int)view;
+        internal string CameraLabel(int n) => n<5?BaseViews[n]:RailCamera39.Name((Lens39)(n-5));
+        internal bool CanUseCamera(int n) => n<5 || RailCamera39.Available((Lens39)(n-5),true,Run.Position,Run.Local,Run.Coastal);
+        internal void SelectCamera(int n)
+        {
+            if(Page!=ScreenMode.Running || !CanUseCamera(n))return;
+            SetView((View)n);
+            if(Extended39)Tell(CameraLabel(n));
+            ui.RefreshDrivingView();
+            ObservePracticeCamera31();
+        }
+        public void CycleCamera()
+        {
+            int n=CameraIndex;
+            do { n=(n+1)%12; } while(!CanUseCamera(n));
+            SelectCamera(n);
+        }
         public void ToggleDoorCamera() {SetView(DoorCamera ? View.Cab : View.Doors);ui.RefreshDrivingView();ObservePracticeCamera31();}
         public void ToggleDeskView()
         {
@@ -149,7 +166,7 @@ namespace RailSim
         {
             if (Page != ScreenMode.Running) return;
             yaw -= ViewSettings39.X(delta.x) * (CabFocus ? .088f : .135f);
-            pitch += delta.y * (CabFocus ? .080f : .105f);
+            pitch += ViewSettings39.Y(delta.y) * (CabFocus ? .080f : .105f);
             if (view == View.Cab) yaw = Mathf.Clamp(yaw, -80, 80);
             if (view == View.Doors) yaw = Mathf.Clamp(yaw,-54,54);
             pitch = Mathf.Clamp(pitch, view == View.Cab ? -30 : -10, 36);
@@ -220,7 +237,7 @@ namespace RailSim
             ProcessSaves();TickPracticeSaves31();
             PollPerformance();ui.RefreshDisplay34();
             ui.ReadInput();
-            if (Input.GetKeyDown(KeyCode.Escape) && !ui.TryCloseGraphics() && !ui.TryCloseEnvironment() && !ui.TryCloseDispatch() && !ui.TryClosePractice31()) TogglePause();
+            if (Input.GetKeyDown(KeyCode.Escape) && !ui.TryCloseGraphics() && !ui.TryCloseEnvironment() && !ui.TryCloseDispatch() && !ui.TryClosePractice31() && !ui.TryCloseJourneyMenu()) TogglePause();
             if (Page != ScreenMode.Running) return;
             if(Input.GetKeyDown(KeyCode.M)&&Run.Meeting){ui.OpenDispatch();return;}
             if (Input.GetKeyDown(KeyCode.C)) CycleCamera();
@@ -278,6 +295,7 @@ namespace RailSim
                 if(Page!=ScreenMode.Paused)consist.Place(metres,Page==ScreenMode.Running?Mathf.Lerp(previousPanto35,Run.PantographTravel,t):Run.PantographTravel,Run.Journey);
                 world.UpdateView(metres, Ultra, Run.Red);
             }
+            consist.GrassWind.Present(Page==ScreenMode.Running ? Run.Kmh : 0f);
             // Snap the fully locked pose before traction can be restored.
             consist.SetDoors(Page==ScreenMode.Running && !Run.DoorsLocked ? Mathf.Lerp(previousDoor,Run.DoorTravel,t) : Run.DoorTravel);
             consist.SetDoorLights(Run.Doors);

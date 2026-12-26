@@ -1,19 +1,34 @@
 using System;
 namespace RailSim
 {
-    public enum WeatherKind:byte{Clear,Cloud,Rain,Snow}
+    public enum WeatherKind:byte{Clear,Cloud,Rain,Snow,Fog}
     public enum DayPart:byte{Day,Dusk,Night}
     public enum LampMode:byte{Auto,On,Off}
     public struct WeatherChoice
     {
         public WeatherKind Sky; public DayPart Hour; public LampMode Stations;
         public bool HeadOff,CabOn;
-        public bool Valid=> (byte)Sky<=3 && (byte)Hour<=2 && (byte)Stations<=2;
-        public int Packed=>(int)Sky | ((int)Hour<<2) | ((int)Stations<<4) | (HeadOff?64:0) | (CabOn?128:0);
+        public bool Valid=> (byte)Sky<=(byte)WeatherKind.Fog && (byte)Hour<=2 && (byte)Stations<=2;
+        public static WeatherKind NextSky(WeatherKind sky) =>
+            sky==WeatherKind.Fog ? WeatherKind.Clear : (WeatherKind)((int)sky+1);
+
+        // Station mode 3 was unused. In fog the low two bits carry the station mode,
+        // keeping all existing choices and the single-byte save layout intact.
+        public int Packed => (Sky==WeatherKind.Fog ? 48 | (int)Stations : (int)Sky | ((int)Stations<<4))
+            | ((int)Hour<<2) | (HeadOff?64:0) | (CabOn?128:0);
+
         public static bool TryUnpack(int value,out WeatherChoice c)
         {
-            c=new WeatherChoice{Sky=(WeatherKind)(value&3),Hour=(DayPart)((value>>2)&3),Stations=(LampMode)((value>>4)&3),HeadOff=(value&64)!=0,CabOn=(value&128)!=0};
-            return value>=0&&value<=255&&c.Valid;
+            int lamps=(value>>4)&3;
+            c=new WeatherChoice
+            {
+                Sky=lamps==3 ? WeatherKind.Fog : (WeatherKind)(value&3),
+                Hour=(DayPart)((value>>2)&3),
+                Stations=(LampMode)(lamps==3 ? value&3 : lamps),
+                HeadOff=(value&64)!=0,
+                CabOn=(value&128)!=0
+            };
+            return value>=0 && value<=255 && c.Valid;
         }
     }
     public struct WeatherFrame
@@ -153,7 +168,7 @@ namespace RailSim
         public readonly WindGlass Glass=new WindGlass();public float RainTime{get;private set;}
         public static float Unit(float x)=>Math.Max(0,Math.Min(1,x));
         public static float Smooth(float x){x=Unit(x);return x*x*(3-2*x);}
-        public static WeatherFrame Target(WeatherChoice c)=>new WeatherFrame{Cloud=(c.Sky==WeatherKind.Rain||c.Sky==WeatherKind.Snow)?1:c.Sky==WeatherKind.Cloud?.76f:0,
+        public static WeatherFrame Target(WeatherChoice c)=>new WeatherFrame{Cloud=(c.Sky==WeatherKind.Rain||c.Sky==WeatherKind.Snow)?1:c.Sky==WeatherKind.Fog?.93f:c.Sky==WeatherKind.Cloud?.76f:0,
             Rain=c.Sky==WeatherKind.Rain||c.Sky==WeatherKind.Snow?1:0,Dusk=c.Hour==DayPart.Dusk?1:0,Night=c.Hour==DayPart.Night?1:0,Wet=c.Sky==WeatherKind.Rain?1:c.Sky==WeatherKind.Snow?.26f:0};
         public void Set(WeatherChoice c,bool snap=false){if(!c.Valid)throw new ArgumentException("Weather choice");Choice=c;if(snap)Frame=Target(c);}
         static float Towards(float a,float b,float k){float v=a+(b-a)*k;return Math.Abs(v-b)<.00025f?b:v;}

@@ -14,10 +14,10 @@ namespace RailSim.Editor {
             var found=new HashSet<string>();ulong tris=0;int slots=0;
             foreach(var p in m.Parts){
                 if(!p.Mesh||!found.Add(p.Mesh.name)||p.Mesh.vertexCount<3||p.Materials==null||p.Materials.Length!=p.Mesh.subMeshCount)throw new BuildFailedException("Invalid EP20 part "+key);
-                for(int j=0;j<p.Materials.Length;j++){var s=p.Materials[j];if(!s.StartsWith("E39_",StringComparison.Ordinal)||!int.TryParse(s.Substring(4),out int id)||id<0||id>=20)throw new BuildFailedException("Missing EP20 material "+key);
+                for(int j=0;j<p.Materials.Length;j++){var s=p.Materials[j];if(!s.StartsWith("E39_",StringComparison.Ordinal)||!int.TryParse(s.Substring(4),out int id)||id<0||id>=32)throw new BuildFailedException("Missing EP20 material "+key);
                     uint ix=p.Mesh.GetIndexCount(j);if(ix<3||ix%3!=0)throw new BuildFailedException("Broken EP20 submesh "+s);tris+=ix/3;slots++;}
             }
-            if(!found.SetEquals(names)||slots!=41||tris!=(ulong)(i==0?201021:83857))throw new BuildFailedException("EP20 cabin missing authored geometry or interactive part: "+key);
+            if(!found.SetEquals(names)||slots!=55||tris!=(ulong)(i==0?338491:125764))throw new BuildFailedException("EP20 cabin missing authored geometry or interactive part: "+key);
         }
     }
  }

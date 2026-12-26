@@ -3,6 +3,7 @@
 // Globals shared by the railway, platforms, passenger and rain shaders.
 // cloud, rain, night, dusk; surface wetness, station power, headlight power, clock.
 float4 _NLAtmo,_NLWet;
+float _NLFogDensity;
 float4 _NLHeadOrigin,_NLHeadDir,_NLOppOrigin,_NLOppDir;
 float4 _NLStationLamp0,_NLStationLamp1,_NLStationLamp2;
 half NLLamp(float3 p,half3 n,float4 light)
@@ -18,7 +19,7 @@ half NLCone(float3 p,half3 n,float3 origin,float3 direction,half strength)
  half edge=saturate(1-side2/max(1.0,forward*forward*.1056));
  half reach=saturate((156-forward)/55)*saturate(forward*.7);
  half incident=saturate(dot(n,-d*rsqrt(max(.2,d2))));
- return strength*reach*edge*edge*(.22h+.78h*incident);
+ return strength*reach*edge*edge*(.22h+.78h*incident)*(1+1.6h*_NLFogDensity);
 }
 half NLHead(float3 p,half3 n)
 {

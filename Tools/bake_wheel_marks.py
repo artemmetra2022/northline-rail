@@ -30,6 +30,37 @@ def dab(v,gs,model):
                 if sign>0:ix=[ix[i] for i in [0,2,1,3,5,4]]
                 tri.extend(np.array(ix).reshape(-1,3))
     return material,np.array(points,np.float32),np.array(tri,np.int32)
+def ep20_bands(axle):
+    """Asymmetric tyre witness stripes on the two stepped outer faces of each wheel."""
+    points,triangles=[],[]
+    # Stagger the pairs so the bogie frame never hides every stripe simultaneously.
+    phase=int(axle[4:])*2.4
+    for angle,width in [(phase+.3,.075),(phase+2.35,.105),(phase+4.32,.15)]:
+        for sign in (-1,1):
+            for inner,outer,x in [(.470,.565,.856),(.576,.612,.835)]:
+                start=len(points)
+                for radius in (inner,outer):
+                    for theta in (angle-width/2,angle+width/2):
+                        points.append([sign*x,radius*np.cos(theta),radius*np.sin(theta),
+                                       0,-sign,0,6/128,.5])
+                faces=np.array([[0,1,2],[1,3,2]])+start
+                triangles.extend(faces if sign>0 else faces[:,::-1])
+    return np.array(points,np.float32),np.array(triangles,np.int32)
+
+def add_bands(name,v,groups):
+    # The proxy baker expects the original 18 inspection vertices at the end.
+    split=len(v)-18
+    points,faces=ep20_bands(name)
+    if np.array_equal(v[split-len(points):split],points):
+        return v,groups
+    updated=[]
+    for material,t in groups:
+        t=np.where(t>=split,t+len(points),t)
+        if material=='Enamel':
+            t=np.concatenate([faces+split,t])
+        updated.append((material,t))
+    return np.concatenate([v[:split],points,v[split:]]),updated
+
 def run(source=STOCK,dest=STOCK):
     for model in ('Coach','EP20'):
         original={n:(v,gs) for n,v,gs in read(source/(model+'.railmesh'))}
@@ -42,6 +73,8 @@ def run(source=STOCK,dest=STOCK):
                     assert not np.array_equal(v[-len(points):],points),'already marked'
                     gs=[(m,np.concatenate([t,tri+len(v)]) if m==material else t) for m,t in gs]
                     v=np.concatenate([v,points])
+                if model=="EP20" and n in marks:
+                    v,gs=add_bands(n,v,gs)
                 parts.append((n,v,gs))
             write(dest/name,parts);print(name,len(marks)*16,'new triangles')
 if __name__=='__main__':run()

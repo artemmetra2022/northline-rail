@@ -85,7 +85,9 @@ namespace RailSim
             Key35(p,ViewSettings39.RangeLabel(host.Owner.Ultra),394,y+230,276,75,()=>{host.Owner.ChangeRange39();Rebuild();},Slate,Sea,23);
             Label(p,"Инверсия оси X",70,y+322,300,75,23,Light);
             Key35(p,ViewSettings39.Invert?"Включена":"Выключена",394,y+322,276,75,()=>{ViewSettings39.ToggleX();Rebuild();},Slate,Sea,23);
-            Key35(p,"Назад к паузе",70,y+475,350,75,()=>CloseCameraMenu39(),Orange,Ink,22);
+            Label(p,"Инверсия оси Y",70,y+414,300,75,23,Light);
+            Key35(p,ViewSettings39.InvertY?"Включена":"Выключена",394,y+414,276,75,()=>{ViewSettings39.ToggleY();Rebuild();},Slate,Sea,23);
+            Key35(p,"Назад к паузе",70,y+530,350,75,()=>CloseCameraMenu39(),Orange,Ink,22);
         }
         void Result(RectTransform p){
             var r=host.Run;Stage(p,"РЕЙС   /   ИТОГ",r.Complete?"Рейс завершён":"Рейс остановлен",r.Notice);

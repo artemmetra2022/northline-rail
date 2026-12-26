@@ -15,6 +15,7 @@ namespace RailSim
         private readonly Dictionary<string, Material> finishes = new Dictionary<string, Material>();
         private readonly Vehicle[] vehicles = new Vehicle[CoachCount + 1];
         private RailRoute route;
+        internal TrainWind GrassWind { get; private set; }
         Ep20Collector35 collector35;float collectorTravel35=1f;JourneyId collectorJourney35;
         public void SetPantograph(float travel){if(!float.IsNaN(lastMetres))Place(lastMetres,travel,collectorJourney35);else collectorTravel35=Mathf.Clamp01(travel);}
         void OnDestroy()=>collector35?.Dispose();
@@ -59,6 +60,7 @@ namespace RailSim
             route = track;
             CreateFinishes();
             vehicles[0] = CreateVehicle(LoadLevels("EP20"), 0);
+            GrassWind = vehicles[0].Body.gameObject.AddComponent<TrainWind>();
             var coach = LoadLevels("Coach");
             for (int i = 1; i < vehicles.Length; i++)
                 vehicles[i] = CreateVehicle(coach, i);

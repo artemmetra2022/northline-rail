@@ -11,17 +11,16 @@ namespace RailSim {
     readonly Transform[] targets=new Transform[12],pts=new Transform[5];
     readonly Vector3[] rests=new Vector3[12],localGrip=new Vector3[12];
     readonly static CabControl[] K={CabControl.Power,CabControl.Brake,CabControl.DoorOpen,CabControl.DoorClose,CabControl.Direction,CabControl.Emergency,CabControl.Horn,CabControl.Wipers,CabControl.Headlamps,CabControl.CabLamp,CabControl.Pantograph,CabControl.Whistle};
-    readonly List<Mesh> owned=new List<Mesh>();readonly WetPane39 pane;readonly Text[] readout=new Text[15];
+    readonly List<Mesh> owned=new List<Mesh>();readonly WetPane39 pane;readonly Text[] readout=new Text[11];
     readonly MaterialPropertyBlock block=new MaterialPropertyBlock();readonly MeshRenderer[] capRender=new MeshRenderer[12];
-    readonly bool[] lit=new bool[12];int lastSpeed=-999,lastLimit=-1,lastBar=-1,lastCylinder=-1,lastDistance=-1,lastDir=-9,lastAsp=-9,lastDc=-9;
+    readonly bool[] lit=new bool[12];int lastPower=-1,lastSpeed=-999,lastLimit=-1,lastBar=-1,lastCylinder=-1,lastDistance=-1,lastDir=-9,lastAsp=-9,lastDc=-9;
     static readonly Vector3 seat=new Vector3(.73f,1.485f,-.265f);
     static readonly Vector3 dialAxis=new Vector3(0,-.3746066f,.9271839f);
-    static readonly float[] refAngle={-18.7f,-18.7f,2.7f,87.6f,-18.7f};
     static Material[] mats;
     readonly Dictionary<string,MeshFilter> filters=new Dictionary<string,MeshFilter>();bool detailed;
     internal Ep20Interior39(Transform cab){
         detailed=PlayerPrefs.GetInt("Ultra",1)!=0;var model=Resources.Load<StockModel>(detailed?"Ep20Cab39/Interior":"Ep20Cab39/InteriorMobile");
-        if(!model || model.Parts==null || model.Parts.Length!=17)throw new InvalidOperationException("EP20-Cab.glb: неполный пакет кабины.");
+        if(!model || model.Parts==null || model.Parts.Length!=17)throw new InvalidOperationException("EP20-Duo2.glb: неполный пакет кабины.");
         if(mats==null||!mats[0])mats=Ep20Catalog39.Palette();
         Root=new GameObject("ЭП20 • новая авторская кабина").transform;Root.SetParent(cab,false);Root.localPosition=-seat;
         var board=new GameObject("Динамические надписи • общий атлас",typeof(RectTransform),typeof(Canvas));
@@ -33,22 +32,29 @@ namespace RailSim {
             rd.sharedMaterials=pal;rd.shadowCastingMode=ShadowCastingMode.Off;rd.receiveShadows=false;rd.lightProbeUsage=LightProbeUsage.Off;
             if(!Application.isEditor&&part.Mesh.isReadable)part.Mesh.UploadMeshData(true);
         }
-        // The GLB contains real horn, cab-light and headlight buttons, four unlabeled toggles and two controller handles.
-        // One separate reverser key; emergency uses the author’s actual red mushroom.
-        var rev=Extra("Direction",new Vector3(.78f,.953f,.69f),false);
+        // Duo2 has no separate reverser key.
+        var rev=Extra("Direction",new Vector3(.78f,.953f,.69f));
         string[] names={"Power","Brake","Open","Close","Direction","Emergency","Horn","Sweep","Head","Dome","Panto","Whistle"};
         for(int i=0;i<K.Length;i++){targets[i]=i==4?rev:nodes[names[i]];rests[i]=targets[i].localPosition;capRender[i]=targets[i].GetComponent<MeshRenderer>();}
         localGrip[0]=localGrip[1]=new Vector3(0,.129f,-.039f);localGrip[2]=localGrip[3]=localGrip[7]=localGrip[10]=new Vector3(0,.048f,0);
         for(int i=0;i<5;i++)pts[i]=nodes["Pointer"+i];
-        Label("ДВЕРИ +",new Vector3(1.288f,.939f,.42f),.09f,.016f,90);Label("ДВЕРИ −",new Vector3(1.288f,.939f,.499f),.09f,.016f,90);
-        Label("ЩЁТКИ",new Vector3(1.288f,.939f,.578f),.09f,.016f,90);Label("ПАНТ.",new Vector3(1.288f,.939f,.657f),.09f,.016f,90);
-        Label("РЕВЕРС",new Vector3(.78f,.939f,.738f),.111f,.016f,90);Label("ЭКСТР.",new Vector3(.17f,.939f,.354f),.109f,.016f,90);
-        for(int i=0;i<2;i++){float d=i*.306f;readout[i*5]=ScreenLabel(.297f+d,1.129f,.744f,.079f,.020f);
-            readout[i*5+1]=ScreenLabel(.417f+d,1.194f,.781f,.092f,.012f);readout[i*5+2]=ScreenLabel(.417f+d,1.124f,.754f,.093f,.012f);
-            readout[i*5+3]=ScreenLabel(.417f+d,1.100f,.744f,.093f,.012f);readout[i*5+4]=ScreenLabel(.417f+d,1.077f,.735f,.093f,.012f);}
-        readout[10]=ScreenLabel(-.65f,1.115f,.737f,.081f,.019f);
-        readout[11]=ScreenLabel(.646f,1.22f,.794f,.22f,.012f);readout[12]=ScreenLabel(.34f,1.22f,.794f,.22f,.012f);
-        readout[13]=ScreenLabel(.417f,1.147f,.763f,.090f,.012f);readout[14]=ScreenLabel(.723f,1.147f,.763f,.090f,.012f);
+        Label("ДВЕРИ +",new Vector3(1.214f,.939f,.429f),.09f,.012f,90);
+        Label("ДВЕРИ −",new Vector3(1.214f,.939f,.503f),.09f,.012f,90);
+        Label("ЩЁТКИ",new Vector3(1.214f,.939f,.577f),.09f,.012f,90);
+        Label("ПАНТ.",new Vector3(1.214f,.939f,.651f),.09f,.012f,90);
+        Label("РЕВЕРС",new Vector3(.78f,.939f,.738f),.111f,.016f,90);
+        Label("ЭКСТР.",new Vector3(1.215f,.939f,.307f),.09f,.012f,90);
+        readout[0]=ScreenLabel(.603f,.170f,.079f,.020f,.060f);
+        readout[1]=ScreenLabel(.723f,.245f,.092f,.012f);
+        readout[2]=ScreenLabel(.723f,.170f,.093f,.012f);
+        readout[3]=ScreenLabel(.723f,.145f,.093f,.012f);
+        readout[4]=ScreenLabel(.723f,.120f,.093f,.012f);
+        readout[5]=ScreenLabel(-.65f,.156f,.081f,.019f,.060f);
+        readout[6]=ScreenLabel(.409f,.239f,.09f,.014f);
+        readout[7]=ScreenLabel(.646f,.273f,.22f,.012f);
+        readout[8]=ScreenLabel(.34f,.273f,.22f,.012f);
+        readout[9]=ScreenLabel(.723f,.195f,.09f,.012f);
+        readout[10]=ScreenLabel(.34f,.108f,.22f,.012f);
         Extinguisher39.Put(Root,new Vector3(-1.28f,.045f,-.69f),Quaternion.Euler(0,68,0),.64f);
         pane=new WetPane39(Root,1.178f,1.156f,1.083f,1.153f,.683f);
     }
@@ -57,8 +63,8 @@ namespace RailSim {
         if(!model || model.Parts==null || model.Parts.Length!=17)return;
         foreach(var part in model.Parts){filters[part.Mesh.name].sharedMesh=part.Mesh;if(!Application.isEditor&&part.Mesh.isReadable)part.Mesh.UploadMeshData(true);}detailed=ultra;
     }
-    Transform Extra(string name,Vector3 where,bool emergency){
-        var g=new CabGeometry(owned);var m=emergency?mats[11]:mats[3];g.Plate(m,Vector3.zero,new Vector3(.086f,.024f,.052f),.008f,.003f);
+    Transform Extra(string name,Vector3 where){
+        var g=new CabGeometry(owned);var m=mats[3];g.Plate(m,Vector3.zero,new Vector3(.086f,.024f,.052f),.008f,.003f);
         return g.Build(Root,name,where);
     }
     Text Label(string s,Vector3 where,float w,float h,float angle){
@@ -68,7 +74,11 @@ namespace RailSim {
         var t=o.GetComponent<Text>();t.font=Art.Font;t.fontSize=Mathf.RoundToInt(h*3200);t.color=Color.white;t.alignment=TextAnchor.MiddleCenter;t.raycastTarget=false;
         t.horizontalOverflow=HorizontalWrapMode.Overflow;t.verticalOverflow=VerticalWrapMode.Overflow;t.text=s;return t;
     }
-    Text ScreenLabel(float x,float y,float z,float w,float h){var t=Label("",new Vector3(x,y,z),w,h,22);t.color=new Color(.65f,.99f,.85f);return t;}
+    // Distances along the inclined display and out from its face, in metres.
+    Text ScreenLabel(float x,float up,float w,float h,float depth=.048f){
+        var pos=new Vector3(x,.949f,.735f)+Quaternion.Euler(22,0,0)*new Vector3(0,up,-depth);
+        var t=Label("",pos,w,h,22);t.color=new Color(.65f,.99f,.85f);return t;
+    }
     internal bool Project(int slot,Camera eye,float scale,out CabControl kind,out DeskPatch30 patch){
         kind=CabControl.None;patch=default;if(slot<0||slot>=targets.Length||!Root.gameObject.activeInHierarchy||!eye||!(scale>0))return false;
         Vector3 c=targets[slot].TransformPoint(localGrip[slot]);Vector3 sp=eye.WorldToScreenPoint(c);if(sp.z<=eye.nearClipPlane||!Screen.safeArea.Contains(new Vector2(sp.x,sp.y)))return false;
@@ -99,16 +109,18 @@ namespace RailSim {
         float pc=Mathf.Clamp01(power),bc=emergency?1:Mathf.Clamp01(brake),cy=Mathf.Clamp01(cylinder);
         targets[0].localRotation=Quaternion.Euler(pc*46f,0,0);targets[1].localRotation=Quaternion.Euler(bc*48f,0,0);
         int speed=Mathf.RoundToInt(Mathf.Abs(kmh));int bar=Mathf.RoundToInt((1-bc)*50f),cyl=Mathf.RoundToInt(cy*58f);
-        if(speed!=lastSpeed){string s=speed.ToString("000");readout[0].text=readout[5].text=readout[10].text=s;lastSpeed=speed;}
-        if(limit!=lastLimit){readout[1].text=readout[6].text="ОГР "+limit;lastLimit=limit;}
-        if(lastBar!=bar){readout[2].text=readout[7].text="ТМ "+(bar*.1f).ToString("0.0");readout[3].text=readout[8].text="УР "+(bar*.1f).ToString("0.0");lastBar=bar;}
-        if(lastCylinder!=cyl){readout[4].text=readout[9].text="ТЦ "+(cyl*.1f).ToString("0.0");lastCylinder=cyl;}
+        if(speed!=lastSpeed){string s=speed.ToString("000");readout[0].text=readout[5].text=s;lastSpeed=speed;}
+        if(limit!=lastLimit){readout[1].text="ОГР "+limit;lastLimit=limit;}
+        if(lastBar!=bar){readout[2].text="ТМ "+(bar*.1f).ToString("0.0");readout[3].text="УР "+(bar*.1f).ToString("0.0");lastBar=bar;}
+        if(lastCylinder!=cyl){readout[4].text="ТЦ "+(cyl*.1f).ToString("0.0");lastCylinder=cyl;}
+        int percent=Mathf.RoundToInt(pc*100);
+        if(percent!=lastPower){readout[6].text=percent+" %";lastPower=percent;}
         float speedFrac=Mathf.Clamp01(Mathf.Abs(kmh)/200f);
-        for(int i=0;i<5;i++){float frac=i==2?bar/100f:i==3?cyl/100f:speedFrac;pts[i].localRotation=Quaternion.AngleAxis(refAngle[i]-(-135f+270f*frac),dialAxis);}
-        int dist=Mathf.RoundToInt(Mathf.Max(0,metresToStop));if(lastDistance!=dist){lastDistance=dist;readout[11].text="ЦЕЛЬ   "+dist+" м";}
-        if(lastDir!=direction){readout[12].text="ЭП20  •  "+(direction>0?"ВПЕРЁД":direction<0?"НАЗАД":"НЕЙТРАЛЬ");lastDir=direction;}
-        if(lastAsp!=(int)aspect){lastAsp=(int)aspect;readout[13].text=aspect==Aspect.Clear?"СВОБ.":aspect==Aspect.Caution?"ВНИМ.":"СТОП";readout[13].color=aspect==Aspect.Stop?new Color(1,.38f,.25f):aspect==Aspect.Caution?new Color(1,.77f,.31f):new Color(.57f,1,.75f);}
-        if(lastDc!=(int)doors){lastDc=(int)doors;readout[14].text=doors==DoorPhase.Locked?"КД  ●":"КД  ○";}
+        for(int i=0;i<5;i++){float frac=(i==0||i==2)?bar/100f:i==3?cyl/100f:speedFrac;pts[i].localRotation=Quaternion.AngleAxis(135f-270f*frac,dialAxis);}
+        int dist=Mathf.RoundToInt(Mathf.Max(0,metresToStop));if(lastDistance!=dist){lastDistance=dist;readout[7].text="ЦЕЛЬ   "+dist+" м";}
+        if(lastDir!=direction){readout[8].text="ЭП20  •  "+(direction>0?"ВПЕРЁД":direction<0?"НАЗАД":"НЕЙТРАЛЬ");lastDir=direction;}
+        if(lastAsp!=(int)aspect){lastAsp=(int)aspect;readout[9].text=aspect==Aspect.Clear?"СВОБ.":aspect==Aspect.Caution?"ВНИМ.":"СТОП";readout[9].color=aspect==Aspect.Stop?new Color(1,.38f,.25f):aspect==Aspect.Caution?new Color(1,.77f,.31f):new Color(.57f,1,.75f);}
+        if(lastDc!=(int)doors){lastDc=(int)doors;readout[10].text=doors==DoorPhase.Locked?"КД  ●":"КД  ○";}
     }
     internal void Buttons(CabGestures g,bool light,bool head,bool wipers,bool emergency,bool panto){
         if(!Root.gameObject.activeInHierarchy)return;
