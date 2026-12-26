@@ -1,0 +1,140 @@
+converting Tank
+Tank Near 38757 tri 52036 verts
+2026-12-25 14:28:56.212 (   0.995s) [    7FDF2F51E740]     vtkDecimatePro.cxx:559   WARN| vtkDecimatePro (0x164e6b90): Skipping vertex 8331 (Degenerate triangle at cell 487)
+2026-12-25 14:28:56.249 (   1.032s) [    7FDF2F51E740]     vtkDecimatePro.cxx:559   WARN| vtkDecimatePro (0x164e6b90): Skipping vertex 8533 (Degenerate triangle at cell 487)
+2026-12-25 14:28:56.250 (   1.033s) [    7FDF2F51E740]     vtkDecimatePro.cxx:559   WARN| vtkDecimatePro (0x164e6b90): Skipping vertex 11240 (Degenerate triangle at cell 902)
+2026-12-25 14:28:56.250 (   1.033s) [    7FDF2F51E740]     vtkDecimatePro.cxx:559   WARN| vtkDecimatePro (0x164e6b90): Skipping vertex 11387 (Degenerate triangle at cell 902)
+Tank Mid 13180 tri 21677 verts
+2026-12-25 14:28:56.594 (   1.377s) [    7FDF2F51E740]     vtkDecimatePro.cxx:559   WARN| vtkDecimatePro (0x164e6b90): Skipping vertex 8331 (Degenerate triangle at cell 487)
+2026-12-25 14:28:56.594 (   1.377s) [    7FDF2F51E740]     vtkDecimatePro.cxx:559   WARN| vtkDecimatePro (0x164e6b90): Skipping vertex 8533 (Degenerate triangle at cell 487)
+2026-12-25 14:28:56.595 (   1.378s) [    7FDF2F51E740]     vtkDecimatePro.cxx:559   WARN| vtkDecimatePro (0x164e6b90): Skipping vertex 11240 (Degenerate triangle at cell 902)
+2026-12-25 14:28:56.595 (   1.378s) [    7FDF2F51E740]     vtkDecimatePro.cxx:559   WARN| vtkDecimatePro (0x164e6b90): Skipping vertex 11387 (Degenerate triangle at cell 902)
+Tank Far 5860 tri 8521 verts
+converting Gondola
+Gondola Near 60208 tri 71686 verts
+2026-12-25 14:29:18.183 (  22.967s) [    7FDF2F51E740]     vtkDecimatePro.cxx:559   WARN| vtkDecimatePro (0x17347a00): Skipping vertex 3669 (Degenerate triangle at cell 18947)
+2026-12-25 14:29:18.183 (  22.967s) [    7FDF2F51E740]     vtkDecimatePro.cxx:559   WARN| vtkDecimatePro (0x17347a00): Skipping vertex 3685 (Degenerate triangle at cell 18950)
+2026-12-25 14:29:18.184 (  22.968s) [    7FDF2F51E740]     vtkDecimatePro.cxx:559   WARN| vtkDecimatePro (0x17347a00): Skipping vertex 5220 (Degenerate triangle at cell 18947)
+2026-12-25 14:29:18.184 (  22.968s) [    7FDF2F51E740]     vtkDecimatePro.cxx:559   WARN| vtkDecimatePro (0x17347a00): Skipping vertex 5236 (Degenerate triangle at cell 18950)
+2026-12-25 14:29:18.189 (  22.972s) [    7FDF2F51E740]     vtkDecimatePro.cxx:559   WARN| vtkDecimatePro (0x17347a00): Skipping vertex 16774 (Degenerate triangle at cell 18957)
+2026-12-25 14:29:18.190 (  22.973s) [    7FDF2F51E740]     vtkDecimatePro.cxx:559   WARN| vtkDecimatePro (0x17347a00): Skipping vertex 19257 (Degenerate triangle at cell 18957)
+2026-12-25 14:29:18.222 (  23.005s) [    7FDF2F51E740]     vtkDecimatePro.cxx:559   WARN| vtkDecimatePro (0x17347a00): Skipping vertex 16773 (Degenerate triangle at cell 18955)
+2026-12-25 14:29:18.222 (  23.005s) [    7FDF2F51E740]     vtkDecimatePro.cxx:559   WARN| vtkDecimatePro (0x17347a00): Skipping vertex 5219 (Degenerate triangle at cell 18945)
+2026-12-25 14:29:18.227 (  23.011s) [    7FDF2F51E740]     vtkDecimatePro.cxx:559   WARN| vtkDecimatePro (0x17347a00): Skipping vertex 19355 (Degenerate triangle at cell 18955)
+2026-12-25 14:29:18.227 (  23.011s) [    7FDF2F51E740]     vtkDecimatePro.cxx:559   WARN| vtkDecimatePro (0x17347a00): Skipping vertex 16773 (Degenerate triangle at cell 18955)
+2026-12-25 14:29:18.227 (  23.011s) [    7FDF2F51E740]     vtkDecimatePro.cxx:559   WARN| vtkDecimatePro (0x17347a00): Skipping vertex 3775 (Degenerate triangle at cell 18945)
+2026-12-25 14:29:18.227 (  23.011s) [    7FDF2F51E740]     vtkDecimatePro.cxx:559   WARN| vtkDecimatePro (0x17347a00): Skipping vertex 5219 (Degenerate triangle at cell 18945)
+2026-12-25 14:29:18.232 (  23.015s) [    7FDF2F51E740]     vtkDecimatePro.cxx:559   WARN| vtkDecimatePro (0x17347a00): Skipping vertex 19355 (Degenerate triangle at cell 18955)
+2026-12-25 14:29:18.232 (  23.015s) [    7FDF2F51E740]     vtkDecimatePro.cxx:559   WARN| vtkDecimatePro (0x17347a00): Skipping vertex 3775 (Degenerate triangle at cell 18945)
+2026-12-25 14:29:18.233 (  23.016s) [    7FDF2F51E740]     vtkDecimatePro.cxx:559   WARN| vtkDecimatePro (0x17347a00): Skipping vertex 3684 (Degenerate triangle at cell 18952)
+2026-12-25 14:29:18.233 (  23.016s) [    7FDF2F51E740]     vtkDecimatePro.cxx:559   WARN| vtkDecimatePro (0x17347a00): Skipping vertex 5420 (Degenerate triangle at cell 18952)
+2026-12-25 14:29:18.233 (  23.016s) [    7FDF2F51E740]     vtkDecimatePro.cxx:559   WARN| vtkDecimatePro (0x17347a00): Skipping vertex 19251 (Degenerate triangle at cell 18962)
+2026-12-25 14:29:18.233 (  23.016s) [    7FDF2F51E740]     vtkDecimatePro.cxx:559   WARN| vtkDecimatePro (0x17347a00): Skipping vertex 16954 (Degenerate triangle at cell 18962)
+2026-12-25 14:29:18.233 (  23.016s) [    7FDF2F51E740]     vtkDecimatePro.cxx:559   WARN| vtkDecimatePro (0x17347a00): Skipping vertex 16773 (Degenerate triangle at cell 18955)
+2026-12-25 14:29:18.233 (  23.016s) [    7FDF2F51E740]     vtkDecimatePro.cxx:559   WARN| vtkDecimatePro (0x17347a00): Skipping vertex 19355 (Degenerate triangle at cell 18955)
+2026-12-25 14:29:18.233 (  23.016s) [    7FDF2F51E740]     vtkDecimatePro.cxx:559   WARN| vtkDecimatePro (0x17347a00): Skipping vertex 5219 (Degenerate triangle at cell 18945)
+2026-12-25 14:29:18.233 (  23.016s) [    7FDF2F51E740]     vtkDecimatePro.cxx:559   WARN| vtkDecimatePro (0x17347a00): Skipping vertex 3775 (Degenerate triangle at cell 18945)
+2026-12-25 14:29:18.237 (  23.020s) [    7FDF2F51E740]     vtkDecimatePro.cxx:559   WARN| vtkDecimatePro (0x17347a00): Skipping vertex 5420 (Degenerate triangle at cell 18952)
+2026-12-25 14:29:18.237 (  23.020s) [    7FDF2F51E740]     vtkDecimatePro.cxx:559   WARN| vtkDecimatePro (0x17347a00): Skipping vertex 3684 (Degenerate triangle at cell 18952)
+2026-12-25 14:29:18.237 (  23.020s) [    7FDF2F51E740]     vtkDecimatePro.cxx:559   WARN| vtkDecimatePro (0x17347a00): Skipping vertex 16954 (Degenerate triangle at cell 18962)
+2026-12-25 14:29:18.237 (  23.020s) [    7FDF2F51E740]     vtkDecimatePro.cxx:559   WARN| vtkDecimatePro (0x17347a00): Skipping vertex 19251 (Degenerate triangle at cell 18962)
+2026-12-25 14:29:18.237 (  23.020s) [    7FDF2F51E740]     vtkDecimatePro.cxx:559   WARN| vtkDecimatePro (0x17347a00): Skipping vertex 19355 (Degenerate triangle at cell 18955)
+2026-12-25 14:29:18.237 (  23.020s) [    7FDF2F51E740]     vtkDecimatePro.cxx:559   WARN| vtkDecimatePro (0x17347a00): Skipping vertex 16773 (Degenerate triangle at cell 18955)
+2026-12-25 14:29:18.237 (  23.020s) [    7FDF2F51E740]     vtkDecimatePro.cxx:559   WARN| vtkDecimatePro (0x17347a00): Skipping vertex 3775 (Degenerate triangle at cell 18945)
+2026-12-25 14:29:18.237 (  23.020s) [    7FDF2F51E740]     vtkDecimatePro.cxx:559   WARN| vtkDecimatePro (0x17347a00): Skipping vertex 5219 (Degenerate triangle at cell 18945)
+Gondola Mid 20468 tri 29292 verts
+2026-12-25 14:29:18.701 (  23.484s) [    7FDF2F51E740]     vtkDecimatePro.cxx:559   WARN| vtkDecimatePro (0x17ce2fc0): Skipping vertex 3669 (Degenerate triangle at cell 18947)
+2026-12-25 14:29:18.701 (  23.484s) [    7FDF2F51E740]     vtkDecimatePro.cxx:559   WARN| vtkDecimatePro (0x17ce2fc0): Skipping vertex 3685 (Degenerate triangle at cell 18950)
+2026-12-25 14:29:18.701 (  23.485s) [    7FDF2F51E740]     vtkDecimatePro.cxx:559   WARN| vtkDecimatePro (0x17ce2fc0): Skipping vertex 5220 (Degenerate triangle at cell 18947)
+2026-12-25 14:29:18.701 (  23.485s) [    7FDF2F51E740]     vtkDecimatePro.cxx:559   WARN| vtkDecimatePro (0x17ce2fc0): Skipping vertex 5236 (Degenerate triangle at cell 18950)
+2026-12-25 14:29:18.706 (  23.490s) [    7FDF2F51E740]     vtkDecimatePro.cxx:559   WARN| vtkDecimatePro (0x17ce2fc0): Skipping vertex 16774 (Degenerate triangle at cell 18957)
+2026-12-25 14:29:18.708 (  23.492s) [    7FDF2F51E740]     vtkDecimatePro.cxx:559   WARN| vtkDecimatePro (0x17ce2fc0): Skipping vertex 19257 (Degenerate triangle at cell 18957)
+2026-12-25 14:29:18.737 (  23.520s) [    7FDF2F51E740]     vtkDecimatePro.cxx:559   WARN| vtkDecimatePro (0x17ce2fc0): Skipping vertex 16773 (Degenerate triangle at cell 18955)
+2026-12-25 14:29:18.737 (  23.520s) [    7FDF2F51E740]     vtkDecimatePro.cxx:559   WARN| vtkDecimatePro (0x17ce2fc0): Skipping vertex 5219 (Degenerate triangle at cell 18945)
+2026-12-25 14:29:18.742 (  23.526s) [    7FDF2F51E740]     vtkDecimatePro.cxx:559   WARN| vtkDecimatePro (0x17ce2fc0): Skipping vertex 19355 (Degenerate triangle at cell 18955)
+2026-12-25 14:29:18.742 (  23.526s) [    7FDF2F51E740]     vtkDecimatePro.cxx:559   WARN| vtkDecimatePro (0x17ce2fc0): Skipping vertex 16773 (Degenerate triangle at cell 18955)
+2026-12-25 14:29:18.742 (  23.526s) [    7FDF2F51E740]     vtkDecimatePro.cxx:559   WARN| vtkDecimatePro (0x17ce2fc0): Skipping vertex 3775 (Degenerate triangle at cell 18945)
+2026-12-25 14:29:18.742 (  23.526s) [    7FDF2F51E740]     vtkDecimatePro.cxx:559   WARN| vtkDecimatePro (0x17ce2fc0): Skipping vertex 5219 (Degenerate triangle at cell 18945)
+2026-12-25 14:29:18.748 (  23.532s) [    7FDF2F51E740]     vtkDecimatePro.cxx:559   WARN| vtkDecimatePro (0x17ce2fc0): Skipping vertex 19355 (Degenerate triangle at cell 18955)
+2026-12-25 14:29:18.748 (  23.532s) [    7FDF2F51E740]     vtkDecimatePro.cxx:559   WARN| vtkDecimatePro (0x17ce2fc0): Skipping vertex 3775 (Degenerate triangle at cell 18945)
+2026-12-25 14:29:18.750 (  23.533s) [    7FDF2F51E740]     vtkDecimatePro.cxx:559   WARN| vtkDecimatePro (0x17ce2fc0): Skipping vertex 3684 (Degenerate triangle at cell 18952)
+2026-12-25 14:29:18.750 (  23.533s) [    7FDF2F51E740]     vtkDecimatePro.cxx:559   WARN| vtkDecimatePro (0x17ce2fc0): Skipping vertex 5420 (Degenerate triangle at cell 18952)
+2026-12-25 14:29:18.750 (  23.533s) [    7FDF2F51E740]     vtkDecimatePro.cxx:559   WARN| vtkDecimatePro (0x17ce2fc0): Skipping vertex 19251 (Degenerate triangle at cell 18962)
+2026-12-25 14:29:18.750 (  23.533s) [    7FDF2F51E740]     vtkDecimatePro.cxx:559   WARN| vtkDecimatePro (0x17ce2fc0): Skipping vertex 16954 (Degenerate triangle at cell 18962)
+2026-12-25 14:29:18.750 (  23.533s) [    7FDF2F51E740]     vtkDecimatePro.cxx:559   WARN| vtkDecimatePro (0x17ce2fc0): Skipping vertex 16773 (Degenerate triangle at cell 18955)
+2026-12-25 14:29:18.750 (  23.533s) [    7FDF2F51E740]     vtkDecimatePro.cxx:559   WARN| vtkDecimatePro (0x17ce2fc0): Skipping vertex 19355 (Degenerate triangle at cell 18955)
+2026-12-25 14:29:18.750 (  23.533s) [    7FDF2F51E740]     vtkDecimatePro.cxx:559   WARN| vtkDecimatePro (0x17ce2fc0): Skipping vertex 5219 (Degenerate triangle at cell 18945)
+2026-12-25 14:29:18.750 (  23.533s) [    7FDF2F51E740]     vtkDecimatePro.cxx:559   WARN| vtkDecimatePro (0x17ce2fc0): Skipping vertex 3775 (Degenerate triangle at cell 18945)
+2026-12-25 14:29:18.753 (  23.537s) [    7FDF2F51E740]     vtkDecimatePro.cxx:559   WARN| vtkDecimatePro (0x17ce2fc0): Skipping vertex 5420 (Degenerate triangle at cell 18952)
+2026-12-25 14:29:18.753 (  23.537s) [    7FDF2F51E740]     vtkDecimatePro.cxx:559   WARN| vtkDecimatePro (0x17ce2fc0): Skipping vertex 3684 (Degenerate triangle at cell 18952)
+2026-12-25 14:29:18.753 (  23.537s) [    7FDF2F51E740]     vtkDecimatePro.cxx:559   WARN| vtkDecimatePro (0x17ce2fc0): Skipping vertex 16954 (Degenerate triangle at cell 18962)
+2026-12-25 14:29:18.753 (  23.537s) [    7FDF2F51E740]     vtkDecimatePro.cxx:559   WARN| vtkDecimatePro (0x17ce2fc0): Skipping vertex 19251 (Degenerate triangle at cell 18962)
+2026-12-25 14:29:18.753 (  23.537s) [    7FDF2F51E740]     vtkDecimatePro.cxx:559   WARN| vtkDecimatePro (0x17ce2fc0): Skipping vertex 19355 (Degenerate triangle at cell 18955)
+2026-12-25 14:29:18.753 (  23.537s) [    7FDF2F51E740]     vtkDecimatePro.cxx:559   WARN| vtkDecimatePro (0x17ce2fc0): Skipping vertex 16773 (Degenerate triangle at cell 18955)
+2026-12-25 14:29:18.753 (  23.537s) [    7FDF2F51E740]     vtkDecimatePro.cxx:559   WARN| vtkDecimatePro (0x17ce2fc0): Skipping vertex 3775 (Degenerate triangle at cell 18945)
+2026-12-25 14:29:18.753 (  23.537s) [    7FDF2F51E740]     vtkDecimatePro.cxx:559   WARN| vtkDecimatePro (0x17ce2fc0): Skipping vertex 5219 (Degenerate triangle at cell 18945)
+2026-12-25 14:29:18.758 (  23.541s) [    7FDF2F51E740]     vtkDecimatePro.cxx:559   WARN| vtkDecimatePro (0x17ce2fc0): Skipping vertex 16954 (Degenerate triangle at cell 18962)
+2026-12-25 14:29:18.758 (  23.541s) [    7FDF2F51E740]     vtkDecimatePro.cxx:559   WARN| vtkDecimatePro (0x17ce2fc0): Skipping vertex 19251 (Degenerate triangle at cell 18962)
+2026-12-25 14:29:18.758 (  23.541s) [    7FDF2F51E740]     vtkDecimatePro.cxx:559   WARN| vtkDecimatePro (0x17ce2fc0): Skipping vertex 19355 (Degenerate triangle at cell 18955)
+2026-12-25 14:29:18.758 (  23.541s) [    7FDF2F51E740]     vtkDecimatePro.cxx:559   WARN| vtkDecimatePro (0x17ce2fc0): Skipping vertex 16773 (Degenerate triangle at cell 18955)
+2026-12-25 14:29:18.758 (  23.541s) [    7FDF2F51E740]     vtkDecimatePro.cxx:559   WARN| vtkDecimatePro (0x17ce2fc0): Skipping vertex 3775 (Degenerate triangle at cell 18945)
+2026-12-25 14:29:18.758 (  23.541s) [    7FDF2F51E740]     vtkDecimatePro.cxx:559   WARN| vtkDecimatePro (0x17ce2fc0): Skipping vertex 5219 (Degenerate triangle at cell 18945)
+2026-12-25 14:29:18.759 (  23.542s) [    7FDF2F51E740]     vtkDecimatePro.cxx:559   WARN| vtkDecimatePro (0x17ce2fc0): Skipping vertex 5420 (Degenerate triangle at cell 18952)
+2026-12-25 14:29:18.759 (  23.542s) [    7FDF2F51E740]     vtkDecimatePro.cxx:559   WARN| vtkDecimatePro (0x17ce2fc0): Skipping vertex 3684 (Degenerate triangle at cell 18952)
+2026-12-25 14:29:18.762 (  23.546s) [    7FDF2F51E740]     vtkDecimatePro.cxx:559   WARN| vtkDecimatePro (0x17ce2fc0): Skipping vertex 16954 (Degenerate triangle at cell 18962)
+2026-12-25 14:29:18.762 (  23.546s) [    7FDF2F51E740]     vtkDecimatePro.cxx:559   WARN| vtkDecimatePro (0x17ce2fc0): Skipping vertex 19251 (Degenerate triangle at cell 18962)
+2026-12-25 14:29:18.762 (  23.546s) [    7FDF2F51E740]     vtkDecimatePro.cxx:559   WARN| vtkDecimatePro (0x17ce2fc0): Skipping vertex 19355 (Degenerate triangle at cell 18955)
+2026-12-25 14:29:18.762 (  23.546s) [    7FDF2F51E740]     vtkDecimatePro.cxx:559   WARN| vtkDecimatePro (0x17ce2fc0): Skipping vertex 16773 (Degenerate triangle at cell 18955)
+2026-12-25 14:29:18.762 (  23.546s) [    7FDF2F51E740]     vtkDecimatePro.cxx:559   WARN| vtkDecimatePro (0x17ce2fc0): Skipping vertex 3775 (Degenerate triangle at cell 18945)
+2026-12-25 14:29:18.762 (  23.546s) [    7FDF2F51E740]     vtkDecimatePro.cxx:559   WARN| vtkDecimatePro (0x17ce2fc0): Skipping vertex 5219 (Degenerate triangle at cell 18945)
+2026-12-25 14:29:18.762 (  23.546s) [    7FDF2F51E740]     vtkDecimatePro.cxx:559   WARN| vtkDecimatePro (0x17ce2fc0): Skipping vertex 5420 (Degenerate triangle at cell 18952)
+2026-12-25 14:29:18.762 (  23.546s) [    7FDF2F51E740]     vtkDecimatePro.cxx:559   WARN| vtkDecimatePro (0x17ce2fc0): Skipping vertex 3684 (Degenerate triangle at cell 18952)
+Gondola Far 8802 tri 12534 verts
+{
+  "Tank": {
+    "source_sha256": "f2db50be2e040f0655198650e1e8d87b58555fe274d765452954193a295e5003",
+    "src_triangles": 38693,
+    "wrap_original": 24,
+    "wrap_result": 72,
+    "halfbase": 3.8354551196098328,
+    "axle_local_offsets": [
+      0.9253459572792053,
+      -0.9253459572792053,
+      0.925345242023468,
+      -0.925345242023468
+    ],
+    "radii": 0.468,
+    "pitch": 12.5,
+    "axle_centres": [
+      4.760801076889038,
+      2.9101091623306274,
+      -2.9101098775863647,
+      -4.760800361633301
+    ],
+    "vertical_adjust": 0.01633999741822484,
+    "axle_baked_x_delta": -0.013
+  },
+  "Gondola": {
+    "source_sha256": "989b5887b1d53694e2e7c7a9dd56d1c135a2c7a82cc212b64f9cbf8d735ba283",
+    "src_triangles": 60180,
+    "wrap_original": 8,
+    "wrap_result": 20,
+    "halfbase": 4.239321635582819,
+    "axle_local_offsets": [
+      0.8263115716537222,
+      -0.8263115716537226,
+      0.8263115716537226,
+      -0.8263115716537222
+    ],
+    "radii": 0.466,
+    "pitch": 13.42,
+    "axle_centres": [
+      5.065633207236541,
+      3.413010063929096,
+      -3.413010063929096,
+      -5.065633207236541
+    ],
+    "vertical_adjust": -0.719012508191234,
+    "axle_baked_x_delta": 0.043
+  }
+}

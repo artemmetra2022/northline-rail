@@ -1,0 +1,6 @@
+Source: Realistic Tileable Railway, ladno (weyero).
+https://sketchfab.com/3d-models/realistic-tileable-railway-6ccf930ce74b4ce4b33dd476c922536d
+Author link: https://sketchfab.com/weyero
+Original GLB embedded license: SKETCHFAB Standard (https://sketchfab.com/licenses).
+Publisher API label verified: Free Standard. Private personal non-commercial game.
+Modification: orthographic reprojection of one 4m tile into four de-lit source surface palettes, and seamless quilted RGB + normal/roughness atlases. No original GLB or other original source data distributed. These derived textures must NOT be put into a publicly distributed source archive. Do not copy/redistribute as textures. For any external distribution of the game, confirm permitted game incorporation and extraction precautions with the license/right holder.

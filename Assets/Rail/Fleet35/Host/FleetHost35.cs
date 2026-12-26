@@ -1,0 +1,277 @@
+using System;
+using System.IO;
+using UnityEngine;
+namespace RailSim
+{
+    internal enum FleetPage35 { Depot, Confirm, Driving, Pause, Result }
+    internal enum FleetView35 { Cab, RearCab, Train, Detail, Meet, Station, Platform39, Trackside39, Side39, Roof39, Passenger39, Free39, Loco39 }
+
+    /// Independent fixed-step routes. The old controller is suspended on its own menu and never sees these inputs.
+    internal sealed partial class FleetHost35 : MonoBehaviour
+    {
+        internal FleetPage35 Page{get;private set;}
+        internal FleetView35 View{get;private set;}
+        internal FleetDrive35 Run{get;private set;}
+        internal FleetJourney35 Pending{get;private set;}
+        internal NorthLine Owner{get;private set;}
+        internal bool Controls{get;private set;}
+        internal bool PassengerView39=>View==FleetView35.Passenger39;
+        internal bool Extended39=>(int)View>=6;
+        readonly RailCamera39 cinema39=new RailCamera39();
+        internal void Pair39(Vector2 pan,float spread){if(Extended39&&Page==FleetPage35.Driving)cinema39.Pair((Lens39)((int)View-6),pan,spread,yaw,pitch);}
+        internal bool IsFreight=>Run!=null&&Run.Kind==FleetJourney35.Freight;
+        internal string Status{get;private set;}="";
+        internal bool DiskReady=>disk!=null;
+        internal float ConsistLength{get;private set;}
+        internal bool MeetingInView=>!opposingFault&&Run!=null&&Run.OpposingActive&&Vl85Rig35.Available&&Mathf.Abs(Run.Position-Run.OpposingChain)<425f;
+        internal bool FreightOK=>Vl85Rig35.Available&&FreightRig35.Available&&Vl85Cab38.Available;
+        internal bool PassengerOK=>DoubleDeckRig35.Available;
+        FleetSave35 disk;FleetPanel35 ui;RailWorld world;RollingStock old;DriverCab desk;RailRoute rail;Camera eye;RailAudio sound;
+        FleetSpacing35 spacing;
+        Vl85Rig35 stationMotor37;bool stationFault37;Func<float,TrackPose> stationPath37;
+        internal bool StationNear37=>Run!=null&&world.HasStation37&&Mathf.Abs(Run.Position)<260;
+        internal bool StationShuntReady37=>StationNear37&&!stationFault37&&Vl85Rig35.Available&&Run.ShuntAvailable37;
+        internal void RequestStationShunt37(){
+            if(Page!=FleetPage35.Driving||!StationShuntReady37)return;
+            if(Run.RequestShunt37()){ResetPassengerLookR4();if(IsFreight){Focus38=false;ui.CancelCaptures();}Save(false);View=FleetView35.Station;yaw=pitch=0;ui.Refresh();}
+        }
+        internal void ShowStation37(){if(Page==FleetPage35.Driving&&StationNear37){ResetPassengerLookR4();if(IsFreight){Focus38=false;ui.CancelCaptures();}View=View==FleetView35.Station?FleetView35.Train:FleetView35.Station;yaw=pitch=0;ui.Refresh();}}
+        void StationPresentation37(float s,Vector3 eyePos,bool ultra,float frame){
+            if(!world.HasStation37)return;var r=Run;
+            if(Mathf.Abs(s)>460f){if(stationMotor37!=null&&stationMotor37.Root.gameObject.activeSelf)stationMotor37.Root.gameObject.SetActive(false);return;}
+            if(stationMotor37==null&&!stationFault37&&Vl85Rig35.Available)try{
+                stationPath37=world.StationTrack37;stationMotor37=new Vl85Rig35(scene);stationMotor37.SetWireLimits(-300,100);
+            }catch(Exception e)when(e is InvalidDataException||e is ArgumentException||e is IOException||e is InvalidOperationException){stationFault37=true;Debug.LogWarning("Станционный ВЛ85: "+e.Message);}
+            if(stationMotor37!=null){if(!stationMotor37.Root.gameObject.activeSelf)stationMotor37.Root.gameObject.SetActive(true);
+                float v=FleetDrive35.ShuntDistance37(r.ShuntTime37-(1-frame)*FleetDrive35.StepSeconds);
+                stationMotor37.Present(stationPath37,19f-v,-v,eyePos,ultra,0,1);
+                stationMotor37.Headlights(!Owner.Conditions.HeadOff,true);}
+            string line=IsFreight?"I  ·  801  ГРУЗОВОЙ":r.DoorsLocked?(r.Return39?"I  ·  709  СОСНОВАЯ":"I  ·  709  СЕВЕРНЫЙ МЫС"):"I  ·  709  ПОСАДКА";
+            world.StationMessage37(line+"  /  "+(stationFault37?"II: НЕТ СОСТАВА":r.ShuntMessage37),stationMotor37!=null&&r.ShuntWhite37);
+        }
+        Transform scene,westRoot; FreightRig35[] cargo;DoubleDeckRig35[] coaches;Vl85Rig35 head,opposing;FleetBoarding35 boarding;FleetYard35 yard;
+        Func<float,TrackPose> mainPath,westPath;
+        
+        float prevS,prevDoor,prevA,prevB,prevOpp,prevOppDist,yaw,pitch,nextSave,displayAt;
+        bool active,hasF,hasP,savingIssue,opposingFault;
+        bool oldF,oldP;
+        internal bool HasShort(FleetJourney35 k)=>k==FleetJourney35.Freight?oldF:oldP;
+        internal bool HasSave(FleetJourney35 k)=>k==FleetJourney35.Freight?hasF:hasP;
+        internal void Bind(NorthLine owner,RailRoute route,RailWorld scenery,RollingStock stock,DriverCab cab,Camera cam,RailAudio audio)
+        {Owner=owner;rail=route;world=scenery;old=stock;desk=cab;eye=cam;sound=audio;mainPath=rail.At;westPath=s=>PassingAlignment.West(rail,-s);
+         try{var dir=Application.persistentDataPath;if(!string.IsNullOrEmpty(dir)){
+             disk=new FleetSave35(Path.Combine(dir,"northline-fleet-038"));
+             disk.ImportPrevious37(Path.Combine(dir,"northline-fleet-037"));
+             disk.ImportPrevious36(Path.Combine(dir,"northline-fleet-036"));
+             var oldDir=Path.Combine(dir,"northline-fleet-035");
+             oldF=FleetSave35.ShortSlotExists(oldDir,FleetJourney35.Freight);oldP=FleetSave35.ShortSlotExists(oldDir,FleetJourney35.Passenger);
+         }}
+         catch(Exception e)when(e is IOException||e is UnauthorizedAccessException||e is ArgumentException||e is NotSupportedException){disk=null;}
+         ui=gameObject.AddComponent<FleetPanel35>();ui.Bind(this);}
+        void ReadSlots(){hasF=disk!=null&&disk.TryLoad(FleetJourney35.Freight,out _);hasP=disk!=null&&disk.TryLoad(FleetJourney35.Passenger,out _);}
+        internal void OpenHub(){gameObject.SetActive(true);active=true;Page=FleetPage35.Depot;Status="";Controls=false;ReadSlots();ui.Rebuild();}
+        bool wantObserver39;
+        internal void Choose(FleetJourney35 k,bool resume)=>Choose39(k,resume,false);
+        internal void Choose39(FleetJourney35 k,bool resume,bool observer){
+            if(Page!=FleetPage35.Depot)return;
+            if(k==FleetJourney35.Freight?!FreightOK:!PassengerOK){Status="Модель не входит в эту частную комплектацию.";ui.Rebuild();return;}
+            if(resume){if(disk!=null&&disk.TryLoad(k,out var data)){Begin(data);return;}
+                Status="Точка продолжения не найдена или повреждена.";ReadSlots();ui.Rebuild();return;}
+            wantObserver39=observer;if(HasSave(k)||HasShort(k)){Pending=k;Page=FleetPage35.Confirm;ui.Rebuild();return;}
+            var fresh=new FleetDrive35(k);fresh.SetObserver39(wantObserver39);Begin(fresh);
+        }
+        internal void Confirm(bool replace){
+            if(Page!=FleetPage35.Confirm)return;if(!replace){Page=FleetPage35.Depot;ui.Rebuild();return;}
+            // Replace only after visuals and the simulation really started; a failed asset does not erase the old run.
+            var fresh=new FleetDrive35(Pending);fresh.SetObserver39(wantObserver39);Begin(fresh);
+        }
+        void Begin(FleetDrive35 fresh){
+            cinema39.Reset();ClearVisuals();Run=fresh;Status="";Controls=false;savingIssue=false;opposingFault=false;stationFault37=false;
+            try{
+                scene=new GameObject("Служебное депо • активный рейс").transform;scene.SetParent(transform,false);
+                world.SelectService(JourneyId.Meet707); world.UpdateView(Run.Position,Owner.Ultra,false);
+                old.FleetCoachBodies35(false);old.gameObject.SetActive(!IsFreight);desk.gameObject.SetActive(false);
+                if(IsFreight){
+                    head=new Vl85Rig35(scene);head.SetWireLimits(PantographGeometry35.MinWire,PantographGeometry35.CoastWireEnd);head.SetWireRoute(rail,false);
+                    cargo=new FreightRig35[FleetProfile36.FreightCount];var pitch=new float[cargo.Length];
+                    for(int i=0;i<cargo.Length;i++){cargo[i]=new FreightRig35(scene,FleetProfile36.FreightAsset(i));pitch[i]=cargo[i].Length;}
+                    spacing=new FleetSpacing35(head.Length,pitch);ConsistLength=spacing.Length;
+                    yard=new FleetYard35(scene,rail,spacing);
+                }else{
+                    coaches=new DoubleDeckRig35[FleetProfile36.CoachCount];var pitch=new float[coaches.Length];
+                    for(int i=0;i<coaches.Length;i++){coaches[i]=new DoubleDeckRig35(scene);pitch[i]=coaches[i].Length;}
+                    spacing=FleetSpacing35.Passenger(RollingStock.LocoLength,pitch);ConsistLength=spacing.Length;
+                    boarding=new FleetBoarding35(scene,rail,coaches,Owner.FleetSkins35(),spacing);
+                }
+                Page=FleetPage35.Driving;Rear38=Run.RearDuty38;Focus38=false;View=Rear38?FleetView35.RearCab:FleetView35.Cab;FocusR4=ZoomR4=false;yaw=pitch=0;SnapPrevious();sound.ResetSound();Owner.FleetBoundary35();
+                Present(1);Save(false);nextSave=Run.Elapsed+25;ui.Rebuild();
+            }catch(Exception e)when(e is InvalidDataException||e is IOException||e is ArgumentException||e is InvalidOperationException){
+                Debug.LogWarning("Fleet035: "+e.Message);ClearVisuals();ReturnDepot("Данные состава не прошли проверку. Старая поездка сохранена.");
+            }
+        }
+        bool Save(bool visible){
+            if(Run==null||Run.Finished)return false;bool ok=disk!=null&&disk.Save(Run);
+            savingIssue=!ok;if(visible||!ok)Status=ok?"Поездка сохранена.":"Не удалось записать поездку. Эта сессия доступна в памяти.";
+            return ok;
+        }
+        internal void Pause(){
+            if(Page==FleetPage35.Driving){
+                Page=FleetPage35.Pause;Controls=false;SnapPrevious();Save(true);sound.ResetSound();Owner.FleetBoundary35();ui.Rebuild();
+            }else if(Page==FleetPage35.Pause){Page=FleetPage35.Driving;Status=savingIssue?Status:"";SnapPrevious();Owner.FleetBoundary35();ui.Rebuild();}
+        }
+        internal void ToDepot(string note=""){
+            if(Page==FleetPage35.Driving||Page==FleetPage35.Pause){if(!Save(false)&&Run!=null&&!Run.Finished){Status="Нет надёжной записи. Продолжите поездку или выберите «Выйти без сохранения».";Page=FleetPage35.Pause;ui.Rebuild();return;}}
+            ReturnDepot(note);
+        }
+        internal void ExplicitDiscard(){if(Page==FleetPage35.Pause&&savingIssue)ReturnDepot("Незаписанный прогресс оставлен.");}
+        internal bool SaveProblem=>savingIssue;
+        void ReturnDepot(string note){
+            ClearVisuals();Run=null;Page=FleetPage35.Depot;Status=note;Controls=false;
+            old.gameObject.SetActive(true);old.FleetCoachBodies35(true);old.ShowLoco(true);old.SetDoors(0);old.Place(0,1,JourneyId.Clear);
+            desk.gameObject.SetActive(false);world.SelectService(JourneyId.Clear);world.UpdateView(0,Owner.Ultra,false);sound.FleetSilence35();Owner.FleetDepotCamera35();ReadSlots();ui.Rebuild();
+        }
+        internal void Leave(){
+            if(Page!=FleetPage35.Depot)return;active=false;ClearVisuals();gameObject.SetActive(false);Owner.LeaveFleet35();
+        }
+        void SnapPrevious(){if(Run==null)return;prevS=Run.Position;prevDoor=Run.DoorTravel;prevA=Run.PantographATravel;prevB=Run.PantographBTravel;prevOpp=Run.OpposingChain;prevOppDist=Run.OpposingDistance;}
+        void Update(){
+            if(!active)return;ui.ReadInput();
+            if(Input.GetKeyDown(KeyCode.Escape)){if(ui.CloseCameraMenu39())return;
+                switch(Page){case FleetPage35.Depot:Leave();return;case FleetPage35.Confirm:Confirm(false);return;case FleetPage35.Result:ToDepot();return;default:if(Controls){ToggleControls();return;}Pause();return;}
+            }
+            if(Page!=FleetPage35.Driving)return;
+            if(Input.GetKey(KeyCode.W))Run.SetPower(Run.Power+Time.deltaTime);if(Input.GetKey(KeyCode.S))Run.SetPower(Run.Power-Time.deltaTime);
+            if(Input.GetKey(KeyCode.D))Run.SetBrake(Run.Brake+Time.deltaTime);if(Input.GetKey(KeyCode.A))Run.SetBrake(Run.Brake-Time.deltaTime);
+            if(Input.GetKeyDown(KeyCode.C))CameraNext();if(Input.GetKeyDown(KeyCode.R))Reverse();if(Input.GetKeyDown(KeyCode.Space))Run.ToggleEmergency();
+            if(Input.GetKeyDown(KeyCode.Return))Operate();if(Input.GetKeyDown(KeyCode.H))Horn();if(Input.GetKeyDown(KeyCode.P))Run.TogglePantographA();
+            if(Input.GetKeyDown(KeyCode.B))ToggleControls();
+            if(IsFreight){if(Input.GetKeyDown(KeyCode.O))Run.TogglePantographB();if(Input.GetKeyDown(KeyCode.V))CabSwitch38();if(Input.GetKeyDown(KeyCode.F))Key38(VlKey38.Light);if(Input.GetKeyDown(KeyCode.J))Key38(VlKey38.Wiper);if(Input.GetKeyDown(KeyCode.L))Key38(VlKey38.Dome);}
+            Owner.FleetDisplay35(true);
+            if(Time.unscaledTime>=displayAt){ui.Refresh();displayAt=Time.unscaledTime+.095f;}
+        }
+        void FixedUpdate(){
+            if(!active||Page!=FleetPage35.Driving||Run==null)return;
+            SnapPrevious();bool a=IsFreight?head.FeedContact(false,mainPath,Run.Position,Run.PantographATravel):PantographGeometry35.HasContact(JourneyId.Meet707,Run.Position,Run.PantographATravel);
+            bool b=IsFreight&&head.FeedContact(true,mainPath,Run.Position,Run.PantographBTravel);
+            var prior=Run.Phase;bool load=Run.Loaded;var door=Run.Doors;Run.Step(a,b);
+            if(Run.Finished){Page=FleetPage35.Result;Controls=false;if(disk!=null&&!disk.TryClear(Run.Kind))Status="Финиш засчитан; прежняя точка на диске могла сохраниться.";
+                SnapPrevious();Owner.FleetBoundary35();ui.Rebuild();return;}
+            if(prior!=Run.Phase||load!=Run.Loaded||door!=Run.Doors||Run.Elapsed>=nextSave){Save(false);nextSave=Run.Elapsed+25;}
+        }
+        internal void Operate(){if(Page!=FleetPage35.Driving)return;if(IsFreight)Run.SetLoaded(!Run.Loaded);else Run.ToggleDoor();ui.Refresh();}
+        internal void Reverse(){if(Page!=FleetPage35.Driving)return;if(IsFreight){Key38(VlKey38.Reverse);return;}Run.SetReverser(Run.Direction<0?1:-1);ui.Refresh();}
+        internal void Horn(){if(Page==FleetPage35.Driving&&Owner.Sound)sound.Horn();}
+        internal void ToggleControls(){if(Page!=FleetPage35.Driving)return;if(!IsFreight){FocusPassengerR4();return;}Desk38();}
+        internal void CameraNext(){
+            if(Page!=FleetPage35.Driving)return;
+            ui.CancelCaptures();if(IsFreight)Focus38=false;else ResetPassengerLookR4();
+            int n=(int)View;for(int i=0;i<13;i++){
+                n=(n+1)%13;var v=(FleetView35)n;
+                if(v==FleetView35.RearCab||v==FleetView35.Station||v==FleetView35.Meet&&!MeetingInView)continue;
+                if(n>=6&&!RailCamera39.Available((Lens39)(n-6),!IsFreight,Run.Position,true,true))continue;
+                View=v==FleetView35.Cab&&IsFreight&&Rear38?FleetView35.RearCab:v;break;
+            }
+            yaw=pitch=0;cinema39.Reset();Present(1);ui.Rebuild();
+        }
+        internal void Look(Vector2 delta){
+            if(Page!=FleetPage35.Driving||Controls)return;
+            if(!IsFreight&&View==FleetView35.Cab){yaw=Mathf.Clamp(yaw-ViewSettings39.X(delta.x)*(FocusR4?.088f:.135f),-80,80);pitch=Mathf.Clamp(pitch+delta.y*(FocusR4?.080f:.105f),-30,36);return;}
+            yaw-=ViewSettings39.X(delta.x)*.11f;pitch+=delta.y*.095f;bool cabin=View==FleetView35.Cab||View==FleetView35.RearCab;
+            yaw=cabin?Mathf.Clamp(yaw,-80,80):Mathf.Repeat(yaw+180,360)-180;pitch=Mathf.Clamp(pitch,cabin?-30:-10,38);
+        }
+        partial void SourceMix39(float s,bool cabin,ref bool handled);
+        void LateUpdate(){
+            if(!active||Run==null||!(Page==FleetPage35.Driving||Page==FleetPage35.Pause||Page==FleetPage35.Result))return;
+            float t=Page==FleetPage35.Driving?Mathf.Clamp01((Time.time-Time.fixedTime)/Time.fixedDeltaTime):1;
+            Present(t);
+        }
+        internal string ViewName=>Extended39?RailCamera39.Name((Lens39)((int)View-6)):View==FleetView35.Cab?(Run!=null&&Run.Return39?"Кабина II":"Кабина I"):View==FleetView35.RearCab?"Кабина II":View==FleetView35.Station?"Станция":View==FleetView35.Train?"Состав":View==FleetView35.Meet?"Разъезд":IsFreight?"Полувагон":"Тамбур";
+        void Present(float t){
+            var r=Run;float s=Mathf.Lerp(prevS,r.Position,t),door=Mathf.Lerp(prevDoor,r.DoorTravel,t),a=Mathf.Lerp(prevA,r.PantographATravel,t),b=Mathf.Lerp(prevB,r.PantographBTravel,t);
+            bool ultra=Owner.Ultra&&Owner.RenderPressure<2;var pos=eye.transform.position;
+            bool cabin=View==FleetView35.Cab||View==FleetView35.RearCab;
+            if(IsFreight){
+                head.Present(mainPath,s,s,pos,ultra,a,b);head.Headlights(!Owner.Conditions.HeadOff,r.RearDuty38);head.ShowCab38(cabin,View==FleetView35.RearCab,ultra,r,Owner.Conditions.CabOn,!Owner.Conditions.HeadOff,Owner.WipersActive,NextSignalR4(out _),Page==FleetPage35.Driving?Mathf.Min(.25f,Time.unscaledDeltaTime):0,Owner.CabPrecip39,Owner.CabSnow39);
+                for(int i=0;i<cargo.Length;i++)cargo[i].Present(mainPath,spacing.Centre(s,i),s,pos,ultra,r.CargoFill01);
+            }else{
+                old.Place(s,a,JourneyId.Meet707);old.ShowLoco(!cabin);old.UpdateDetail(pos,Owner.Ultra,Owner.RenderPressure);
+                for(int i=0;i<coaches.Length;i++)coaches[i].Present(mainPath,spacing.Centre(s,i),s,pos,ultra,door);
+            }
+            if(View==FleetView35.Station&&!StationNear37){View=FleetView35.Train;yaw=pitch=0;}
+            if(View==FleetView35.Meet&&!MeetingInView){View=FleetView35.Train;yaw=pitch=0;}
+            bool westNeeded=!opposingFault&&r.OpposingActive&&Vl85Rig35.Available&&Mathf.Abs(s-r.OpposingChain)<(ultra?850:470);
+            if(westNeeded&&opposing==null){
+                try{westRoot=new GameObject("Встречный ВЛ85 • боковой путь").transform;westRoot.SetParent(scene,false);opposing=new Vl85Rig35(westRoot);opposing.SetWireRoute(rail,true);}
+                catch(Exception e)when(e is InvalidDataException||e is IOException||e is ArgumentException||e is InvalidOperationException){
+                    // An optional late-instantiated traffic packet must not end a valid passenger duty or retry every frame.
+                    Debug.LogWarning("Fleet035 optional passing stock: "+e.Message);opposingFault=true;westNeeded=false;opposing?.Dispose();opposing=null;
+                    if(westRoot){westRoot.gameObject.SetActive(false);Destroy(westRoot.gameObject);westRoot=null;}
+                    if(View==FleetView35.Meet){View=FleetView35.Train;yaw=pitch=0;}ui.Refresh();
+                }
+            }
+            if(westNeeded&&opposing!=null){
+                if(!westRoot.gameObject.activeSelf)westRoot.gameObject.SetActive(true);
+                float ch=Mathf.Lerp(prevOpp,r.OpposingChain,t);opposing.Present(westPath,-MeetPlan.Arc(ch),Mathf.Lerp(prevOppDist,r.OpposingDistance,t),pos,ultra,1,0);opposing.Headlights(true,false);
+            }else if(westRoot&&westRoot.gameObject.activeSelf)westRoot.gameObject.SetActive(false);
+            world.CameraFocus39=Extended39?cinema39.StreamChain(s,(Lens39)((int)View-6)):s;world.UpdateView(s,Owner.Ultra,false);
+            bool doorOpen=!r.DoorsLocked;world.FleetSigns35(IsFreight,spacing.LeadEnd(s),spacing.LastEnd(s),IsFreight?"ПРОХОД БЕЗ ОСТАНОВКИ":doorOpen?"ПОСАДКА • ДВУХЭТАЖНЫЙ":"ДВУХЭТАЖНЫЙ • ПО РАСПИСАНИЮ",r.Return39);
+            world.FleetSignals39(r,spacing.LeadEnd(s),spacing.LastEnd(s));world.RoadState38(r.VisibleCrossing38);PositionCam(s);pos=eye.transform.position;StationPresentation37(s,pos,ultra,t);world.StationTime37(r.Elapsed,pos,ultra);
+            world.UpdateEnvironment(s,pos,Owner.Ultra,Owner.RenderPressure,Page==FleetPage35.Driving?Time.unscaledDeltaTime:0);
+            boarding?.Present(r,s,door,pos,ultra);yard?.Present(r,pos,Owner.Ultra);
+            Owner.FleetWeather35(s,pos,cabin&&!IsFreight,Page==FleetPage35.Driving,r.Elapsed);
+            bool mixed39=false;SourceMix39(s,cabin,ref mixed39);if(!mixed39)sound.FleetMix35(r.Kmh,s,r.EffectiveTraction,r.BrakeCylinder,r.TractionAvailable,Page==FleetPage35.Driving&&Owner.Sound,cabin);
+        }
+        void PositionCam(float s){
+            var r=Run;var pose=rail.At(s);
+            if(!IsFreight&&r.Return39&&View==FleetView35.Cab)pose=new TrackPose(pose.Position,pose.Rotation*Quaternion.Euler(0,180,0));
+            bool cabin=View==FleetView35.Cab||View==FleetView35.RearCab;eye.nearClipPlane=cabin?.045f:.12f;eye.fieldOfView=cabin?62:49;
+            if(desk.gameObject.activeSelf!=(cabin&&!IsFreight))desk.gameObject.SetActive(cabin&&!IsFreight);
+            if(cabin){
+                if(IsFreight){var p=head.CabTransform38;if(!p)return;eye.nearClipPlane=.037f;eye.fieldOfView=Focus38?68f:61f;
+                    eye.transform.SetPositionAndRotation(p.TransformPoint(Focus38?Vl85Cab38.DeskEye:Vl85Cab38.Seated),p.rotation*Quaternion.Euler((Focus38?27f:7f)+pitch,yaw,0));return;}
+                float sway=.006f*Mathf.Clamp01(r.Kmh/55);Vector3 p0=pose.Position+pose.Rotation*new Vector3(.75f+sway*Mathf.Sin(s*.43f),3.59f+sway*Mathf.Cos(s*.61f),9.35f);
+                desk.transform.SetPositionAndRotation(p0,pose.Rotation);
+                Vector3 seat=FocusR4?p0+pose.Rotation*(ZoomR4?new Vector3(-.09f,.025f,-.075f):new Vector3(NorthLine.DeskEyeX30,NorthLine.DeskEyeY30,NorthLine.DeskEyeZ30)):p0;
+                eye.fieldOfView=ZoomR4?52:FocusR4?70:60;eye.nearClipPlane=.052f;
+                eye.transform.SetPositionAndRotation(seat,pose.Rotation*Quaternion.Euler((ZoomR4?23f:FocusR4?NorthLine.DeskPitch30:8f)+pitch,yaw,0));
+                var phase=r.Doors==FleetDoor35.Locked?DoorPhase.Locked:r.Doors==FleetDoor35.Opening?DoorPhase.Opening:r.Doors==FleetDoor35.Closing?DoorPhase.Closing:DoorPhase.Exchange;
+                Aspect next=NextSignalR4(out _);NextTargetR4(out float distanceToTarget,out int targetLimit);
+                desk.SetInstruments(r.Kmh,r.Power,r.Brake,r.Direction*r.CabSign39,(int)r.MaxKmh,r.Emergency,r.DistanceToTarget*r.CabSign39,next,r.BrakeCylinder,phase,Owner.FleetDarkR4,distanceToTarget,targetLimit);
+                desk.DrawPanelR4(r.DoorsLocked,CanReverseR4,r.Direction*r.CabSign39,r.Emergency,r.Stopped,CollectorR4,r.DoorCommandAvailable&&r.DoorsLocked,r.DoorCommandAvailable&&r.Doors==FleetDoor35.Open);return;
+            }
+            if(Extended39){
+                if(View==FleetView35.Platform39&&!RailCamera39.Available(Lens39.Platform,!IsFreight,s,true,true)){View=FleetView35.Trackside39;cinema39.Reset();}
+                cinema39.Place((Lens39)((int)View-6),eye,rail,s,r.Reverse,CapePlan.End,true,true,spacing.LeadLength,IsFreight?null:coaches[0].Body,!IsFreight,yaw,pitch,Page==FleetPage35.Driving);return;
+            }
+            Vector3 center;Quaternion rot;float range,az,el;
+            if(View==FleetView35.Station){var pt=rail.At(r.ShuntRequested37?r.ShuntCentre37:20);
+                center=pt.Position+pt.Rotation*new Vector3(r.ShuntRequested37?-3.2f:-2,3.8f,0);rot=pt.Rotation;range=r.ShuntRequested37?37:56;az=59;el=23;}
+            else if(View==FleetView35.Detail&&!IsFreight){var c=coaches[0];center=c.Body.TransformPoint(c.ThresholdLocal+Vector3.up*1.1f);rot=c.Body.rotation;range=4.8f;az=75;el=13;}
+            else if(View==FleetView35.Detail){var c=cargo[1];center=c.Body.TransformPoint(new Vector3(0,2.1f,0));rot=c.Body.rotation;range=14.5f;az=62;el=22;}
+            else if(View==FleetView35.Meet&&opposing!=null){var p=opposing.Body;center=p.position+p.rotation*new Vector3(0,2.8f,0);rot=p.rotation;range=36;az=60;el=14;}
+            else{var q=rail.At(spacing.Midpoint(s));center=q.Position+q.Rotation*Vector3.up*2;rot=q.Rotation;range=Mathf.Max(28,ConsistLength*.76f);az=55;el=17;}
+            var angle=rot*Quaternion.Euler(-(el+pitch),az+yaw,0);var point=center+angle*Vector3.forward*range;
+            eye.transform.SetPositionAndRotation(point,Quaternion.LookRotation(center-point,rot*Vector3.up));
+        }
+        internal void ObserverToggle39(){
+            if(Page!=FleetPage35.Pause)return;Run.SetObserver39(!Run.Observer39);Save(true);ui.Rebuild();
+        }
+        internal void Turn39(){
+            if(Page!=FleetPage35.Result||Run==null||!Run.Turn39())return;
+            Rear38=IsFreight&&Run.RearDuty38;View=Rear38?FleetView35.RearCab:FleetView35.Cab;
+            Focus38=FocusR4=ZoomR4=false;Controls=false;yaw=pitch=0;Page=FleetPage35.Driving;
+            SnapPrevious();sound.ResetSound();Owner.FleetBoundary35();Present(1);Save(false);nextSave=Run.Elapsed+25;ui.Rebuild();
+        }
+        void ClearVisuals(){
+            stationMotor37?.Dispose();stationMotor37=null;boarding?.Dispose();boarding=null;yard?.Dispose();yard=null;
+            if(cargo!=null){foreach(var c in cargo)c?.Dispose();cargo=null;}
+            if(coaches!=null){foreach(var c in coaches)c?.Dispose();coaches=null;}
+            head?.Dispose();head=null;opposing?.Dispose();opposing=null;westRoot=null;
+            if(scene){scene.gameObject.SetActive(false);Destroy(scene.gameObject);scene=null;}
+        }
+        void OnApplicationPause(bool p){if(p&&active&&Page==FleetPage35.Driving)Pause();}
+        void OnApplicationFocus(bool focused){if(!focused&&active&&Page==FleetPage35.Driving)Pause();}
+        void OnApplicationQuit(){if(active&&Run!=null&&!Run.Finished)Save(false);}
+        void OnDestroy(){if(active&&Run!=null&&!Run.Finished)Save(false);ClearVisuals();}
+    }
+}

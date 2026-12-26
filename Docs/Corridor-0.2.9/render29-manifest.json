@@ -1,0 +1,1035 @@
+{
+  "method": "External OpenGL/Mesa, C# active scene geometry, matching captured camera/light, shipped HLSL translated with external URP adapter; not Unity/Android. Synthetic PerlinNoise from existing geometry harness. Approximate glyphs, directional shadow mapping, color/post; not performance measurement.",
+  "baseline_zip_sha256": "9b1346c19a08f52e7992b57fc2b40a828798292cc14ef2d397b4f288ebde66f9",
+  "cases": [
+    {
+      "scene": "01-sosnovaya",
+      "camera": [
+        0.0,
+        49.0,
+        -1.7000000476837158,
+        3.799999952316284,
+        -103.0,
+        12.0,
+        4.099999904632568,
+        -64.0
+      ],
+      "lighting": [
+        -0.7107175588607788,
+        0.5474445819854736,
+        0.4417976140975952,
+        1.0,
+        0.8949999809265137,
+        0.7450000047683716,
+        1.0,
+        1.5499999523162842,
+        0.8799999952316284,
+        0.7799999713897705,
+        0.8399999737739563,
+        0.8799999952316284,
+        1.0,
+        0.6800000071525574,
+        0.7699999809265137,
+        0.9100000262260437,
+        1.0,
+        0.5600000023841858,
+        0.5899999737739563,
+        0.6100000143051147,
+        1.0,
+        0.38999998569488525,
+        0.36000001430511475,
+        0.33000001311302185,
+        1.0,
+        240.0,
+        1250.0
+      ],
+      "weather": {
+        "_NLAtmo": [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "_NLHeadDir": [
+          0.0,
+          -0.04096558317542076,
+          0.9991605281829834,
+          0.0
+        ],
+        "_NLHeadOrigin": [
+          0.0,
+          3.799999952316284,
+          10.54998779296875,
+          0.0
+        ],
+        "_NLRainBudget": [
+          193.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "_NLStationLamp0": [
+          6.920000076293945,
+          6.820000171661377,
+          -106.0,
+          0.004444444552063942
+        ],
+        "_NLStationLamp1": [
+          6.920000076293945,
+          6.820000171661377,
+          -91.0,
+          0.004444444552063942
+        ],
+        "_NLStationLamp2": [
+          6.920000076293945,
+          6.820000171661377,
+          -121.0,
+          0.004444444552063942
+        ],
+        "_NLWet": [
+          0.0,
+          0.0,
+          0.18000000715255737,
+          8.0
+        ]
+      },
+      "before_dump_sha256": "798060f1ee5791d5feab3346c36345771015ef843f70fa07c212380ffcaa06fc",
+      "after_dump_sha256": "6b5f6f8d8d9ca95ad8a0960f7b154f7019c5cebb1c37b24ee6e5e6a2fde7cb21",
+      "before_jpg_sha256": "56025bbe5850ae09adf45c69ca9567850dc88ae4d45fd049c7a1d70be46e2ec4",
+      "after_jpg_sha256": "ef92a1c6d824d36a1909b3dfa7e1e35444dd5e162338b0f193f45b462e2f9059",
+      "pair_sha256": "eb1f07de1e4518633d2632d764564ab79b163252038ef2a7eeb12569ef98d6df",
+      "before_stats": {
+        "active_render_meshes": 46,
+        "static_triangles": 209144,
+        "mesh_triangles_by_name": {
+          "Land and forest": 95584,
+          "Permanent way": 67932,
+          "Clips and grasses": 40750,
+          "СОСНОВАЯ": 4614,
+          "Mast": 144,
+          "Lens": 48,
+          "Marker": 72
+        },
+        "material_textures": {},
+        "plant_batches": 0,
+        "instanced_plants": 0,
+        "plant_triangles": 0,
+        "casting_plants": 0
+      },
+      "after_stats": {
+        "active_render_meshes": 46,
+        "static_triangles": 137946,
+        "mesh_triangles_by_name": {
+          "Land and forest": 13480,
+          "Permanent way": 67932,
+          "Clips and grasses": 48468,
+          "СОСНОВАЯ": 7802,
+          "Mast": 144,
+          "Lens": 48,
+          "Marker": 72
+        },
+        "material_textures": {
+          "_Grain": "SurfaceGrain",
+          "_Ballast29": "Surfaces29/Ballast29",
+          "_Floor29": "Surfaces29/Floor29"
+        },
+        "plant_batches": 62,
+        "instanced_plants": 3808,
+        "plant_triangles": 295244,
+        "casting_plants": 78
+      }
+    },
+    {
+      "scene": "02-polyana",
+      "camera": [
+        1500.0,
+        48.0,
+        225.4650115966797,
+        4.710253715515137,
+        1402.599853515625,
+        231.5650177001953,
+        4.207941055297852,
+        1368.59375
+      ],
+      "lighting": [
+        -0.9416021704673767,
+        0.13022157549858093,
+        0.31052839756011963,
+        1.0,
+        0.5199999809265137,
+        0.30000001192092896,
+        1.0,
+        0.6974999308586121,
+        0.8799999952316284,
+        0.5600000023841858,
+        0.3799999952316284,
+        0.3700000047683716,
+        1.0,
+        0.41999998688697815,
+        0.3799999952316284,
+        0.5099999904632568,
+        1.0,
+        0.38999998569488525,
+        0.28999999165534973,
+        0.30000001192092896,
+        1.0,
+        0.23999999463558197,
+        0.18000000715255737,
+        0.18000000715255737,
+        1.0,
+        240.0,
+        1250.0
+      ],
+      "weather": {
+        "_NLAtmo": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "_NLHeadDir": [
+          -1.5843552318983711e-06,
+          -0.04833674058318138,
+          0.9988310933113098,
+          0.0
+        ],
+        "_NLHeadOrigin": [
+          226.9650115966797,
+          4.718198776245117,
+          1476.1505126953125,
+          0.0
+        ],
+        "_NLRainBudget": [
+          193.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "_NLStationLamp0": [
+          232.47500610351562,
+          6.145612716674805,
+          1403.6123046875,
+          0.004444444552063942
+        ],
+        "_NLStationLamp1": [
+          232.47500610351562,
+          5.926753997802734,
+          1429.610595703125,
+          0.004444444552063942
+        ],
+        "_NLStationLamp2": [
+          232.47500610351562,
+          6.738410949707031,
+          1336.6141357421875,
+          0.004444444552063942
+        ],
+        "_NLWet": [
+          0.0,
+          0.7503493428230286,
+          0.7458000183105469,
+          8.0
+        ]
+      },
+      "before_dump_sha256": "0d1362540694a165a4c47bf7cbbf328d9151a4876f22082decbaebc95b13b399",
+      "after_dump_sha256": "43fa36503c7a85b4cb71abc72297453482cfaa0c434a8685c2772fc4f088b82a",
+      "before_jpg_sha256": "6fb95b34a43a373ef3c78ba45e305dfb71f765db0c4334d6e9260a9aa12e3b7d",
+      "after_jpg_sha256": "ac50ec8cae6763222311ca7d30599d9e80d98e2714b2bcde41ad2c506c58108a",
+      "pair_sha256": "36a5f016d6a94d37a64540e0ad6f9d7c3669cdf2ac9500af6a3cba169ead10c4",
+      "before_stats": {
+        "active_render_meshes": 70,
+        "static_triangles": 310062,
+        "mesh_triangles_by_name": {
+          "Land and forest": 155800,
+          "Permanent way": 107892,
+          "Clips and grasses": 41558,
+          "Mast": 144,
+          "Lens": 48,
+          "Marker": 216,
+          "Platform, timber shelters and station": 4404
+        },
+        "material_textures": {},
+        "plant_batches": 0,
+        "instanced_plants": 0,
+        "plant_triangles": 0,
+        "casting_plants": 0
+      },
+      "after_stats": {
+        "active_render_meshes": 75,
+        "static_triangles": 193621,
+        "mesh_triangles_by_name": {
+          "Land and forest": 16534,
+          "Permanent way": 107892,
+          "Clips and grasses": 51302,
+          "Shore 2250 LOD2": 753,
+          "Shore 2350 LOD2": 2340,
+          "Shore 2450 LOD2": 2184,
+          "Shore 2550 LOD2": 2340,
+          "Shore 2650 LOD2": 2340,
+          "Mast": 144,
+          "Lens": 48,
+          "Marker": 216,
+          "Platform, timber shelters and station": 7528
+        },
+        "material_textures": {
+          "_Grain": "SurfaceGrain",
+          "_Ballast29": "Surfaces29/Ballast29",
+          "_Floor29": "Surfaces29/Floor29"
+        },
+        "plant_batches": 90,
+        "instanced_plants": 6109,
+        "plant_triangles": 541002,
+        "casting_plants": 150
+      }
+    },
+    {
+      "scene": "03-forest",
+      "camera": [
+        1900.0,
+        58.0,
+        179.75830078125,
+        1.3499999046325684,
+        1860.5556640625,
+        174.9649658203125,
+        3.1999998092651367,
+        1890.4637451171875
+      ],
+      "lighting": [
+        -0.7107175588607788,
+        0.5474445819854736,
+        0.4417976140975952,
+        0.8708000183105469,
+        0.8912000060081482,
+        0.9387999773025513,
+        1.0,
+        0.6355000138282776,
+        0.3959999978542328,
+        0.6279999613761902,
+        0.687999963760376,
+        0.7432000041007996,
+        1.0,
+        0.5735999941825867,
+        0.63319993019104,
+        0.7275999784469604,
+        1.0,
+        0.4611999988555908,
+        0.5063999891281128,
+        0.5491999387741089,
+        1.0,
+        0.3215999901294708,
+        0.3296000063419342,
+        0.33000001311302185,
+        1.0,
+        43.20000076293945,
+        424.9999694824219
+      ],
+      "weather": {
+        "_NLAtmo": [
+          1.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        "_NLHeadDir": [
+          -0.29332542419433594,
+          -0.04096558317542076,
+          0.9551345705986023,
+          0.0
+        ],
+        "_NLHeadOrigin": [
+          179.38800048828125,
+          3.799999713897705,
+          1871.4530029296875,
+          0.0
+        ],
+        "_NLRainBudget": [
+          193.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "_NLRainEye": [
+          179.75830078125,
+          1.3499999046325684,
+          1860.5556640625,
+          8.0
+        ],
+        "_NLStationLamp0": [
+          0.0,
+          -9999.0,
+          0.0,
+          1.0
+        ],
+        "_NLStationLamp1": [
+          0.0,
+          -9999.0,
+          0.0,
+          1.0
+        ],
+        "_NLStationLamp2": [
+          0.0,
+          -9999.0,
+          0.0,
+          1.0
+        ],
+        "_NLWet": [
+          1.0,
+          0.0,
+          0.554550051689148,
+          8.0
+        ]
+      },
+      "before_dump_sha256": "3a30f144c58beac8c8c999e231dae334a44e1d28600198f8cc51bedb64e2b344",
+      "after_dump_sha256": "73d77cacae96f80112f52ab4426e27186ab844a75ff018e9235d928b3085c8f8",
+      "before_jpg_sha256": "347ad933377cf441a2fda7d749eba62449099649f52ea922e61322c2b0834183",
+      "after_jpg_sha256": "eb9f80fd1cf280c7273fbe812712e8dd11c2310e3841ef4db4d8f89d497c38b4",
+      "pair_sha256": "5443d6553911ad1c1af60a12aaf538e469678ff8084ac3d63589e000567b8819",
+      "before_stats": {
+        "active_render_meshes": 74,
+        "static_triangles": 304026,
+        "mesh_triangles_by_name": {
+          "Land and forest": 144028,
+          "Permanent way": 107892,
+          "Clips and grasses": 42200,
+          "ОЗЁРНАЯ": 4614,
+          "Mast": 216,
+          "Lens": 72,
+          "Marker": 216,
+          "Platform, timber shelters and station": 4404,
+          "Rain 192": 384
+        },
+        "material_textures": {},
+        "plant_batches": 0,
+        "instanced_plants": 0,
+        "plant_triangles": 0,
+        "casting_plants": 0
+      },
+      "after_stats": {
+        "active_render_meshes": 79,
+        "static_triangles": 206959,
+        "mesh_triangles_by_name": {
+          "Land and forest": 16534,
+          "Permanent way": 107892,
+          "Clips and grasses": 53268,
+          "Shore 2250 LOD1": 3891,
+          "Shore 2350 LOD2": 2340,
+          "Shore 2450 LOD2": 2184,
+          "Shore 2550 LOD2": 2340,
+          "Shore 2650 LOD2": 2340,
+          "ОЗЁРНАЯ": 7754,
+          "Mast": 216,
+          "Lens": 72,
+          "Marker": 216,
+          "Platform, timber shelters and station": 7528,
+          "Rain 192": 384
+        },
+        "material_textures": {
+          "_Grain": "SurfaceGrain",
+          "_Ballast29": "Surfaces29/Ballast29",
+          "_Floor29": "Surfaces29/Floor29"
+        },
+        "plant_batches": 90,
+        "instanced_plants": 5980,
+        "plant_triangles": 641114,
+        "casting_plants": 192
+      }
+    },
+    {
+      "scene": "04-lake",
+      "camera": [
+        2500.0,
+        58.0,
+        51.09382629394531,
+        4.599999904632568,
+        2428.91943359375,
+        36.65971755981445,
+        -1.7192178347613662e-07,
+        2462.93994140625
+      ],
+      "lighting": [
+        -0.7107175588607788,
+        0.5474445819854736,
+        0.4417976140975952,
+        1.0,
+        0.8949999809265137,
+        0.7450000047683716,
+        1.0,
+        1.5499999523162842,
+        0.8799999952316284,
+        0.7799999713897705,
+        0.8399999737739563,
+        0.8799999952316284,
+        1.0,
+        0.6800000071525574,
+        0.7699999809265137,
+        0.9100000262260437,
+        1.0,
+        0.5600000023841858,
+        0.5899999737739563,
+        0.6100000143051147,
+        1.0,
+        0.38999998569488525,
+        0.36000001430511475,
+        0.33000001311302185,
+        1.0,
+        240.0,
+        1250.0
+      ],
+      "weather": {
+        "_NLAtmo": [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "_NLHeadDir": [
+          -0.03958645462989807,
+          -0.04096558317542076,
+          0.9983760118484497,
+          0.0
+        ],
+        "_NLHeadOrigin": [
+          26.173227310180664,
+          3.799999713897705,
+          2448.1591796875,
+          0.0
+        ],
+        "_NLRainBudget": [
+          193.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "_NLRainEye": [
+          179.75830078125,
+          1.3499999046325684,
+          1860.5556640625,
+          8.0
+        ],
+        "_NLStationLamp0": [
+          0.0,
+          -9999.0,
+          0.0,
+          1.0
+        ],
+        "_NLStationLamp1": [
+          0.0,
+          -9999.0,
+          0.0,
+          1.0
+        ],
+        "_NLStationLamp2": [
+          0.0,
+          -9999.0,
+          0.0,
+          1.0
+        ],
+        "_NLWet": [
+          0.0,
+          0.0,
+          0.18000000715255737,
+          8.0
+        ]
+      },
+      "before_dump_sha256": "88841f4f41149f99051bf04c9bca95347061f98befe1abc4ceb1fb0381894115",
+      "after_dump_sha256": "dec8f94cb20a05d0bcf01b8a660cef7852d7a83e8d3b56eae196d928f7adf5d2",
+      "before_jpg_sha256": "1bbfbc4b5d453dcab4a1c702a7986b9f4be71336475d7da6dffcf027195fe241",
+      "after_jpg_sha256": "bc2531a0569022a07aba4173557c7c6a7d33154dffd29fa7af1370a1422f6b33",
+      "pair_sha256": "bec87915b9f6d579baddd810cea18cecf34ef75e710b51cb66ef888d28ec4c87",
+      "before_stats": {
+        "active_render_meshes": 72,
+        "static_triangles": 286678,
+        "mesh_triangles_by_name": {
+          "Land and forest": 133496,
+          "Permanent way": 99900,
+          "Clips and grasses": 42200,
+          "Passing reserve trees": 1536,
+          "Legacy end portal": 60,
+          "ОЗЁРНАЯ": 4614,
+          "Mast": 216,
+          "Lens": 72,
+          "Marker": 180,
+          "Platform, timber shelters and station": 4404
+        },
+        "material_textures": {},
+        "plant_batches": 0,
+        "instanced_plants": 0,
+        "plant_triangles": 0,
+        "casting_plants": 0
+      },
+      "after_stats": {
+        "active_render_meshes": 74,
+        "static_triangles": 303152,
+        "mesh_triangles_by_name": {
+          "Land and forest": 11654,
+          "Permanent way": 99900,
+          "Shore 2250 LOD1": 3891,
+          "Clips and grasses": 53742,
+          "Shore 2350 LOD0": 36103,
+          "Shore 2450 LOD0": 33917,
+          "Shore 2550 LOD0": 36103,
+          "Shore 2650 LOD1": 12032,
+          "Legacy end portal": 60,
+          "ОЗЁРНАЯ": 7754,
+          "Mast": 216,
+          "Lens": 72,
+          "Marker": 180,
+          "Platform, timber shelters and station": 7528
+        },
+        "material_textures": {
+          "_Grain": "SurfaceGrain",
+          "_Ballast29": "Surfaces29/Ballast29",
+          "_Floor29": "Surfaces29/Floor29"
+        },
+        "plant_batches": 90,
+        "instanced_plants": 5734,
+        "plant_triangles": 219104,
+        "casting_plants": 56
+      }
+    },
+    {
+      "scene": "05-shore",
+      "camera": [
+        5000.0,
+        57.0,
+        296.25927734375,
+        5.099999904632568,
+        4897.57421875,
+        278.82159423828125,
+        2.786964614642784e-08,
+        4943.16162109375
+      ],
+      "lighting": [
+        -0.7107175588607788,
+        0.5474445819854736,
+        0.4417976140975952,
+        1.0,
+        0.8949999809265137,
+        0.7450000047683716,
+        1.0,
+        1.5499999523162842,
+        0.8799999952316284,
+        0.7799999713897705,
+        0.8399999737739563,
+        0.8799999952316284,
+        1.0,
+        0.6800000071525574,
+        0.7699999809265137,
+        0.9100000262260437,
+        1.0,
+        0.5600000023841858,
+        0.5899999737739563,
+        0.6100000143051147,
+        1.0,
+        0.38999998569488525,
+        0.36000001430511475,
+        0.33000001311302185,
+        1.0,
+        240.0,
+        1250.0
+      ],
+      "weather": {
+        "_NLAtmo": [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "_NLHeadDir": [
+          0.012631618417799473,
+          -0.04096558317542076,
+          0.9990806579589844,
+          0.0
+        ],
+        "_NLHeadOrigin": [
+          258.58905029296875,
+          3.799999952316284,
+          4918.845703125,
+          0.0
+        ],
+        "_NLRainBudget": [
+          193.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "_NLRainEye": [
+          179.75830078125,
+          1.3499999046325684,
+          1860.5556640625,
+          8.0
+        ],
+        "_NLStationLamp0": [
+          0.0,
+          -9999.0,
+          0.0,
+          1.0
+        ],
+        "_NLStationLamp1": [
+          0.0,
+          -9999.0,
+          0.0,
+          1.0
+        ],
+        "_NLStationLamp2": [
+          0.0,
+          -9999.0,
+          0.0,
+          1.0
+        ],
+        "_NLWet": [
+          0.0,
+          0.0,
+          0.18000000715255737,
+          8.0
+        ]
+      },
+      "before_dump_sha256": "266ccfb5f846cc84b04e967b19cb37c3d8e1c8fb26db61e33b801e6588e72e27",
+      "after_dump_sha256": "90cebae1ab3c4b63c51a4c1efe1f75480ca49da634a7a5aa57d73de8d47db19b",
+      "before_jpg_sha256": "318ad508840682cbb88ae524b46cd608a0237a5c69b2325dcb4a064909536d0e",
+      "after_jpg_sha256": "bf91ef39018a1cc10e2e656f6537adc1728db6299b2fe5f7417fb53a913df588",
+      "pair_sha256": "c298ce0aee9cd21d35a885c7f90ec907b6bafa193ae8777a5100f6a591d26d5e",
+      "before_stats": {
+        "active_render_meshes": 63,
+        "static_triangles": 259010,
+        "mesh_triangles_by_name": {
+          "Maritime terminal, jetty and beacon": 5596,
+          "Marker": 108,
+          "Mast": 144,
+          "Lens": 48,
+          "Land and forest": 132872,
+          "Permanent way": 71928,
+          "Clips and grasses": 42074,
+          "Passing reserve trees": 6240
+        },
+        "material_textures": {},
+        "plant_batches": 0,
+        "instanced_plants": 0,
+        "plant_triangles": 0,
+        "casting_plants": 0
+      },
+      "after_stats": {
+        "active_render_meshes": 62,
+        "static_triangles": 234057,
+        "mesh_triangles_by_name": {
+          "Maritime terminal, jetty and beacon": 9386,
+          "Marker": 108,
+          "Mast": 144,
+          "Lens": 48,
+          "Land and forest": 11396,
+          "Permanent way": 71928,
+          "Clips and grasses": 53124,
+          "Shore 4950 LOD0": 36103,
+          "Shore 5050 LOD0": 36103,
+          "Shore 5150 LOD1": 7422,
+          "Shore 5450 LOD2": 1587,
+          "Shore 5550 LOD2": 2184,
+          "Shore 5650 LOD2": 2184,
+          "Shore 5750 LOD2": 2340
+        },
+        "material_textures": {
+          "_Grain": "SurfaceGrain",
+          "_Ballast29": "Surfaces29/Ballast29",
+          "_Floor29": "Surfaces29/Floor29"
+        },
+        "plant_batches": 87,
+        "instanced_plants": 4520,
+        "plant_triangles": 116204,
+        "casting_plants": 28
+      }
+    },
+    {
+      "scene": "06-forest-detail",
+      "camera": [
+        1900.0,
+        53.0,
+        176.22171020507812,
+        1.3999998569488525,
+        1874.0831298828125,
+        170.38087463378906,
+        0.14999982714653015,
+        1878.52197265625
+      ],
+      "lighting": [
+        -0.7107175588607788,
+        0.5474445819854736,
+        0.4417976140975952,
+        1.0,
+        0.8949999809265137,
+        0.7450000047683716,
+        1.0,
+        1.5499999523162842,
+        0.8799999952316284,
+        0.7799999713897705,
+        0.8399999737739563,
+        0.8799999952316284,
+        1.0,
+        0.6800000071525574,
+        0.7699999809265137,
+        0.9100000262260437,
+        1.0,
+        0.5600000023841858,
+        0.5899999737739563,
+        0.6100000143051147,
+        1.0,
+        0.38999998569488525,
+        0.36000001430511475,
+        0.33000001311302185,
+        1.0,
+        240.0,
+        1250.0
+      ],
+      "weather": {
+        "_NLAtmo": [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "_NLHeadDir": [
+          -0.29332542419433594,
+          -0.04096558317542076,
+          0.9551345705986023,
+          0.0
+        ],
+        "_NLHeadOrigin": [
+          179.38800048828125,
+          3.799999713897705,
+          1871.4530029296875,
+          0.0
+        ],
+        "_NLRainBudget": [
+          193.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "_NLRainEye": [
+          179.75830078125,
+          1.3499999046325684,
+          1860.5556640625,
+          8.0
+        ],
+        "_NLStationLamp0": [
+          0.0,
+          -9999.0,
+          0.0,
+          1.0
+        ],
+        "_NLStationLamp1": [
+          0.0,
+          -9999.0,
+          0.0,
+          1.0
+        ],
+        "_NLStationLamp2": [
+          0.0,
+          -9999.0,
+          0.0,
+          1.0
+        ],
+        "_NLWet": [
+          0.0,
+          0.0,
+          0.18000000715255737,
+          8.0
+        ]
+      },
+      "before_dump_sha256": "92ebdab65e91debe964dec9fc27a499a018c110e50f87e8fd944f030bb65d216",
+      "after_dump_sha256": "72a395f1243fb2d2e79660f9c75e05be8c0f40d0cc559409890d2494d6b0033e",
+      "before_jpg_sha256": "e8959a9e57a1337cebadd03c80f8ab4927d68508d3e47d052890ab03d02525d5",
+      "after_jpg_sha256": "eb8b8e6df9d1b9f80f7bbf47c0e4bdc81bbef9548960431b31410829801fd200",
+      "pair_sha256": "f4abd7ce449fd2c92b4a43aac0d6b4fd31391082871d6032dbcf62c7041313c5",
+      "before_stats": {
+        "active_render_meshes": 73,
+        "static_triangles": 303642,
+        "mesh_triangles_by_name": {
+          "Land and forest": 144028,
+          "Permanent way": 107892,
+          "Clips and grasses": 42200,
+          "ОЗЁРНАЯ": 4614,
+          "Mast": 216,
+          "Lens": 72,
+          "Marker": 216,
+          "Platform, timber shelters and station": 4404
+        },
+        "material_textures": {},
+        "plant_batches": 0,
+        "instanced_plants": 0,
+        "plant_triangles": 0,
+        "casting_plants": 0
+      },
+      "after_stats": {
+        "active_render_meshes": 78,
+        "static_triangles": 206575,
+        "mesh_triangles_by_name": {
+          "Land and forest": 16534,
+          "Permanent way": 107892,
+          "Clips and grasses": 53268,
+          "Shore 2250 LOD1": 3891,
+          "Shore 2350 LOD2": 2340,
+          "Shore 2450 LOD2": 2184,
+          "Shore 2550 LOD2": 2340,
+          "Shore 2650 LOD2": 2340,
+          "ОЗЁРНАЯ": 7754,
+          "Mast": 216,
+          "Lens": 72,
+          "Marker": 216,
+          "Platform, timber shelters and station": 7528
+        },
+        "material_textures": {
+          "_Grain": "SurfaceGrain",
+          "_Ballast29": "Surfaces29/Ballast29",
+          "_Floor29": "Surfaces29/Floor29"
+        },
+        "plant_batches": 90,
+        "instanced_plants": 5976,
+        "plant_triangles": 627690,
+        "casting_plants": 185
+      }
+    },
+    {
+      "scene": "07-station-detail",
+      "camera": [
+        0.0,
+        58.0,
+        3.799999952316284,
+        2.700000047683716,
+        -94.0,
+        8.100000381469727,
+        1.899999976158142,
+        -84.0
+      ],
+      "lighting": [
+        -0.7107175588607788,
+        0.5474445819854736,
+        0.4417976140975952,
+        1.0,
+        0.8949999809265137,
+        0.7450000047683716,
+        1.0,
+        1.5499999523162842,
+        0.8799999952316284,
+        0.7799999713897705,
+        0.8399999737739563,
+        0.8799999952316284,
+        1.0,
+        0.6800000071525574,
+        0.7699999809265137,
+        0.9100000262260437,
+        1.0,
+        0.5600000023841858,
+        0.5899999737739563,
+        0.6100000143051147,
+        1.0,
+        0.38999998569488525,
+        0.36000001430511475,
+        0.33000001311302185,
+        1.0,
+        240.0,
+        1250.0
+      ],
+      "weather": {
+        "_NLAtmo": [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "_NLHeadDir": [
+          0.0,
+          -0.04096558317542076,
+          0.9991605281829834,
+          0.0
+        ],
+        "_NLHeadOrigin": [
+          0.0,
+          3.799999952316284,
+          10.54998779296875,
+          0.0
+        ],
+        "_NLRainBudget": [
+          193.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "_NLRainEye": [
+          179.75830078125,
+          1.3499999046325684,
+          1860.5556640625,
+          8.0
+        ],
+        "_NLStationLamp0": [
+          6.920000076293945,
+          6.820000171661377,
+          -91.0,
+          0.004444444552063942
+        ],
+        "_NLStationLamp1": [
+          6.920000076293945,
+          6.820000171661377,
+          -106.0,
+          0.004444444552063942
+        ],
+        "_NLStationLamp2": [
+          6.920000076293945,
+          6.820000171661377,
+          -76.0,
+          0.004444444552063942
+        ],
+        "_NLWet": [
+          0.0,
+          0.0,
+          0.18000000715255737,
+          8.0
+        ]
+      },
+      "before_dump_sha256": "9de8495dc57b02fc08b3a0283792785597800a714cb637d5a1a25d0249427c30",
+      "after_dump_sha256": "a1fd2f5c2b938d703ad83b4cbc8d857e9ab42222bf1dbdd696eb221500201b4c",
+      "before_jpg_sha256": "4eddae3bf47654abedbffa8be91594837d9129ff7236959891bd35151dfa1a62",
+      "after_jpg_sha256": "a7e1f3ec7c12575548eea8e9490a83c730d90b48adeb5d10315831bafac505bd",
+      "pair_sha256": "40a7869f6f4cabeb392f110c8e02ecfdc84ab97c81482660a863ddd1bb257928",
+      "before_stats": {
+        "active_render_meshes": 46,
+        "static_triangles": 209144,
+        "mesh_triangles_by_name": {
+          "Land and forest": 95584,
+          "Permanent way": 67932,
+          "Clips and grasses": 40750,
+          "СОСНОВАЯ": 4614,
+          "Mast": 144,
+          "Lens": 48,
+          "Marker": 72
+        },
+        "material_textures": {},
+        "plant_batches": 0,
+        "instanced_plants": 0,
+        "plant_triangles": 0,
+        "casting_plants": 0
+      },
+      "after_stats": {
+        "active_render_meshes": 46,
+        "static_triangles": 137946,
+        "mesh_triangles_by_name": {
+          "Land and forest": 13480,
+          "Permanent way": 67932,
+          "Clips and grasses": 48468,
+          "СОСНОВАЯ": 7802,
+          "Mast": 144,
+          "Lens": 48,
+          "Marker": 72
+        },
+        "material_textures": {
+          "_Grain": "SurfaceGrain",
+          "_Ballast29": "Surfaces29/Ballast29",
+          "_Floor29": "Surfaces29/Floor29"
+        },
+        "plant_batches": 62,
+        "instanced_plants": 3823,
+        "plant_triangles": 289320,
+        "casting_plants": 77
+      }
+    }
+  ],
+  "overview_sha256": "f81eb515e070a8865693f9dcc6d9652c5d78bdb20f2fa055110db06f87c00608"
+}

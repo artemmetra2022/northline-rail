@@ -1,0 +1,10 @@
+{
+  "actual_baked_station_tris": 45974,
+  "walkable_triangles": 818,
+  "six_door_positions_all_25_stop_errors": 150,
+  "platform_walk_surface_rays": 2250,
+  "blocking_station_furniture_triangles": 0,
+  "both_track_sweeps_lateral_half_m": 1.8,
+  "sweep_top_m": 6.25,
+  "clear_of_station": true
+}

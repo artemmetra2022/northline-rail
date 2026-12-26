@@ -5,7 +5,7 @@ namespace RailSim
 {
     internal static class TrackWorks
     {
-        static readonly Color32 Rust = Paint(0x754F39);
+        static readonly Color32 Rust = Paint(0x754F39, TrackScan35.Upright);
         static readonly Color32 Chrome = Paint(0xB2B4B1, Steel);
         static readonly Color32 Wire = Paint(0x3B3730, Steel);
         static readonly Color32 Grey = Paint(0xA6A39C, Stone);
@@ -22,18 +22,19 @@ namespace RailSim
             m.Face(Offset(a,x0,y0), Offset(b,x0,y0), Offset(b,x1,y1), Offset(a,x1,y1), colour);
         }
 
-        internal static void Line(SceneryMesh m, RailRoute route, int start)
+        internal static void Line(SceneryMesh m, RailRoute route, int start, bool crossing=false)
         {
             TrackPose a = route.At(start);
             for (int d = 2; d <= 100; d += 2)
             {
                 TrackPose b = route.At(start + d);
-                var ballast = Paint(0x766D64, Gravel);
+                var ballast = Paint(0x766D64, TrackScan35.Bed);
                 Profile(m, a,b,-2.65f,-.79f,-1.62f,-.24f, ballast);
                 Profile(m, a,b,-1.62f,-.24f,1.62f,-.24f,ballast);
                 Profile(m, a,b,1.62f,-.24f,2.65f,-.79f,ballast);
                 for (int side = -1; side <= 1; side += 2)
                 {
+                    if(crossing && side==1 && PassingAlignment.FrogCell(start+d-1))continue;
                     // The running faces are 1520 mm apart, railhead width is 74 mm.
                     float x = side * .797f;
                     Profile(m,a,b,x-.077f,-.16f,x+.077f,-.16f,Rust);
@@ -48,7 +49,7 @@ namespace RailSim
             for (int i = 0; i < 160; i++)
             {
                 m.Frame(route.At(start + (i + .5f) * .625f));
-                m.Box(0,-.224f,0,2.71f,.108f,.25f, i % 7 == 0 ? Paint(0x8B8479, Stone) : Grey);
+                m.Box(0,-.224f,0,2.71f,.108f,.25f, i % 7 == 0 ? Paint(0x8B8479, TrackScan35.Tie) : TrackScan35.Finish(Grey, TrackScan35.Tie));
             }
             for (int d = start; d < start + 100; d += 50)
                 Catenary(m, route, d);
@@ -59,6 +60,12 @@ namespace RailSim
             TrackPose a = route.At(d), b = route.At(d + 50);
             m.Frame(a);
             float x = (d % 100 == 0) ? .21f : -.21f;
+            if(d>=-300&&d<=100){
+                foreach(float post in new[]{-15.15f,9.65f}){m.Box(post,3.65f,0,.24f,8.95f,.25f,Grey);m.Box(post,.03f,0,.44f,1.7f,.44f,Grey);}
+                m.Box(-2.75f,8.03f,0,25.08f,.23f,.23f,Grey);
+                m.Beam(m.Point(x,8.0f,0),m.Point(x,6.12f,0),.035f,.035f,Wire);
+                m.Beam(m.Point(-4.64f+x,8.0f,0),m.Point(-4.64f+x,6.12f,0),.035f,.035f,Wire);
+            }else{
             m.Box(-3.45f,3.8f,0,.26f,9.3f,.26f,Grey);
             m.Box(-3.45f,.04f,0,.44f,1.68f,.44f,Paint(0x666762,Stone));
             m.Box(-3.45f,.52f,0,.45f,.25f,.45f,Paint(0xEEEEEB));
@@ -67,6 +74,7 @@ namespace RailSim
             m.Beam(m.Point(-1.6f,6.65f),m.Point(x,6.12f),.045f,.045f,Wire);
             for (int i = 0; i < 5; i++)
                 m.Box(-2.87f + .09f*i,7.53f,0,.05f,.24f,.24f,Ceramics);
+            }
             Vector3 previous = Offset(a,x,7.5f);
             Vector3 from = Offset(a,x,6.1f), to = Offset(b,-x,6.1f);
             m.Beam(from,to,.022f,.022f,Wire);
@@ -89,7 +97,7 @@ namespace RailSim
                 for (int side = -1; side <= 1; side += 2)
                 {
                     float rail = side * .797f;
-                    m.Box(rail,-.165f,0,.34f,.018f,.18f,Wire);
+                    m.Box(rail,-.165f,0,.34f,.018f,.18f,TrackScan35.Finish(Wire,TrackScan35.Clip));
                     for (int clip = -1; clip <= 1; clip += 2)
                     {
                         float x = rail + .098f * clip;
@@ -98,9 +106,9 @@ namespace RailSim
                         Vector3 c = m.Point(x+.038f,-.129f,.046f);
                         Vector3 d = m.Point(x+.038f,-.129f,-.046f);
                         Vector3 down = Vector3.down * .035f;
-                        m.Face(a,b,c,d, Rust);
-                        m.Face(a+down,a,d,d+down,Wire);
-                        m.Face(c+down,c,b,b+down,Wire);
+                        m.Face(a,b,c,d,TrackScan35.Finish(Rust,TrackScan35.ClipRust));
+                        m.Face(a+down,a,d,d+down,TrackScan35.Finish(Wire,TrackScan35.Clip));
+                        m.Face(c+down,c,b,b+down,TrackScan35.Finish(Wire,TrackScan35.Clip));
                     }
                 }
             }

@@ -18,7 +18,7 @@ namespace RailSim
     {
         // Integrate unit tangents at 1 m intervals so vehicle offsets use physical chainage.
         const int Origin = 600;
-        readonly TrackPose[] poses = new TrackPose[4701];
+        readonly TrackPose[] poses = new TrackPose[6901];
 
         public RailRoute()
         {
@@ -34,6 +34,7 @@ namespace RailSim
         static Quaternion Orientation(float s)
         {
             float heading = Bend(s, 210, 1150) * 23 - Bend(s, 1510, 1120) * 21;
+            if(s>3650)heading+=Bend(s,3670,1430)*19;
             float pitch = -Mathf.Asin(Line.Grade(s)) * Mathf.Rad2Deg;
             return Quaternion.Euler(pitch, heading, 0);
         }

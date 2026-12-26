@@ -1,0 +1,56 @@
+{
+  "source": "Northline 0.3.6 private code18; actual managed C# controllers and actual source mesh poses, no Unity Player",
+  "formations": {
+    "F801": {
+      "freight_cars": 12,
+      "tank": 6,
+      "gondola": 6,
+      "length_m": 200.3932,
+      "mass_game_tons": [
+        960,
+        1380
+      ]
+    },
+    "P709": {
+      "bilevel_cars": 6,
+      "length_m": 186.95,
+      "mass_game_tons": 522
+    }
+  },
+  "drive_assertions": 207346,
+  "actual_disk_restores": 20,
+  "host_checks": 337,
+  "authentic_R2_journals_unchanged": 2,
+  "passenger_host_seconds": 522.92,
+  "freight_host_seconds": 452.24,
+  "legacy_world_geometry": "PASS: original procedural station/track C# executed with a headless vector+mesh adapter. Not a Unity frame.",
+  "couplings_probe_count": 486,
+  "model_extrema_gap_m": [
+    0.006957,
+    0.10158
+  ],
+  "passing_cross_sections": 190,
+  "passing_smallest_actual_clearance_m": 3.49621,
+  "full_open_platform_probes": 1452,
+  "passenger_full_stop_car_pairs": 24,
+  "open_door_passenger_collision_pairs": 0,
+  "closed_door_positive_test_face_hits": 91,
+  "load_geometric_probes": 150,
+  "unload_geometric_probes": 48,
+  "cargo_positions_per_yard": 6,
+  "actual_rotating_wagon_axles": 72,
+  "actual_wagons_three_LODs_and_cull": 18,
+  "ui_layouts": 12,
+  "real_font_texts": 2232,
+  "font_overflows": 0,
+  "genuine_unity_engine_reference_dlls": 78,
+  "unity_conditional_runtime_branches": [
+    "Android",
+    "Editor"
+  ],
+  "not_performed": [
+    "native Unity Editor playmode / import",
+    "Android player build",
+    "iQOO device FPS"
+  ]
+}

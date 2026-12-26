@@ -1,0 +1,50 @@
+{
+  "smoothness_alpha_sha256": "4c7ac41444985f90c5ab8cc12edb0c610ed44c430c71cc94e7426d17fff27397",
+  "mask_red": 0,
+  "pixel_count": 1048576,
+  "raw_geometry": {
+    "Coach": {
+      "triangles": 71296,
+      "old_cos": 0.9978525883908383,
+      "new_cos": 0.9978525883908383
+    },
+    "CoachFar": {
+      "triangles": 15064,
+      "old_cos": 0.9916056030128771,
+      "new_cos": 0.9916056030128771
+    },
+    "CoachMid": {
+      "triangles": 24133,
+      "old_cos": 0.9918977613306583,
+      "new_cos": 0.9918977613306583
+    },
+    "EP20": {
+      "triangles": 473012,
+      "old_cos": 0.0004163926107738275,
+      "new_cos": 0.9990109104099222
+    },
+    "EP20Far": {
+      "triangles": 102450,
+      "old_cos": -0.002163162855451452,
+      "new_cos": 0.9463655951597486
+    },
+    "EP20Mid": {
+      "triangles": 162020,
+      "old_cos": -0.006807989881432907,
+      "new_cos": 0.9695811931442296
+    }
+  },
+  "distant_proxy": {
+    "EP20": {
+      "triangles": 6783,
+      "side_weighted_cos_before": -0.65266352891922,
+      "side_weighted_cos_after": 0.65266352891922
+    },
+    "Coach": {
+      "triangles": 3474,
+      "side_weighted_cos_before": -0.9747771620750427,
+      "side_weighted_cos_after": 0.9747771620750427
+    }
+  },
+  "seconds": 0.775
+}

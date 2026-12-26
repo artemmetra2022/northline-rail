@@ -1,0 +1,19 @@
+Actual C# Roslyn CPU adapter before and after — no Unity/Android/device performance claim.
+BEFORE
+Flora29 budget ultra=False pressure=0 batches=49..69 instances=2874..4644 submitted indices=121302..702744 shadow indices=0..0
+Flora29 budget ultra=True pressure=0 batches=69..91 instances=3866..6144 submitted indices=767250..1818690 shadow indices=715740..1741530
+Flora29 budget ultra=False pressure=1 batches=44..67 instances=2874..4644 submitted indices=39858..364026 shadow indices=0..0
+Flora29 budget ultra=True pressure=1 batches=69..91 instances=3866..6144 submitted indices=302394..1077870 shadow indices=250128..999360
+Flora29 budget ultra=False pressure=2 batches=39..55 instances=1913..3454 submitted indices=31770..349134 shadow indices=0..0
+Flora29 budget ultra=True pressure=2 batches=58..74 instances=3285..5175 submitted indices=293004..1062288 shadow indices=0..0
+Unity warning (adapter): Flora29 unavailable: Licensed flora pack, atlas or instancing unavailable
+PASS flora29: six authored CC0 models, all three LODs, 73029 retained placement envelopes, 1 conservative sight removals across five journeys, 14949 chunk ray sets, 31 actual warm-start captures; instancing fallback checked.
+AFTER
+Flora29 budget ultra=False pressure=0 batches=48..77 instances=2858..4617 submitted indices=39648..361446 shadow indices=0..0
+Flora29 budget ultra=True pressure=0 batches=73..99 instances=3850..6117 submitted indices=362352..987582 shadow indices=310548..905928
+Flora29 budget ultra=False pressure=1 batches=48..74 instances=2858..4617 submitted indices=39648..210462 shadow indices=0..0
+Flora29 budget ultra=True pressure=1 batches=68..98 instances=3850..6117 submitted indices=116178..518904 shadow indices=63798..440340
+Flora29 budget ultra=False pressure=2 batches=45..61 instances=1897..3427 submitted indices=31530..195648 shadow indices=0..0
+Flora29 budget ultra=True pressure=2 batches=59..82 instances=3269..5148 submitted indices=106758..503406 shadow indices=0..0
+Unity warning (adapter): Flora29 unavailable: Licensed flora pack, atlas or instancing unavailable
+PASS flora35: eight authored CC0 models, all three LODs, 73045 retained placement envelopes, 1 conservative sight removals across five journeys, 14949 chunk ray sets, 31 actual warm-start captures; instancing fallback checked.

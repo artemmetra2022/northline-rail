@@ -1,0 +1,142 @@
+PASS: nose boundaries, reset and exact eight-second stop
+PASS: reverse approach, rear boundary and rollback
+PASS: frame rate persistence policy and LOD hysteresis
+PASS: identical ten-second motion at 30, 60 and 120 display FPS
+PASS: departure/arrival service, geometry travel, interlocks and station boundaries
+PASS: physical cab multi-touch, tap/drag separation, release, cancellation
+PASS: 10073 desk projection, capture, brake interlock/hold and 30/60/120 input assertions; taps leave analog command unchanged.
+PASS 63 panel33 timing/intent assertions at 30/60/120 input cadence: emergency reset requires initial stopped intent, held releases and extra fingers consume once.
+PASS rated violation without forced brake: Clear Overrun, 187.9 km/h, throttle 1, brake 0; result, not an active frozen train.
+PASS rated violation without forced brake: SignalHold SignalPassed, 164.3 km/h, throttle 1, brake 0; result, not an active frozen train.
+PASS rated violation without forced brake: Local703 MissedIntermediate, 152.0 km/h, throttle 1, brake 0; result, not an active frozen train.
+PASS rated violation without forced brake: Coast705 MissedIntermediate, 152.0 km/h, throttle 1, brake 0; result, not an active frozen train.
+PASS rated violation without forced brake: Meet707 MissedIntermediate, 152.0 km/h, throttle 1, brake 0; result, not an active frozen train.
+PASS: delayed=False, 176.5 s, 0.3 m to mark, score 99
+PASS: delayed=True, 217.6 s, 0.3 m to mark, score 99
+PASS: emergency, direction lock, reverse
+PASS: SignalPassed and restart
+PASS: Overrun and restart
+PASS: clear replay, 24 exact reloads, 177.42 s, final score 99
+PASS: signal replay, 28 exact reloads, 218.55 s, final score 99
+PASS: 23613 checkpoint assertions, 52 critical-stage reloads; real filesystem transactions.
+PASS: №703 delay 0s, middle 103.95/129.01s, error 0.36 m; final 244.62s, error 0.23 m; score 99, 24 file restores, timetable hold 15.66s
+PASS: №703 delay 60s, middle 163.96/173.36s, error 0.36 m; final 288.80s, error 0.23 m; score 81, 0 file restores, timetable hold 0.00s
+PASS: 86425 local route assertions
+PASS: 2 golden binary captures from released 0.2.2 (moving and 173/400 signal hold ticks), exact v2 -> current migration.
+PASS: 2 golden binary captures from released 0.2.3 (№703 opening at the halt, then on its second leg), exact v3 -> current migration; original 3 km terminal.
+PASS: 2 golden binary captures from released 0.2.4, №705 after actual optional boarding and at 173/400 coastal red ticks, exact recovered v4 -> current migration.
+PASS: 2 golden binary captures from released 0.2.5, №705 after optional boarding and at 173/400 coastal red ticks; valid clear-day defaults and precise v5 -> current migration.
+PASS: 2 golden binary captures from released 0.2.6: №705 rainy night with real partially wiped glass and cloudy dusk at 173/400 red ticks. Same weather, no opposing train, precise v6 -> current migration.
+PASS: №705 delay 0s, Forest 103.95/129.01, Lake 244.62/262.01; 8 s red hold; Cape 461.94s, 0.22 m from mark, score 99; 51 exact disk restores.
+PASS: №705 delay 85s, Forest 189.16/198.57, Lake 313.99/323.38; 8 s red hold; Cape 523.33s, 0.22 m from mark, score 66; 0 exact disk restores.
+PASS: 105809 coastal route assertions.
+PASS: 55 passenger station/route/offset services, 36365 crowd frames, 220 safe doorway crossings, 1781730 assertions; peak sampled 2.03 m/s, min centre spacing 1.81 m. Exact poses on reload; repeated origin does not respawn passengers.
+PASS: physical blade history, 30/60/120 display FPS; per 384-cell mirrored pane 143 definitely unswept, 230 definitely wiped, 11 boundary samples. Clear strip rewets, dry glass culled.
+PASS: all services driven under rotating nine weather/time selections; 81196 exact physics steps against a no-weather baseline, with weather-bearing checkpoint reloads. Same schedules and scores.
+PASS: 83920 weather/visibility/save assertions, 9 sky/time combinations, independent switches and full wet-map resume.
+PASS: №707 delay 0s, east route proved at 363.80s (tail 4267.86 m), player held 22.02s, opposing held False, min occupied-track separation 7.20 m, score 99, 31 real file restores.
+PASS: №707 delay 160s, east route proved at 363.80s (tail 4267.86 m), player held 0.00s, opposing held True, min occupied-track separation 7.20 m, score 40, 34 real file restores.
+PASS: 248069 dispatch route assertions, inverse arc error 0.488 mm.
+PASS: 30 full independent 30/60/120 × normal/stress × five journey replays, 487176 fixed 50 Hz steps, 120 codec reloads with 73 s simulated pause. Exact terminal snapshots/scores against continuous drives.
+PASS: 36704 performance/state assertions (prescribed pacing, NOT measured Android FPS).
+PASS: 11750400 bit-exact real windshield texels vs immutable 0.2.7 oracle, 30600 variable-rate frames, 3220 unchanged-map revisions no longer invalidated (not a device upload/FPS claim).
+PASS: 2 golden binary files from released 0.2.7: rainy №707 blocked 173 ticks and point motor halfway (29/60 ticks); byte-identical v7 codec roundtrip.
+PASS: actual 0.2.9 v7 cab-focus checkpoint, exact original yaw/pitch, partial door, rainy night wiper, target cap and dispatch; byte-identical read/write.
+PASS: 114 free drive and interactive lesson assertions.
+PASS summary31 Clear: score 99, elapsed 176.48s.
+PASS summary31 SignalHold: score 99, elapsed 217.57s.
+PASS summary31 Local703: score 99, elapsed 244.62s.
+PASS summary31 Coast705: score 99, elapsed 461.94s.
+PASS summary31 Meet707: score 99, elapsed 476.14s.
+PASS late: Сосновая · посадка не отмечена; время и точность не сохранены | Лесная Поляна · откр. 2:44 (план 1:54; +50,0 с); закр. 2:53 (план 2:09; +44,4 с); откл. 0,36 м | Озёрная · откр. 4:49 (план 4:05; +43,8 с); дверной цикл завершён; откл. 0,23 м; отправление не предусмотрено
+PASS free early: elapsed 20.12s, speeding 1.02s, emergency 1, observed guard 1, no points.
+PASS terminal statuses: Пропуск обязательной остановки; Проезд запрещающего сигнала; Overrun.
+PASS: 82 summary31 assertions.
+PASS: 649 independent practice journal assertions: exact nested current NLRS, CRC mutations, bounded reads, future format, backup, atomic generations, retirement and stale worker; scored save guarded.
+PASS: Clear 50Hz: 9811 physics ticks, 10602 display+pause frames, 658 control changes, 4 door actions, 0 exact disk restores, 7 pauses; final position 2999.708 m / 177.421 s / peak 97.188 km/h.
+PASS: Clear 30Hz: 9811 physics ticks, 6678 display+pause frames, 658 control changes, 4 door actions, 21 exact disk restores, 7 pauses; final position 2999.708 m / 177.421 s / peak 97.188 km/h.
+PASS: Clear 50Hz: 9811 physics ticks, 10602 display+pause frames, 658 control changes, 4 door actions, 21 exact disk restores, 7 pauses; final position 2999.708 m / 177.421 s / peak 97.188 km/h.
+PASS: Clear 60Hz: 9811 physics ticks, 12565 display+pause frames, 658 control changes, 4 door actions, 21 exact disk restores, 7 pauses; final position 2999.708 m / 177.421 s / peak 97.188 km/h.
+PASS: Clear 120Hz: 9811 physics ticks, 24338 display+pause frames, 658 control changes, 4 door actions, 21 exact disk restores, 7 pauses; final position 2999.708 m / 177.421 s / peak 97.188 km/h.
+PASS: Clear jitter: 9811 physics ticks, 8847 display+pause frames, 658 control changes, 4 door actions, 21 exact disk restores, 7 pauses; final position 2999.708 m / 177.421 s / peak 97.188 km/h.
+PASS: Coast705 50Hz: 24042 physics ticks, 25737 display+pause frames, 1370 control changes, 8 door actions, 0 exact disk restores, 15 pauses; final position 5399.777 m / 461.945 s / peak 95.317 km/h.
+PASS: Coast705 30Hz: 24042 physics ticks, 16121 display+pause frames, 1370 control changes, 8 door actions, 46 exact disk restores, 15 pauses; final position 5399.777 m / 461.945 s / peak 95.317 km/h.
+PASS: Coast705 50Hz: 24042 physics ticks, 25737 display+pause frames, 1370 control changes, 8 door actions, 46 exact disk restores, 15 pauses; final position 5399.777 m / 461.945 s / peak 95.317 km/h.
+PASS: Coast705 60Hz: 24042 physics ticks, 30546 display+pause frames, 1370 control changes, 8 door actions, 46 exact disk restores, 15 pauses; final position 5399.777 m / 461.945 s / peak 95.317 km/h.
+PASS: Coast705 120Hz: 24042 physics ticks, 59396 display+pause frames, 1370 control changes, 8 door actions, 46 exact disk restores, 15 pauses; final position 5399.777 m / 461.945 s / peak 95.317 km/h.
+PASS: Coast705 jitter: 24042 physics ticks, 21435 display+pause frames, 1370 control changes, 8 door actions, 46 exact disk restores, 15 pauses; final position 5399.777 m / 461.945 s / peak 95.317 km/h.
+PASS: school 50Hz: 2294 physics ticks, 2859 display+pause frames, 9 control changes, 2 door actions, 0 exact disk restores, 5 pauses; final position 1882.874 m / 28.040 s / peak 31.206 km/h.
+PASS: school 30Hz: 2294 physics ticks, 1942 display+pause frames, 9 control changes, 2 door actions, 17 exact disk restores, 5 pauses; final position 1882.874 m / 28.040 s / peak 31.206 km/h.
+PASS: school 50Hz: 2294 physics ticks, 2859 display+pause frames, 9 control changes, 2 door actions, 17 exact disk restores, 5 pauses; final position 1882.874 m / 28.040 s / peak 31.206 km/h.
+PASS: school 60Hz: 2294 physics ticks, 3318 display+pause frames, 9 control changes, 2 door actions, 17 exact disk restores, 5 pauses; final position 1882.874 m / 28.040 s / peak 31.206 km/h.
+PASS: school 120Hz: 2294 physics ticks, 6071 display+pause frames, 9 control changes, 2 door actions, 17 exact disk restores, 5 pauses; final position 1882.874 m / 28.040 s / peak 31.206 km/h.
+PASS: school jitter: 2294 physics ticks, 2448 display+pause frames, 9 control changes, 2 door actions, 17 exact disk restores, 5 pauses; final position 1882.874 m / 28.040 s / peak 31.206 km/h.
+PASS: 200931 practice cadence / pause / checkpoint assertions.
+PASS: 81778 pantograph assertions; all five full normal journeys and every active v7-byte trace unchanged, finite contact transition, reverse coast, manual brakes, signal violation, exact ranked/NLP phase restoration.
+PASS: 76195 drive/gesture assertions.
+PASS actual HUD estimate vs 120 target, 30 measured, slow-frame, pause/load/toggle/restart and Android mismatch fixture; both graphics pages × nine layouts. Fake Android values are not observations on iQOO.
+PASS: actual desk command dispatcher in forward and focused cab: six controls, actual trip/weather/wipers, interlocks, muted horn and remembered emergency intent.
+PASS: physical 3D pantograph command → partial real disk pause/menu/reboot → external HUD raise; active traction cutoff, visible fault and recontact.
+PASS: scored №707, coastal free and school ran independently; exact byte-preserved ranked revision tree and record keys, real mode routing, weather restore, quit in mid-door, skip/repeat, explicit end and unavailable storage.
+PASS: actual DriverUI from production sources: 22 screens + 5 actual lesson hint states × 9 safe-area layouts, action hit centres, separate practice resume/replace/cancel/end, unchanged evaluated snapshot and weather, real summary rows, scored summary and back, truthful skipped lesson, both routes and explicit boundary return. Managed host only; no Unity/Android rendering or device input validation.
+PASS: 18982 controller orchestration checks; real production persistence C# with Unity presentation/time/PlayerPrefs adapters.
+PASS: station 8808 vertices / 4404 triangles, no degenerate triangles; 3240 rays over 162 m, max height error 0.024 mm.
+PASS: 950928 real leaf vertex poses, min side gap 0.294 m and min end margin 17.72 m; 7752 door-camera orbit poses, min near-station clearance 0.905 m.
+PASS: station 11196 vertices / 5596 triangles, no degenerate triangles; 3360 rays over 168 m, max height error 0.000 mm.
+PASS: 950928 real leaf vertex poses, min side gap 0.294 m and min end margin 20.72 m; 7752 door-camera orbit poses, min near-station clearance 0.907 m.
+PASS: actual RollingStock assembly with six source part/material layouts: front headlight vs four coach lamps, on/off and wet/dry enamel across two quality profiles and three LOD distances.
+PASS: true production passenger renderer and bridges: 8 fixed people/8 plates; 159690 licensed character pose vertices; measured scene 14321/2933 near/far triangles; 13842 station-clearance probes, nearest obstruction 0.369 m; distance cutoff and bridge endpoints; 219 near-prop deformed meshes checked, 0 post-broad-phase triangle pairs.
+PASS: actual CabGeometry/DriverCab built; 404 physical blade endpoints versus cleaning coordinates, max discrepancy 0.0002 mm. Three real projected desk taps routed correctly and cab light off/on verified.
+PASS: actual Daylight, SceneLamps and WeatherEffects C#: 2 raked panes / 4 triangles, standard/ultra 88/192 pooled rain streaks; 34 glass uploads during 100 wipe frames + endpoint checks; working auto/on/off, no lamps at legacy Forest, one deferred probe capture.
+PASS: 95496 original terrain/vegetation triangles identical after conditional partition; 12148 masked only for №707. 34956 tree triangles at stock height checked, minimum 3.91 m from passing-track centre.
+PASS: true procedural passing alignment 1138.117 m on 1140 m chain, 2280 arc samples (worst step 0.882 mm). 1208 rail-head samples; max fitted 1520 mm gauge error 0.197 mm. Two electrical joins, 3725 cast-frog steel/gap probes (3159 clear), no degenerate siding triangles.
+PROFILE,Standard,0,2679931,45153,1209032,88,68
+PROFILE,Standard,1,2455068,38029,1101462,64,52
+PROFILE,Standard,2,2300718,33765,1090173,48,40
+PROFILE,Ultra,0,3779418,72350,1686490,192,155
+PROFILE,Ultra,1,2974002,58136,1686490,136,120
+PROFILE,Ultra,2,2749139,48173,1558317,88,88
+PASS: 1914574 visual-budget assertions; fixed-profile legacy parity, bounded fades and shadow transitions at 30/60/120 synthetic frame increments, identical passenger visibility/paths; actual mesh index counts from production source assets (11 camera samples; not GPU triangle/FPS measurement).
+player Coach: 2796 selected tris, web triangle world movement 0.2030 m, bogie-local movement 0.1453 m, reverse / pause pass
+player EP20: 2216 selected tris, web triangle world movement 0.0833 m, bogie-local movement 0.1301 m, reverse / pause pass
+player CoachMid: 961 selected tris, web triangle world movement 0.2030 m, bogie-local movement 0.1453 m, reverse / pause pass
+player EP20Mid: 763 selected tris, web triangle world movement 0.0833 m, bogie-local movement 0.1301 m, reverse / pause pass
+player CoachFar: 848 selected tris, web triangle world movement 0.2030 m, bogie-local movement 0.1453 m, reverse / pause pass
+player EP20Far: 527 selected tris, web triangle world movement 0.0833 m, bogie-local movement 0.1301 m, reverse / pause pass
+opposing Axle0 CoachMid: 961 selected tris, web triangle world movement 0.2405 m, bogie-local movement 0.1454 m, reverse / pause pass
+opposing Axle0 CoachFar: 848 selected tris, web triangle world movement 0.2405 m, bogie-local movement 0.1454 m, reverse / pause pass
+opposing №706 coach wheel proxy : 202 selected tris, web triangle world movement 0.2405 m, bogie-local movement 0.1454 m, reverse / pause pass
+opposing Axle0 CoachMid: 961 selected tris, web triangle world movement 0.2405 m, bogie-local movement 0.1454 m, reverse / pause pass
+opposing EP20 EP20Mid Axle4: 763 selected tris, web triangle world movement 0.1661 m, bogie-local movement 0.1301 m, reverse / pause pass
+opposing EP20 EP20Far Axle4: 527 selected tris, web triangle world movement 0.1661 m, bogie-local movement 0.1301 m, reverse / pause pass
+opposing EP20  №706 EP20 wheel proxy: 229 selected tris, web triangle world movement 0.1661 m, bogie-local movement 0.1301 m, reverse / pause pass
+PASS: real mesh triangle sampling, player near/mid/far, opposing mid/far/compact proxy + return, signed distance, zero/reverse and restored absolute phase. CPU mesh adapter, not Unity rendering.
+PASS: 216 actual solid-shell sight segments to the monitor glass, gauge faces and all button cap centres and lower corners.
+PASS: shell knee bay 0.876–0.876 m ahead on 35 rays, stepped apron depths 0.339/0.442/0.545 m.
+PASS: desk actual meshes (800/1440 vertices), 201 positions per handle; grip pose error 0.0001 mm, hinge error 0.0000 mm; swept X [-0.462,-0.381] / [0.361,0.479], gap 0.742 m; max Y -0.328/-0.370; emergency and two projected grip drags verified.
+PASS: actual Cab instruments; 1486 tape ticks stayed inside aperture at half-km/h increments, Trip target/door/actuator, signal exclusivity and dimming verified (headless adapter).
+PASS: 546 rays from the actual default driver's eye through assembled cab to forward signal lenses along all five services, clear of static cab geometry. Parked/sweeping blades tested independently, not claimed invisible.
+PASS: 9 different safe areas, 99 actual pointer actions across 11 physical controls; minimum 10/11 centres immediately exposed in strictest overlap mask, remainder accessible by look. Min projected patch span 44.0 design units; speed/limit projected em heights 24.1/22.1 units in the centred desk view.
+PASS physical front-cap rays: 122472 mesh comparisons, 50240 physical hits, 72232 rejected, 2376 safe-area partials, 79 non-activating swipes, 79 moving-cap hits, 9 rejected backfaces, maximum world hit error 4.56E-006 m.
+PASS Workers: 1138956 phase/interpolation transformed vertices; clearance beyond main ballast 1.939m, opposing spline ballast 1.939m (active loop 9.276m); ground min -0.000m, tree strip 1.834m, mast 15.55m, station chainage 103m, signal chainage 206m. Pool, pressure, near/far, pause and coastal gating passed.
+PASS fittings Sosnovaya: 6536 vertices / 3188 triangles, minimum x 2.667m, obstruction x 6.345m, z [-139.02,16.77], high 8.03 m; 1248 low surface triangles; 7752 camera poses, clearance 0.892 m; 54 cab target rays clear.
+PASS fittings ForestHalt: 6568 vertices / 3124 triangles, minimum x 2.202m, obstruction x 4.765m, z [-143.02,16.94], high 3.88 m; 1068 low surface triangles; 7752 camera poses, clearance 0.902 m; 54 cab target rays clear.
+PASS fittings Ozyornaya: 6440 vertices / 3140 triangles, minimum x 2.667m, obstruction x 6.345m, z [-139.02,16.77], high 8.03 m; 1248 low surface triangles; 7752 camera poses, clearance 0.892 m; 54 cab target rays clear.
+PASS fittings Cape: 7900 vertices / 3790 triangles, minimum x 2.202m, obstruction x 6.315m, z [-146.02,19.78], high 3.83 m; 1186 low surface triangles; 7752 camera poses, clearance 0.904 m; 54 cab target rays clear.
+PASS: shoreline scanned terrain anchors 188 placements (77 lake, 111 inlet), 12 renderers, 3 meshes/chunk, triangles total near/mid/far 376691/125585/24363, peak near/chunk 36103; deterministic placement, terrain embedding, stations/rail clearance, actual indexed mesh/LOD/shadow/pressure; resident vertex+index buffer estimate 9.63 MiB (10101930 bytes), peak chunk 0.92 MiB, peak standard 3-chunk near triangles 106123.
+PASS: original curved track verge: 142632 triangles across 6.4 km of scenery, min sampled lateral distance 2.775 m, max sampled plant height 0.497 m. Combined with nearby track detail only, not a counted device FPS.
+PASS: 3040 scattered shoulder fragments, 60800 real vertices outside 1.489 m and below -0.193 m relative to railhead; 213 physical near-bank crossings at lateral 14.51…31.70 m.
+PASS: 14720 ground quads, rail corridor unchanged; 1200 intentional vertical bank corner edits wholly inside lake fence (>12 m lateral; max 21.71 m); 575 vertex habitat colours; 44160 points match rendered terrain (max 0.982 mm), 668 shoreline points match actual water triangles (max 0.978 mm).
+Flora29 budget ultra=False pressure=0 batches=48..77 instances=2858..4617 submitted indices=39648..361446 shadow indices=0..0
+Flora29 budget ultra=True pressure=0 batches=73..99 instances=3850..6117 submitted indices=362352..987582 shadow indices=310548..905928
+Flora29 budget ultra=False pressure=1 batches=48..74 instances=2858..4617 submitted indices=39648..210462 shadow indices=0..0
+Flora29 budget ultra=True pressure=1 batches=68..98 instances=3850..6117 submitted indices=116178..518904 shadow indices=63798..440340
+Flora29 budget ultra=False pressure=2 batches=45..61 instances=1897..3427 submitted indices=31530..195648 shadow indices=0..0
+Flora29 budget ultra=True pressure=2 batches=59..82 instances=3269..5148 submitted indices=106758..503406 shadow indices=0..0
+Unity warning (adapter): Flora29 unavailable: Licensed flora pack, atlas or instancing unavailable
+PASS flora35: eight authored CC0 models, all three LODs, 73045 retained placement envelopes, 1 conservative sight removals across five journeys, 14949 chunk ray sets, 31 actual warm-start captures; instancing fallback checked.
+PASS: 15664 landscape/grass triangles compared before vs after partition; 3090 reserved triangles excluded on local services (legacy/№703 comparison). Four route selections × two quality profiles, near/far culling and live board phases passed.
+PASS: full 2.4 km extension integrated 2400.001 m; 900 new physical rail-gauge samples, worst 0.171 mm; 24 streamed terrain chunks, 18 new way chunks, final buffer and route-specific portal/signals.
+PASS: actual 3-car opposing assembly, 2 articulated couplers at 4 dispatch phases; separate Mid/Far/proxy/cull selections, proven main + opposing aspects, both movable point pairs and four legacy world switches. 3306 overlapping longitudinal OBB pairs checked, minimum lateral body margin 3.194 m.
+PASS actual RailWorld SelectService / UpdateView / UpdateEnvironment: five journeys, two real posed actors visible by S320, same pause poses, true far cull.
+PASS: original procedural station/track C# executed with a headless vector+mesh adapter. Not a Unity frame.

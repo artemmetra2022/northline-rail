@@ -1,0 +1,4 @@
+RailWorld.Initialize, after corridor creation / surfaceReady texture configuration:
+    TrackScan35.Bind(corridor);
+One call only. TrackScan35 radii derive automatically from _SurfaceMaps29.z updated by existing UpdateEnvironment, so no additional frame-level method required.
+TrackWorks.cs + PassingWay.cs + Corridor.shader are source replacements preserving all vertex geometry and original rail logic. Stock files/meta stay unchanged. TrackScan35.cs/.meta are additional. Data overlay is optional and separately private.

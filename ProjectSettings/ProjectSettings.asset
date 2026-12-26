@@ -18,13 +18,14 @@ PlayerSettings:
   androidStartInFullscreen: 1
   androidRenderOutsideSafeArea: 1
   androidUseSwappy: 1
+  enableFrameTimingStats: 1
   m_ActiveColorSpace: 1
   m_MTRendering: 1
   applicationIdentifier:
     Android: com.northline.rail
   overrideDefaultApplicationIdentifier: 1
-  bundleVersion: 0.1.0
-  AndroidBundleVersionCode: 1
+  bundleVersion: 0.3.9
+  AndroidBundleVersionCode: 21
   AndroidMinSdkVersion: 26
   AndroidTargetSdkVersion: 0
   AndroidTargetArchitectures: 2

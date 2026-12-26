@@ -1,0 +1,5 @@
+PASS 1746 actual RailAudio playback control checks at 30/60/120. One attack for an 8 s hold, phase-aligned seek, <=80 ms + one frame release, mute/reset/cancel; AudioSource timing double, no waveform synthesized and no native audio output.
+
+real	0m3.781s
+user	0m1.697s
+sys	0m0.417s

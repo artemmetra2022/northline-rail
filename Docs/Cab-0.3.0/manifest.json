@@ -1,0 +1,143 @@
+{
+  "scope": "External OpenGL/Mesa, actual C# mesh, material assignments, wiper/controls and world-space label geometry. Not Unity/Android. Same camera and validated Trip inputs per pair.",
+  "baseline_zip_sha256": "3aa0e98fe201bf6be6ef88b8efaf4f9d5ef826581efc216a4b1fa5d38e38db2e",
+  "frames": {
+    "01-day-forward": {
+      "baseline-data": {
+        ".cab": "9c8485021662d7e06745891b403873ba75641c7e415d97c7b69d2a45d83854aa",
+        ".bin": "2d9e43bb0ccf8c85c57ff216dd8c59d77fcc1ccda93e508c4912609a0a0e3169",
+        ".jpg": "b1f2af276e0d8e86ec73c6da0b60ed8784d46aac059ecbf528c5c92762c11314"
+      },
+      "candidate-data": {
+        ".cab": "e562ecaee3b5b38f298b856549df1dfbb6aaf3dbd611c3d951ced76105d82f67",
+        ".bin": "606d7f8729fbb724148b18cc231b1276872eec042513fd917b9ab66e8c642420",
+        ".jpg": "ca7877a831802e802922a8fe3de61c4a17b70dee7352e2ec94b16138cfe57fd4"
+      }
+    },
+    "02-day-desk": {
+      "baseline-data": {
+        ".cab": "9c8485021662d7e06745891b403873ba75641c7e415d97c7b69d2a45d83854aa",
+        ".bin": "adfcc047a88c1ac8aeee2e6427782a03b002baf6c3526cef6a84b7cdbda60f0e",
+        ".jpg": "1635ab14e0dbcf222114c3839056cfe0469bc366a32b309dc3cb47cdc44fa80f"
+      },
+      "candidate-data": {
+        ".cab": "e562ecaee3b5b38f298b856549df1dfbb6aaf3dbd611c3d951ced76105d82f67",
+        ".bin": "2ef8e69d59a1076ae54b6bafa9289119aed9ae560aca1ddbe41022df8778c343",
+        ".jpg": "1e2840390c8f2ef8e61268b96b1510769508f8b34a9e85e69c813bf939c46700"
+      }
+    },
+    "03-rain-forward": {
+      "baseline-data": {
+        ".cab": "fe07a00e882fde86a30c279451c486b0102d381bee488319e43968fff08be93e",
+        ".bin": "2f436614e98c4ab14d76a615b1a12866c81bd9ce87d82d90e555d83eaa1a3bf6",
+        ".jpg": "983bd721307b79089acbc47d581e63d66d3c087f98b7f768a143799dd5339ac5"
+      },
+      "candidate-data": {
+        ".cab": "a656a1ce6f33f2cae9ea41240c812f4d3d7ba7cfd47f75b87007b579965b9e18",
+        ".bin": "aeb2a94146c15bb3696022003bbb1b622d536003d201cab428b3c33db9490882",
+        ".jpg": "5bedaa0c15ed9a61c44e8dd109381535c805b3ae85fbc64729d5d598cf1f476e"
+      }
+    },
+    "04-rain-desk": {
+      "baseline-data": {
+        ".cab": "fe07a00e882fde86a30c279451c486b0102d381bee488319e43968fff08be93e",
+        ".bin": "06d9593bc332cda95299edaa49fdb052573671cadd43b40717ce9b6f409e4281",
+        ".jpg": "c598b45d6fd053c0f5dbd06fcacd85c4f04e3d8dda2f53f60a9130a458bc5963"
+      },
+      "candidate-data": {
+        ".cab": "a656a1ce6f33f2cae9ea41240c812f4d3d7ba7cfd47f75b87007b579965b9e18",
+        ".bin": "4ae7b84f0cf73aeff7a83ef0ce5f395c8e7c4257f6ce4a76d06b8815253f485b",
+        ".jpg": "15237c5fe508972c466e67ac08467a1ca08e25b76b7070fa6713f255ceae9314"
+      }
+    },
+    "05-night-forward": {
+      "baseline-data": {
+        ".cab": "45dddd25172cb2dffc783d96126ba768ed86e9fcadfa3db6e2d3668c413f4b0d",
+        ".bin": "59482cc99819acc32a205915b81e2a9c18a7da296f05a7c96f853c62c6da9cfb",
+        ".jpg": "6a146b5186caf00c22d33c9169671d7c2de7b25c3b873fa0a822909d7251348d"
+      },
+      "candidate-data": {
+        ".cab": "07789a2afe334c52a8d76e91de80b23f3d767d0526d00b34787c4688181fb24c",
+        ".bin": "4352264978b50b66c649f816134588e641439777d8061a3fc8b6093228fbb8e7",
+        ".jpg": "92e34b7387105e1508d69982e2dd67c39445842367d5fe9352a276cd906d276a"
+      }
+    },
+    "06-night-desk": {
+      "baseline-data": {
+        ".cab": "45dddd25172cb2dffc783d96126ba768ed86e9fcadfa3db6e2d3668c413f4b0d",
+        ".bin": "18db07b08fc9d857fd7bc5c8f605873fd4a78dc8702b3e567ff95e297a0ffe75",
+        ".jpg": "fd480d106822956ac91459715d4b79556999e7be1486e103d077a47cb7119544"
+      },
+      "candidate-data": {
+        ".cab": "07789a2afe334c52a8d76e91de80b23f3d767d0526d00b34787c4688181fb24c",
+        ".bin": "7d4488689116a40675045f56a0833f1edada145b3193f2bfb218088d486ee096",
+        ".jpg": "56cb93970a4d1f95c3c9379f3d37bffd28979df7f01c42bc3511b0b21d067123"
+      }
+    },
+    "07-day-detail": {
+      "baseline-data": {
+        ".cab": "9c8485021662d7e06745891b403873ba75641c7e415d97c7b69d2a45d83854aa",
+        ".bin": "9abd7180d4a182ec82290984be8fa93da4b13b47b04e3b94ab42e6ba9091c788",
+        ".jpg": "e5dbd8d0b134c258dc96b7b413d73ba915571a255b601223c1b38bfbe8d09e67"
+      },
+      "candidate-data": {
+        ".cab": "e562ecaee3b5b38f298b856549df1dfbb6aaf3dbd611c3d951ced76105d82f67",
+        ".bin": "56f23c63d733beed7c1f13da58e2461126ac722abf2688a2b56dfac964c66c2e",
+        ".jpg": "9fe8cb7ddab6bd94e9fe6b469e077a7d6f4a21aa7733f3b60910ca17ce948922"
+      }
+    },
+    "08-power-lever-detail": {
+      "baseline-data": {
+        ".cab": "9c8485021662d7e06745891b403873ba75641c7e415d97c7b69d2a45d83854aa",
+        ".bin": "588afd0e6c1beb1812ad1f71131519f2db29dbb73a0d8dfc15df413d066adaca",
+        ".jpg": "97ed517e67a647f628075a0a1fd08a8b51616c827eab9ce5b60c9a6e31c9c215"
+      },
+      "candidate-data": {
+        ".cab": "e562ecaee3b5b38f298b856549df1dfbb6aaf3dbd611c3d951ced76105d82f67",
+        ".bin": "f4685e638c190bb7851bd66e51ebbc20a9460e1960a508013c410e0b8c578a65",
+        ".jpg": "e9a088a25e1eee0bbe23d0d4d71c56166d0a5d74e74753a0594b1141066fa20c"
+      }
+    },
+    "09-brake-lever-detail": {
+      "baseline-data": {
+        ".cab": "845d0d121828a366f04ce651260a80a7f0aa39decde03792d226ed7fe72a43d5",
+        ".bin": "9bdf5d999698ae4f3ecfc68f5e1c78d8781d1d4372910286a8b94d0ce8b1fc3a",
+        ".jpg": "a67bc4a05ea953eeae28ddafa047f600914cee80cbfc724084b5d832d05bbb24"
+      },
+      "candidate-data": {
+        ".cab": "f5cac70c448765c97201057a3d80aed99de56a1bbd9c1267400e024fba7a686a",
+        ".bin": "3bc350ab8f85dea9487c13ac89d61984c85fd15f2fc57cdec247ac49dea235d2",
+        ".jpg": "0f3cf228717808b333668a234bb3ad2f344539c8dad33de9ccc246f045ac248f"
+      }
+    },
+    "10-new-centre-reference": {
+      "baseline-data": {
+        ".cab": "9c8485021662d7e06745891b403873ba75641c7e415d97c7b69d2a45d83854aa",
+        ".bin": "fa8fa21f7b6635a02d5598bc58b47ea3a2b7adb78bacfe8e837d3528a84466c3",
+        ".jpg": "b5132c74fb161df54c2c6d4cbd9fd6711586fd42ba4f81da70c2bc9c8e710c15"
+      },
+      "candidate-data": {
+        ".cab": "e562ecaee3b5b38f298b856549df1dfbb6aaf3dbd611c3d951ced76105d82f67",
+        ".bin": "a08e27cabff28b2e9e03660abba05cee1353c34f7639abedea9f61ac0cffe39c",
+        ".jpg": "818bce0dfe30895d8621ae3d84623fec8f80e7acf0438d0416a41dc68e33932c"
+      }
+    },
+    "11-instrument-read-reference": {
+      "baseline-data": {
+        ".cab": "9c8485021662d7e06745891b403873ba75641c7e415d97c7b69d2a45d83854aa",
+        ".bin": "2795dd9c3cf15601450adecd87654894fa19faea7d1180f7f61db9117794bd85",
+        ".jpg": "235ed54a07c6443aafb9b42514ba88604e4cc82ba2199eddd518138ff867f59f"
+      },
+      "candidate-data": {
+        ".cab": "e562ecaee3b5b38f298b856549df1dfbb6aaf3dbd611c3d951ced76105d82f67",
+        ".bin": "88dbb844403fd52239e4804d77e30e879721bda14f46c693472ee39723d336a6",
+        ".jpg": "ac60b8601da679bbb1ece0e5c762e2dc483ba5277fe0753ec987c7bbb010bcec"
+      }
+    }
+  },
+  "sheets": {
+    "Cab30-AB-detail.jpg": "513f14ec968c7cdaf9a76ef28f5a307a77958212e52b25d2e30bce4921d16d3a",
+    "Cab30-AB-overview.jpg": "fa472c298efccc9b3f5e0e42e45e89ab6bab20bf0633a2fc7d2a061f9e841502",
+    "Touch-Zones.jpg": "7eb83762d111e8b3016347092e229f05bd13d80f75c902ea0f7fdbd9aeaea7cd"
+  }
+}

@@ -1,0 +1,200 @@
+[
+  {
+    "source": "pineA",
+    "node": "Pine_3",
+    "lod": [
+      {
+        "vertices": 3576,
+        "triangles": 4964,
+        "extent": [
+          0.4885,
+          1.0,
+          0.5405
+        ]
+      },
+      {
+        "vertices": 12,
+        "triangles": 6,
+        "extent": [
+          0.5948,
+          1.04,
+          0.6074
+        ]
+      },
+      {
+        "vertices": 8,
+        "triangles": 4,
+        "extent": [
+          0.5948,
+          1.04,
+          0.645
+        ]
+      }
+    ]
+  },
+  {
+    "source": "pineC",
+    "node": "Pine_5",
+    "lod": [
+      {
+        "vertices": 1621,
+        "triangles": 1646,
+        "extent": [
+          0.7359,
+          1.0,
+          0.7132
+        ]
+      },
+      {
+        "vertices": 12,
+        "triangles": 6,
+        "extent": [
+          0.8184,
+          1.04,
+          0.6962
+        ]
+      },
+      {
+        "vertices": 8,
+        "triangles": 4,
+        "extent": [
+          0.8184,
+          1.04,
+          0.9009
+        ]
+      }
+    ]
+  },
+  {
+    "source": "pineD",
+    "node": "Pine_4",
+    "lod": [
+      {
+        "vertices": 2960,
+        "triangles": 3370,
+        "extent": [
+          0.5668,
+          1.0,
+          0.5247
+        ]
+      },
+      {
+        "vertices": 12,
+        "triangles": 6,
+        "extent": [
+          0.5954,
+          1.04,
+          0.5734
+        ]
+      },
+      {
+        "vertices": 8,
+        "triangles": 4,
+        "extent": [
+          0.5954,
+          1.04,
+          0.5986
+        ]
+      }
+    ]
+  },
+  {
+    "source": "birch",
+    "node": "BirchTree_4",
+    "lod": [
+      {
+        "vertices": 3702,
+        "triangles": 3562,
+        "extent": [
+          0.6587,
+          1.0,
+          0.4363
+        ]
+      },
+      {
+        "vertices": 12,
+        "triangles": 6,
+        "extent": [
+          0.7025,
+          1.04,
+          0.5062
+        ]
+      },
+      {
+        "vertices": 8,
+        "triangles": 4,
+        "extent": [
+          0.7025,
+          1.04,
+          0.4768
+        ]
+      }
+    ]
+  },
+  {
+    "source": "birch",
+    "node": "BirchTree_1",
+    "lod": [
+      {
+        "vertices": 5454,
+        "triangles": 4598,
+        "extent": [
+          0.4966,
+          1.0,
+          0.3562
+        ]
+      },
+      {
+        "vertices": 12,
+        "triangles": 6,
+        "extent": [
+          0.521,
+          1.04,
+          0.3823
+        ]
+      },
+      {
+        "vertices": 8,
+        "triangles": 4,
+        "extent": [
+          0.521,
+          1.04,
+          0.4077
+        ]
+      }
+    ]
+  },
+  {
+    "source": "bush",
+    "node": "Bush_Large",
+    "lod": [
+      {
+        "vertices": 255,
+        "triangles": 360,
+        "extent": [
+          1.7412,
+          1.0,
+          1.738
+        ]
+      },
+      {
+        "vertices": 12,
+        "triangles": 6,
+        "extent": [
+          1.8255,
+          1.04,
+          1.641
+        ]
+      },
+      {
+        "vertices": 8,
+        "triangles": 4,
+        "extent": [
+          1.8255,
+          1.04,
+          1.8128
+        ]
+      }
+    ]
+  }
+]

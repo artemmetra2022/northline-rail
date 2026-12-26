@@ -1,0 +1,121 @@
+{
+  "doorway": {
+    "Near_DoorLR_locked": 783,
+    "Near_DoorLR_clear": 0,
+    "Near_DoorLF_locked": 783,
+    "Near_DoorLF_clear": 0,
+    "Near_DoorRR_locked": 783,
+    "Near_DoorRR_clear": 0,
+    "Near_DoorRF_locked": 783,
+    "Near_DoorRF_clear": 0,
+    "Mid_DoorLR_locked": 783,
+    "Mid_DoorLR_clear": 0,
+    "Mid_DoorLF_locked": 783,
+    "Mid_DoorLF_clear": 0,
+    "Mid_DoorRR_locked": 783,
+    "Mid_DoorRR_clear": 0,
+    "Mid_DoorRF_locked": 783,
+    "Mid_DoorRF_clear": 0,
+    "Far_DoorLR_locked": 783,
+    "Far_DoorLR_clear": 0,
+    "Far_DoorLF_locked": 783,
+    "Far_DoorLF_clear": 0,
+    "Far_DoorRR_locked": 783,
+    "Far_DoorRR_clear": 0,
+    "Far_DoorRF_locked": 783,
+    "Far_DoorRF_clear": 0
+  },
+  "finish": {},
+  "rays": 28188,
+  "mip_levels": [
+    [
+      [
+        1024,
+        1024
+      ],
+      0,
+      76
+    ],
+    [
+      [
+        512,
+        512
+      ],
+      0,
+      76
+    ],
+    [
+      [
+        256,
+        256
+      ],
+      0,
+      76
+    ],
+    [
+      [
+        128,
+        128
+      ],
+      0,
+      76
+    ],
+    [
+      [
+        64,
+        64
+      ],
+      0,
+      76
+    ],
+    [
+      [
+        32,
+        32
+      ],
+      0,
+      75
+    ],
+    [
+      [
+        16,
+        16
+      ],
+      0,
+      72
+    ],
+    [
+      [
+        8,
+        8
+      ],
+      0,
+      68
+    ],
+    [
+      [
+        4,
+        4
+      ],
+      0,
+      64
+    ],
+    [
+      [
+        2,
+        2
+      ],
+      0,
+      61
+    ],
+    [
+      [
+        1,
+        1
+      ],
+      0,
+      58
+    ]
+  ],
+  "caveat": "CPU source, not native ETC2 decode; left travel diagnostic only."
+}

@@ -5,100 +5,289 @@ using static RailSim.SceneryMesh;
 
 namespace RailSim
 {
-    public sealed class RailWorld : MonoBehaviour
+    public sealed partial class RailWorld : MonoBehaviour
     {
         readonly List<(GameObject group, float centre, float range)> areas =
             new List<(GameObject, float, float)>();
-        readonly List<(MeshRenderer green, MeshRenderer warning)> controlled =
-            new List<(MeshRenderer, MeshRenderer)>();
+        readonly List<(SignalOptics34 head, int at)> controlled =
+            new List<(SignalOptics34,int)>();
         readonly List<Mesh> meshes = new List<Mesh>();
+        readonly List<GameObject> localOnly=new List<GameObject>();
+        readonly List<GameObject> legacyVegetation=new List<GameObject>();
+        TextMesh forestBoard,forestHeading;
+        Transform extensionRoot,buildParent;
+        readonly HashSet<int> extraChunks=new HashSet<int>();
+        GameObject oldPortal;
+        SceneryMesh extraBuilder;
+        bool coast,meeting;
+        Transform loopRoot;PointBlades lowPoints,highPoints;SignalOptics34 opposingHead,guardHead;
+        SceneryMesh passingReserve;
+        readonly List<GameObject> defaultCover=new List<GameObject>();
+        sealed class FrogPair{public int d;public Transform parent;public GameObject normal,cut;}
+        readonly List<FrogPair> frogs=new List<FrogPair>();
+        int displayCode=-1, displaySeconds=-1;
         RailRoute route;
-        Material corridor, lettering, green, yellow, red;
+        Material corridor, lettering;
+        SignalOptics34.Palette signalPalette;
+        VegRender flora;CoastDressing shore;TrackWorkers34 workers;JourneyId selectedJourney;
+        bool surfaceReady;int surfaceProfile=-1;
+        internal bool ReplacementForest=>flora!=null && flora.Ready;
+        public void UpdateEnvironment(float metres,Vector3 eye,bool ultra,int pressure=0,float visualSeconds=0)
+        {
+            // Submitted each rendered frame; quality never controls physics or signal clearance.
+            if(surfaceReady)
+            {
+                int key=(ultra?3:0)+pressure;
+                if(surfaceProfile!=key){
+                    surfaceProfile=key;float range=(ultra?145:83)*(pressure==0?1:pressure==1?.84f:.67f);
+                    corridor.SetVector("_SurfaceMaps29",new Vector4(1,ultra?.92f:.72f,range,1));
+                }
+            }
+            crossingVis?.Update(eye,ultra,pressure);pack37?.Update(eye,ultra,pressure);
+            workers?.Present(metres,eye,selectedJourney,ultra,pressure,visualSeconds);
+            shore?.Update(metres,ultra,pressure);
+            if(ReplacementForest)flora.Update(Focus39(metres),eye,selectedJourney,ultra,pressure);
+        }
         Texture2D grain;
         float lastView = float.NegativeInfinity;
+        internal float CameraFocus39=float.NaN;float lastCamera39=float.NaN;int drawRev39=-1;
+        float Focus39(float player)=>float.IsNaN(CameraFocus39)?player:CameraFocus39;
         bool lastUltra, lastRed;
 
         public void Initialize(RailRoute alignment)
         {
-            route = alignment;
-            grain = CreateSurfaceGrain();
+            route = alignment;passingReserve=new SceneryMesh(meshes,1400);
+            grain = Resources.Load<Texture2D>("SurfaceGrain");
             corridor = new Material(Resources.Load<Shader>("Corridor"));
             corridor.SetTexture("_Grain",grain);
+            var gravel=Resources.Load<Texture2D>("Surfaces29/Ballast29");var floor=Resources.Load<Texture2D>("Surfaces29/Floor29");
+            surfaceReady=gravel && floor;
+            if(surfaceReady){corridor.SetTexture("_Ballast29",gravel);corridor.SetTexture("_Floor29",floor);corridor.SetVector("_SurfaceMaps29",new Vector4(1,.92f,145,1));}
+            TrackScan35.Bind(corridor);corridor.SetTexture("_Water39",Resources.Load<Texture2D>("Environment39/LakeWave39"));
+            flora=new VegRender(route,transform,corridor);shore=new CoastDressing(meshes,corridor);workers=TrackWorkers34.TryCreate(route,transform);
             lettering = new Material(Resources.Load<Shader>("StationType"));
             UpdateFont(Art.Font);
             Font.textureRebuilt += UpdateFont;
-            green = Art.Glow("Clear", new Color(.035f,1,.48f),3);
-            yellow = Art.Glow("Caution", new Color(1,.58f,.01f),3);
-            red = Art.Glow("Stop", new Color(1,.025f,.008f),3);
+            signalPalette = new SignalOptics34.Palette(corridor);
 
             var m = new SceneryMesh(meshes);
+            var reserve=new SceneryMesh(meshes,1400);
             for (int d = -350; d < 3650; d += 100)
             {
-                var part = Area("Line " + d, d+50, 50);
-                Countryside.Section(m,route,d);
-                m.Flush(part,"Land and forest",corridor);
-                TrackWorks.Line(m,route,d);
-                m.Flush(part,"Permanent way",corridor);
-                TrackWorks.CloseDetails(m,route,d);
-                Countryside.Verge(m,route,d);
-                var detail = m.Flush(part,"Clips and grasses",corridor,false);
-                areas.Add((detail.gameObject,d+50,-1));
+                BuildChunk(m,reserve,d,false);
             }
-            Station(m,0,"СОСНОВАЯ");
+            pack37=SosnovayaPack37.Open();if(pack37!=null)NewStation37(m);else Station(m,0,"СОСНОВАЯ");
             Station(m,Line.Terminus,"ОЗЁРНАЯ");
-            Signal(m,Line.Departure,green);
-            Signal(m,Line.Distant,yellow);
-            Signal(m,Line.Signal,red);
-            Signal(m,Line.Exit,red);
+            BackSignal39(m,GameBlock39.WestEnd);
+            Signal(m,Line.Departure);
+            Signal(m,Line.Distant);
+            Signal(m,Line.Signal);
+            Signal(m,Line.Exit);
             foreach (int d in new[] { 28,360,2220,2650 })
                 Board(m,d,Line.Limit(d).ToString(),false);
             Board(m,Line.Terminus+Line.LocoLength/2,"ОП",true);
+            var halt=LocalChild(Area(ServicePlan.HaltName,ServicePlan.Halt-84,108),"Local 703 halt");
+            ForestHalt.Build(m,route);StationFittings.Build(m,route,PlatformStop.ForestHalt);m.Flush(halt,"Platform, timber shelters and station",corridor);
+            foreach(int d in new[]{ForestHalt.NameA,ForestHalt.NameB})
+                Label(halt,route.At(d),4.96f,3.14f,-.072f,"ЛЕСНАЯ ПОЛЯНА",.072f,Color.white);
+            forestHeading=Label(halt,route.At(ForestHalt.BoardAt),5.15f,3.76f,-.109f,"№ 703  ·  ОЗЁРНАЯ",.052f,new Color(.83f,.93f,.87f));
+            forestBoard=Label(halt,route.At(ForestHalt.BoardAt),5.15f,3.33f,-.109f,"ОТПР.  +"+ServicePlan.Clock(ServicePlan.MidDepartureDue),.049f,new Color(1f,.79f,.31f));
+            Board(m,ServicePlan.Approach,"50",false,true);Board(m,ServicePlan.Release,"100",false,true);
+            Board(m,ServicePlan.Halt+Line.LocoLength/2,"ОП",true,true);
+            PutEnvironment39();ExtStation39(halt,ServicePlan.Halt-38,5.95f,260);
+            crossingVis=CrossVisual38.Create(route,transform,corridor,meshes);SelectService(JourneyId.Clear);
             UpdateView(0,true,false);
+        }
+
+        void BuildChunk(SceneryMesh m,SceneryMesh reserve,int d,bool extra)
+        {
+                var part = Area("Line " + d, d+50, 50);
+                bool site=d<=ServicePlan.DeckEnd+3 && d+100>=ServicePlan.DeckStart-2;
+                bool siding=d+100>=MeetPlan.LowJoin-16&&d<=MeetPlan.HighJoin+16;
+                Countryside.Section(m,route,d,site?reserve:null,d==3550?reserve:null,siding?passingReserve:null,surfaceReady,ReplacementForest);
+                if(passingReserve.HasGeometry)Cover(passingReserve.Flush(part,"Passing reserve trees",corridor).gameObject);
+                if(d==3550){oldPortal=reserve.Flush(part,"Legacy end portal",corridor).gameObject;}
+                if(reserve!=null && reserve.HasGeometry)legacyVegetation.Add(reserve.Flush(part,"Optional forest edge",corridor).gameObject);
+                m.Flush(part,"Land and forest",corridor);shore.Build(part,route,d);
+                if(!extra || d<CapePlan.Exit)
+                {
+                    TrackWorks.Line(m,route,d);var normal=m.Flush(part,"Permanent way",corridor);
+                    if(PassingAlignment.HasFrog(d)){var pair=new FrogPair{d=d,parent=part,normal=normal.gameObject};frogs.Add(pair);if(meeting)SelectFrog(pair,true);}
+                    TrackWorks.CloseDetails(m,route,d);TrackVerge29.Shoulder(m,route,d);
+                }
+                TrackVerge29.Section(m,route,d,site?reserve:null,siding?passingReserve:null);
+                var detail = m.Flush(part,"Clips and grasses",corridor,false);
+                if(reserve!=null && reserve.HasGeometry)legacyVegetation.Add(reserve.Flush(detail.transform,"Optional verge",corridor,false).gameObject);
+                if(passingReserve.HasGeometry)Cover(passingReserve.Flush(detail.transform,"Passing reserve verge",corridor,false).gameObject);
+                areas.Add((detail.gameObject,d+50,-1));
+        }
+        void Cover(GameObject g){defaultCover.Add(g);g.SetActive(!meeting);}
+        void SelectFrog(FrogPair p,bool active)
+        {
+            if(active && p.cut==null)
+            {
+                var m=new SceneryMesh(meshes);TrackWorks.Line(m,route,p.d,true);p.cut=m.Flush(p.parent,"Through way with cast crossing",corridor).gameObject;
+            }
+            p.normal.SetActive(!active);if(p.cut!=null)p.cut.SetActive(active);
+        }
+        void EnsureLoop()
+        {
+            if(loopRoot!=null)return;
+            loopRoot=new GameObject("Passing loop 707").transform;loopRoot.SetParent(transform,false);
+            var m=new SceneryMesh(meshes);buildParent=loopRoot;
+            Wayside39(6,3511,3.60f,180);Wayside39(6,4251,3.60f,0); // between fully separated tracks
+            for(int d=MeetPlan.LowJoin;d<MeetPlan.HighJoin;d+=100)
+            {
+                int end=Mathf.Min(d+100,MeetPlan.HighJoin);var section=Area("Siding "+d,(d+end)*.5f,(end-d)*.5f);
+                PassingWay.Section(m,route,d,end);m.Flush(section,"Siding rail, ballast and overhead",corridor);
+            }
+            foreach(float f in new[]{PassingAlignment.LowFrog,PassingAlignment.HighFrog})
+            {var patch=Area("Cast crossing "+(int)f,f,8);PassingWay.Crossing(m,route,f);m.Flush(patch,"47 mm flangeways and check rails",corridor);}
+            var low=Area("West turnout",MeetPlan.LowJoin+17,30);lowPoints=new PointBlades(low,route,false,corridor,meshes);
+            var high=Area("East turnout",MeetPlan.HighJoin-17,30);highPoints=new PointBlades(high,route,true,corridor,meshes);
+            foreach(int d in new[]{MeetPlan.LowJoin+24,MeetPlan.HighJoin-24})
+            {var g=Area("Point hut "+d,d,12);PassingWay.Cabinet(m,route,d);m.Flush(g,"Point machine cabinets",corridor);}
+            foreach(int d in new[]{MeetPlan.LowParallel+19,MeetPlan.HighParallel-16})
+            {
+                var r=Area("БЕРЕГОВОЙ РАЗЪЕЗД "+d,d,0);var pos=route.At(d);m.Frame(pos);
+                m.Box(11.9f,1.02f,0,.13f,3.55f,.13f,Paint(0x75837E,Steel));m.Box(11.9f,2.62f,0,4.2f,.81f,.15f,Paint(0x284959,Steel));
+                m.Flush(r,"Dispatch identification",corridor);Label(r,pos,11.9f,2.64f,-.085f,"РЗД. БЕРЕГОВОЙ",.073f,Color.white);
+            }
+            var west=Area("Opposing exit 3550",3550,0);var op=PassingAlignment.West(route,MeetPlan.Arc(3550));
+            opposingHead=SignalOptics34.Build(m,west,op,corridor,signalPalette,meshes,5.04f,4.15f,false,null,pack37);
+            if(pack37!=null)SignalFoundation37.Install(meshes,west,corridor,route,3550,op,false);
+            opposingHead.Set(Aspect.Stop);
+            guardHead=BackSignal39(m,MeetPlan.LowClear);
+            guardHead.Set(Aspect.Clear);buildParent=null;
+        }
+        public void DispatchView(Trip trip)
+        {
+            foreach(var lamp in controlled){
+                var a=GameBlock39.Legacy(trip,lamp.at,1,true);lamp.head.Animate39(a,GameBlock39.Blink(a,lamp.at),trip.Elapsed);
+            }
+            foreach(var lamp in returning39){
+                var a=GameBlock39.Legacy(trip,lamp.at,-1,true);lamp.head.Animate39(a,GameBlock39.Blink(a,lamp.at),trip.Elapsed);
+            }
+            if(!meeting||loopRoot==null)return;var q=trip.Traffic;
+            lowPoints.Set(1-q.WestThrow/(float)MeetPlan.ThrowTicks);highPoints.Set(q.EastThrow/(float)MeetPlan.ThrowTicks);
+            opposingHead.Animate39(q.WestProved&&!q.Exited&&trip.OppCentre-Line.LocoLength*.5f>3550?Aspect.Clear:Aspect.Stop,false,trip.Elapsed);
+        }
+        void EnsureExtension()
+        {
+            if(extensionRoot!=null)return;
+            extensionRoot=new GameObject("Coastal extension 705").transform;
+            extensionRoot.SetParent(transform,false);
+            extraBuilder=new SceneryMesh(meshes);var m=extraBuilder;buildParent=extensionRoot;
+            var station=Area(CapePlan.Name,CapePlan.End-82,145);
+            ExtStation39(station,CapePlan.End-77,7.37f,260);CapeTerminal.Build(m,route);StationFittings.Build(m,route,PlatformStop.Cape);m.Flush(station,"Maritime terminal, jetty and beacon",corridor);
+            foreach(int z in new[]{-129,8})Label(station,route.At(CapePlan.End+z),5.6f,3.36f,-.126f,"СЕВЕРНЫЙ МЫС",.078f,Color.white);
+            Label(station,route.At(CapePlan.End-74),8.06f,5.55f,-.63f,"СЕВЕРНЫЙ МЫС",.063f,Color.white);
+            Board(m,CapePlan.Accel,"85",false);Board(m,CapePlan.Slow,"65",false);Board(m,CapePlan.Approach,"40",false);
+            Board(m,CapePlan.End+Line.LocoLength/2,"ОП",true);
+            BackSignal39(m,MeetPlan.LowClear);Signal(m,CapePlan.Distant);Signal(m,CapePlan.Signal);Signal(m,CapePlan.Exit);
+            buildParent=null;
+        }
+        void AddExtra(int d)
+        {
+            if(!extraChunks.Add(d))return;
+            buildParent=extensionRoot;BuildChunk(extraBuilder,null,d,true);buildParent=null;
+        }
+        void StreamExtra(float metres,bool ultra)
+        {
+            if(!coast || Mathf.Max(metres,Focus39(metres))<3650-(ultra?1460:895)*ViewSettings39.Scale-100)return;
+            // Under a restored train and its tail there must be track immediately.
+            // Further terrain is filled near-first, at most one new chunk per frame.
+            int nearest=-1;float min=99999;float radius=(ultra?1460:895)*ViewSettings39.Scale;float cameraS=Focus39(metres);
+            for(int d=3650;d<6050;d+=100)
+            {
+                if(extraChunks.Contains(d))continue;
+                if(d<=metres+20 && d+100>=metres-205){AddExtra(d);continue;}
+                float dist=Mathf.Abs(d+50-cameraS);
+                if(dist<min && dist<=radius){nearest=d;min=dist;}
+            }
+            if(nearest>=0)AddExtra(nearest);
+        }
+
+        Transform LocalChild(Transform parent,string name)
+        {
+            var o=new GameObject(name);o.transform.SetParent(parent,false);localOnly.Add(o);return o.transform;
+        }
+        public void SelectService(JourneyId service)
+        {
+            CameraFocus39=float.NaN;StationMessage37("СОСНОВАЯ  /  ПУТЬ I",false);selectedJourney=service;bool changed=coast!=CapePlan.Coastal(service) || meeting!=(service==JourneyId.Meet707);coast=CapePlan.Coastal(service);meeting=service==JourneyId.Meet707;
+            if(coast)EnsureExtension();if(meeting)EnsureLoop();if(loopRoot!=null)loopRoot.gameObject.SetActive(meeting);
+            foreach(var o in defaultCover)if(o.activeSelf==meeting)o.SetActive(!meeting);foreach(var p in frogs)SelectFrog(p,meeting);
+            bool local=service==JourneyId.Local703 || coast;
+            if(extensionRoot!=null)extensionRoot.gameObject.SetActive(coast);
+            oldPortal.SetActive(!coast);
+            if(forestHeading){forestHeading.text=meeting?"№ 707  ·  СЕВЕРНЫЙ МЫС":coast?"№ 705  ·  СЕВЕРНЫЙ МЫС":"№ 703  ·  ОЗЁРНАЯ";forestHeading.characterSize=coast?.0375f:.052f;}
+            if(changed)lastView=float.NegativeInfinity;
+            foreach(var o in localOnly)if(o.activeSelf!=local)o.SetActive(local);
+            foreach(var o in legacyVegetation)if(o.activeSelf==local)o.SetActive(!local);
+            displayCode=displaySeconds=-1;
+        }
+        public void PassengerBoard(Trip trip,float metres)
+        {
+            if(pack37!=null&&Mathf.Abs(metres)<330)StationMessage37(trip.DoorsLocked?(trip.OriginServed?"ПУТЬ I  /  ОТПРАВЛЕНИЕ":"ПУТЬ I  /  "+trip.GoalName):"ПУТЬ I  /  ПОСАДКА",false);
+            if(!trip.Local || !forestBoard || Mathf.Abs(metres-ServicePlan.Halt)>290)return;
+            string dest39=trip.Return39?"ОБРАТНЫЙ / СОСНОВАЯ":meeting?"№ 707  ·  СЕВЕРНЫЙ МЫС":coast?"№ 705  ·  СЕВЕРНЫЙ МЫС":"№ 703  ·  ОЗЁРНАЯ";
+            if(forestHeading&&forestHeading.text!=dest39)forestHeading.text=dest39;
+            int c=trip.MidServed?4:trip.ServiceStop==PlatformStop.ForestHalt?
+                trip.Doors==DoorPhase.Closing?3:trip.CanCloseDoors?2:1:0;
+            int sec=c==1?Mathf.Max(0,Mathf.CeilToInt((trip.Return39?(int)(trip.Due*(1f-ServicePlan.Halt/(float)trip.EndMark))+12:ServicePlan.MidDepartureDue)-trip.Elapsed)):0;
+            if(c==displayCode && sec==displaySeconds)return;
+            displayCode=c;displaySeconds=sec;
+            forestBoard.text=c==4?"РЕЙС ОТПРАВЛЕН":c==3?"ДВЕРИ ЗАКРЫВАЮТСЯ":c==2?"К ОТПРАВЛЕНИЮ":
+                c==1?$"ПОСАДКА  ·  {sec} С":"ОТПР.  +"+ServicePlan.Clock(trip.Return39?(int)(trip.Due*(1f-ServicePlan.Halt/(float)trip.EndMark))+12:ServicePlan.MidDepartureDue);
         }
 
         Transform Area(string title, float centre, float extent)
         {
             var root = new GameObject(title);
-            root.transform.SetParent(transform,false);
+            root.transform.SetParent(buildParent!=null?buildParent:transform,false);
             areas.Add((root,centre,extent));
             return root.transform;
         }
 
         public void UpdateView(float metres, bool ultra, bool redSignal)
         {
+            int priorCount=extraChunks.Count;StreamExtra(metres,ultra);
             bool initial = float.IsNegativeInfinity(lastView);
             if (initial || lastRed != redSignal)
             {
                 foreach (var lights in controlled)
                 {
-                    lights.green.enabled = !redSignal;
-                    lights.warning.enabled = redSignal;
+                    lights.head.Set(SignalAspect34.Forward(lights.at,coast,redSignal));
                 }
                 lastRed = redSignal;
             }
-            if (Mathf.Abs(lastView - metres) < 10 && ultra == lastUltra) return;
+            float cs=Focus39(metres);if(priorCount==extraChunks.Count&&Mathf.Abs(lastView-metres)<10&&Mathf.Abs(lastCamera39-cs)<10&&drawRev39==ViewSettings39.Revision&&ultra==lastUltra)return;
+            lastCamera39=cs;drawRev39=ViewSettings39.Revision;
             lastView = metres;
             lastUltra = ultra;
             foreach (var area in areas)
             {
-                float radius = area.range < 0 ? (ultra ? 240 : 135) : area.range + (ultra ? 1300 : 730);
-                bool visible = Mathf.Abs(metres - area.centre) <= radius;
+                float radius = area.range < 0 ? (ultra ? 240 : 135)*ViewSettings39.Scale : area.range + (ultra ? 1300 : 730)*ViewSettings39.Scale;
+                bool visible = Mathf.Abs(cs-area.centre)<=radius || Mathf.Abs(metres-area.centre)<=Mathf.Min(radius,210f+Mathf.Max(0,area.range));
                 if (area.group.activeSelf != visible) area.group.SetActive(visible);
             }
         }
 
         void Station(SceneryMesh m, int stop, string title)
         {
-            var root = Area(title,stop-62,82);
+            var root = Area(title,stop-83,106);
             PassengerStation.Build(m,route.At(stop),stop != 0);
+            StationFittings.Build(m,route,stop==0?PlatformStop.Sosnovaya:PlatformStop.Ozyornaya);
             m.Flush(root,title,corridor);
             for (int d = -126; d <= 14; d += 70)
                 Label(root,route.At(stop+d),5.4f,3.46f,-.09f,title,.091f,Color.white);
         }
 
-        void Board(SceneryMesh m, int d, string text, bool stopping)
+        void Board(SceneryMesh m, int d, string text, bool stopping, bool local=false)
         {
             var root = Area(text,d,0);
+            if(local)root=LocalChild(root,"Local route marker");
+            if(stopping){PlaceSign39(root,9,d,4.35f,180,true);return;}
             var pose = route.At(d);
             m.Frame(pose);
             m.Box(2.93f,.74f,0,.1f,3.14f,.1f,Paint(0x73767B,Steel));
@@ -108,7 +297,7 @@ namespace RailSim
             Label(root,pose,2.93f,2.4f,-.083f,text,.065f,stopping ? Color.white : Color.black);
         }
 
-        void Label(Transform root, TrackPose pose, float x, float y, float z, string title, float size, Color ink)
+        TextMesh Label(Transform root, TrackPose pose, float x, float y, float z, string title, float size, Color ink)
         {
             var label = new GameObject(title);
             label.transform.SetParent(root,false);
@@ -123,100 +312,74 @@ namespace RailSim
             var renderer = label.GetComponent<MeshRenderer>();
             renderer.sharedMaterial = lettering;
             renderer.shadowCastingMode = ShadowCastingMode.Off;
+            return type;
         }
 
+        string boardHeading39,boardStatus39;bool boardDirty39=true;int boardSettle39;
+        static void FitBoard39(TextMesh text,float maxWidth,float maxHeight){
+            if(!text)return;
+            var rr=text.GetComponent<MeshRenderer>();if(!rr)return;
+            text.transform.localScale=Vector3.one;
+            // Bounds are in local space, independent of track bearing, camera angle and DPI.
+            var bounds=rr.localBounds;float width=bounds.size.x+2*Mathf.Abs(bounds.center.x);
+            float height=bounds.size.y+2*Mathf.Abs(bounds.center.y);
+            float fit=Mathf.Min(1f,Mathf.Min(maxWidth/Mathf.Max(.001f,width),maxHeight/Mathf.Max(.001f,height)));
+            text.transform.localScale=Vector3.one*fit;
+        }
+        void LateUpdate(){
+            if(!forestBoard||!forestHeading)return;if(!forestBoard.gameObject.activeInHierarchy||!forestHeading.gameObject.activeInHierarchy){boardDirty39=true;return;}
+            if(boardDirty39||boardHeading39!=forestHeading.text||boardStatus39!=forestBoard.text)boardSettle39=3;
+            if(boardSettle39<=0)return;boardSettle39--;
+            boardDirty39=false;boardHeading39=forestHeading.text;boardStatus39=forestBoard.text;
+            FitBoard39(forestHeading,4.40f,.38f);FitBoard39(forestBoard,4.40f,.36f);
+        }
         void UpdateFont(Font font)
         {
-            if (font == Art.Font) lettering.mainTexture = font.material.mainTexture;
+            if (font == Art.Font){lettering.mainTexture = font.material.mainTexture;boardDirty39=true;}
         }
 
-        void Signal(SceneryMesh m, int d, Material restrictive)
+        readonly List<(SignalOptics34 head,int at)> returning39=new List<(SignalOptics34,int)>();
+        SignalOptics34 BackSignal39(SceneryMesh m,int at){
+            foreach(var b in returning39)if(b.at==at)return b.head;
+            var root=Area("Обратный сигнал "+at,at,0);var p=route.At(at);
+            var west=new TrackPose(p.Position,p.Rotation*Quaternion.Euler(0,180,0));
+            var h=SignalOptics34.Build(m,root,west,corridor,signalPalette,meshes,5.45f,4.25f,false,null,pack37);
+            if(pack37!=null)SignalFoundation37.Install(meshes,root,corridor,route,at,west,false);
+            h.Set(at==GameBlock39.WestEnd?Aspect.Stop:Aspect.Clear);returning39.Add((h,at));return h;
+        }
+        internal void FleetSignals39(FleetDrive35 r,float front,float tail){
+            float clock=r.Elapsed;foreach(var lamp in controlled){
+                var a=GameBlock39.Head(lamp.at,1,true,Aspect.Clear,tail,front,true,false,0,0);
+                lamp.head.Animate39(a,GameBlock39.Blink(a,lamp.at),clock);
+            }
+            foreach(var lamp in returning39){
+                var a=GameBlock39.Head(lamp.at,-1,true,Aspect.Clear,tail,front,true,false,0,0);
+                lamp.head.Animate39(a,GameBlock39.Blink(a,lamp.at),clock);
+            }
+            if(meeting&&loopRoot!=null)opposingHead.Animate39(r.OpposingStarted&&r.OpposingChain-FleetProfile36.FreightLead*.5f>3550?Aspect.Clear:Aspect.Stop,false,clock);
+        }
+        void Signal(SceneryMesh m, int d)
         {
-            var root = Area("Signal " + d,d,0);
-            m.Frame(route.At(d));
-            var charcoal = Paint(0x232527);
-            m.Box(3.2f,.02f,0,.53f,1.56f,.59f,Paint(0x838579));
-            m.Box(3.2f,2.48f,0,.22f,5.5f,.22f,Paint(0xD6D5CD));
-            m.Box(3.2f,4.91f,-.15f,.69f,1.79f,.25f,charcoal);
-            for (int i = 0; i < 3; i++)
-                m.Box(3.2f,4.59f+i*.54f,-.39f,.48f,.05f,.37f,charcoal);
-            m.Flush(root,"Mast",corridor);
-            bool fixedAspect = d == Line.Departure || d == Line.Exit;
-            if (fixedAspect)
-            {
-                Lens(m,root,restrictive == green ? 5.45f : 4.37f,restrictive);
-                return;
-            }
-            var clear = Lens(m,root,5.45f,green);
-            var warning = Lens(m,root,restrictive == red ? 4.37f : 4.91f,restrictive);
-            controlled.Add((clear,warning));
+            var root=Area("Signal "+d,d,0);
+            bool distant=d==Line.Distant||d==CapePlan.Distant;
+            Aspect? fixedAspect=d==CapePlan.Exit?Aspect.Stop:(Aspect?)null;
+            var head=SignalOptics34.Build(m,root,route.At(d),corridor,signalPalette,meshes,5.45f,4.25f,distant,fixedAspect,pack37);
+            if(pack37!=null)SignalFoundation37.Install(meshes,root,corridor,route,d,route.At(d),false);
+            head.Set(SignalAspect34.Forward(d,coast,false));
+            controlled.Add((head,d));if(d!=CapePlan.Exit)BackSignal39(m,d);
         }
 
-        MeshRenderer Lens(SceneryMesh m, Transform root, float y, Material glass)
-        {
-            Vector3 centre = m.Point(3.2f,y,-.29f);
-            for (int i = 0; i < 24; i++)
-            {
-                float a = i * Mathf.PI / 12;
-                float b = (i+1) * Mathf.PI / 12;
-                m.Triangle(centre, m.Point(3.2f + Mathf.Sin(a)*.194f,y + Mathf.Cos(a)*.194f,-.29f),
-                    m.Point(3.2f + Mathf.Sin(b)*.194f,y + Mathf.Cos(b)*.194f,-.29f), Paint(0xFFFFFF));
-            }
-            return m.Flush(root,"Lens",glass,false);
-        }
-
-        // RGB stores fine grit, larger patches and the bevelled edges of individual ballast stones.
-        static Texture2D CreateSurfaceGrain()
-        {
-            const int size = 256, cells = 32;
-            var tile = new Texture2D(size,size,TextureFormat.RGBA32,true,true)
-            {
-                name = "Ballast and grit", anisoLevel = 4, filterMode = FilterMode.Trilinear
-            };
-            var random = new System.Random(178);
-            var seeds = new Vector2[cells*cells];
-            var tones = new byte[seeds.Length];
-            for (int i = 0; i < seeds.Length; i++)
-            {
-                seeds[i] = new Vector2((float)random.NextDouble(),(float)random.NextDouble());
-                tones[i] = (byte)random.Next(84,242);
-            }
-            var pixels = new Color32[size*size];
-            for (int y = 0; y < size; y++)
-            for (int x = 0; x < size; x++)
-            {
-                Vector2 pixel = new Vector2(x,y) * (cells / (float)size);
-                int winner = 0;
-                float closest = 8, second = 8;
-                for (int row = (int)pixel.y-1; row <= (int)pixel.y+1; row++)
-                for (int col = (int)pixel.x-1; col <= (int)pixel.x+1; col++)
-                {
-                    int i = ((row + cells) % cells) * cells + (col + cells) % cells;
-                    float distance = (seeds[i] + new Vector2(col,row) - pixel).sqrMagnitude;
-                    if (distance < closest)
-                    {
-                        second = closest;
-                        closest = distance;
-                        winner = i;
-                    }
-                    else if (distance < second) second = distance;
-                }
-                byte bevel = (byte)(tones[winner] * Mathf.Clamp01((second - closest) * 11));
-                pixels[y*size+x] = new Color32((byte)random.Next(256),tones[winner],bevel,255);
-            }
-            tile.SetPixels32(pixels);
-            tile.Apply(true,true);
-            return tile;
-        }
-
+        CrossVisual38 crossingVis;internal void RoadState38(Crossing38 r){crossingVis?.Present(r);}
         void OnDestroy()
         {
+            if(pedestrians37!=null)foreach(var a in pedestrians37)a.Dispose();pack37?.Dispose();workers?.Dispose();
+            crossingVis?.Dispose();flora?.Dispose();shore?.Dispose();
             Font.textureRebuilt -= UpdateFont;
             foreach (Mesh mesh in meshes)
                 Destroy(mesh);
-            Destroy(grain);
             Destroy(corridor);
             Destroy(lettering);
+            signalPalette?.Dispose();
         }
     }
 }

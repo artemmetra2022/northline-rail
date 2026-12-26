@@ -1,0 +1,14 @@
+PASS 2750x1260 safe 0/0/0/0 scale=1.750: 10 projected physical actions + HUD
+PASS 2750x1260 safe 89/50/0/40 scale=1.694: 10 projected physical actions + HUD
+PASS 1920x1080 safe 75/0/0/32 scale=1.456: 10 projected physical actions + HUD
+PASS 2340x1080 safe 48/48/0/0 scale=1.500: 10 projected physical actions + HUD
+PASS 1600x900 safe 0/0/0/0 scale=1.250: 10 projected physical actions + HUD
+PASS 1280x960 safe 0/0/0/0 scale=1.085: 10 projected physical actions + HUD
+PASS 1280x1024 safe 0/0/0/0 scale=1.085: 10 projected physical actions + HUD
+PASS 1280x800 safe 0/0/0/16 scale=1.085: 10 projected physical actions + HUD
+PASS 1180x720 safe 0/0/0/0 scale=1.000: 10 projected physical actions + HUD
+PASS 9 layouts; 90 physical action paths; 1224 engine input frames; 657 assertions. Real TouchCanvas.ReadInput, NorthLine.DirectPointer gate, DriverCab, CabGestures, Trip, projected targets; synthetic overlay and instrumented NorthLine boundary; no Unity native rendering/touch claim.
+
+real	0m4.655s
+user	0m8.228s
+sys	0m2.974s

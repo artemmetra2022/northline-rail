@@ -1,0 +1,62 @@
+PNG full chunk CRC verification passed
+VL85Far.railmesh: 28 submesh owners, 42809 vertices, 25387 triangles, 30 material slots; 0 wide-index meshes, 0 tangent calls
+Exterior ray normals VL85Far/BodyA: 88/88 left; 88/88 right; signed means 1.000/1.000
+Exterior ray normals VL85Far/BodyB: 88/88 left; 88/88 right; signed means 1.000/1.000
+LIGHT32 imported VL85Far: 42809 vertex/UV/normals; 25387 triangles unchanged; area-weighted signed face/normal cosine -0.99197
+VL85Mid.railmesh: 28 submesh owners, 138265 vertices, 75342 triangles, 30 material slots; 0 wide-index meshes, 0 tangent calls
+Exterior ray normals VL85Mid/BodyA: 88/88 left; 88/88 right; signed means 1.000/1.000
+Exterior ray normals VL85Mid/BodyB: 88/88 left; 88/88 right; signed means 1.000/1.000
+LIGHT32 imported VL85Mid: 138265 vertex/UV/normals; 75342 triangles unchanged; area-weighted signed face/normal cosine -0.99960
+VL85.railmesh: 28 submesh owners, 310716 vertices, 154702 triangles, 30 material slots; 2 wide-index meshes, 0 tangent calls
+Exterior ray normals VL85/BodyA: 88/88 left; 88/88 right; signed means 1.000/1.000
+Exterior ray normals VL85/BodyB: 88/88 left; 88/88 right; signed means 1.000/1.000
+LIGHT32 imported VL85: 310716 vertex/UV/normals; 154702 triangles unchanged; area-weighted signed face/normal cosine -0.99990
+Tank35Far.railmesh: 7 submesh owners, 8521 vertices, 5860 triangles, 7 material slots; 0 wide-index meshes, 7 tangent calls
+Exterior ray normals Tank35Far/Body: 76/79 left; 78/79 right; signed means 0.815/0.863
+LIGHT32 imported Tank35Far: 8521 vertex/UV/normals; 5860 triangles unchanged; area-weighted signed face/normal cosine 0.98990
+Gondola35Mid.railmesh: 8 submesh owners, 29292 vertices, 20468 triangles, 8 material slots; 0 wide-index meshes, 8 tangent calls
+Exterior ray normals Gondola35Mid/Body: 88/88 left; 88/88 right; signed means 1.000/1.000
+LIGHT32 imported Gondola35Mid: 29292 vertex/UV/normals; 20468 triangles unchanged; area-weighted signed face/normal cosine 0.90763
+CoachFar.railmesh: 11 submesh owners, 25648 vertices, 14763 triangles, 20 material slots; 0 wide-index meshes, 11 tangent calls
+LIGHT32 imported CoachFar: 25648 vertex/UV/normals; 14763 triangles unchanged; area-weighted signed face/normal cosine 0.99327
+EP20Mid.railmesh: 10 submesh owners, 137042 vertices, 161117 triangles, 23 material slots; 1 wide-index meshes, 0 tangent calls
+COLLECTOR35 EP20Mid: exact body+raised triangle multiset; removed=999, head=586; raw GPU shared body=4754088 B, full raised=36682 B, head=19196 B
+LIGHT32 imported EP20Mid: 138001 vertex/UV/normals; 162116 triangles unchanged; area-weighted signed face/normal cosine 0.96958
+Tank35Mid.railmesh: 7 submesh owners, 21677 vertices, 13180 triangles, 7 material slots; 0 wide-index meshes, 7 tangent calls
+Exterior ray normals Tank35Mid/Body: 79/79 left; 79/79 right; signed means 0.899/0.899
+LIGHT32 imported Tank35Mid: 21677 vertex/UV/normals; 13180 triangles unchanged; area-weighted signed face/normal cosine 0.99398
+Gondola35.railmesh: 8 submesh owners, 71686 vertices, 60208 triangles, 8 material slots; 0 wide-index meshes, 8 tangent calls
+Exterior ray normals Gondola35/Body: 88/88 left; 88/88 right; signed means 1.000/1.000
+LIGHT32 imported Gondola35: 71686 vertex/UV/normals; 60208 triangles unchanged; area-weighted signed face/normal cosine 0.99947
+Gondola35Far.railmesh: 8 submesh owners, 12534 vertices, 8802 triangles, 8 material slots; 0 wide-index meshes, 8 tangent calls
+Exterior ray normals Gondola35Far/Body: 88/88 left; 88/88 right; signed means 1.000/1.000
+LIGHT32 imported Gondola35Far: 12534 vertex/UV/normals; 8802 triangles unchanged; area-weighted signed face/normal cosine 0.89903
+CoachMid.railmesh: 11 submesh owners, 40544 vertices, 24077 triangles, 20 material slots; 0 wide-index meshes, 11 tangent calls
+LIGHT32 imported CoachMid: 40544 vertex/UV/normals; 24077 triangles unchanged; area-weighted signed face/normal cosine 0.99408
+Tank35.railmesh: 7 submesh owners, 52036 vertices, 38757 triangles, 7 material slots; 0 wide-index meshes, 7 tangent calls
+Exterior ray normals Tank35/Body: 79/79 left; 79/79 right; signed means 0.905/0.906
+LIGHT32 imported Tank35: 52036 vertex/UV/normals; 38757 triangles unchanged; area-weighted signed face/normal cosine 0.99755
+EP20.railmesh: 10 submesh owners, 647311 vertices, 471144 triangles, 23 material slots; 1 wide-index meshes, 0 tangent calls
+COLLECTOR35 EP20: exact body+raised triangle multiset; removed=1964, head=1156; raw GPU shared body=20902160 B, full raised=86536 B, head=54040 B
+LIGHT32 imported EP20: 649647 vertex/UV/normals; 473108 triangles unchanged; area-weighted signed face/normal cosine 0.99901
+EP20Far.railmesh: 10 submesh owners, 82657 vertices, 102125 triangles, 23 material slots; 0 wide-index meshes, 0 tangent calls
+COLLECTOR35 EP20Far: exact body+raised triangle multiset; removed=421, head=262; raw GPU shared body=2222262 B, full raised=15166 B, head=8228 B
+LIGHT32 imported EP20Far: 83052 vertex/UV/normals; 102546 triangles unchanged; area-weighted signed face/normal cosine 0.94636
+Coach.railmesh: 11 submesh owners, 83822 vertices, 66648 triangles, 20 material slots; 0 wide-index meshes, 11 tangent calls
+LIGHT32 imported Coach: 83822 vertex/UV/normals; 66648 triangles unchanged; area-weighted signed face/normal cosine 0.99846
+DoubleDeck.railmesh: 11 submesh owners, 123577 vertices, 81022 triangles, 14 material slots; 0 wide-index meshes, 0 tangent calls
+Exterior ray normals DoubleDeck/Body: 88/88 left; 88/88 right; signed means 0.988/0.988
+LIGHT32 imported DoubleDeck: 123577 vertex/UV/normals; 81022 triangles unchanged; area-weighted signed face/normal cosine 0.99600
+DoubleDeckMid.railmesh: 11 submesh owners, 61760 vertices, 36229 triangles, 14 material slots; 0 wide-index meshes, 0 tangent calls
+Exterior ray normals DoubleDeckMid/Body: 88/88 left; 88/88 right; signed means 1.000/1.000
+LIGHT32 imported DoubleDeckMid: 61760 vertex/UV/normals; 36229 triangles unchanged; area-weighted signed face/normal cosine 0.99593
+DoubleDeckFar.railmesh: 11 submesh owners, 32649 vertices, 22848 triangles, 14 material slots; 0 wide-index meshes, 0 tangent calls
+Exterior ray normals DoubleDeckFar/Body: 88/88 left; 88/88 right; signed means 1.000/1.000
+LIGHT32 imported DoubleDeckFar: 32649 vertex/UV/normals; 22848 triangles unchanged; area-weighted signed face/normal cosine 0.99464
+Registered 18 real railmesh archives
+Rejected invalid gzip: InvalidDataException
+Rejected truncated logical mesh: EndOfStreamException
+Rejected out-of-range triangle index (adapter guard): ArgumentOutOfRangeException
+Missing-resource matrix: 66 real validator load paths rejected
+Optional packet matrix: 16 subsets, 47 missing actual files, 72 role/slot/index/LOD/atlas/marker corruptions rejected
+PASS 3396 independent adapter assertions executing production StockImporter.OnImportAsset, AndroidBuild.PrepareRendering and ValidateAssets; no native Editor/import/shader compilation.

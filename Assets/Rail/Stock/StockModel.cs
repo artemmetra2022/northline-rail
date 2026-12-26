@@ -13,5 +13,6 @@ namespace RailSim
         }
 
         public Part[] Parts;
+        public Mesh PlayerCollectorBody,PlayerCollectorHead,TrafficCollectorRaised;
     }
 }

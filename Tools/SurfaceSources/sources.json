@@ -1,0 +1,50 @@
+{
+  "gravel_stones": {
+    "page": "https://polyhaven.com/a/gravel_stones",
+    "license": "CC0-1.0",
+    "license_page": "https://polyhaven.com/license",
+    "maps": {
+      "Diffuse": {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/gravel_stones/gravel_stones_diff_1k.jpg",
+        "size": 802344,
+        "sha256": "b77a4c0824f4c860b9230949baca764fdb0651fa0016b2644cd07490f82fac43"
+      },
+      "nor_gl": {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/gravel_stones/gravel_stones_nor_gl_1k.jpg",
+        "size": 1485214,
+        "sha256": "49b4a592f021e7eb44f1638be5309ef6f0c3c8a51e7c857ffb54dc4836a8a070"
+      },
+      "AO": {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/gravel_stones/gravel_stones_ao_1k.jpg",
+        "size": 1078201,
+        "sha256": "5c2ca0c406b4d2b4e7772eb33b2fb861aff788d33fcefe03c4a28861c8d1ea0a"
+      }
+    },
+    "artist": "Amal Kumar",
+    "source_width_m": 2
+  },
+  "forest_leaves_02": {
+    "page": "https://polyhaven.com/a/forest_leaves_02",
+    "license": "CC0-1.0",
+    "license_page": "https://polyhaven.com/license",
+    "maps": {
+      "Diffuse": {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/forest_leaves_02/forest_leaves_02_diffuse_1k.jpg",
+        "size": 437891,
+        "sha256": "2bac85cdc76927fa7dc311037bbbc4dfa2633ea56eb0a24c9cabe163a68c9aa5"
+      },
+      "nor_gl": {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/forest_leaves_02/forest_leaves_02_nor_gl_1k.jpg",
+        "size": 577163,
+        "sha256": "cf6a40ab24f44d3e891a92a1c252416ed1192af54ac92a5704bdfbda0805e290"
+      },
+      "AO": {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/forest_leaves_02/forest_leaves_02_ao_1k.jpg",
+        "size": 436343,
+        "sha256": "b11e01b3c5d1ca4e1d4770f7cde2849e60589e37719f8ea667f607c2a07445ed"
+      }
+    },
+    "artist": "Rob Tuytel",
+    "source_height_m": 3
+  }
+}

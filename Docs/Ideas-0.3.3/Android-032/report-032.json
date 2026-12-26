@@ -1,0 +1,569 @@
+{
+  "apk": "Northline-Rail-0.3.2.apk",
+  "sha256": "1ed5ca5681dbdc5f5d332ed2c1cd350da36149d214e7c54743839df348388dd3",
+  "bytes": 50370479,
+  "scope": "Static Unity serialized resources from 0.3.2; model data checked, native frame not run.",
+  "imported_mask": {
+    "width": 1024,
+    "height": 1024,
+    "format": "ETC2_RGBA8",
+    "mip_count": 11,
+    "red_min": 0,
+    "red_max": 0,
+    "red_mean": 0.0,
+    "fraction_red_at_least_250": 0.0,
+    "alpha_range": [
+      0,
+      255
+    ],
+    "all_mips": [
+      {
+        "level": 0,
+        "width": 1024,
+        "height": 1024,
+        "bytes": 1048576,
+        "min": 0,
+        "max": 0,
+        "mean": 0.0,
+        "nonzero": 0,
+        "above_2": 0,
+        "alpha_range": [
+          0,
+          255
+        ]
+      },
+      {
+        "level": 1,
+        "width": 512,
+        "height": 512,
+        "bytes": 262144,
+        "min": 0,
+        "max": 0,
+        "mean": 0.0,
+        "nonzero": 0,
+        "above_2": 0,
+        "alpha_range": [
+          0,
+          255
+        ]
+      },
+      {
+        "level": 2,
+        "width": 256,
+        "height": 256,
+        "bytes": 65536,
+        "min": 0,
+        "max": 0,
+        "mean": 0.0,
+        "nonzero": 0,
+        "above_2": 0,
+        "alpha_range": [
+          0,
+          255
+        ]
+      },
+      {
+        "level": 3,
+        "width": 128,
+        "height": 128,
+        "bytes": 16384,
+        "min": 0,
+        "max": 0,
+        "mean": 0.0,
+        "nonzero": 0,
+        "above_2": 0,
+        "alpha_range": [
+          13,
+          255
+        ]
+      },
+      {
+        "level": 4,
+        "width": 64,
+        "height": 64,
+        "bytes": 4096,
+        "min": 0,
+        "max": 0,
+        "mean": 0.0,
+        "nonzero": 0,
+        "above_2": 0,
+        "alpha_range": [
+          38,
+          255
+        ]
+      },
+      {
+        "level": 5,
+        "width": 32,
+        "height": 32,
+        "bytes": 1024,
+        "min": 0,
+        "max": 0,
+        "mean": 0.0,
+        "nonzero": 0,
+        "above_2": 0,
+        "alpha_range": [
+          51,
+          254
+        ]
+      },
+      {
+        "level": 6,
+        "width": 16,
+        "height": 16,
+        "bytes": 256,
+        "min": 0,
+        "max": 0,
+        "mean": 0.0,
+        "nonzero": 0,
+        "above_2": 0,
+        "alpha_range": [
+          74,
+          239
+        ]
+      },
+      {
+        "level": 7,
+        "width": 8,
+        "height": 8,
+        "bytes": 64,
+        "min": 0,
+        "max": 0,
+        "mean": 0.0,
+        "nonzero": 0,
+        "above_2": 0,
+        "alpha_range": [
+          97,
+          224
+        ]
+      },
+      {
+        "level": 8,
+        "width": 4,
+        "height": 4,
+        "bytes": 16,
+        "min": 0,
+        "max": 0,
+        "mean": 0.0,
+        "nonzero": 0,
+        "above_2": 0,
+        "alpha_range": [
+          106,
+          201
+        ]
+      },
+      {
+        "level": 9,
+        "width": 2,
+        "height": 2,
+        "bytes": 16,
+        "min": 0,
+        "max": 0,
+        "mean": 0.0,
+        "nonzero": 0,
+        "above_2": 0,
+        "alpha_range": [
+          139,
+          181
+        ]
+      },
+      {
+        "level": 10,
+        "width": 1,
+        "height": 1,
+        "bytes": 16,
+        "min": 0,
+        "max": 0,
+        "mean": 0.0,
+        "nonzero": 0,
+        "above_2": 0,
+        "alpha_range": [
+          166,
+          166
+        ]
+      }
+    ],
+    "serialized_bytes": 1398128
+  },
+  "imported_meshes": {
+    "EP20": {
+      "parts": 10,
+      "vertices": 649539,
+      "triangles": 473012,
+      "shipped_cosine": 0.9990109079087874,
+      "cosine_if_axis_fixed": 2.421923115878404e-05,
+      "part_counts": [
+        [
+          "Axle0",
+          2240,
+          2200
+        ],
+        [
+          "Axle4",
+          2240,
+          2200
+        ],
+        [
+          "Front",
+          36470,
+          38092
+        ],
+        [
+          "Axle3",
+          2240,
+          2200
+        ],
+        [
+          "Body",
+          526689,
+          345536
+        ],
+        [
+          "Rear",
+          36470,
+          38092
+        ],
+        [
+          "Axle5",
+          2240,
+          2200
+        ],
+        [
+          "Axle1",
+          2240,
+          2200
+        ],
+        [
+          "Axle2",
+          2240,
+          2200
+        ],
+        [
+          "Centre",
+          36470,
+          38092
+        ]
+      ]
+    },
+    "EP20Mid": {
+      "parts": 10,
+      "vertices": 137893,
+      "triangles": 162020,
+      "shipped_cosine": 0.9695811923839526,
+      "cosine_if_axis_fixed": 0.023211340775398367,
+      "part_counts": [
+        [
+          "Axle0",
+          787,
+          747
+        ],
+        [
+          "Axle4",
+          787,
+          747
+        ],
+        [
+          "Front",
+          9126,
+          13316
+        ],
+        [
+          "Axle3",
+          787,
+          747
+        ],
+        [
+          "Body",
+          105824,
+          117533
+        ],
+        [
+          "Rear",
+          9121,
+          13317
+        ],
+        [
+          "Axle5",
+          787,
+          747
+        ],
+        [
+          "Axle1",
+          787,
+          747
+        ],
+        [
+          "Axle2",
+          787,
+          747
+        ],
+        [
+          "Centre",
+          9100,
+          13372
+        ]
+      ]
+    },
+    "EP20Far": {
+      "parts": 10,
+      "vertices": 82944,
+      "triangles": 102450,
+      "shipped_cosine": 0.9463655923414424,
+      "cosine_if_axis_fixed": 0.009073887540046352,
+      "part_counts": [
+        [
+          "Axle0",
+          560,
+          520
+        ],
+        [
+          "Axle4",
+          551,
+          511
+        ],
+        [
+          "Front",
+          7481,
+          10683
+        ],
+        [
+          "Axle3",
+          558,
+          518
+        ],
+        [
+          "Body",
+          57257,
+          67534
+        ],
+        [
+          "Rear",
+          7431,
+          10611
+        ],
+        [
+          "Axle5",
+          557,
+          517
+        ],
+        [
+          "Axle1",
+          551,
+          511
+        ],
+        [
+          "Axle2",
+          556,
+          516
+        ],
+        [
+          "Centre",
+          7442,
+          10529
+        ]
+      ]
+    },
+    "Coach": {
+      "parts": 11,
+      "vertices": 80818,
+      "triangles": 71296,
+      "shipped_cosine": 0.9978525883908385,
+      "cosine_if_axis_fixed": 0.9978525883908385,
+      "part_counts": [
+        [
+          "Axle0",
+          2996,
+          2780
+        ],
+        [
+          "Front",
+          9218,
+          7484
+        ],
+        [
+          "DoorLF",
+          240,
+          250
+        ],
+        [
+          "DoorRR",
+          240,
+          250
+        ],
+        [
+          "DoorRF",
+          240,
+          250
+        ],
+        [
+          "DoorLR",
+          240,
+          250
+        ],
+        [
+          "Axle3",
+          2996,
+          2780
+        ],
+        [
+          "Body",
+          49438,
+          44208
+        ],
+        [
+          "Rear",
+          9218,
+          7484
+        ],
+        [
+          "Axle1",
+          2996,
+          2780
+        ],
+        [
+          "Axle2",
+          2996,
+          2780
+        ]
+      ]
+    },
+    "CoachMid": {
+      "parts": 11,
+      "vertices": 38642,
+      "triangles": 24133,
+      "shipped_cosine": 0.9918977613306583,
+      "cosine_if_axis_fixed": 0.9918977613306583,
+      "part_counts": [
+        [
+          "Axle0",
+          1217,
+          945
+        ],
+        [
+          "Front",
+          4276,
+          2544
+        ],
+        [
+          "DoorLF",
+          70,
+          52
+        ],
+        [
+          "DoorRR",
+          69,
+          51
+        ],
+        [
+          "DoorRF",
+          69,
+          51
+        ],
+        [
+          "DoorLR",
+          70,
+          52
+        ],
+        [
+          "Axle3",
+          1217,
+          945
+        ],
+        [
+          "Body",
+          24944,
+          15059
+        ],
+        [
+          "Rear",
+          4276,
+          2544
+        ],
+        [
+          "Axle1",
+          1217,
+          945
+        ],
+        [
+          "Axle2",
+          1217,
+          945
+        ]
+      ]
+    },
+    "CoachFar": {
+      "parts": 11,
+      "vertices": 26406,
+      "triangles": 15064,
+      "shipped_cosine": 0.991605603012877,
+      "cosine_if_axis_fixed": 0.991605603012877,
+      "part_counts": [
+        [
+          "Axle0",
+          1096,
+          832
+        ],
+        [
+          "Front",
+          2079,
+          1321
+        ],
+        [
+          "DoorLF",
+          55,
+          37
+        ],
+        [
+          "DoorRR",
+          56,
+          38
+        ],
+        [
+          "DoorRF",
+          55,
+          37
+        ],
+        [
+          "DoorLR",
+          56,
+          38
+        ],
+        [
+          "Axle3",
+          1096,
+          832
+        ],
+        [
+          "Body",
+          17641,
+          8943
+        ],
+        [
+          "Rear",
+          2080,
+          1322
+        ],
+        [
+          "Axle1",
+          1096,
+          832
+        ],
+        [
+          "Axle2",
+          1096,
+          832
+        ]
+      ]
+    }
+  },
+  "diagnostics": {
+    "ep20_all_three_lod_normal_cosine_gt_0_98": false
+  },
+  "assertions": {
+    "red_zero_all_mips": true,
+    "ep20_all_three_lod_normal_cosine_gt_0_92": true,
+    "ep20_wrong_repeat_axis_cosine_lt_0_06": true,
+    "coach_all_three_normal_cosine_gt_0_98": true
+  },
+  "seconds": 13.768
+}

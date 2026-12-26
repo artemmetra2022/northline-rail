@@ -1,0 +1,3 @@
+PASS: 3 pinned CC0 source files and albedos, 159690 cached pose vertices; fixed GPU vertex/index estimate 9.24 MiB (not profiler RSS).
+PASS: 9396 actual shell/open-slide doorway rays, both right doors x3 coach LODs, up to 1.741 m passenger height, half-width 0.302 m + 15 mm shoulder allowance; no obstructions in crossing strip.
+Per-person triangle counts: [('Walker', 0, 1783), ('Walker', 1, 365), ('Hiker', 0, 1796), ('Hiker', 1, 368), ('Senior', 0, 1792), ('Senior', 1, 367)]

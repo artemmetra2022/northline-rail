@@ -1,0 +1,15 @@
+{
+  "renderer": "llvmpipe (LLVM 19.1.7, 256 bits)",
+  "night_day_mean_linear": [
+    0.3621799647808075,
+    0.17834927141666412,
+    0.07223277539014816
+  ],
+  "terrain_headlight_l1": 0.00543042179197073,
+  "station_lights_l1": 0.03557560220360756,
+  "wet_surface_l1": 0.016739824786782265,
+  "visible_rain_pixels": 542,
+  "glass_deposition_l1": 0.003979026339948177,
+  "glass_post_wipe_l1": 0.0017215366242453456,
+  "comparison": "same camera, geometry, material inputs and fixed display transform; software EGL/OpenGL and a URP API adapter, not Unity"
+}

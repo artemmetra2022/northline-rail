@@ -1,0 +1,4 @@
+EP20 99357 source triangles -> 5312 traffic triangles; 2568 vertices; grid [0.228 0.22  0.334] bounds [ -1.96   0.11 -11.27] [ 1.96  6.08 11.27]
+EP20 520 source triangles -> 229 traffic triangles; 99 vertices; grid [0.253 0.253 0.253] bounds [-1.3  -0.65 -0.65] [1.3  0.65 0.65]
+Coach 11371 source triangles -> 2666 traffic triangles; 1291 vertices; grid [0.329 0.318 0.482] bounds [ -1.43   0.36 -13.41] [ 1.43  4.24 13.41]
+Coach 832 source triangles -> 202 traffic triangles; 104 vertices; grid [0.253 0.253 0.253] bounds [-0.92 -0.45 -0.45] [0.92 0.45 0.45]

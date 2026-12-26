@@ -1,0 +1,54 @@
+{
+  "changed_assets": [
+    "Assets/Rail/Stock/Resources/RollingStock/Coach.railmesh",
+    "Assets/Rail/Stock/Resources/RollingStock/CoachFar.railmesh",
+    "Assets/Rail/Stock/Resources/RollingStock/CoachMid.railmesh",
+    "Assets/Rail/Stock/Resources/RollingStock/body_color.png",
+    "Assets/Rail/Stock/Resources/RollingStock/nrm0.png",
+    "Assets/Rail/Stock/Resources/RollingStock/rough0.png",
+    "Assets/Rail/World/Resources/Traffic/DispatchProxy.bytes"
+  ],
+  "unchanged_production_cs": 82,
+  "maps": {
+    "albedo": 2048,
+    "normal": 2048,
+    "smoothness": 1024,
+    "metallic_max": 0,
+    "smoothness_range": [
+      10,
+      76
+    ]
+  },
+  "lod": {
+    "Near": {
+      "before": 71360,
+      "after": 66648,
+      "saved_pct": 6.6,
+      "parts": 11,
+      "slots": 20,
+      "all_16bit": true,
+      "exact_wheel_geometry": 4,
+      "working_leaf_glass_streams": 4
+    },
+    "Mid": {
+      "before": 24197,
+      "after": 24077,
+      "saved_pct": 0.5,
+      "parts": 11,
+      "slots": 20,
+      "all_16bit": true,
+      "exact_wheel_geometry": 4,
+      "working_leaf_glass_streams": 4
+    },
+    "Far": {
+      "before": 15128,
+      "after": 14763,
+      "saved_pct": 2.41,
+      "parts": 11,
+      "slots": 20,
+      "all_16bit": true,
+      "exact_wheel_geometry": 4,
+      "working_leaf_glass_streams": 4
+    }
+  }
+}

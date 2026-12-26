@@ -1,0 +1,206 @@
+[
+  {
+    "view": "wide",
+    "kind": "Direction",
+    "found": true,
+    "displacementMm": [
+      0,
+      0,
+      7
+    ],
+    "labelDisplacementMm": 6.999948,
+    "action": "direction",
+    "postTitle": "\u0420\u0415\u0412\u0415\u0420\u0421 \u2212",
+    "post0": 7,
+    "post149": 7,
+    "post160": 0,
+    "restored": true
+  },
+  {
+    "view": "wide",
+    "kind": "Emergency",
+    "found": true,
+    "displacementMm": [
+      0,
+      0,
+      7
+    ],
+    "labelDisplacementMm": 6.999948,
+    "action": "emergency",
+    "postTitle": "\u0421\u0411\u0420\u041E\u0421",
+    "post0": 7,
+    "post149": 7,
+    "post160": 0,
+    "restored": true
+  },
+  {
+    "view": "wide",
+    "kind": "Horn",
+    "found": true,
+    "displacementMm": [
+      0,
+      0,
+      7
+    ],
+    "labelDisplacementMm": 7.000003,
+    "action": "horn",
+    "postTitle": "\u0413\u0423\u0414\u041E\u041A",
+    "post0": 7,
+    "post149": 7,
+    "post160": 0,
+    "restored": true
+  },
+  {
+    "view": "wide",
+    "kind": "Wipers",
+    "found": true,
+    "displacementMm": [
+      0,
+      0,
+      7
+    ],
+    "labelDisplacementMm": 7.000003,
+    "action": "wipe",
+    "postTitle": "\u0429\u0401\u0422\u041A\u0418",
+    "post0": 7,
+    "post149": 7,
+    "post160": 0,
+    "restored": true
+  },
+  {
+    "view": "wide",
+    "kind": "Headlamps",
+    "found": true,
+    "displacementMm": [
+      0,
+      0,
+      7
+    ],
+    "labelDisplacementMm": 7.000003,
+    "action": "head",
+    "postTitle": "\u0424\u0410\u0420\u042B",
+    "post0": 7,
+    "post149": 7,
+    "post160": 0,
+    "restored": true
+  },
+  {
+    "view": "wide",
+    "kind": "CabLamp",
+    "found": true,
+    "displacementMm": [
+      0,
+      0,
+      7
+    ],
+    "labelDisplacementMm": 7.000003,
+    "action": "cab",
+    "postTitle": "\u0421\u0412\u0415\u0422",
+    "post0": 7,
+    "post149": 7,
+    "post160": 0,
+    "restored": true
+  },
+  {
+    "view": "mobile",
+    "kind": "Direction",
+    "found": true,
+    "displacementMm": [
+      0,
+      0,
+      7
+    ],
+    "labelDisplacementMm": 6.999948,
+    "action": "direction",
+    "postTitle": "\u0420\u0415\u0412\u0415\u0420\u0421 \u2212",
+    "post0": 7,
+    "post149": 7,
+    "post160": 0,
+    "restored": true
+  },
+  {
+    "view": "mobile",
+    "kind": "Emergency",
+    "found": true,
+    "displacementMm": [
+      0,
+      0,
+      7
+    ],
+    "labelDisplacementMm": 6.999948,
+    "action": "emergency",
+    "postTitle": "\u0421\u0411\u0420\u041E\u0421",
+    "post0": 7,
+    "post149": 7,
+    "post160": 0,
+    "restored": true
+  },
+  {
+    "view": "mobile",
+    "kind": "Horn",
+    "found": true,
+    "displacementMm": [
+      0,
+      0,
+      7
+    ],
+    "labelDisplacementMm": 7.000003,
+    "action": "horn",
+    "postTitle": "\u0413\u0423\u0414\u041E\u041A",
+    "post0": 7,
+    "post149": 7,
+    "post160": 0,
+    "restored": true
+  },
+  {
+    "view": "mobile",
+    "kind": "Wipers",
+    "found": true,
+    "displacementMm": [
+      0,
+      0,
+      7
+    ],
+    "labelDisplacementMm": 7.000003,
+    "action": "wipe",
+    "postTitle": "\u0429\u0401\u0422\u041A\u0418",
+    "post0": 7,
+    "post149": 7,
+    "post160": 0,
+    "restored": true
+  },
+  {
+    "view": "mobile",
+    "kind": "Headlamps",
+    "found": true,
+    "displacementMm": [
+      0,
+      0,
+      7
+    ],
+    "labelDisplacementMm": 7.000003,
+    "action": "head",
+    "postTitle": "\u0424\u0410\u0420\u042B",
+    "post0": 7,
+    "post149": 7,
+    "post160": 0,
+    "restored": true
+  },
+  {
+    "view": "mobile",
+    "kind": "CabLamp",
+    "found": true,
+    "displacementMm": [
+      0,
+      0,
+      7
+    ],
+    "labelDisplacementMm": 7.000003,
+    "action": "cab",
+    "postTitle": "\u0421\u0412\u0415\u0422",
+    "post0": 7,
+    "post149": 7,
+    "post160": 0,
+    "restored": true
+  }
+]

@@ -1,0 +1,8 @@
+Flora29 budget ultra=False pressure=0 batches=49..69 instances=2874..4644 submitted indices=121302..702744 shadow indices=0..0
+Flora29 budget ultra=True pressure=0 batches=69..91 instances=3866..6144 submitted indices=767250..1818690 shadow indices=715740..1741530
+Flora29 budget ultra=False pressure=1 batches=44..67 instances=2874..4644 submitted indices=39858..364026 shadow indices=0..0
+Flora29 budget ultra=True pressure=1 batches=69..91 instances=3866..6144 submitted indices=302394..1077870 shadow indices=250128..999360
+Flora29 budget ultra=False pressure=2 batches=39..55 instances=1913..3454 submitted indices=31770..349134 shadow indices=0..0
+Flora29 budget ultra=True pressure=2 batches=58..74 instances=3285..5175 submitted indices=293004..1062288 shadow indices=0..0
+PASS flora29: six authored CC0 models, all three LODs, 73029 retained placement envelopes, 1 conservative sight removals across five journeys, 14949 chunk ray sets, 31 actual warm-start captures; instancing fallback checked.
+

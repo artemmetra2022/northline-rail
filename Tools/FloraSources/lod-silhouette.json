@@ -1,0 +1,290 @@
+[
+  {
+    "model": "Pine_3",
+    "same_unit_scale": 0.3702306345090417,
+    "angles": [
+      {
+        "degrees": 0,
+        "mid_iou": 0.8721,
+        "mid_coverage_ratio": 1.1407,
+        "far_iou": 0.9814,
+        "far_coverage_ratio": 1.0081
+      },
+      {
+        "degrees": 30,
+        "mid_iou": 0.731,
+        "mid_coverage_ratio": 1.1763,
+        "far_iou": 0.686,
+        "far_coverage_ratio": 0.9745
+      },
+      {
+        "degrees": 60,
+        "mid_iou": 0.874,
+        "mid_coverage_ratio": 1.1349,
+        "far_iou": 0.7233,
+        "far_coverage_ratio": 1.0116
+      },
+      {
+        "degrees": 90,
+        "mid_iou": 0.7435,
+        "mid_coverage_ratio": 1.0683,
+        "far_iou": 0.982,
+        "far_coverage_ratio": 1.0084
+      },
+      {
+        "degrees": 120,
+        "mid_iou": 0.8833,
+        "mid_coverage_ratio": 1.1249,
+        "far_iou": 0.7197,
+        "far_coverage_ratio": 0.9345
+      },
+      {
+        "degrees": 150,
+        "mid_iou": 0.7345,
+        "mid_coverage_ratio": 1.0967,
+        "far_iou": 0.6523,
+        "far_coverage_ratio": 0.9031
+      }
+    ]
+  },
+  {
+    "model": "Pine_5",
+    "same_unit_scale": 0.47296055617235927,
+    "angles": [
+      {
+        "degrees": 0,
+        "mid_iou": 0.9213,
+        "mid_coverage_ratio": 1.0801,
+        "far_iou": 0.9845,
+        "far_coverage_ratio": 1.0078
+      },
+      {
+        "degrees": 30,
+        "mid_iou": 0.7852,
+        "mid_coverage_ratio": 1.1806,
+        "far_iou": 0.6905,
+        "far_coverage_ratio": 0.9689
+      },
+      {
+        "degrees": 60,
+        "mid_iou": 0.8646,
+        "mid_coverage_ratio": 1.1509,
+        "far_iou": 0.7499,
+        "far_coverage_ratio": 1.0465
+      },
+      {
+        "degrees": 90,
+        "mid_iou": 0.7577,
+        "mid_coverage_ratio": 1.0048,
+        "far_iou": 0.9853,
+        "far_coverage_ratio": 1.0074
+      },
+      {
+        "degrees": 120,
+        "mid_iou": 0.8793,
+        "mid_coverage_ratio": 1.1309,
+        "far_iou": 0.7558,
+        "far_coverage_ratio": 1.0323
+      },
+      {
+        "degrees": 150,
+        "mid_iou": 0.7676,
+        "mid_coverage_ratio": 1.1578,
+        "far_iou": 0.6973,
+        "far_coverage_ratio": 0.9565
+      }
+    ]
+  },
+  {
+    "model": "Pine_4",
+    "same_unit_scale": 0.3476052199260112,
+    "angles": [
+      {
+        "degrees": 0,
+        "mid_iou": 0.9318,
+        "mid_coverage_ratio": 1.0663,
+        "far_iou": 0.9805,
+        "far_coverage_ratio": 1.0102
+      },
+      {
+        "degrees": 30,
+        "mid_iou": 0.7851,
+        "mid_coverage_ratio": 1.1141,
+        "far_iou": 0.7246,
+        "far_coverage_ratio": 0.9409
+      },
+      {
+        "degrees": 60,
+        "mid_iou": 0.9193,
+        "mid_coverage_ratio": 1.0795,
+        "far_iou": 0.7614,
+        "far_coverage_ratio": 0.9422
+      },
+      {
+        "degrees": 90,
+        "mid_iou": 0.8044,
+        "mid_coverage_ratio": 1.0443,
+        "far_iou": 0.9822,
+        "far_coverage_ratio": 1.0083
+      },
+      {
+        "degrees": 120,
+        "mid_iou": 0.9173,
+        "mid_coverage_ratio": 1.0824,
+        "far_iou": 0.7325,
+        "far_coverage_ratio": 0.9316
+      },
+      {
+        "degrees": 150,
+        "mid_iou": 0.7962,
+        "mid_coverage_ratio": 1.0855,
+        "far_iou": 0.716,
+        "far_coverage_ratio": 0.9272
+      }
+    ]
+  },
+  {
+    "model": "BirchTree_4",
+    "same_unit_scale": 0.36879557180284656,
+    "angles": [
+      {
+        "degrees": 0,
+        "mid_iou": 0.9407,
+        "mid_coverage_ratio": 1.0506,
+        "far_iou": 0.978,
+        "far_coverage_ratio": 1.0069
+      },
+      {
+        "degrees": 30,
+        "mid_iou": 0.804,
+        "mid_coverage_ratio": 0.9485,
+        "far_iou": 0.7967,
+        "far_coverage_ratio": 0.9188
+      },
+      {
+        "degrees": 60,
+        "mid_iou": 0.9474,
+        "mid_coverage_ratio": 1.0457,
+        "far_iou": 0.6862,
+        "far_coverage_ratio": 0.7811
+      },
+      {
+        "degrees": 90,
+        "mid_iou": 0.7939,
+        "mid_coverage_ratio": 1.1293,
+        "far_iou": 0.9845,
+        "far_coverage_ratio": 1.0051
+      },
+      {
+        "degrees": 120,
+        "mid_iou": 0.9419,
+        "mid_coverage_ratio": 1.0548,
+        "far_iou": 0.7146,
+        "far_coverage_ratio": 0.8207
+      },
+      {
+        "degrees": 150,
+        "mid_iou": 0.8308,
+        "mid_coverage_ratio": 0.9852,
+        "far_iou": 0.8041,
+        "far_coverage_ratio": 0.9337
+      }
+    ]
+  },
+  {
+    "model": "BirchTree_1",
+    "same_unit_scale": 0.2735352664954827,
+    "angles": [
+      {
+        "degrees": 0,
+        "mid_iou": 0.9105,
+        "mid_coverage_ratio": 1.088,
+        "far_iou": 0.9796,
+        "far_coverage_ratio": 1.0076
+      },
+      {
+        "degrees": 30,
+        "mid_iou": 0.7998,
+        "mid_coverage_ratio": 0.9963,
+        "far_iou": 0.7787,
+        "far_coverage_ratio": 0.9408
+      },
+      {
+        "degrees": 60,
+        "mid_iou": 0.941,
+        "mid_coverage_ratio": 1.054,
+        "far_iou": 0.6913,
+        "far_coverage_ratio": 0.8024
+      },
+      {
+        "degrees": 90,
+        "mid_iou": 0.7848,
+        "mid_coverage_ratio": 1.1522,
+        "far_iou": 0.9844,
+        "far_coverage_ratio": 1.0071
+      },
+      {
+        "degrees": 120,
+        "mid_iou": 0.9156,
+        "mid_coverage_ratio": 1.0829,
+        "far_iou": 0.7368,
+        "far_coverage_ratio": 0.9102
+      },
+      {
+        "degrees": 150,
+        "mid_iou": 0.8044,
+        "mid_coverage_ratio": 1.0542,
+        "far_iou": 0.7927,
+        "far_coverage_ratio": 1.0096
+      }
+    ]
+  },
+  {
+    "model": "Bush_Large",
+    "same_unit_scale": 0.9947958381578692,
+    "angles": [
+      {
+        "degrees": 0,
+        "mid_iou": 0.9536,
+        "mid_coverage_ratio": 1.0443,
+        "far_iou": 0.9914,
+        "far_coverage_ratio": 1.0038
+      },
+      {
+        "degrees": 30,
+        "mid_iou": 0.8355,
+        "mid_coverage_ratio": 0.9709,
+        "far_iou": 0.8191,
+        "far_coverage_ratio": 0.9261
+      },
+      {
+        "degrees": 60,
+        "mid_iou": 0.9586,
+        "mid_coverage_ratio": 1.0385,
+        "far_iou": 0.8087,
+        "far_coverage_ratio": 0.9679
+      },
+      {
+        "degrees": 90,
+        "mid_iou": 0.8266,
+        "mid_coverage_ratio": 0.969,
+        "far_iou": 0.9909,
+        "far_coverage_ratio": 1.0042
+      },
+      {
+        "degrees": 120,
+        "mid_iou": 0.9579,
+        "mid_coverage_ratio": 1.0378,
+        "far_iou": 0.7645,
+        "far_coverage_ratio": 0.8846
+      },
+      {
+        "degrees": 150,
+        "mid_iou": 0.8153,
+        "mid_coverage_ratio": 0.9434,
+        "far_iou": 0.7564,
+        "far_coverage_ratio": 0.843
+      }
+    ]
+  }
+]

@@ -1,0 +1,13 @@
+{
+  "build": "0.3.1",
+  "base_zip_sha256": "78fa561fbfb011291d57c1aaa5f18bfa5fc86e49a8bbe7bf80eb0c6d37ed50f7",
+  "technical_sheet_sha256": "a33792ea2fbf3ea17fd1d640b751b33b0913aa3773a92402291236cb3d08cc6e",
+  "actual_json_sha256_manifest": "d2c7ca3353b0441b55d63d099e60d4cf812955c1b285166c3f5cb47580c906ff",
+  "normalized_trees_sha256": "5110d34facb6577676b359bf92a2d991b9896d8db5cb152c12bf4d0835e14627",
+  "representative": 27,
+  "safe_layouts": 9,
+  "layout_trees": 243,
+  "new_screens_and_states": 27,
+  "total_json": 270,
+  "source": "C# controller DriverUI, actual Trip and PracticeStore. Scene is deliberately NOT rendered. Pillow draws UI using shipped fonts; not Android or Unity screenshot."
+}

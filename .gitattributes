@@ -1,0 +1,4 @@
+# Preserve the exact Unity project bytes on every builder, including Windows
+# core.autocrlf=true. TextAsset marker headers and binary asset streams are
+# verified byte-for-byte before a player can be built.
+* -text

@@ -1,0 +1,113 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.Rendering;
+namespace RailSim
+{
+    internal sealed class VegRender : IDisposable
+    {
+        readonly RailRoute route;readonly Transform parent;readonly VegAsset assets;
+        readonly Dictionary<int,List<PlantPose>> cache=new Dictionary<int,List<PlantPose>>();
+        readonly List<int> stale=new List<int>();
+        // One set of reusable instance arrays per spatial bucket. No per-tree GameObjects.
+        readonly Bounds[,] drawBounds=new Bounds[VegAsset.Species,VegAsset.Levels];
+        readonly List<Matrix4x4>[,] draws=new List<Matrix4x4>[VegAsset.Species,VegAsset.Levels];
+        readonly struct PlantPose
+        {
+            internal readonly VegPlan.Plant Plant;internal readonly Vector3 Root;internal readonly Matrix4x4 Matrix;
+            internal PlantPose(VegPlan.Plant plant,Vector3 root)
+            {Plant=plant;Root=root;Matrix=Matrix4x4.TRS(root,Quaternion.Euler(0,plant.Yaw,0),new Vector3(plant.Height*plant.Width,plant.Height,plant.Height*plant.Width));}
+        }
+        internal bool Ready{get;private set;}
+        internal int DrawCalls{get;private set;}
+        internal int Instances{get;private set;}
+        internal int ActiveChunks=>cache.Count;
+        internal VegRender(RailRoute route,Transform parent,Material corridor)
+        {
+            this.route=route;this.parent=parent;
+            try
+            {
+                assets=new VegAsset();
+                for(int i=0;i<VegAsset.Species;i++)for(int l=0;l<VegAsset.Levels;l++)draws[i,l]=new List<Matrix4x4>(256);
+                Ready=true;
+            }
+            catch(Exception e){Debug.LogWarning("Flora29 unavailable: "+e.Message);}
+        }
+        void Add(int chunk)
+        {
+            var src=VegPlan.Build(chunk);var dst=new List<PlantPose>(src.Count);var rays=VegPlan.SightRays(route,chunk);
+            foreach(var p in src)
+            {
+                var root=Countryside.Surface(route,p.X,p.D);
+                if(!VegPlan.Dry(route,p))continue;
+                // Slight planting depth prevents floating roots on a sharply sloped triangle.
+                root-=Vector3.up*(p.Shrub?.035f:.18f);
+                if(!VegPlan.SightSafe(p,root,rays))continue;
+                dst.Add(new PlantPose(p,root));
+            }
+            cache[chunk]=dst;
+        }
+        internal void Update(float metres,Vector3 eye,JourneyId journey,bool ultra,int pressure=0)
+        {
+            if(!Ready)return;
+            int end=CapePlan.Coastal(journey)?VegPlan.CoastEnd:VegPlan.BaseEnd;
+            int centre=VegPlan.Start+Mathf.FloorToInt((metres-VegPlan.Start)/VegPlan.Chunk)*VegPlan.Chunk;
+            int range=ultra?1000:700;if(pressure>1)range-=200;range=ViewSettings39.Vegetation(range); // preserve the 100 m cache lattice
+            int lo=Mathf.Max(VegPlan.Start,centre-range),hi=Mathf.Min(end-VegPlan.Chunk,centre+range);
+            // Warm-start current and immediately visible corridor after restore; two surrounding chunks per frame.
+            if(!cache.ContainsKey(centre))
+            {
+                for(int d=Mathf.Max(lo,centre-300);d<=Mathf.Min(hi,centre+300);d+=VegPlan.Chunk)
+                    if(!cache.ContainsKey(d))Add(d);
+            }
+            int budget=2;
+            for(int r=0;r<=range&&budget>0;r+=VegPlan.Chunk)
+            {
+                int a=centre-r,b=centre+r;
+                if(a>=lo&&a<=hi&&!cache.ContainsKey(a)){Add(a);budget--;}
+                if(budget>0&&b!=a&&b>=lo&&b<=hi&&!cache.ContainsKey(b)){Add(b);budget--;}
+            }
+            stale.Clear();foreach(var k in cache.Keys)if(k<lo-200||k>hi+200||k>=end)stale.Add(k);
+            foreach(int k in stale)cache.Remove(k);
+            DrawCalls=0;Instances=0;
+            // Group by 200 m longitudinal regions and species/LOD. Engine instancing culls
+            // each actual aggregate bound, rather than one giant whole-line cloud.
+            for(int bucket=lo;bucket<=hi;bucket+=2*VegPlan.Chunk)
+            {
+                for(int i=0;i<VegAsset.Species;i++)for(int l=0;l<VegAsset.Levels;l++)draws[i,l].Clear();
+                for(int d=bucket;d<=Mathf.Min(bucket+VegPlan.Chunk,hi);d+=VegPlan.Chunk)
+                {
+                    if(!cache.TryGetValue(d,out var list))continue;
+                    foreach(var pose in list)
+                    {
+                        var p=pose.Plant;if(!VegPlan.Clear(p.D,p.X,p.Shrub,journey)||!VegPlan.FootprintClear(p,journey))continue;
+                        var sq=(pose.Root-eye).sqrMagnitude;
+                        if(sq>(range+140)*(range+140)||p.Shrub&&sq>(p.Species>=6?8100:20736))continue;
+                        int l=VegPlan.Lod(Mathf.Sqrt(sq)/ViewSettings39.Scale,ultra,p.Shrub,pressure);
+                        var batch=draws[p.Species,l];
+                        // Conservative tight bound of rotated mesh's horizontal extent (including wind).
+                        var e=assets.Extents[p.Species,l];
+                        float radius=e.x*p.Height*p.Width;
+                        var low=pose.Root+new Vector3(-radius,e.y*p.Height,-radius);
+                        var high=pose.Root+new Vector3(radius,e.z*p.Height,radius);
+                        var group=drawBounds[p.Species,l];
+                        if(batch.Count==0)group=new Bounds((low+high)*.5f,high-low);
+                        else {group.Encapsulate(low);group.Encapsulate(high);}
+                        drawBounds[p.Species,l]=group;batch.Add(pose.Matrix);Instances++;
+                    }
+                }
+                for(int i=0;i<VegAsset.Species;i++)for(int l=0;l<VegAsset.Levels;l++)
+                {
+                    var batch=draws[i,l];
+                    if(batch.Count==0)continue;
+                    // Upper bound from two 100m chunks is well below Unity's 1023-instance cap.
+                    var rp=new RenderParams(assets.Material){worldBounds=drawBounds[i,l],layer=parent.gameObject.layer,shadowCastingMode=i<5&&l==0&&ultra&&pressure<2?ShadowCastingMode.On:ShadowCastingMode.Off,receiveShadows=true,lightProbeUsage=LightProbeUsage.Off};
+                    Graphics.RenderMeshInstanced(rp,assets.Meshes[i,l],0,batch);
+                    DrawCalls++;
+                }
+            }
+        }
+        public void Dispose(){Ready=false;cache.Clear();assets?.Dispose();}
+    }
+}
+

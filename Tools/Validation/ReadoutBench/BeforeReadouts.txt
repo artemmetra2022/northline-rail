@@ -1,0 +1,73 @@
+        public void UpdateReadouts()
+        {
+            if (game.Page != ScreenMode.Running || Time.unscaledTime < refresh) return;
+            refresh = Time.unscaledTime + .065f;
+            speed.text = Run.Kmh.ToString("0");
+            speed.color = Run.Speeding ? Coral : Frost;
+            limit.text = Run.Limit.ToString();
+            timer.text = Clock(Run.Elapsed);
+            destinationText.text=Run.GoalName;
+            float nextStop=Run.ToGoal;
+            distance.text = nextStop > 1000 ? $"{nextStop/1000:0.00} км" : $"{nextStop:0} м";
+            if(Run.Local)
+            {
+                middleTick.color=Run.MidServed?Sea:Amber;
+                if(lakeTick)lakeTick.color=Run.LakeServed?Sea:Amber;
+                string service=Run.Meeting?"№707":Run.Coastal?"№705":"№703";
+                if(Run.Meeting)dispatchText.text=Run.DispatchText;
+                int index=!Run.MidServed?1:Run.Coastal&&Run.LakeServed?3:2;
+                timetableText.text=Run.AtIntermediate?$"{service}  ·  {Run.GoalName}  ·  отправление +{Clock(Run.DepartDue)}":
+                    $"{service}  ·  остановка {index}/{(Run.Coastal?3:2)}  ·  прибытие +{Clock(Run.GoalDue)}";
+            }
+            bar.sizeDelta = new Vector2(434 * Mathf.Clamp01(Run.Position/Run.EndMark),3);
+            lamp.color = Run.NextAspect == Aspect.Clear ? Sea : Run.NextAspect == Aspect.Caution ? Amber : Coral;
+            Run.NextTarget(out float range, out int upcoming);
+            if (Run.Reversing)
+            {
+                lamp.color = Muted;
+                aspect.text = upcoming > 0 ? $"Назад   /   через {range:0} м: {upcoming} км/ч" : $"Назад   /   до остановки {range:0.0} м";
+            }
+            else if (Run.Red && Run.NextAspect == Aspect.Stop)
+                aspect.text = $"Красный   /   до сигнала {Run.SignalDistance:0} м";
+            else if (Run.Red && Run.NextAspect == Aspect.Caution)
+                aspect.text = $"Жёлтый   /   до красного {Run.SignalDistance:0} м";
+            else if (Run.Position < 360) aspect.text = $"Через {360-Run.Position:0} м    ·    100 км/ч";
+            else if(Run.Local && Run.MidServed && Run.Position>=ServicePlan.Approach && Run.Position<ServicePlan.Release)
+                aspect.text=$"Через {ServicePlan.Release-Run.Position:0} м    ·    100 км/ч";
+            else if (upcoming > 0) aspect.text = $"Через {range:0} м    ·    {upcoming} км/ч";
+            else aspect.text = $"Метка «ОП»    ·    {range:0.0} м";
+
+            powerHandle.anchoredPosition = new Vector2(15, -286+Run.Power*212);
+            brakeHandle.anchoredPosition = new Vector2(15, -286+Run.Brake*212);
+            power.text = $"{Run.Power*100:0}%";
+            brake.text = $"{Run.Brake*100:0}%";
+            reverse.text = Run.Direction > 0 ? "Вперёд" : "Назад";
+            reverse.color = Run.Stopped && Run.Power == 0 ? Frost : Muted;
+            urgent.text = Run.Emergency && Run.Stopped ? "Сброс" : "Экстренный";
+            bool platformUI=Run.State==RunState.Boarding || (Run.AtPlatform!=PlatformStop.None && Run.Stopped);
+            open.gameObject.SetActive(platformUI);
+            serviceView.gameObject.SetActive(platformUI || game.DoorCamera);
+            if (platformUI)
+            {
+                bool enabled=Run.CanOpenDoors || Run.CanCloseDoors;
+                doorSurface.color=enabled ? (Run.CanCloseDoors ? Amber : Sea) : Slate;
+                doorText.color=enabled ? Ink : Frost;
+                switch(Run.Doors)
+                {
+                    case DoorPhase.Opening: doorText.text="Открываются…"; break;
+                    case DoorPhase.Exchange: doorText.text=$"Обслуживание: {Mathf.CeilToInt(Run.ExchangeRemaining)} с"; break;
+                    case DoorPhase.AwaitClose: doorText.text=Run.DispatchWait>0?$"Отпр. через {Mathf.CeilToInt(Run.DispatchWait)} с":"Закрыть двери"; break;
+                    case DoorPhase.Closing: doorText.text="Закрываются…"; break;
+                    default: doorText.text="Открыть двери"; break;
+                }
+            }
+            headKey.color=game.Conditions.HeadOff?Muted:Amber;wipeKey.color=game.WipersActive?Sea:Muted;
+            focusText.text=game.CabFocus ? "Обзор" : "Пульт";
+            viewText.text=game.DoorCamera ? "В кабину" : "К дверям";
+            powerHandle.parent.gameObject.SetActive(!game.CabFocus);
+            brakeHandle.parent.gameObject.SetActive(!game.CabFocus);
+            advice.text = Hint();
+            advice.color = Run.Speeding || Run.Emergency ? Coral : Amber;
+            cue.gameObject.SetActive(advice.text.Length != 0);
+        }
+

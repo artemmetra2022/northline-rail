@@ -1,0 +1,88 @@
+{
+  "schema": 1,
+  "slug": "bracken-fern",
+  "name": "Bracken Fern",
+  "category": "plants",
+  "tags": [
+    "plant",
+    "fern",
+    "bracken",
+    "forest",
+    "verge",
+    "undergrowth",
+    "nature",
+    "roadside"
+  ],
+  "description": "Clump of bracken, knee to waist high and wider than tall, with broad tripinnate fronds spreading at varied angles, fiddleheads and dead fronds at the base. Clumps planted about 1 m apart merge into a continuous canopy.",
+  "license": "CC0-1.0",
+  "version": 1,
+  "changes": "First release.",
+  "created": "2026-10-26",
+  "updated": "2026-10-26",
+  "units": "meters",
+  "up": "+Y",
+  "forward": "+Z",
+  "dimensions": {
+    "x": 2.352,
+    "y": 0.968,
+    "z": 2.127
+  },
+  "parts": [],
+  "animations": [],
+  "wind": true,
+  "preview": "/models/bracken-fern/v1/preview.webp",
+  "files": [
+    {
+      "lod": 0,
+      "path": "/models/bracken-fern/v1/lod0.glb",
+      "bytes": 1123100,
+      "sha256": "d186758b992d591cada89a0ff92bcab9de869127d1c64eb5f3fc7a90c4df5721",
+      "triangles": 13968
+    },
+    {
+      "lod": 1,
+      "path": "/models/bracken-fern/v1/lod1.glb",
+      "bytes": 350768,
+      "sha256": "497f322c0f6f2eb661646a94a6043aa9af17723b73a0b783faadcc85b5266a8e",
+      "triangles": 4170
+    },
+    {
+      "lod": 2,
+      "path": "/models/bracken-fern/v1/lod2.glb",
+      "bytes": 165088,
+      "sha256": "8651e319cf6cb009497d9696ba53b49addf828d998f65a23f5ecc93d6e35eadf",
+      "triangles": 72
+    }
+  ],
+  "versions": [
+    {
+      "version": 1,
+      "date": "2026-10-26",
+      "changes": "First release.",
+      "preview": "/models/bracken-fern/v1/preview.webp",
+      "files": [
+        {
+          "lod": 0,
+          "path": "/models/bracken-fern/v1/lod0.glb",
+          "bytes": 1123100,
+          "sha256": "d186758b992d591cada89a0ff92bcab9de869127d1c64eb5f3fc7a90c4df5721",
+          "triangles": 13968
+        },
+        {
+          "lod": 1,
+          "path": "/models/bracken-fern/v1/lod1.glb",
+          "bytes": 350768,
+          "sha256": "497f322c0f6f2eb661646a94a6043aa9af17723b73a0b783faadcc85b5266a8e",
+          "triangles": 4170
+        },
+        {
+          "lod": 2,
+          "path": "/models/bracken-fern/v1/lod2.glb",
+          "bytes": 165088,
+          "sha256": "8651e319cf6cb009497d9696ba53b49addf828d998f65a23f5ecc93d6e35eadf",
+          "triangles": 72
+        }
+      ]
+    }
+  ]
+}

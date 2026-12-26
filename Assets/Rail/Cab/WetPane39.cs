@@ -1,0 +1,97 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.Rendering;
+namespace RailSim {
+ // x is measured from the outside edge towards the centre of either windshield.
+ // Endpoint functions drive BOTH the physical blade and the deposited-water/snow mask.
+ internal sealed class WipeTrace39 {
+    internal const int W=56,H=32;
+    internal readonly float Width,Height;
+    internal readonly byte[] Film=new byte[W*H];
+    internal float Phase{get;private set;}
+    internal int Revision{get;private set;}
+    internal bool Visible{get;private set;}
+    float carry;
+    internal WipeTrace39(float w,float h){Width=w;Height=h;}
+    internal float PivotX=>Width*.09f;
+    internal float PivotY=>-.014f;
+    internal float Arm=>Width*.545f;
+    internal float HalfBlade=>Width*.244f;
+    internal static float Travel(float phase)=>(1f-(float)Math.Cos(phase*2*Math.PI))*.5f;
+    internal float ArmDegrees(float phase)=>9f+52f*Travel(phase);
+    internal float EdgeDegrees(float phase)=>13f+17f*Travel(phase);
+    internal void Segment(float ph,out float ax,out float ay,out float bx,out float by){
+        double a=ArmDegrees(ph)*Math.PI/180,b=EdgeDegrees(ph)*Math.PI/180;
+        float mx=PivotX+Arm*(float)Math.Cos(a),my=PivotY+Arm*(float)Math.Sin(a);
+        float dx=HalfBlade*(float)Math.Cos(b),dy=HalfBlade*(float)Math.Sin(b);
+        ax=mx-dx;ay=my-dy;bx=mx+dx;by=my+dy;
+    }
+    void Erase(float ph){
+        Segment(ph,out float ax,out float ay,out float bx,out float by);
+        float dx=bx-ax,dy=by-ay,d=dx*dx+dy*dy;
+        const float radius=.018f;
+        int x0=Math.Max(0,(int)((Math.Min(ax,bx)-radius)*W/Width)),x1=Math.Min(W-1,(int)((Math.Max(ax,bx)+radius)*W/Width));
+        int y0=Math.Max(0,(int)((Math.Min(ay,by)-radius)*H/Height)),y1=Math.Min(H-1,(int)((Math.Max(ay,by)+radius)*H/Height));
+        for(int y=y0;y<=y1;y++)for(int x=x0;x<=x1;x++){
+            int i=y*W+x;if(Film[i]==0)continue;
+            float px=(x+.5f)*Width/W-ax,py=(y+.5f)*Height/H-ay;
+            float k=Math.Max(0,Math.Min(1,(px*dx+py*dy)/d));px-=k*dx;py-=k*dy;
+            if(px*px+py*py<=radius*radius)Film[i]=0;
+        }
+    }
+    internal void Step(float dt,float wet,bool snow,bool on){
+        if(!(dt>0)||float.IsNaN(wet))return;
+        dt=Math.Min(.25f,dt);wet=Math.Max(0,Math.Min(1,wet));
+        float rate=wet>.015f?(snow?39:56)*wet:-(snow?5:13);
+        float delta=carry+dt*rate;int n=(int)delta;carry=delta-n;
+        bool dirty=false;
+        if(n!=0)for(int i=0;i<Film.Length;i++){
+            int v=Math.Max(0,Math.Min(255,Film[i]+n));
+            if(v!=Film[i]){Film[i]=(byte)v;dirty=true;}
+        }
+        if(on||Phase>0){
+            float len=dt*.66f;if(!on)len=Math.Min(len,1-Phase);
+            if(Visible||dirty){int count=Math.Max(1,(int)Math.Ceiling(len*155));for(int j=0;j<=count;j++)Erase(Phase+len*j/count);dirty=true;}
+            Phase+=len;if(Phase>=1f-1e-6f)Phase=on?Math.Max(0,Phase-1):0;
+        }
+        if(dirty){Visible=false;for(int i=0;i<Film.Length;i++)if(Film[i]!=0){Visible=true;break;}Revision++;}
+    }
+ }
+ internal sealed class WetPane39:IDisposable {
+    WipeTrace39 trace;readonly WipeTrace39[] ends;int currentEnd;readonly List<Mesh> owned=new List<Mesh>();readonly Transform[] arm=new Transform[2],blade=new Transform[2];readonly Material mat;
+    readonly Texture2D film;readonly MeshRenderer[] glass=new MeshRenderer[2];readonly Color32[] px=new Color32[WipeTrace39.W*WipeTrace39.H];
+    float clock;int last=-1;bool wasSnow;
+    static Material rubber,steel,boot;
+    static Transform Child(Transform par,string name,Vector3 pos){var t=new GameObject(name).transform;t.SetParent(par,false);t.localPosition=pos;return t;}
+    internal WetPane39(Transform cab,float outer,float bottom,float z,float width,float height,bool independentEnds=false){
+        trace=new WipeTrace39(width,height);ends=independentEnds?new[]{trace,new WipeTrace39(width,height)}:new[]{trace};if(!rubber){rubber=Art.Surface("Щётка • графитовая резина",new Color(.052f,.061f,.067f),.01f,.23f);
+            steel=Art.Surface("Рычаг • воронёная сталь",new Color(.18f,.204f,.22f),.56f,.38f);boot=Art.Surface("Кожух привода",new Color(.082f,.094f,.099f),.08f,.32f);}
+        mat=new Material(Resources.Load<Shader>("WindRain"));film=new Texture2D(WipeTrace39.W,WipeTrace39.H,TextureFormat.RGBA32,false,true){name="След работающей щётки",filterMode=FilterMode.Bilinear,wrapMode=TextureWrapMode.Clamp};mat.SetTexture("_Map",film);
+        for(int side=0;side<2;side++){
+            var frame=Child(cab,side==0?"Левое лобовое стекло":"Правое лобовое стекло",new Vector3(side==0?-outer:outer,bottom,z));frame.localScale=new Vector3(side==0?1:-1,1,1);
+            var sheet=Child(frame,"Осадки • поверхность стекла",Vector3.zero);var mesh=new Mesh{name="Плоскость стеклоочистителя"};
+            mesh.vertices=new[]{Vector3.zero,Vector3.up*height,new Vector3(width,height,0),Vector3.right*width};
+            mesh.uv=side==0?new[]{Vector2.zero,Vector2.up,Vector2.one,Vector2.right}:new[]{Vector2.right,Vector2.one,Vector2.up,Vector2.zero};
+            var sid=new Vector2(side,0);mesh.uv2=new[]{sid,sid,sid,sid};mesh.triangles=new[]{0,1,2,0,2,3};mesh.RecalculateBounds();mesh.UploadMeshData(true);owned.Add(mesh);
+            sheet.gameObject.AddComponent<MeshFilter>().sharedMesh=mesh;var r=sheet.gameObject.AddComponent<MeshRenderer>();glass[side]=r;r.sharedMaterial=mat;r.receiveShadows=false;r.shadowCastingMode=ShadowCastingMode.Off;r.enabled=false;
+            var pivot=new Vector3(trace.PivotX,trace.PivotY,-.018f);var baseGeo=new CabGeometry(owned);baseGeo.Disc(boot,Vector3.zero,.032f,.018f);baseGeo.Disc(steel,Vector3.back*.012f,.013f,.009f);baseGeo.Build(frame,"Ось привода",pivot);
+            float len=trace.Arm;var bar=new CabGeometry(owned);bar.Rod(steel,new Vector3(.012f,.012f,0),new Vector3(len*.66f,.014f,-.008f),.0085f);
+            bar.Rod(boot,new Vector3(.015f,-.010f,.006f),new Vector3(len*.60f,-.008f,-.002f),.005f);
+            bar.Rod(steel,new Vector3(len*.63f,.014f,-.008f),new Vector3(len,0,.006f),.006f);bar.Disc(boot,new Vector3(len,0,0),.017f,.012f);arm[side]=bar.Build(frame,"Двойной поводок",pivot);
+            float h=trace.HalfBlade;var edge=new CabGeometry(owned);edge.Rod(steel,new Vector3(-h*.60f,.008f,.009f),new Vector3(0,.026f,0),.005f);edge.Rod(steel,new Vector3(0,.026f,0),new Vector3(h*.60f,.008f,.009f),.005f);
+            edge.Plate(rubber,new Vector3(0,0,.014f),new Vector3(2*h,.012f,.007f),.003f,.001f);
+            blade[side]=edge.Build(arm[side],"Подпружиненная щётка",new Vector3(len,0,0));
+        } Pose();
+    }
+    internal void SelectEnd(bool rear){int next=rear&&ends.Length==2?1:0;if(next==currentEnd)return;currentEnd=next;trace=ends[next];last=-1;Pose();}
+    void Pose(){float a=trace.ArmDegrees(trace.Phase),b=trace.EdgeDegrees(trace.Phase);for(int i=0;i<2;i++){arm[i].localRotation=Quaternion.AngleAxis(a,Vector3.forward);blade[i].localRotation=Quaternion.AngleAxis(b-a,Vector3.forward);}}
+    internal void Advance(float dt,float wet,bool snow,bool on){
+        if(ends.Length==2)ends[currentEnd^1].Step(dt,wet,snow,false);trace.Step(dt,wet,snow,on);Pose();clock+=dt;
+        if(wasSnow!=snow){mat.SetFloat("_GlassSnow39",snow?1:0);wasSnow=snow;}
+        if(trace.Revision!=last && (clock>=.05f||last<0)){for(int i=0;i<px.Length;i++){var b=trace.Film[i];px[i]=new Color32(b,b,b,255);}film.SetPixels32(px);film.Apply(false,false);last=trace.Revision;clock=0;}
+        for(int i=0;i<2;i++)glass[i].enabled=trace.Visible;
+    }
+    public void Dispose(){foreach(var m in owned)if(m)UnityEngine.Object.Destroy(m);if(film)UnityEngine.Object.Destroy(film);if(mat)UnityEngine.Object.Destroy(mat);}
+ }
+}

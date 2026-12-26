@@ -1,0 +1,2 @@
+Pillow glyph-bound estimates from 27 representative trees and 243 layout trees, not Unity font metrics.
+

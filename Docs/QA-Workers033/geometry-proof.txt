@@ -1,0 +1,2 @@
+0.3.3/code15 additions / headless geometry adapter, NOT Unity
+PASS Workers: 1138956 phase/interpolation transformed vertices; clearance beyond main ballast 1.939m, opposing spline ballast 1.939m (active loop 9.276m); ground min -0.000m, tree strip 1.834m, mast 15.55m, station chainage 103m, signal chainage 206m. Pool, pressure, near/far, pause and coastal gating passed.

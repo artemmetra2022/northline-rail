@@ -18,3 +18,15 @@
 *.jks
 *.pdb
 .DS_Store
+
+# Shipped headless validation projects; their local build output stays private.
+!Tools/Validation/DriveChecks/DriveChecks.csproj
+!Tools/Validation/HostChecks/HostChecks.csproj
+!Tools/Validation/GeometryChecks/GeometryChecks.csproj
+/Tools/Validation/**/bin/
+/Tools/Validation/**/obj/
+
+# Optional source-only Android refresh-policy harness.
+!Checks/Display34/Display34.csproj
+/Checks/Display34/bin/
+/Checks/Display34/obj/

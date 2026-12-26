@@ -1,0 +1,4 @@
+Unity 6000.3.15f1: 78 genuine UnityEngine managed assemblies; genuine UGUI 2.0 source/API compile; narrow URP compile-time declaration adapter. No native Unity import/player/device.
+Production runtime C# built with UNITY_ANDROID and UNITY_EDITOR, warnings-as-errors.
+ca46754fcdfc05587824767e94ac3865ca9ee26f92046e9b6415bede6af55d99  Northline-ANDROID.dll
+12672f0fb8aff0121d0b7e99acda4e34580e96711dd1c1609bb797faaba63be2  Northline-EDITOR.dll

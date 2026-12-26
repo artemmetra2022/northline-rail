@@ -1,0 +1,125 @@
+{
+  "old_alpha_0_255": [
+    8.0,
+    24.0,
+    29.0,
+    151.0,
+    255.0,
+    255.0,
+    255.0
+  ],
+  "new_alpha_0_255": [
+    9.0,
+    16.0,
+    18.0,
+    52.0,
+    76.0,
+    76.0,
+    76.0
+  ],
+  "new_smoothness_sha256": "19533b34e5337f99464ac074573e9c64313ec28162a28eb5570ce5c69978c162",
+  "old_bytes": 632542,
+  "new_bytes": 491478,
+  "new_metallic_R_range": [
+    0,
+    0
+  ],
+  "unchanged_stock_files_sha256": {
+    "Coach.railmesh.meta": "06476e74d094801e9444ded04c02ee92b4dcbe429f43bbe7c45e8430f6934549",
+    "CoachFar.railmesh.meta": "96890b0059624de6a80da9cca4b7d039c7e31b058fda13828d4a83f0e4eeab24",
+    "CoachMid.railmesh.meta": "98005110413cdd1cc38abb9b6ad7f33d39c6749e253e7dccdbf1f59f9958b99a",
+    "EP20.railmesh.meta": "44790b388fd5899bf289d876db135a5a294d915bdfd69d20ccda3c4fb1631e05",
+    "EP20Far.railmesh.meta": "813207c4b506225a33b0569a77b475300088f8e76bd37a62119bdc274d50d088",
+    "EP20Mid.railmesh.meta": "ce2d1ec2571dbc19281380ff4024af4a9198495b7726104bda4a91cd5c87b942",
+    "Enamel.png": "98cda03d208bcaf4ce559729920446d74075f9b3c4cab1d151373c2c45245d9c",
+    "Enamel.png.meta": "ff7a570c8f375d2519ba22f85c21100a842166b392ce184e07339438016045bb",
+    "body_color.png": "f6ee55eddc6f9db732117f7a0e191a97a0f01db291befd39523abe8d56459aa8",
+    "body_color.png.meta": "4078c4951d11e8471e9a57bcfc21ba72499560a8f9d3538797bc3af735244900",
+    "nrm0.png": "28f8cd029a1ba502677c76b4e2ed1f78916f36f5d3a11215695d9e9795dd144f",
+    "nrm0.png.meta": "89341c65b32d87ce144c4b414fb1533131b651b56a340115a5f9f23d3bac2a7d",
+    "rough0.png.meta": "fd23e1779649dee9ea2203d2b628260078d08afc5336a614815ef71720e379a5"
+  },
+  "create_finishes_unchanged": true,
+  "lod_material_triangles": {
+    "Coach.railmesh": {
+      "Passenger": 70888,
+      "Glass": 304,
+      "RubyLight": 48,
+      "DoorLensR": 24,
+      "DoorLensL": 24,
+      "Lamp": 72
+    },
+    "CoachFar.railmesh": {
+      "Passenger": 14917,
+      "Glass": 106,
+      "RubyLight": 16,
+      "DoorLensR": 9,
+      "DoorLensL": 8,
+      "Lamp": 72
+    },
+    "CoachMid.railmesh": {
+      "Passenger": 23986,
+      "Glass": 106,
+      "RubyLight": 16,
+      "DoorLensR": 8,
+      "DoorLensL": 9,
+      "Lamp": 72
+    },
+    "EP20.railmesh": {
+      "Steel": 62592,
+      "Enamel": 401228,
+      "Lamp": 4448,
+      "RubyLight": 4448,
+      "Glass": 392
+    },
+    "EP20Far.railmesh": {
+      "Steel": 17141,
+      "Enamel": 82156,
+      "Lamp": 1556,
+      "RubyLight": 1556,
+      "Glass": 137
+    },
+    "EP20Mid.railmesh": {
+      "Steel": 22429,
+      "Enamel": 136439,
+      "Lamp": 1556,
+      "RubyLight": 1556,
+      "Glass": 136
+    }
+  },
+  "overlay_only": false,
+  "integrated": true,
+  "integrated_mesh": {
+    "Coach.railmesh": {
+      "original_triangles": 71296,
+      "current_triangles": 71360,
+      "all_original_stock_geometry_and_glass_lamps_preserved": true
+    },
+    "CoachFar.railmesh": {
+      "original_triangles": 15064,
+      "current_triangles": 15128,
+      "all_original_stock_geometry_and_glass_lamps_preserved": true
+    },
+    "CoachMid.railmesh": {
+      "original_triangles": 24133,
+      "current_triangles": 24197,
+      "all_original_stock_geometry_and_glass_lamps_preserved": true
+    },
+    "EP20.railmesh": {
+      "original_triangles": 473012,
+      "current_triangles": 473108,
+      "all_original_stock_geometry_and_glass_lamps_preserved": true
+    },
+    "EP20Far.railmesh": {
+      "original_triangles": 102450,
+      "current_triangles": 102546,
+      "all_original_stock_geometry_and_glass_lamps_preserved": true
+    },
+    "EP20Mid.railmesh": {
+      "original_triangles": 162020,
+      "current_triangles": 162116,
+      "all_original_stock_geometry_and_glass_lamps_preserved": true
+    }
+  },
+  "physics_changed_by_paint_overlay": false
+}

@@ -17,6 +17,7 @@ namespace RailSim
         }
 
         readonly List<Region> controls = new List<Region>();
+        readonly List<RectTransform> blockers = new List<RectTransform>();
         readonly Dictionary<int, Region> active = new Dictionary<int, Region>();
         readonly Dictionary<int, Vector2> looking = new Dictionary<int, Vector2>();
         Canvas canvas;
@@ -30,6 +31,21 @@ namespace RailSim
         protected float Height { get; private set; }
         protected abstract void Draw(RectTransform page);
         protected abstract void Pan(Vector2 delta);
+        protected virtual bool PairEnabled39=>false;
+        protected virtual void Pair39(Vector2 delta,float spread){}
+        int pairA39=-1,pairB39=-1;Vector2 pairMid39;float pairGap39;
+        void EndPair39(){pairA39=pairB39=-1;}
+        void SamplePair39(){
+            if(!PairEnabled39||looking.Count!=2){EndPair39();return;}
+            var e=looking.GetEnumerator();e.MoveNext();int a=e.Current.Key;Vector2 p=e.Current.Value;
+            e.MoveNext();int b=e.Current.Key;Vector2 q=e.Current.Value;
+            if(a>b){int swap=a;a=b;b=swap;}
+            var mid=(p+q)*.5f;float gap=(p-q).magnitude;
+            if(a==pairA39&&b==pairB39)Pair39((mid-pairMid39)/canvas.scaleFactor,(gap-pairGap39)/canvas.scaleFactor);
+            pairA39=a;pairB39=b;pairMid39=mid;pairGap39=gap;
+        }
+        protected virtual bool WorldPointer(int id,Vector2 point,TouchPhase phase,float scale) => false;
+        protected virtual void CancelWorldInputs() { }
 
         protected void Setup()
         {
@@ -69,6 +85,7 @@ namespace RailSim
         {
             ClearTouches();
             controls.Clear();
+            blockers.Clear();
             if (root)
             {
                 root.gameObject.SetActive(false);
@@ -139,9 +156,35 @@ namespace RailSim
             controls.Add(new Region { Target = target, Drag = moved });
         }
 
+        protected void OpaqueHUD(RectTransform target) => blockers.Add(target);
+        bool ObscuresCab(Vector2 point)
+        {
+            foreach(var r in blockers)
+                if(r.gameObject.activeInHierarchy && RectTransformUtility.RectangleContainsScreenPoint(r,point)) return true;
+            return false;
+        }
+        protected float CanvasUnit30()=>canvas.scaleFactor;
+        protected Vector2 GuideCanvasPoint30(Vector2 p)
+        {return new Vector2((p.x-screenArea.xMin)/canvas.scaleFactor,(screenArea.yMax-p.y)/canvas.scaleFactor);}
+        protected bool GuideWorldUncovered30(Vector2 p)
+        {
+            if(ObscuresCab(p))return false;
+            foreach(var region in controls)if(region.Target.gameObject.activeInHierarchy && RectTransformUtility.RectangleContainsScreenPoint(region.Target,p))return false;
+            return true;
+        }
+
+        public void CancelCaptures() => ClearTouches();
+
         public void ReadInput()
         {
             if (Screen.safeArea != screenArea) Rebuild();
+            if(PairEnabled39 && looking.Count>0){
+                // Mobile OS may drop a finger during interruption without sending Ended.
+                bool stale;do{stale=false;int missing=-1;foreach(var f in looking){
+                    if(f.Key<0)continue;bool live=false;for(int j=0;j<Input.touchCount;j++)if(Input.GetTouch(j).fingerId==f.Key){live=true;break;}
+                    if(!live){missing=f.Key;break;}
+                }if(missing>=0){looking.Remove(missing);EndPair39();stale=true;}}while(stale);
+            }
             if (Input.touchCount > 0)
             {
                 for (int i = 0; i < Input.touchCount; i++)
@@ -149,6 +192,7 @@ namespace RailSim
                     var t = Input.GetTouch(i);
                     Pointer(t.fingerId, t.position, t.phase);
                 }
+                SamplePair39();
             }
             else if (Input.GetMouseButtonDown(0)) Pointer(-1, Input.mousePosition, TouchPhase.Began);
             else if (Input.GetMouseButtonUp(0)) Pointer(-1, Input.mousePosition, TouchPhase.Ended);
@@ -158,8 +202,9 @@ namespace RailSim
         void ClearTouches()
         {
             foreach (var activeControl in active.Values) activeControl.Owner = null;
+            CancelWorldInputs();
             active.Clear();
-            looking.Clear();
+            looking.Clear();EndPair39();
         }
 
         void Pointer(int id, Vector2 point, TouchPhase phase)
@@ -176,7 +221,12 @@ namespace RailSim
                     active[id] = region;
                     break;
                 }
-                if (!active.ContainsKey(id)) looking[id] = point;
+                if (!active.ContainsKey(id))
+                {
+                    bool blocked=ObscuresCab(point);if(blocked&&PairEnabled39)return;
+                    if (!blocked && WorldPointer(id,point,phase,canvas.scaleFactor)) return;
+                    looking[id] = point;
+                }
             }
 
             bool release = phase == TouchPhase.Ended || phase == TouchPhase.Canceled;
@@ -184,23 +234,29 @@ namespace RailSim
             {
                 if (release)
                 {
+                    if (phase==TouchPhase.Ended && hit.Drag!=null && hit.Target.gameObject.activeInHierarchy)
+                    {
+                        RectTransformUtility.ScreenPointToLocalPointInRectangle(hit.Target,point,null,out Vector2 endPoint);
+                        hit.Drag(new Vector2(endPoint.x,-endPoint.y));
+                    }
                     hit.Owner = null;
                     active.Remove(id);
                     if (phase == TouchPhase.Ended && hit.Target.gameObject.activeInHierarchy &&
                         RectTransformUtility.RectangleContainsScreenPoint(hit.Target, point)) hit.Tap?.Invoke();
                 }
-                else if (hit.Drag != null && phase != TouchPhase.Stationary)
+                else if (hit.Drag != null && phase != TouchPhase.Stationary && hit.Target.gameObject.activeInHierarchy)
                 {
                     RectTransformUtility.ScreenPointToLocalPointInRectangle(hit.Target, point, null, out Vector2 p);
                     hit.Drag(new Vector2(p.x, -p.y));
                 }
             }
+            else if (phase!=TouchPhase.Began && WorldPointer(id,point,phase,canvas.scaleFactor)) return;
             else if (looking.TryGetValue(id, out Vector2 prior))
             {
                 if (release) looking.Remove(id);
                 else
                 {
-                    Pan((point - prior) / canvas.scaleFactor);
+                    if(!PairEnabled39||looking.Count==1&&pairA39<0)Pan((point-prior)/canvas.scaleFactor);
                     looking[id] = point;
                 }
             }

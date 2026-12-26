@@ -1,0 +1,20 @@
+CoachFar.railmesh: 11 submesh owners, 26478 vertices, 15128 triangles, 20 material slots; 0 wide-index meshes, 11 tangent calls
+LIGHT32 imported CoachFar: 26478 vertex/UV/normals; 15128 triangles unchanged; area-weighted exterior-normal cosine 0.99160
+EP20Mid.railmesh: 10 submesh owners, 137042 vertices, 161117 triangles, 23 material slots; 1 wide-index meshes, 0 tangent calls
+COLLECTOR35 EP20Mid: exact body+raised triangle multiset; removed=999, head=586; raw GPU shared body=4754088 B, full raised=36682 B, head=19196 B
+LIGHT32 imported EP20Mid: 138001 vertex/UV/normals; 162116 triangles unchanged; area-weighted exterior-normal cosine 0.96958
+CoachMid.railmesh: 11 submesh owners, 38714 vertices, 24197 triangles, 20 material slots; 0 wide-index meshes, 11 tangent calls
+LIGHT32 imported CoachMid: 38714 vertex/UV/normals; 24197 triangles unchanged; area-weighted exterior-normal cosine 0.99190
+EP20.railmesh: 10 submesh owners, 647311 vertices, 471144 triangles, 23 material slots; 1 wide-index meshes, 0 tangent calls
+COLLECTOR35 EP20: exact body+raised triangle multiset; removed=1964, head=1156; raw GPU shared body=20902160 B, full raised=86536 B, head=54040 B
+LIGHT32 imported EP20: 649647 vertex/UV/normals; 473108 triangles unchanged; area-weighted exterior-normal cosine 0.99901
+EP20Far.railmesh: 10 submesh owners, 82657 vertices, 102125 triangles, 23 material slots; 0 wide-index meshes, 0 tangent calls
+COLLECTOR35 EP20Far: exact body+raised triangle multiset; removed=421, head=262; raw GPU shared body=2222262 B, full raised=15166 B, head=8228 B
+LIGHT32 imported EP20Far: 83052 vertex/UV/normals; 102546 triangles unchanged; area-weighted exterior-normal cosine 0.94636
+Coach.railmesh: 11 submesh owners, 80890 vertices, 71360 triangles, 20 material slots; 0 wide-index meshes, 11 tangent calls
+LIGHT32 imported Coach: 80890 vertex/UV/normals; 71360 triangles unchanged; area-weighted exterior-normal cosine 0.99785
+Rejected invalid gzip: InvalidDataException
+Rejected truncated logical mesh: EndOfStreamException
+Rejected out-of-range triangle index (adapter guard): ArgumentOutOfRangeException
+Missing-resource matrix: 42 real validator load paths rejected
+PASS 1158 independent adapter assertions executing production StockImporter.OnImportAsset, AndroidBuild.PrepareRendering and ValidateAssets; no native Editor/import/shader compilation.

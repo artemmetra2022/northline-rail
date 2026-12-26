@@ -1,0 +1,88 @@
+{
+  "schema": 1,
+  "slug": "meadow-grass-patch",
+  "name": "Meadow Grass Patch",
+  "category": "plants",
+  "tags": [
+    "plant",
+    "grass",
+    "meadow",
+    "patch",
+    "tileable",
+    "seed heads",
+    "nature",
+    "roadside"
+  ],
+  "description": "Dense 1 x 1 m patch of mixed meadow grass, 40 to 70 cm tall, with a few seed heads and some dry blades. Every blade grows from inside the 1 m square around the origin, so copies placed on a 1 m grid join edge to edge; the longest blades lean up to about 45 cm into the neighbouring tiles.",
+  "license": "CC0-1.0",
+  "version": 1,
+  "changes": "First release.",
+  "created": "2026-10-26",
+  "updated": "2026-10-26",
+  "units": "meters",
+  "up": "+Y",
+  "forward": "+Z",
+  "dimensions": {
+    "x": 1.886,
+    "y": 0.761,
+    "z": 1.954
+  },
+  "parts": [],
+  "animations": [],
+  "wind": true,
+  "preview": "/models/meadow-grass-patch/v1/preview.webp",
+  "files": [
+    {
+      "lod": 0,
+      "path": "/models/meadow-grass-patch/v1/lod0.glb",
+      "bytes": 928372,
+      "sha256": "9eae3876877776adb5e52a6a627b2567e205a9c4a608a68a9dbbbc1a485c36c8",
+      "triangles": 11024
+    },
+    {
+      "lod": 1,
+      "path": "/models/meadow-grass-patch/v1/lod1.glb",
+      "bytes": 309904,
+      "sha256": "278a721e1384ed22e443a562ba1113ad7142e2da43e8412b5afe116bda511f82",
+      "triangles": 2030
+    },
+    {
+      "lod": 2,
+      "path": "/models/meadow-grass-patch/v1/lod2.glb",
+      "bytes": 86080,
+      "sha256": "d5788fadc048c9f7817f2b087e0ac0067373eef83c1bdad3fe0b7260020a9ae7",
+      "triangles": 304
+    }
+  ],
+  "versions": [
+    {
+      "version": 1,
+      "date": "2026-10-26",
+      "changes": "First release.",
+      "preview": "/models/meadow-grass-patch/v1/preview.webp",
+      "files": [
+        {
+          "lod": 0,
+          "path": "/models/meadow-grass-patch/v1/lod0.glb",
+          "bytes": 928372,
+          "sha256": "9eae3876877776adb5e52a6a627b2567e205a9c4a608a68a9dbbbc1a485c36c8",
+          "triangles": 11024
+        },
+        {
+          "lod": 1,
+          "path": "/models/meadow-grass-patch/v1/lod1.glb",
+          "bytes": 309904,
+          "sha256": "278a721e1384ed22e443a562ba1113ad7142e2da43e8412b5afe116bda511f82",
+          "triangles": 2030
+        },
+        {
+          "lod": 2,
+          "path": "/models/meadow-grass-patch/v1/lod2.glb",
+          "bytes": 86080,
+          "sha256": "d5788fadc048c9f7817f2b087e0ac0067373eef83c1bdad3fe0b7260020a9ae7",
+          "triangles": 304
+        }
+      ]
+    }
+  ]
+}

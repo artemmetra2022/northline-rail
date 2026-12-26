@@ -1,0 +1,1302 @@
+{
+  "scope": "offline GLSL shader equations, actual stock geometry/UV. Baseline approximate Lit with two environment scenarios. Same approximate Lit kernel with corrected normals and actual candidate dielectric RGBA texture; no native Unity lighting, shadows, fog, normal maps, post processing, local lamp model, textures/in-engine compression, driver or mobile performance.",
+  "renderer": "llvmpipe (LLVM 19.1.7, 256 bits)",
+  "pixels": [
+    {
+      "lod": "Near",
+      "weather": 0,
+      "repaired": false,
+      "environment": false,
+      "side": "sunlit-side",
+      "metrics": {
+        "Passenger": {
+          "pixels": 31970,
+          "linear_luminance_p10_p50_p90": [
+            6.621940942211951e-05,
+            0.006115371359954588,
+            0.014787471861448138
+          ],
+          "median_srgb": 0.07116202201787944
+        },
+        "Enamel": {
+          "pixels": 43845,
+          "linear_luminance_p10_p50_p90": [
+            0.016077089365720748,
+            0.09658531415462493,
+            0.15605305569425226
+          ],
+          "median_srgb": 0.34338112156169903
+        },
+        "Steel": {
+          "pixels": 19755,
+          "linear_luminance_p10_p50_p90": [
+            0.20445933699846267,
+            0.2051679562628269,
+            0.20528190881431102
+          ],
+          "median_srgb": 0.4902948944492544
+        }
+      }
+    },
+    {
+      "lod": "Near",
+      "weather": 0,
+      "repaired": false,
+      "environment": true,
+      "side": "sunlit-side",
+      "metrics": {
+        "Passenger": {
+          "pixels": 31970,
+          "linear_luminance_p10_p50_p90": [
+            0.002614054040093906,
+            0.07021404747515916,
+            0.12819737781718374
+          ],
+          "median_srgb": 0.2938155172676816
+        },
+        "Enamel": {
+          "pixels": 43845,
+          "linear_luminance_p10_p50_p90": [
+            0.12475867629438638,
+            0.2136743299305439,
+            0.29320397958338257
+          ],
+          "median_srgb": 0.4996034996953828
+        },
+        "Steel": {
+          "pixels": 19755,
+          "linear_luminance_p10_p50_p90": [
+            0.35665406859397886,
+            0.3654915308952331,
+            0.37314633747816084
+          ],
+          "median_srgb": 0.6386142529672818
+        }
+      }
+    },
+    {
+      "lod": "Near",
+      "weather": 0,
+      "repaired": true,
+      "environment": false,
+      "side": "sunlit-side",
+      "metrics": {
+        "Passenger": {
+          "pixels": 31970,
+          "linear_luminance_p10_p50_p90": [
+            0.010026144511811436,
+            0.24249424204826353,
+            0.66408061378479
+          ],
+          "median_srgb": 0.5296259058421865
+        },
+        "Enamel": {
+          "pixels": 43845,
+          "linear_luminance_p10_p50_p90": [
+            0.017732727137655026,
+            0.09517723490595817,
+            0.17341425108153374
+          ],
+          "median_srgb": 0.3409508179162685
+        },
+        "Steel": {
+          "pixels": 19755,
+          "linear_luminance_p10_p50_p90": [
+            0.2043982318389416,
+            0.21288990889787673,
+            0.21971415591001509
+          ],
+          "median_srgb": 0.4987542529079065
+        }
+      }
+    },
+    {
+      "lod": "Near",
+      "weather": 0,
+      "repaired": true,
+      "environment": true,
+      "side": "sunlit-side",
+      "metrics": {
+        "Passenger": {
+          "pixels": 31970,
+          "linear_luminance_p10_p50_p90": [
+            0.02036777596782893,
+            0.2766539682120085,
+            0.6722607596123219
+          ],
+          "median_srgb": 0.5626268526318535
+        },
+        "Enamel": {
+          "pixels": 43845,
+          "linear_luminance_p10_p50_p90": [
+            0.02913908517554403,
+            0.10426025798320769,
+            0.18394585620336237
+          ],
+          "median_srgb": 0.35627782199840674
+        },
+        "Steel": {
+          "pixels": 19755,
+          "linear_luminance_p10_p50_p90": [
+            0.2695589356768131,
+            0.2788467103362084,
+            0.2856920829588175
+          ],
+          "median_srgb": 0.5646618536796156
+        }
+      }
+    },
+    {
+      "lod": "Near",
+      "weather": 1,
+      "repaired": false,
+      "environment": false,
+      "side": "sunlit-side",
+      "metrics": {
+        "Passenger": {
+          "pixels": 31970,
+          "linear_luminance_p10_p50_p90": [
+            2.619607715307211e-05,
+            0.0023928826536517593,
+            0.005787315263012424
+          ],
+          "median_srgb": 0.030916043885180728
+        },
+        "Enamel": {
+          "pixels": 43845,
+          "linear_luminance_p10_p50_p90": [
+            0.00922387971812859,
+            0.049318062043189996,
+            0.06754086650412529
+          ],
+          "median_srgb": 0.24607287337008255
+        },
+        "Steel": {
+          "pixels": 19755,
+          "linear_luminance_p10_p50_p90": [
+            0.10289016152620316,
+            0.10315529535859823,
+            0.10316405905306339
+          ],
+          "median_srgb": 0.3544560217178862
+        }
+      }
+    },
+    {
+      "lod": "Near",
+      "weather": 1,
+      "repaired": false,
+      "environment": true,
+      "side": "sunlit-side",
+      "metrics": {
+        "Passenger": {
+          "pixels": 31970,
+          "linear_luminance_p10_p50_p90": [
+            0.0016796148713328874,
+            0.04320052914842963,
+            0.08624522084832191
+          ],
+          "median_srgb": 0.22990904519321387
+        },
+        "Enamel": {
+          "pixels": 43845,
+          "linear_luminance_p10_p50_p90": [
+            0.08900534030109643,
+            0.14157285876125095,
+            0.18026365507781505
+          ],
+          "median_srgb": 0.41219063332592853
+        },
+        "Steel": {
+          "pixels": 19755,
+          "linear_luminance_p10_p50_p90": [
+            0.2155155329412222,
+            0.22309335488677023,
+            0.22910620602488518
+          ],
+          "median_srgb": 0.5096619938656897
+        }
+      }
+    },
+    {
+      "lod": "Near",
+      "weather": 1,
+      "repaired": true,
+      "environment": false,
+      "side": "sunlit-side",
+      "metrics": {
+        "Passenger": {
+          "pixels": 31970,
+          "linear_luminance_p10_p50_p90": [
+            0.004901961376452818,
+            0.1167976854622364,
+            0.3143354879689217
+          ],
+          "median_srgb": 0.3762046063409865
+        },
+        "Enamel": {
+          "pixels": 43845,
+          "linear_luminance_p10_p50_p90": [
+            0.008739013478960842,
+            0.04420576949492097,
+            0.06292128721598536
+          ],
+          "median_srgb": 0.23265285630489713
+        },
+        "Steel": {
+          "pixels": 19755,
+          "linear_luminance_p10_p50_p90": [
+            0.0927764786478877,
+            0.09345952198207379,
+            0.0938758865699172
+          ],
+          "median_srgb": 0.33795752313790356
+        }
+      }
+    },
+    {
+      "lod": "Near",
+      "weather": 1,
+      "repaired": true,
+      "environment": true,
+      "side": "sunlit-side",
+      "metrics": {
+        "Passenger": {
+          "pixels": 31970,
+          "linear_luminance_p10_p50_p90": [
+            0.011461259017530829,
+            0.13665514633208514,
+            0.32009369490504264
+          ],
+          "median_srgb": 0.4053589838538052
+        },
+        "Enamel": {
+          "pixels": 43845,
+          "linear_luminance_p10_p50_p90": [
+            0.01545611481551081,
+            0.051159424896538255,
+            0.08114446579813954
+          ],
+          "median_srgb": 0.25070660029037484
+        },
+        "Steel": {
+          "pixels": 19755,
+          "linear_luminance_p10_p50_p90": [
+            0.14241973736286162,
+            0.14370511790513993,
+            0.1444565227329731
+          ],
+          "median_srgb": 0.41510971306896516
+        }
+      }
+    },
+    {
+      "lod": "Near",
+      "weather": 2,
+      "repaired": false,
+      "environment": false,
+      "side": "sunlit-side",
+      "metrics": {
+        "Passenger": {
+          "pixels": 31970,
+          "linear_luminance_p10_p50_p90": [
+            0.0,
+            0.0,
+            6.261377211922124e-05
+          ],
+          "median_srgb": 0.0
+        },
+        "Enamel": {
+          "pixels": 43845,
+          "linear_luminance_p10_p50_p90": [
+            0.0007118166639516131,
+            0.0035174806280294435,
+            0.004219337877128273
+          ],
+          "median_srgb": 0.04519568235476607
+        },
+        "Steel": {
+          "pixels": 19755,
+          "linear_luminance_p10_p50_p90": [
+            0.00815847880244255,
+            0.00821349566206336,
+            0.00825412081932649
+          ],
+          "median_srgb": 0.08766117817521618
+        }
+      }
+    },
+    {
+      "lod": "Near",
+      "weather": 2,
+      "repaired": false,
+      "environment": true,
+      "side": "sunlit-side",
+      "metrics": {
+        "Passenger": {
+          "pixels": 31970,
+          "linear_luminance_p10_p50_p90": [
+            6.304808614564536e-05,
+            0.0025457155548618176,
+            0.0035833387168729674
+          ],
+          "median_srgb": 0.032890644968814685
+        },
+        "Enamel": {
+          "pixels": 43845,
+          "linear_luminance_p10_p50_p90": [
+            0.004326412582639605,
+            0.007652882489934563,
+            0.008537602065727115
+          ],
+          "median_srgb": 0.0835201314358403
+        },
+        "Steel": {
+          "pixels": 19755,
+          "linear_luminance_p10_p50_p90": [
+            0.013084949246719478,
+            0.013292617515008896,
+            0.013440819500274955
+          ],
+          "median_srgb": 0.11935062350343897
+        }
+      }
+    },
+    {
+      "lod": "Near",
+      "weather": 2,
+      "repaired": true,
+      "environment": false,
+      "side": "sunlit-side",
+      "metrics": {
+        "Passenger": {
+          "pixels": 31970,
+          "linear_luminance_p10_p50_p90": [
+            9.724119467355195e-05,
+            0.0031402714601950718,
+            0.00567870193622075
+          ],
+          "median_srgb": 0.04057011818072664
+        },
+        "Enamel": {
+          "pixels": 43845,
+          "linear_luminance_p10_p50_p90": [
+            0.00017460767515120097,
+            0.0007320326280954759,
+            0.00198419646355789
+          ],
+          "median_srgb": 0.009457861554993549
+        },
+        "Steel": {
+          "pixels": 19755,
+          "linear_luminance_p10_p50_p90": [
+            0.0014981121995602735,
+            0.0014981121995602735,
+            0.0014981121995602735
+          ],
+          "median_srgb": 0.019355609618318732
+        }
+      }
+    },
+    {
+      "lod": "Near",
+      "weather": 2,
+      "repaired": true,
+      "environment": true,
+      "side": "sunlit-side",
+      "metrics": {
+        "Passenger": {
+          "pixels": 31970,
+          "linear_luminance_p10_p50_p90": [
+            0.0003273106363642728,
+            0.004630999087053351,
+            0.005998099926910363
+          ],
+          "median_srgb": 0.0573613415955963
+        },
+        "Enamel": {
+          "pixels": 43845,
+          "linear_luminance_p10_p50_p90": [
+            0.0003701879435067531,
+            0.0010074505844619125,
+            0.0037326595054194287
+          ],
+          "median_srgb": 0.01301626155124791
+        },
+        "Steel": {
+          "pixels": 19755,
+          "linear_luminance_p10_p50_p90": [
+            0.003438380916118622,
+            0.003459504917496815,
+            0.003481693028956652
+          ],
+          "median_srgb": 0.044504244454163795
+        }
+      }
+    },
+    {
+      "lod": "Mid",
+      "weather": 0,
+      "repaired": false,
+      "environment": false,
+      "side": "sunlit-side",
+      "metrics": {
+        "Passenger": {
+          "pixels": 31932,
+          "linear_luminance_p10_p50_p90": [
+            6.245944290618355e-05,
+            0.006133150908444077,
+            0.014766796493902803
+          ],
+          "median_srgb": 0.07131472496823596
+        },
+        "Enamel": {
+          "pixels": 43908,
+          "linear_luminance_p10_p50_p90": [
+            0.016004933811528607,
+            0.09626984069272876,
+            0.156051547204908
+          ],
+          "median_srgb": 0.3428384294664738
+        },
+        "Steel": {
+          "pixels": 19560,
+          "linear_luminance_p10_p50_p90": [
+            0.17869618447721003,
+            0.20516816583573816,
+            0.20528193772315978
+          ],
+          "median_srgb": 0.49029512653350743
+        }
+      }
+    },
+    {
+      "lod": "Mid",
+      "weather": 0,
+      "repaired": false,
+      "environment": true,
+      "side": "sunlit-side",
+      "metrics": {
+        "Passenger": {
+          "pixels": 31932,
+          "linear_luminance_p10_p50_p90": [
+            0.00267370796690695,
+            0.07127107750065624,
+            0.12860959039255976
+          ],
+          "median_srgb": 0.29599398842418506
+        },
+        "Enamel": {
+          "pixels": 43908,
+          "linear_luminance_p10_p50_p90": [
+            0.1084692625169456,
+            0.21102720175087453,
+            0.2892503633236885
+          ],
+          "median_srgb": 0.4967302675408564
+        },
+        "Steel": {
+          "pixels": 19560,
+          "linear_luminance_p10_p50_p90": [
+            0.3230788558894396,
+            0.36560011598467823,
+            0.3731927239441872
+          ],
+          "median_srgb": 0.6387001072598842
+        }
+      }
+    },
+    {
+      "lod": "Mid",
+      "weather": 0,
+      "repaired": true,
+      "environment": false,
+      "side": "sunlit-side",
+      "metrics": {
+        "Passenger": {
+          "pixels": 31932,
+          "linear_luminance_p10_p50_p90": [
+            0.009978541732057929,
+            0.24274115761220455,
+            0.6642538613283634
+          ],
+          "median_srgb": 0.5298738677222328
+        },
+        "Enamel": {
+          "pixels": 43908,
+          "linear_luminance_p10_p50_p90": [
+            0.017551375061739233,
+            0.09495055020228027,
+            0.17355322564963252
+          ],
+          "median_srgb": 0.3405576110443894
+        },
+        "Steel": {
+          "pixels": 19560,
+          "linear_luminance_p10_p50_p90": [
+            0.20424582873463631,
+            0.2129791013434529,
+            0.21980975587785245
+          ],
+          "median_srgb": 0.49885090822901906
+        }
+      }
+    },
+    {
+      "lod": "Mid",
+      "weather": 0,
+      "repaired": true,
+      "environment": true,
+      "side": "sunlit-side",
+      "metrics": {
+        "Passenger": {
+          "pixels": 31932,
+          "linear_luminance_p10_p50_p90": [
+            0.0197559499065578,
+            0.2764919217646122,
+            0.6723645662724972
+          ],
+          "median_srgb": 0.5624760906806133
+        },
+        "Enamel": {
+          "pixels": 43908,
+          "linear_luminance_p10_p50_p90": [
+            0.02927369752023369,
+            0.10420770097151397,
+            0.18617012358050794
+          ],
+          "median_srgb": 0.35619142477539545
+        },
+        "Steel": {
+          "pixels": 19560,
+          "linear_luminance_p10_p50_p90": [
+            0.2701510914877057,
+            0.27897817933261393,
+            0.2859232200556993
+          ],
+          "median_srgb": 0.5647835679869764
+        }
+      }
+    },
+    {
+      "lod": "Mid",
+      "weather": 1,
+      "repaired": false,
+      "environment": false,
+      "side": "sunlit-side",
+      "metrics": {
+        "Passenger": {
+          "pixels": 31932,
+          "linear_luminance_p10_p50_p90": [
+            2.454405120599404e-05,
+            0.002399526528036222,
+            0.0057790931002702555
+          ],
+          "median_srgb": 0.031001882742227985
+        },
+        "Enamel": {
+          "pixels": 43908,
+          "linear_luminance_p10_p50_p90": [
+            0.009042469268767162,
+            0.049127861197292795,
+            0.06754081515707075
+          ],
+          "median_srgb": 0.24558852698481048
+        },
+        "Steel": {
+          "pixels": 19560,
+          "linear_luminance_p10_p50_p90": [
+            0.08571907641217114,
+            0.10315526555627584,
+            0.10316395832300185
+          ],
+          "median_srgb": 0.3544559724283606
+        }
+      }
+    },
+    {
+      "lod": "Mid",
+      "weather": 1,
+      "repaired": false,
+      "environment": true,
+      "side": "sunlit-side",
+      "metrics": {
+        "Passenger": {
+          "pixels": 31932,
+          "linear_luminance_p10_p50_p90": [
+            0.0017343275805399752,
+            0.0441330852035433,
+            0.08657431000873447
+          ],
+          "median_srgb": 0.23245569237825625
+        },
+        "Enamel": {
+          "pixels": 43908,
+          "linear_luminance_p10_p50_p90": [
+            0.07320409996427595,
+            0.14008723349422214,
+            0.17988390651404856
+          ],
+          "median_srgb": 0.41014161071552246
+        },
+        "Steel": {
+          "pixels": 19560,
+          "linear_luminance_p10_p50_p90": [
+            0.20061031371533872,
+            0.22317142570465803,
+            0.2291379310068488
+          ],
+          "median_srgb": 0.5097443195005951
+        }
+      }
+    },
+    {
+      "lod": "Mid",
+      "weather": 1,
+      "repaired": true,
+      "environment": false,
+      "side": "sunlit-side",
+      "metrics": {
+        "Passenger": {
+          "pixels": 31932,
+          "linear_luminance_p10_p50_p90": [
+            0.004885376058686525,
+            0.11709923824742435,
+            0.3143610792160034
+          ],
+          "median_srgb": 0.3766681328109044
+        },
+        "Enamel": {
+          "pixels": 43908,
+          "linear_luminance_p10_p50_p90": [
+            0.008749097345154732,
+            0.04419925308413803,
+            0.06292569775484502
+          ],
+          "median_srgb": 0.23263518756321344
+        },
+        "Steel": {
+          "pixels": 19560,
+          "linear_luminance_p10_p50_p90": [
+            0.09272080696195363,
+            0.09346419975608586,
+            0.09388191231057046
+          ],
+          "median_srgb": 0.33796571803883135
+        }
+      }
+    },
+    {
+      "lod": "Mid",
+      "weather": 1,
+      "repaired": true,
+      "environment": true,
+      "side": "sunlit-side",
+      "metrics": {
+        "Passenger": {
+          "pixels": 31932,
+          "linear_luminance_p10_p50_p90": [
+            0.011250617983024569,
+            0.1371580711968243,
+            0.32010481066763397
+          ],
+          "median_srgb": 0.40606415896718795
+        },
+        "Enamel": {
+          "pixels": 43908,
+          "linear_luminance_p10_p50_p90": [
+            0.01565791103392839,
+            0.05115695710889995,
+            0.08684440807014707
+          ],
+          "median_srgb": 0.2507004558573516
+        },
+        "Steel": {
+          "pixels": 19560,
+          "linear_luminance_p10_p50_p90": [
+            0.14286241122364998,
+            0.14373643610328435,
+            0.14450883603185413
+          ],
+          "median_srgb": 0.41515239901505807
+        }
+      }
+    },
+    {
+      "lod": "Mid",
+      "weather": 2,
+      "repaired": false,
+      "environment": false,
+      "side": "sunlit-side",
+      "metrics": {
+        "Passenger": {
+          "pixels": 31932,
+          "linear_luminance_p10_p50_p90": [
+            0.0,
+            0.0,
+            6.0360216129556666e-05
+          ],
+          "median_srgb": 0.0
+        },
+        "Enamel": {
+          "pixels": 43908,
+          "linear_luminance_p10_p50_p90": [
+            0.0007317408488341607,
+            0.00350137856581714,
+            0.004205657317128498
+          ],
+          "median_srgb": 0.04500431474829914
+        },
+        "Steel": {
+          "pixels": 19560,
+          "linear_luminance_p10_p50_p90": [
+            0.008154947643605992,
+            0.008213859261805193,
+            0.00825416076745838
+          ],
+          "median_srgb": 0.08766380956080175
+        }
+      }
+    },
+    {
+      "lod": "Mid",
+      "weather": 2,
+      "repaired": false,
+      "environment": true,
+      "side": "sunlit-side",
+      "metrics": {
+        "Passenger": {
+          "pixels": 31932,
+          "linear_luminance_p10_p50_p90": [
+            6.712346146567144e-05,
+            0.002575978086784016,
+            0.0035996072757197546
+          ],
+          "median_srgb": 0.033281636881249486
+        },
+        "Enamel": {
+          "pixels": 43908,
+          "linear_luminance_p10_p50_p90": [
+            0.0036829476717393844,
+            0.007483435941953212,
+            0.00837288823296316
+          ],
+          "median_srgb": 0.08223384407039971
+        },
+        "Steel": {
+          "pixels": 19560,
+          "linear_luminance_p10_p50_p90": [
+            0.012686844029380008,
+            0.013297289811912923,
+            0.013444322077035904
+          ],
+          "median_srgb": 0.11937615567003182
+        }
+      }
+    },
+    {
+      "lod": "Mid",
+      "weather": 2,
+      "repaired": true,
+      "environment": false,
+      "side": "sunlit-side",
+      "metrics": {
+        "Passenger": {
+          "pixels": 31932,
+          "linear_luminance_p10_p50_p90": [
+            0.00010004323984336223,
+            0.0031227651467081157,
+            0.005678701603179797
+          ],
+          "median_srgb": 0.04034612569546885
+        },
+        "Enamel": {
+          "pixels": 43908,
+          "linear_luminance_p10_p50_p90": [
+            0.00017526693260675532,
+            0.0007311336564773227,
+            0.0026312922504032033
+          ],
+          "median_srgb": 0.00944624684168701
+        },
+        "Steel": {
+          "pixels": 19560,
+          "linear_luminance_p10_p50_p90": [
+            0.0014981121995602735,
+            0.0014981121995602735,
+            0.0014981121995602735
+          ],
+          "median_srgb": 0.019355609618318732
+        }
+      }
+    },
+    {
+      "lod": "Mid",
+      "weather": 2,
+      "repaired": true,
+      "environment": true,
+      "side": "sunlit-side",
+      "metrics": {
+        "Passenger": {
+          "pixels": 31932,
+          "linear_luminance_p10_p50_p90": [
+            0.000330816271333897,
+            0.0046496047866530716,
+            0.005998029946889728
+          ],
+          "median_srgb": 0.05754921653398396
+        },
+        "Enamel": {
+          "pixels": 43908,
+          "linear_luminance_p10_p50_p90": [
+            0.0003727246716417721,
+            0.0010065783600090071,
+            0.004271488072425129
+          ],
+          "median_srgb": 0.013004992411316372
+        },
+        "Steel": {
+          "pixels": 19560,
+          "linear_luminance_p10_p50_p90": [
+            0.0034406195055693384,
+            0.003460565789765678,
+            0.0034825361925549803
+          ],
+          "median_srgb": 0.0445169572382336
+        }
+      }
+    },
+    {
+      "lod": "Far",
+      "weather": 0,
+      "repaired": false,
+      "environment": false,
+      "side": "sunlit-side",
+      "metrics": {
+        "Passenger": {
+          "pixels": 31827,
+          "linear_luminance_p10_p50_p90": [
+            5.862735622751643e-05,
+            0.0060637116164900355,
+            0.014775728512182831
+          ],
+          "median_srgb": 0.07071685772725059
+        },
+        "Enamel": {
+          "pixels": 43566,
+          "linear_luminance_p10_p50_p90": [
+            0.015154419242683797,
+            0.0835316063798964,
+            0.1560492917140946
+          ],
+          "median_srgb": 0.31999341390617425
+        },
+        "Steel": {
+          "pixels": 19728,
+          "linear_luminance_p10_p50_p90": [
+            0.2050725745037198,
+            0.20517683057338,
+            0.20529326781004664
+          ],
+          "median_srgb": 0.49030472187568136
+        }
+      }
+    },
+    {
+      "lod": "Far",
+      "weather": 0,
+      "repaired": false,
+      "environment": true,
+      "side": "sunlit-side",
+      "metrics": {
+        "Passenger": {
+          "pixels": 31827,
+          "linear_luminance_p10_p50_p90": [
+            0.002669795658057556,
+            0.07245956348776816,
+            0.1288162326541543
+          ],
+          "median_srgb": 0.29842099092586455
+        },
+        "Enamel": {
+          "pixels": 43566,
+          "linear_luminance_p10_p50_p90": [
+            0.0983621903464198,
+            0.19469171568006277,
+            0.28943385069817307
+          ],
+          "median_srgb": 0.47851574376008316
+        },
+        "Steel": {
+          "pixels": 19728,
+          "linear_luminance_p10_p50_p90": [
+            0.3584922719186544,
+            0.36603725162148476,
+            0.37368068610846994
+          ],
+          "median_srgb": 0.6390455841672632
+        }
+      }
+    },
+    {
+      "lod": "Far",
+      "weather": 0,
+      "repaired": true,
+      "environment": false,
+      "side": "sunlit-side",
+      "metrics": {
+        "Passenger": {
+          "pixels": 31827,
+          "linear_luminance_p10_p50_p90": [
+            0.009866511857807637,
+            0.2465127221673727,
+            0.6642271200680733
+          ],
+          "median_srgb": 0.5336432707196375
+        },
+        "Enamel": {
+          "pixels": 43566,
+          "linear_luminance_p10_p50_p90": [
+            0.015556108885258435,
+            0.09432868366912006,
+            0.1736016957153566
+          ],
+          "median_srgb": 0.3394761026616987
+        },
+        "Steel": {
+          "pixels": 19728,
+          "linear_luminance_p10_p50_p90": [
+            0.20026026352316142,
+            0.21321178305298089,
+            0.22000182544350624
+          ],
+          "median_srgb": 0.4991029476983831
+        }
+      }
+    },
+    {
+      "lod": "Far",
+      "weather": 0,
+      "repaired": true,
+      "environment": true,
+      "side": "sunlit-side",
+      "metrics": {
+        "Passenger": {
+          "pixels": 31827,
+          "linear_luminance_p10_p50_p90": [
+            0.01955074779391289,
+            0.27663265882134436,
+            0.6723624524211883
+          ],
+          "median_srgb": 0.5626070301142426
+        },
+        "Enamel": {
+          "pixels": 43566,
+          "linear_luminance_p10_p50_p90": [
+            0.027882717082835733,
+            0.10428752934783697,
+            0.19926340663731096
+          ],
+          "median_srgb": 0.35632264273552
+        },
+        "Steel": {
+          "pixels": 19728,
+          "linear_luminance_p10_p50_p90": [
+            0.27145100075751544,
+            0.27919210902601477,
+            0.2863675477945804
+          ],
+          "median_srgb": 0.5649815531034867
+        }
+      }
+    },
+    {
+      "lod": "Far",
+      "weather": 1,
+      "repaired": false,
+      "environment": false,
+      "side": "sunlit-side",
+      "metrics": {
+        "Passenger": {
+          "pixels": 31827,
+          "linear_luminance_p10_p50_p90": [
+            2.3111296847564517e-05,
+            0.002372767825145274,
+            0.005782066342141479
+          ],
+          "median_srgb": 0.030656160300876943
+        },
+        "Enamel": {
+          "pixels": 43566,
+          "linear_luminance_p10_p50_p90": [
+            0.00834532229756005,
+            0.04333743814267218,
+            0.06754075260721147
+          ],
+          "median_srgb": 0.23028491458433736
+        },
+        "Steel": {
+          "pixels": 19728,
+          "linear_luminance_p10_p50_p90": [
+            0.103148160828799,
+            0.10315579311698675,
+            0.10316466742157936
+          ],
+          "median_srgb": 0.35445684495031615
+        }
+      }
+    },
+    {
+      "lod": "Far",
+      "weather": 1,
+      "repaired": false,
+      "environment": true,
+      "side": "sunlit-side",
+      "metrics": {
+        "Passenger": {
+          "pixels": 31827,
+          "linear_luminance_p10_p50_p90": [
+            0.0017303796774987132,
+            0.04475476875752211,
+            0.08674612811565399
+          ],
+          "median_srgb": 0.23413600446781452
+        },
+        "Enamel": {
+          "pixels": 43566,
+          "linear_luminance_p10_p50_p90": [
+            0.06766202406026423,
+            0.13458248953223229,
+            0.17835334511697293
+          ],
+          "median_srgb": 0.4024367214523969
+        },
+        "Steel": {
+          "pixels": 19728,
+          "linear_luminance_p10_p50_p90": [
+            0.20639866259098053,
+            0.22340205540955066,
+            0.22940803832769394
+          ],
+          "median_srgb": 0.5099874203264068
+        }
+      }
+    },
+    {
+      "lod": "Far",
+      "weather": 1,
+      "repaired": true,
+      "environment": false,
+      "side": "sunlit-side",
+      "metrics": {
+        "Passenger": {
+          "pixels": 31827,
+          "linear_luminance_p10_p50_p90": [
+            0.004856555585078895,
+            0.11820253841131925,
+            0.31433123442888256
+          ],
+          "median_srgb": 0.37835814238207266
+        },
+        "Enamel": {
+          "pixels": 43566,
+          "linear_luminance_p10_p50_p90": [
+            0.008202033131243661,
+            0.04418797275200487,
+            0.06292646952862851
+          ],
+          "median_srgb": 0.23260459822650198
+        },
+        "Steel": {
+          "pixels": 19728,
+          "linear_luminance_p10_p50_p90": [
+            0.08656775129303336,
+            0.09348080061972142,
+            0.09390076576784252
+          ],
+          "median_srgb": 0.3379947988365831
+        }
+      }
+    },
+    {
+      "lod": "Far",
+      "weather": 1,
+      "repaired": true,
+      "environment": true,
+      "side": "sunlit-side",
+      "metrics": {
+        "Passenger": {
+          "pixels": 31827,
+          "linear_luminance_p10_p50_p90": [
+            0.011185516064874827,
+            0.1371391605168581,
+            0.3200864504623413
+          ],
+          "median_srgb": 0.40603767071131674
+        },
+        "Enamel": {
+          "pixels": 43566,
+          "linear_luminance_p10_p50_p90": [
+            0.01566013520201668,
+            0.05115352511778474,
+            0.09930800131037831
+          ],
+          "median_srgb": 0.25069191041018307
+        },
+        "Steel": {
+          "pixels": 19728,
+          "linear_luminance_p10_p50_p90": [
+            0.14297318166434764,
+            0.14378277391567826,
+            0.14466467479497194
+          ],
+          "median_srgb": 0.4152155463808519
+        }
+      }
+    },
+    {
+      "lod": "Far",
+      "weather": 2,
+      "repaired": false,
+      "environment": false,
+      "side": "sunlit-side",
+      "metrics": {
+        "Passenger": {
+          "pixels": 31827,
+          "linear_luminance_p10_p50_p90": [
+            0.0,
+            0.0,
+            5.62031936038693e-05
+          ],
+          "median_srgb": 0.0
+        },
+        "Enamel": {
+          "pixels": 43566,
+          "linear_luminance_p10_p50_p90": [
+            0.0006412552705965936,
+            0.0034832842943840663,
+            0.004365721229510382
+          ],
+          "median_srgb": 0.04478865682431727
+        },
+        "Steel": {
+          "pixels": 19728,
+          "linear_luminance_p10_p50_p90": [
+            0.007549507871093228,
+            0.008215639586700126,
+            0.008255442452291026
+          ],
+          "median_srgb": 0.08767669286109597
+        }
+      }
+    },
+    {
+      "lod": "Far",
+      "weather": 2,
+      "repaired": false,
+      "environment": true,
+      "side": "sunlit-side",
+      "metrics": {
+        "Passenger": {
+          "pixels": 31827,
+          "linear_luminance_p10_p50_p90": [
+            6.750939603909501e-05,
+            0.002581834868970327,
+            0.003607626943206415
+          ],
+          "median_srgb": 0.033357306507096625
+        },
+        "Enamel": {
+          "pixels": 43566,
+          "linear_luminance_p10_p50_p90": [
+            0.0029808783396845684,
+            0.0069471219797153025,
+            0.008664258634392172
+          ],
+          "median_srgb": 0.07804682388823492
+        },
+        "Steel": {
+          "pixels": 19728,
+          "linear_luminance_p10_p50_p90": [
+            0.012359108720403165,
+            0.013308151080831884,
+            0.013456120571410284
+          ],
+          "median_srgb": 0.1194354877888966
+        }
+      }
+    },
+    {
+      "lod": "Far",
+      "weather": 2,
+      "repaired": true,
+      "environment": false,
+      "side": "sunlit-side",
+      "metrics": {
+        "Passenger": {
+          "pixels": 31827,
+          "linear_luminance_p10_p50_p90": [
+            9.637839116971013e-05,
+            0.0030815208234824237,
+            0.005678701603179797
+          ],
+          "median_srgb": 0.039813249039392914
+        },
+        "Enamel": {
+          "pixels": 43566,
+          "linear_luminance_p10_p50_p90": [
+            0.00017497237045827204,
+            0.0007311336564773227,
+            0.0025539981317706404
+          ],
+          "median_srgb": 0.00944624684168701
+        },
+        "Steel": {
+          "pixels": 19728,
+          "linear_luminance_p10_p50_p90": [
+            0.0014981121995602735,
+            0.0014981121995602735,
+            0.0014981121995602735
+          ],
+          "median_srgb": 0.019355609618318732
+        }
+      }
+    },
+    {
+      "lod": "Far",
+      "weather": 2,
+      "repaired": true,
+      "environment": true,
+      "side": "sunlit-side",
+      "metrics": {
+        "Passenger": {
+          "pixels": 31827,
+          "linear_luminance_p10_p50_p90": [
+            0.0003306079908437095,
+            0.004655702965566889,
+            0.005997614319510758
+          ],
+          "median_srgb": 0.05761069872092708
+        },
+        "Enamel": {
+          "pixels": 43566,
+          "linear_luminance_p10_p50_p90": [
+            0.00040558394193067213,
+            0.0010275250362232328,
+            0.004982818072708324
+          ],
+          "median_srgb": 0.013275623468004167
+        },
+        "Steel": {
+          "pixels": 19728,
+          "linear_luminance_p10_p50_p90": [
+            0.003441918176631443,
+            0.0034626300181262197,
+            0.0034848053948115555
+          ],
+          "median_srgb": 0.04454168705716586
+        }
+      }
+    }
+  ]
+}

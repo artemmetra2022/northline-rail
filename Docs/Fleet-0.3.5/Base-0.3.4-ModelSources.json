@@ -1,0 +1,17 @@
+{
+  "tools/florasources/birch.glb": "f2e47d42052327adb2c232087fdfad06acf091acabad01abf180d342a5de03a8",
+  "tools/florasources/bush.glb": "917de9eee116cd439637abeca201ac0a823cb534c4618e15dcbca34d3a916782",
+  "tools/florasources/pinea.glb": "3a5db923999bd47281f1f38cf8451c1544acfad33d953892fa95ca74765be361",
+  "tools/florasources/pinec.glb": "b2cc7f2e672f94a41925ba831af8b3db9cbe6621172fb6f2717881c81c074e18",
+  "tools/florasources/pined.glb": "240e6f60c5b106a892c80490d7c710f20ef902b328b5e173c0a567334e4df972",
+  "tools/florasources35/bracken-fern.glb": "8651e319cf6cb009497d9696ba53b49addf828d998f65a23f5ecc93d6e35eadf",
+  "tools/florasources35/meadow-grass-patch.glb": "d5788fadc048c9f7817f2b087e0ac0067373eef83c1bdad3fe0b7260020a9ae7",
+  "tools/florasources35/norway-spruce.glb": "2dbb026f880470e94924e9eb99acba144a7486ecc27908487235a1558b91285f",
+  "tools/florasources35/scots-pine.glb": "56a64a57948d13d22ed859bcee0ce5e284159a069942d2ea0e3f0d2169a41a8b",
+  "tools/passengersources/source/casual-walker.glb": "9ae23cac191eb57ca75750b9af94afb0c909ab257b6868843a4de6cf16004734",
+  "tools/passengersources/source/dog-walker.glb": "c150adc9c8d1add29795c8f27d5df67e188cf36e90f7c2631e40d850bf0fd82b",
+  "tools/passengersources/source/hiker.glb": "faafc8e6a6bb577cf2f945334ce9b8e863d31eac44841fbf046f5ae7e3f33406",
+  "tools/shoresources/source/boulder_01/boulder_01_1k.gltf": "51487934db898b4c24072780a451e34eca5c02e3ada24a62bbc600bbc4019e92",
+  "tools/shoresources/source/coast_rocks_05/coast_rocks_05_1k.gltf": "4b5e97d42b4d9e1999ee5961922adc6b5d81f4aad34219915def7975bb2a8eb7",
+  "tools/shoresources/source/rock_07/rock_07_1k.gltf": "efcc2dcaa133ff8ad5c865dc2135772e8f5dbc83fa38db2ee2cf25382436b6e6"
+}

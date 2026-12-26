@@ -1,0 +1,5 @@
+PASS VergeBrush LOD0: 3016 verts, 2011 tris, 12 phases, max frame displacement 0.099m
+PASS VergeBrush LOD1: 999 verts, 553 tris, 6 phases, max frame displacement 0.183m
+PASS Inspection LOD0: 2801 verts, 1996 tris, 12 phases, max frame displacement 0.029m
+PASS Inspection LOD1: 926 verts, 531 tris, 6 phases, max frame displacement 0.045m
+PASS exact licensed source/derived checksums, UV palette separation, pose cycles, brush ground contact and all LOD budgets.

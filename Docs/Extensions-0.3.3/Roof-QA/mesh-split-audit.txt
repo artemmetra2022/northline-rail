@@ -1,0 +1,36 @@
+Near 29 components 2336 verts 15 head components
+source sha256 b8a5fb2cf7cd23054bf8c2fa301488fea8e3379e41a76cf3e4cde6aff898b7bd
+Remove Steel selected triangles 304 of 45576
+Remove Enamel selected triangles 1660 of 290672
+Remove Lamp selected triangles 0 of 4448
+Remove RubyLight selected triangles 0 of 4448
+Remove Glass selected triangles 0 of 392
+Head Steel selected triangles 216 of 45576
+Head Enamel selected triangles 940 of 290672
+Head Lamp selected triangles 0 of 4448
+Head RubyLight selected triangles 0 of 4448
+Head Glass selected triangles 0 of 392
+Mid 32 components 959 verts 15 head components
+source sha256 3fae97bb5244cfdbb0cd2c3d7c1f3f7348494a1c619322ca56147dcd41dac9d6
+Remove Steel selected triangles 188 of 15495
+Remove Enamel selected triangles 811 of 98790
+Remove Lamp selected triangles 0 of 1556
+Remove RubyLight selected triangles 0 of 1556
+Remove Glass selected triangles 0 of 136
+Head Steel selected triangles 146 of 15495
+Head Enamel selected triangles 440 of 98790
+Head Lamp selected triangles 0 of 1556
+Head RubyLight selected triangles 0 of 1556
+Head Glass selected triangles 0 of 136
+Far 32 components 395 verts 16 head components
+source sha256 49cd9f44a4d45e4e0f249368a5f380e57692d6d2e7ebf5b6e2f3efe915feb626
+Remove Steel selected triangles 106 of 10427
+Remove Enamel selected triangles 315 of 53858
+Remove Lamp selected triangles 0 of 1556
+Remove RubyLight selected triangles 0 of 1556
+Remove Glass selected triangles 0 of 137
+Head Steel selected triangles 82 of 10427
+Head Enamel selected triangles 180 of 53858
+Head Lamp selected triangles 0 of 1556
+Head RubyLight selected triangles 0 of 1556
+Head Glass selected triangles 0 of 137

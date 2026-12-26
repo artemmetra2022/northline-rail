@@ -1,0 +1,47 @@
+{
+  "pineA": {
+    "author": "Quaternius",
+    "license": "CC0 1.0",
+    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "page": "https://poly.pizza/m/699sFuLCN2",
+    "source": "https://static.poly.pizza/c55b8641-4679-4a85-8bd8-2a20e79abecd.glb",
+    "sha256": "3a5db923999bd47281f1f38cf8451c1544acfad33d953892fa95ca74765be361",
+    "bytes": 2261060
+  },
+  "pineC": {
+    "author": "Quaternius",
+    "license": "CC0 1.0",
+    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "page": "https://poly.pizza/m/igSu0cPoBz",
+    "source": "https://static.poly.pizza/712aaefa-ae7f-4cb3-8834-a1b8860df3b2.glb",
+    "sha256": "b2cc7f2e672f94a41925ba831af8b3db9cbe6621172fb6f2717881c81c074e18",
+    "bytes": 2147312
+  },
+  "pineD": {
+    "author": "Quaternius",
+    "license": "CC0 1.0",
+    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "page": "https://poly.pizza/m/79gmlLnweB",
+    "source": "https://static.poly.pizza/082c2026-56af-4e3f-bea7-9ae5de71101f.glb",
+    "sha256": "240e6f60c5b106a892c80490d7c710f20ef902b328b5e173c0a567334e4df972",
+    "bytes": 2221932
+  },
+  "birch": {
+    "author": "Quaternius",
+    "license": "CC0 1.0",
+    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "page": "https://poly.pizza/m/R7qMWzb7nk",
+    "source": "https://static.poly.pizza/457b2397-4bfb-41c4-862d-82d1592b2a5f.glb",
+    "sha256": "f2e47d42052327adb2c232087fdfad06acf091acabad01abf180d342a5de03a8",
+    "bytes": 4194972
+  },
+  "bush": {
+    "author": "Quaternius",
+    "license": "CC0 1.0",
+    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "page": "https://poly.pizza/m/ooG6CkLyE8",
+    "source": "https://static.poly.pizza/6bbb833e-26cb-4bf9-ae67-a31b98e30bd9.glb",
+    "sha256": "917de9eee116cd439637abeca201ac0a823cb534c4618e15dcbca34d3a916782",
+    "bytes": 131172
+  }
+}

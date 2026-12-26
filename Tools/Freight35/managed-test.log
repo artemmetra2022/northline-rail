@@ -1,0 +1,10 @@
+Tank35: 7 tangent recalculated owners; 52036 vertices 38757 triangles; exact imported exterior orientation 0.99755
+Tank35Mid: 7 tangent recalculated owners; 21677 vertices 13180 triangles; exact imported exterior orientation 0.99398
+Tank35Far: 7 tangent recalculated owners; 8521 vertices 5860 triangles; exact imported exterior orientation 0.98990
+Gondola35: 8 tangent recalculated owners; 71686 vertices 60208 triangles; exact imported exterior orientation 0.99947
+Gondola35Mid: 8 tangent recalculated owners; 29292 vertices 20468 triangles; exact imported exterior orientation 0.90763
+Gondola35Far: 8 tangent recalculated owners; 12534 vertices 8802 triangles; exact imported exterior orientation 0.89903
+PASS: 343168 checks through real StockImporter with UnityEditor adapter (not native Editor).
+PASS Tank shared material/meshes, 3 poses (straight, main, meeting), 5 positions, 3 real LODs, 4 wheelsets, stop/reverse/absolute spin and cargo/cull.
+PASS Gondola shared material/meshes, 3 poses (straight, main, meeting), 5 positions, 3 real LODs, 4 wheelsets, stop/reverse/absolute spin and cargo/cull.
+PASS 18910 rig assertions, actual model geometry plus C# Unity vector/mesh adapter.

@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework><OutputType>Exe</OutputType>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems><ImplicitUsings>disable</ImplicitUsings>
+    <LangVersion>9.0</LangVersion><Nullable>disable</Nullable><TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <NoWarn>$(NoWarn);0414</NoWarn><UseSharedCompilation>false</UseSharedCompilation><NuGetAudit>false</NuGetAudit>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../../Assets/Rail/Drive/*.cs" Exclude="../../../Assets/Rail/Drive/RailRoute.cs" />
+    <Compile Include="../../../Assets/Rail/ViewSettings39.cs" /><Compile Include="../../../Assets/Rail/NorthLinePersistence.cs" /><Compile Include="../../../Assets/Rail/NorthLineWeather.cs" /><Compile Include="../../../Assets/Rail/NorthLinePerformance.cs" /><Compile Include="../../../Assets/Rail/NorthLineDesk.cs" /><Compile Include="../../../Assets/Rail/NorthLinePractice31.cs" /><Compile Include="../../../Assets/Rail/UI/*.cs" Exclude="../../../Assets/Rail/UI/TouchCanvas.cs" /><Compile Include="*.cs" />
+  </ItemGroup>
+</Project>

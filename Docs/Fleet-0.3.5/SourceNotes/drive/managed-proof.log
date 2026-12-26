@@ -1,0 +1,13 @@
+FleetDrive35 actual C# deterministic route proof (managed, not Unity Player).
+PASS controls: 2 independent collector commands + separate contact feedback, B alone powers freight; no B for EP20; real reverse and coasting, emergency/reset, compulsory doors, paused snapshot, game boundary.
+Freight: complete 5398.338m, 418.50s, 99/100, max 82.43 km/h, 112.14 kWh; 150 overlapping encounter ticks, sep 7.200m, 737.88m sidetrack traversal.
+1:Грузовой пункт · Озёрная, stop 2998.354m, err 1.646m
+2:Грузовой пункт · Северный Мыс, stop 5398.338m, err 1.662m
+Empty/loaded matched traction acceleration: 0.8154 → 0.6027 m/s²; 408 → 548 game tonnes.
+Passenger: complete 5398.354m, 489.18s, 100/100, max 83.65 km/h, 74.77 kWh; 150 overlapping encounter ticks, sep 7.200m, 737.88m sidetrack traversal.
+0:Сосновая, stop 0.000m, err 0.000m
+1:Лесная Поляна, stop 1498.997m, err 1.003m
+2:Озёрная, stop 2998.361m, err 1.639m
+3:Северный Мыс, stop 5398.354m, err 1.646m
+PASS journal: independent atomic two generations, corruption/truncation/semantic fallback, impossible loading/completion, tombstone, unavailable storage, legacy bytes unchanged.
+PASS 186125 assertions, 19 real disk restores; both services, independent mirrored contact, cargo load/unload, all doors and dwell, crossing, deterministic persistence.

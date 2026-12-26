@@ -1,0 +1,294 @@
+{
+  "Sosnovaya-v3": {
+    "sha256": "ace8d4b3030f62f870d26d42bd2127b95aaf527e4c5d078badde963fca982056",
+    "nodes": 663,
+    "source_meshes": 258,
+    "source_triangles_instanced": 390688,
+    "source_images": 3
+  },
+  "walk_faces": 818,
+  "kept_station_nodes": {
+    "arm": 240,
+    "arm2": 240,
+    "backrest": 240,
+    "bin2_body": 1200,
+    "bin2_rim": 1200,
+    "bin_body": 1200,
+    "bin_rim": 1200,
+    "bleg1": 240,
+    "bleg2": 240,
+    "col1": 72,
+    "col2": 72,
+    "col3": 72,
+    "col4": 72,
+    "colA": 12,
+    "colB": 12,
+    "colC": 12,
+    "deck": 12,
+    "glow2": 1840,
+    "head": 1840,
+    "head2": 1840,
+    "kiosk_body": 36,
+    "kiosk_counter": 36,
+    "kiosk_roof": 36,
+    "kiosk_window": 36,
+    "lamp_glow": 1840,
+    "leg1": 240,
+    "leg2": 240,
+    "pole": 1200,
+    "pole2": 1200,
+    "postsL": 120,
+    "postsR": 120,
+    "rail_mid_L": 12,
+    "rail_mid_R": 12,
+    "rail_top_L": 12,
+    "rail_top_R": 12,
+    "roof": 72,
+    "roof_rib": 72,
+    "roof_rib2": 72,
+    "seat": 240,
+    "slats": 240,
+    "Concrete": 24,
+    "Pavement": 3600,
+    "Enamel": 3600,
+    "Ochre": 14400,
+    "Housing": 1092,
+    "Midnight": 240,
+    "Carmine": 564,
+    "Graphite": 72,
+    "Bridge Concrete": 1296,
+    "Bridge Housing": 804,
+    "Bridge Zinc": 1152,
+    "Bridge Carmine": 264,
+    "Bridge Ochre": 120,
+    "Bridge Enamel": 960
+  },
+  "Station": [
+    {
+      "parts": 8,
+      "vertices": 78116,
+      "triangles": 45974,
+      "bytes": 482576
+    },
+    {
+      "parts": 8,
+      "vertices": 70276,
+      "triangles": 39174,
+      "bytes": 427003
+    },
+    {
+      "parts": 8,
+      "vertices": 34916,
+      "triangles": 19750,
+      "bytes": 229833
+    }
+  ],
+  "svetofor_realistic": {
+    "sha256": "c769c9ebca7481b2df5e45d175e773b94310276dc31bba781d70e0d3dc3ce155",
+    "nodes": 41761,
+    "source_meshes": 4790,
+    "source_triangles_instanced": 1033702,
+    "source_images": 0,
+    "role": "three-lens alternative inspected only; NOT used for the RC2 runtime mast"
+  },
+  "Signal": [
+    {
+      "file": "Signal.railmesh",
+      "vertices": 66008,
+      "triangles": 84228,
+      "individual": {
+        "Mast": 47620,
+        "Yellow": 9152,
+        "Green": 9152,
+        "Red": 9152,
+        "Moon": 9152
+      },
+      "sha256": "1c7fb18d7795018b85ab14c229afa50a74ed8cff5222efcf0125688faa2f5e9b"
+    },
+    {
+      "file": "SignalMid.railmesh",
+      "vertices": 32260,
+      "triangles": 34413,
+      "individual": {
+        "Mast": 19405,
+        "Yellow": 3752,
+        "Green": 3752,
+        "Red": 3752,
+        "Moon": 3752
+      },
+      "sha256": "552d722eb41805b41c5d242de71949861be0d71e3fa60bd6b9351d3036bba765"
+    },
+    {
+      "file": "SignalFar.railmesh",
+      "vertices": 9664,
+      "triangles": 9692,
+      "individual": {
+        "Mast": 5488,
+        "Yellow": 1051,
+        "Green": 1051,
+        "Red": 1051,
+        "Moon": 1051
+      },
+      "sha256": "e37732f03b1dd4a6ea32137bb98da85850400cdb2beaafaf1c936ef826aa10ab"
+    }
+  ],
+  "palette": {
+    "P:Zinc": [
+      0,
+      [
+        158,
+        166,
+        173
+      ]
+    ],
+    "P:Oak": [
+      1,
+      [
+        162,
+        100,
+        56
+      ]
+    ],
+    "P:Housing": [
+      2,
+      [
+        82,
+        91,
+        100
+      ]
+    ],
+    "P:Display": [
+      3,
+      [
+        255,
+        189,
+        85
+      ]
+    ],
+    "P:Enamel": [
+      4,
+      [
+        234,
+        235,
+        231
+      ]
+    ],
+    "P:Carmine": [
+      5,
+      [
+        208,
+        30,
+        22
+      ]
+    ],
+    "P:Glass": [
+      6,
+      [
+        53,
+        101,
+        121
+      ]
+    ],
+    "P:Concrete": [
+      7,
+      [
+        166,
+        164,
+        158
+      ]
+    ],
+    "P:Pavement": [
+      8,
+      [
+        162,
+        164,
+        166
+      ]
+    ],
+    "P:Ochre": [
+      9,
+      [
+        246,
+        184,
+        45
+      ]
+    ],
+    "P:Midnight": [
+      10,
+      [
+        31,
+        56,
+        76
+      ]
+    ],
+    "P:Graphite": [
+      11,
+      [
+        34,
+        40,
+        46
+      ]
+    ],
+    "S:rust": [
+      12,
+      [
+        134,
+        86,
+        58
+      ]
+    ],
+    "S:black_paint": [
+      13,
+      [
+        48,
+        51,
+        53
+      ]
+    ],
+    "S:painted_steel": [
+      14,
+      [
+        118,
+        132,
+        137
+      ]
+    ],
+    "S:concrete": [
+      15,
+      [
+        179,
+        181,
+        173
+      ]
+    ],
+    "S:unlit": [
+      16,
+      [
+        42,
+        46,
+        48
+      ]
+    ],
+    "S:white_paint": [
+      17,
+      [
+        230,
+        229,
+        218
+      ]
+    ]
+  },
+  "svetofor_4.blend": {
+    "sha256": "65680827e1689428f709a24ab894468f1f72ab96773232a2ec96a722267737db",
+    "source_tris": 84228,
+    "selected_signal_objects": 139,
+    "source_node_materials_baked": true,
+    "exact_physical_lens_centres_m": [
+      6.12,
+      5.76,
+      5.12,
+      4.76
+    ],
+    "maximum_vertex_deviation_m": 4.76837158203125e-07
+  }
+}

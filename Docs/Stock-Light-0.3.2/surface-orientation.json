@@ -1,0 +1,1646 @@
+{
+  "scope": "real geometry, UV and image channel data; original mesh bytes unchanged, runtime coordinate transform according to integrator StockImporter.cs. Direct sun dot is geometric factor (not rendered photometry). Reversed proxy winding checked algebraically, not native RecalculateNormals or culling.",
+  "all_mesh_slots": {
+    "Coach.railmesh": [
+      {
+        "part": "Body",
+        "slot": "Passenger",
+        "triangles": 43776,
+        "nondegenerate": 43320,
+        "area": 1333.5712890625,
+        "area_weighted_dot_as_stored": -0.997865617275238,
+        "area_weighted_dot_repaired": -0.997865617275238,
+        "left": {
+          "n": 2548,
+          "area": 56.96609878540039,
+          "outward_dot_original": 0.9972585439682007,
+          "outward_dot_repaired": 0.9972585439682007,
+          "direct_sun_factor_original": 0.7095396489429805,
+          "direct_sun_factor_repaired": 0.7095396489429805
+        },
+        "right": {
+          "n": 2536,
+          "area": 56.627342224121094,
+          "outward_dot_original": 0.9973100423812866,
+          "outward_dot_repaired": 0.9973100423812866,
+          "direct_sun_factor_original": 0.0,
+          "direct_sun_factor_repaired": 0.0
+        },
+        "roof": {
+          "area": 115.96044921875,
+          "outward_dot_original": 0.9839749336242676,
+          "outward_dot_repaired": 0.9839749336242676,
+          "direct_sun_factor_original": 0.5386717171236783,
+          "direct_sun_factor_repaired": 0.5386717171236783
+        }
+      },
+      {
+        "part": "Body",
+        "slot": "Glass",
+        "triangles": 264,
+        "nondegenerate": 264,
+        "area": 33.25185775756836,
+        "area_weighted_dot_as_stored": -0.9999776482582092,
+        "area_weighted_dot_repaired": -0.9999776482582092
+      },
+      {
+        "part": "Body",
+        "slot": "RubyLight",
+        "triangles": 48,
+        "nondegenerate": 48,
+        "area": 0.11236100643873215,
+        "area_weighted_dot_as_stored": -1.0,
+        "area_weighted_dot_repaired": -1.0
+      },
+      {
+        "part": "Body",
+        "slot": "DoorLensR",
+        "triangles": 24,
+        "nondegenerate": 24,
+        "area": 0.03850386291742325,
+        "area_weighted_dot_as_stored": -1.0,
+        "area_weighted_dot_repaired": -1.0
+      },
+      {
+        "part": "Body",
+        "slot": "DoorLensL",
+        "triangles": 24,
+        "nondegenerate": 24,
+        "area": 0.03850386291742325,
+        "area_weighted_dot_as_stored": -1.0,
+        "area_weighted_dot_repaired": -1.0
+      },
+      {
+        "part": "Body",
+        "slot": "Lamp",
+        "triangles": 72,
+        "nondegenerate": 72,
+        "area": 12.287996292114258,
+        "area_weighted_dot_as_stored": -1.0,
+        "area_weighted_dot_repaired": -1.0
+      },
+      {
+        "part": "Front",
+        "slot": "Passenger",
+        "triangles": 7484,
+        "nondegenerate": 7484,
+        "area": 18.250988006591797,
+        "area_weighted_dot_as_stored": -0.9944755434989929,
+        "area_weighted_dot_repaired": -0.9944755434989929
+      },
+      {
+        "part": "Axle0",
+        "slot": "Passenger",
+        "triangles": 2780,
+        "nondegenerate": 2780,
+        "area": 7.033446788787842,
+        "area_weighted_dot_as_stored": -0.9969902038574219,
+        "area_weighted_dot_repaired": -0.9969902038574219
+      },
+      {
+        "part": "Axle1",
+        "slot": "Passenger",
+        "triangles": 2780,
+        "nondegenerate": 2780,
+        "area": 7.033446788787842,
+        "area_weighted_dot_as_stored": -0.9969902038574219,
+        "area_weighted_dot_repaired": -0.9969902038574219
+      },
+      {
+        "part": "Rear",
+        "slot": "Passenger",
+        "triangles": 7484,
+        "nondegenerate": 7484,
+        "area": 18.250988006591797,
+        "area_weighted_dot_as_stored": -0.9944755434989929,
+        "area_weighted_dot_repaired": -0.9944755434989929
+      },
+      {
+        "part": "Axle2",
+        "slot": "Passenger",
+        "triangles": 2780,
+        "nondegenerate": 2780,
+        "area": 7.033446788787842,
+        "area_weighted_dot_as_stored": -0.9969902038574219,
+        "area_weighted_dot_repaired": -0.9969902038574219
+      },
+      {
+        "part": "Axle3",
+        "slot": "Passenger",
+        "triangles": 2780,
+        "nondegenerate": 2780,
+        "area": 7.033446788787842,
+        "area_weighted_dot_as_stored": -0.9969902038574219,
+        "area_weighted_dot_repaired": -0.9969902038574219
+      },
+      {
+        "part": "DoorRF",
+        "slot": "Passenger",
+        "triangles": 240,
+        "nondegenerate": 240,
+        "area": 3.231422185897827,
+        "area_weighted_dot_as_stored": -0.999984860420227,
+        "area_weighted_dot_repaired": -0.999984860420227
+      },
+      {
+        "part": "DoorRF",
+        "slot": "Glass",
+        "triangles": 10,
+        "nondegenerate": 10,
+        "area": 0.5952264070510864,
+        "area_weighted_dot_as_stored": -0.9999917149543762,
+        "area_weighted_dot_repaired": -0.9999917149543762
+      },
+      {
+        "part": "DoorRR",
+        "slot": "Passenger",
+        "triangles": 240,
+        "nondegenerate": 240,
+        "area": 3.231422185897827,
+        "area_weighted_dot_as_stored": -0.999984860420227,
+        "area_weighted_dot_repaired": -0.999984860420227
+      },
+      {
+        "part": "DoorRR",
+        "slot": "Glass",
+        "triangles": 10,
+        "nondegenerate": 10,
+        "area": 0.5952264070510864,
+        "area_weighted_dot_as_stored": -0.9999917149543762,
+        "area_weighted_dot_repaired": -0.9999917149543762
+      },
+      {
+        "part": "DoorLF",
+        "slot": "Passenger",
+        "triangles": 240,
+        "nondegenerate": 240,
+        "area": 3.231422185897827,
+        "area_weighted_dot_as_stored": -0.999984860420227,
+        "area_weighted_dot_repaired": -0.999984860420227
+      },
+      {
+        "part": "DoorLF",
+        "slot": "Glass",
+        "triangles": 10,
+        "nondegenerate": 10,
+        "area": 0.5952264070510864,
+        "area_weighted_dot_as_stored": -0.9999917149543762,
+        "area_weighted_dot_repaired": -0.9999917149543762
+      },
+      {
+        "part": "DoorLR",
+        "slot": "Passenger",
+        "triangles": 240,
+        "nondegenerate": 240,
+        "area": 3.231422185897827,
+        "area_weighted_dot_as_stored": -0.999984860420227,
+        "area_weighted_dot_repaired": -0.999984860420227
+      },
+      {
+        "part": "DoorLR",
+        "slot": "Glass",
+        "triangles": 10,
+        "nondegenerate": 10,
+        "area": 0.5952264070510864,
+        "area_weighted_dot_as_stored": -0.9999917149543762,
+        "area_weighted_dot_repaired": -0.9999917149543762
+      }
+    ],
+    "CoachFar.railmesh": [
+      {
+        "part": "Body",
+        "slot": "Passenger",
+        "triangles": 8746,
+        "nondegenerate": 8746,
+        "area": 1308.053955078125,
+        "area_weighted_dot_as_stored": -0.9918823838233948,
+        "area_weighted_dot_repaired": -0.9918823838233948,
+        "left": {
+          "n": 340,
+          "area": 59.32373809814453,
+          "outward_dot_original": 0.995866596698761,
+          "outward_dot_repaired": 0.995866596698761,
+          "direct_sun_factor_original": 0.7098433112385788,
+          "direct_sun_factor_repaired": 0.7098433112385788
+        },
+        "right": {
+          "n": 380,
+          "area": 53.41325378417969,
+          "outward_dot_original": 0.9970035552978516,
+          "outward_dot_repaired": 0.9970035552978516,
+          "direct_sun_factor_original": 0.0,
+          "direct_sun_factor_repaired": 0.0
+        },
+        "roof": {
+          "area": 114.15846252441406,
+          "outward_dot_original": 0.9796008467674255,
+          "outward_dot_repaired": 0.9796008467674255,
+          "direct_sun_factor_original": 0.5367221853456255,
+          "direct_sun_factor_repaired": 0.5367221853456255
+        }
+      },
+      {
+        "part": "Body",
+        "slot": "Glass",
+        "triangles": 92,
+        "nondegenerate": 92,
+        "area": 33.25109100341797,
+        "area_weighted_dot_as_stored": -0.9999843835830688,
+        "area_weighted_dot_repaired": -0.9999843835830688
+      },
+      {
+        "part": "Body",
+        "slot": "RubyLight",
+        "triangles": 16,
+        "nondegenerate": 16,
+        "area": 0.09559184312820435,
+        "area_weighted_dot_as_stored": -1.0,
+        "area_weighted_dot_repaired": -1.0
+      },
+      {
+        "part": "Body",
+        "slot": "DoorLensR",
+        "triangles": 9,
+        "nondegenerate": 9,
+        "area": 0.01686136983335018,
+        "area_weighted_dot_as_stored": -1.0,
+        "area_weighted_dot_repaired": -1.0
+      },
+      {
+        "part": "Body",
+        "slot": "DoorLensL",
+        "triangles": 8,
+        "nondegenerate": 8,
+        "area": 0.016064515337347984,
+        "area_weighted_dot_as_stored": -1.0,
+        "area_weighted_dot_repaired": -1.0
+      },
+      {
+        "part": "Body",
+        "slot": "Lamp",
+        "triangles": 72,
+        "nondegenerate": 72,
+        "area": 12.287996292114258,
+        "area_weighted_dot_as_stored": -1.0,
+        "area_weighted_dot_repaired": -1.0
+      },
+      {
+        "part": "Front",
+        "slot": "Passenger",
+        "triangles": 1321,
+        "nondegenerate": 1321,
+        "area": 16.476186752319336,
+        "area_weighted_dot_as_stored": -0.97161465883255,
+        "area_weighted_dot_repaired": -0.97161465883255
+      },
+      {
+        "part": "Axle0",
+        "slot": "Passenger",
+        "triangles": 832,
+        "nondegenerate": 832,
+        "area": 6.626704216003418,
+        "area_weighted_dot_as_stored": -0.984803318977356,
+        "area_weighted_dot_repaired": -0.984803318977356
+      },
+      {
+        "part": "Axle1",
+        "slot": "Passenger",
+        "triangles": 832,
+        "nondegenerate": 832,
+        "area": 6.626704216003418,
+        "area_weighted_dot_as_stored": -0.984803318977356,
+        "area_weighted_dot_repaired": -0.984803318977356
+      },
+      {
+        "part": "Rear",
+        "slot": "Passenger",
+        "triangles": 1322,
+        "nondegenerate": 1322,
+        "area": 16.48065757751465,
+        "area_weighted_dot_as_stored": -0.9716014266014099,
+        "area_weighted_dot_repaired": -0.9716014266014099
+      },
+      {
+        "part": "Axle2",
+        "slot": "Passenger",
+        "triangles": 832,
+        "nondegenerate": 832,
+        "area": 6.626704216003418,
+        "area_weighted_dot_as_stored": -0.984803318977356,
+        "area_weighted_dot_repaired": -0.984803318977356
+      },
+      {
+        "part": "Axle3",
+        "slot": "Passenger",
+        "triangles": 832,
+        "nondegenerate": 832,
+        "area": 6.626704216003418,
+        "area_weighted_dot_as_stored": -0.984803318977356,
+        "area_weighted_dot_repaired": -0.984803318977356
+      },
+      {
+        "part": "DoorRF",
+        "slot": "Passenger",
+        "triangles": 34,
+        "nondegenerate": 34,
+        "area": 3.1289560794830322,
+        "area_weighted_dot_as_stored": -0.9975660443305969,
+        "area_weighted_dot_repaired": -0.9975660443305969
+      },
+      {
+        "part": "DoorRF",
+        "slot": "Glass",
+        "triangles": 3,
+        "nondegenerate": 3,
+        "area": 0.5952125191688538,
+        "area_weighted_dot_as_stored": -0.9999319911003113,
+        "area_weighted_dot_repaired": -0.9999319911003113
+      },
+      {
+        "part": "DoorRR",
+        "slot": "Passenger",
+        "triangles": 34,
+        "nondegenerate": 34,
+        "area": 3.1289560794830322,
+        "area_weighted_dot_as_stored": -0.9975660443305969,
+        "area_weighted_dot_repaired": -0.9975660443305969
+      },
+      {
+        "part": "DoorRR",
+        "slot": "Glass",
+        "triangles": 4,
+        "nondegenerate": 4,
+        "area": 0.5952132940292358,
+        "area_weighted_dot_as_stored": -0.9999889731407166,
+        "area_weighted_dot_repaired": -0.9999889731407166
+      },
+      {
+        "part": "DoorLF",
+        "slot": "Passenger",
+        "triangles": 34,
+        "nondegenerate": 34,
+        "area": 3.128955841064453,
+        "area_weighted_dot_as_stored": -0.9975660443305969,
+        "area_weighted_dot_repaired": -0.9975660443305969
+      },
+      {
+        "part": "DoorLF",
+        "slot": "Glass",
+        "triangles": 3,
+        "nondegenerate": 3,
+        "area": 0.5952125191688538,
+        "area_weighted_dot_as_stored": -0.9999321103096008,
+        "area_weighted_dot_repaired": -0.9999321103096008
+      },
+      {
+        "part": "DoorLR",
+        "slot": "Passenger",
+        "triangles": 34,
+        "nondegenerate": 34,
+        "area": 3.128955841064453,
+        "area_weighted_dot_as_stored": -0.9975660443305969,
+        "area_weighted_dot_repaired": -0.9975660443305969
+      },
+      {
+        "part": "DoorLR",
+        "slot": "Glass",
+        "triangles": 4,
+        "nondegenerate": 4,
+        "area": 0.5952133536338806,
+        "area_weighted_dot_as_stored": -0.9999889135360718,
+        "area_weighted_dot_repaired": -0.9999889135360718
+      }
+    ],
+    "CoachMid.railmesh": [
+      {
+        "part": "Body",
+        "slot": "Passenger",
+        "triangles": 14862,
+        "nondegenerate": 14862,
+        "area": 1323.735595703125,
+        "area_weighted_dot_as_stored": -0.9919844269752502,
+        "area_weighted_dot_repaired": -0.9919844269752502,
+        "left": {
+          "n": 514,
+          "area": 64.00886535644531,
+          "outward_dot_original": 0.9962838888168335,
+          "outward_dot_repaired": 0.9962838888168335,
+          "direct_sun_factor_original": 0.7049748117541828,
+          "direct_sun_factor_repaired": 0.7049748117541828
+        },
+        "right": {
+          "n": 696,
+          "area": 59.42957305908203,
+          "outward_dot_original": 0.996606707572937,
+          "outward_dot_repaired": 0.996606707572937,
+          "direct_sun_factor_original": 0.0,
+          "direct_sun_factor_repaired": 0.0
+        },
+        "roof": {
+          "area": 112.40660858154297,
+          "outward_dot_original": 0.983063280582428,
+          "outward_dot_repaired": 0.983063280582428,
+          "direct_sun_factor_original": 0.5402960263483394,
+          "direct_sun_factor_repaired": 0.5402960263483394
+        }
+      },
+      {
+        "part": "Body",
+        "slot": "Glass",
+        "triangles": 92,
+        "nondegenerate": 92,
+        "area": 33.25109100341797,
+        "area_weighted_dot_as_stored": -0.9999843835830688,
+        "area_weighted_dot_repaired": -0.9999843835830688
+      },
+      {
+        "part": "Body",
+        "slot": "RubyLight",
+        "triangles": 16,
+        "nondegenerate": 16,
+        "area": 0.09559184312820435,
+        "area_weighted_dot_as_stored": -1.0,
+        "area_weighted_dot_repaired": -1.0
+      },
+      {
+        "part": "Body",
+        "slot": "DoorLensR",
+        "triangles": 8,
+        "nondegenerate": 8,
+        "area": 0.016064515337347984,
+        "area_weighted_dot_as_stored": -1.0,
+        "area_weighted_dot_repaired": -1.0
+      },
+      {
+        "part": "Body",
+        "slot": "DoorLensL",
+        "triangles": 9,
+        "nondegenerate": 9,
+        "area": 0.01807257905602455,
+        "area_weighted_dot_as_stored": -1.0,
+        "area_weighted_dot_repaired": -1.0
+      },
+      {
+        "part": "Body",
+        "slot": "Lamp",
+        "triangles": 72,
+        "nondegenerate": 72,
+        "area": 12.287996292114258,
+        "area_weighted_dot_as_stored": -1.0,
+        "area_weighted_dot_repaired": -1.0
+      },
+      {
+        "part": "Front",
+        "slot": "Passenger",
+        "triangles": 2544,
+        "nondegenerate": 2544,
+        "area": 17.301610946655273,
+        "area_weighted_dot_as_stored": -0.9789470434188843,
+        "area_weighted_dot_repaired": -0.9789470434188843
+      },
+      {
+        "part": "Axle0",
+        "slot": "Passenger",
+        "triangles": 945,
+        "nondegenerate": 945,
+        "area": 6.800908088684082,
+        "area_weighted_dot_as_stored": -0.9860793948173523,
+        "area_weighted_dot_repaired": -0.9860793948173523
+      },
+      {
+        "part": "Axle1",
+        "slot": "Passenger",
+        "triangles": 945,
+        "nondegenerate": 945,
+        "area": 6.800908088684082,
+        "area_weighted_dot_as_stored": -0.9860793948173523,
+        "area_weighted_dot_repaired": -0.9860793948173523
+      },
+      {
+        "part": "Rear",
+        "slot": "Passenger",
+        "triangles": 2544,
+        "nondegenerate": 2544,
+        "area": 17.302082061767578,
+        "area_weighted_dot_as_stored": -0.9789476990699768,
+        "area_weighted_dot_repaired": -0.9789476990699768
+      },
+      {
+        "part": "Axle2",
+        "slot": "Passenger",
+        "triangles": 945,
+        "nondegenerate": 945,
+        "area": 6.800908088684082,
+        "area_weighted_dot_as_stored": -0.9860793948173523,
+        "area_weighted_dot_repaired": -0.9860793948173523
+      },
+      {
+        "part": "Axle3",
+        "slot": "Passenger",
+        "triangles": 945,
+        "nondegenerate": 945,
+        "area": 6.800908088684082,
+        "area_weighted_dot_as_stored": -0.9860793948173523,
+        "area_weighted_dot_repaired": -0.9860793948173523
+      },
+      {
+        "part": "DoorRF",
+        "slot": "Passenger",
+        "triangles": 48,
+        "nondegenerate": 48,
+        "area": 3.230133533477783,
+        "area_weighted_dot_as_stored": -0.9998652338981628,
+        "area_weighted_dot_repaired": -0.9998652338981628
+      },
+      {
+        "part": "DoorRF",
+        "slot": "Glass",
+        "triangles": 3,
+        "nondegenerate": 3,
+        "area": 0.5952030420303345,
+        "area_weighted_dot_as_stored": -0.9999745488166809,
+        "area_weighted_dot_repaired": -0.9999745488166809
+      },
+      {
+        "part": "DoorRR",
+        "slot": "Passenger",
+        "triangles": 48,
+        "nondegenerate": 48,
+        "area": 3.230133533477783,
+        "area_weighted_dot_as_stored": -0.9998652338981628,
+        "area_weighted_dot_repaired": -0.9998652338981628
+      },
+      {
+        "part": "DoorRR",
+        "slot": "Glass",
+        "triangles": 3,
+        "nondegenerate": 3,
+        "area": 0.5952030420303345,
+        "area_weighted_dot_as_stored": -0.9999745488166809,
+        "area_weighted_dot_repaired": -0.9999745488166809
+      },
+      {
+        "part": "DoorLF",
+        "slot": "Passenger",
+        "triangles": 48,
+        "nondegenerate": 48,
+        "area": 3.230133295059204,
+        "area_weighted_dot_as_stored": -0.9998652935028076,
+        "area_weighted_dot_repaired": -0.9998652935028076
+      },
+      {
+        "part": "DoorLF",
+        "slot": "Glass",
+        "triangles": 4,
+        "nondegenerate": 4,
+        "area": 0.5952133536338806,
+        "area_weighted_dot_as_stored": -0.9999889135360718,
+        "area_weighted_dot_repaired": -0.9999889135360718
+      },
+      {
+        "part": "DoorLR",
+        "slot": "Passenger",
+        "triangles": 48,
+        "nondegenerate": 48,
+        "area": 3.230133295059204,
+        "area_weighted_dot_as_stored": -0.9998652935028076,
+        "area_weighted_dot_repaired": -0.9998652935028076
+      },
+      {
+        "part": "DoorLR",
+        "slot": "Glass",
+        "triangles": 4,
+        "nondegenerate": 4,
+        "area": 0.5952133536338806,
+        "area_weighted_dot_as_stored": -0.9999889135360718,
+        "area_weighted_dot_repaired": -0.9999889135360718
+      }
+    ],
+    "EP20.railmesh": [
+      {
+        "part": "Body",
+        "slot": "Steel",
+        "triangles": 45576,
+        "nondegenerate": 45576,
+        "area": 254.9168701171875,
+        "area_weighted_dot_as_stored": -0.00032892980379983783,
+        "area_weighted_dot_repaired": -0.9996616840362549
+      },
+      {
+        "part": "Body",
+        "slot": "Enamel",
+        "triangles": 290672,
+        "nondegenerate": 290559,
+        "area": 1202.230224609375,
+        "area_weighted_dot_as_stored": -0.000640570477116853,
+        "area_weighted_dot_repaired": -0.99906325340271,
+        "left": {
+          "n": 4438,
+          "area": 44.74650192260742,
+          "outward_dot_original": -6.685934749839362e-06,
+          "outward_dot_repaired": 0.9985922574996948,
+          "direct_sun_factor_original": 0.5476377418726665,
+          "direct_sun_factor_repaired": 0.7109201638747328
+        },
+        "right": {
+          "n": 4438,
+          "area": 44.74650192260742,
+          "outward_dot_original": -6.743051017110702e-06,
+          "outward_dot_repaired": 0.9985922574996948,
+          "direct_sun_factor_original": 0.0,
+          "direct_sun_factor_repaired": 0.0
+        },
+        "roof": {
+          "area": 152.578125,
+          "outward_dot_original": 0.004197490401566029,
+          "outward_dot_repaired": 0.9935787916183472,
+          "direct_sun_factor_original": 0.4411187882707449,
+          "direct_sun_factor_repaired": 0.5469995313668106
+        }
+      },
+      {
+        "part": "Body",
+        "slot": "Lamp",
+        "triangles": 4448,
+        "nondegenerate": 4448,
+        "area": 0.285974383354187,
+        "area_weighted_dot_as_stored": 0.0017158800037577748,
+        "area_weighted_dot_repaired": -0.9968017935752869
+      },
+      {
+        "part": "Body",
+        "slot": "RubyLight",
+        "triangles": 4448,
+        "nondegenerate": 4448,
+        "area": 0.285974383354187,
+        "area_weighted_dot_as_stored": -0.0017158774426206946,
+        "area_weighted_dot_repaired": -0.9968017935752869
+      },
+      {
+        "part": "Body",
+        "slot": "Glass",
+        "triangles": 392,
+        "nondegenerate": 392,
+        "area": 7.328979969024658,
+        "area_weighted_dot_as_stored": 1.342218780564508e-09,
+        "area_weighted_dot_repaired": -0.9999481439590454
+      },
+      {
+        "part": "Rear",
+        "slot": "Enamel",
+        "triangles": 33300,
+        "nondegenerate": 33300,
+        "area": 66.5813980102539,
+        "area_weighted_dot_as_stored": 0.0005368113634176552,
+        "area_weighted_dot_repaired": -0.9974222183227539
+      },
+      {
+        "part": "Rear",
+        "slot": "Steel",
+        "triangles": 4792,
+        "nondegenerate": 4792,
+        "area": 2.5837526321411133,
+        "area_weighted_dot_as_stored": 5.587028617526357e-09,
+        "area_weighted_dot_repaired": -0.9946780800819397
+      },
+      {
+        "part": "Axle5",
+        "slot": "Steel",
+        "triangles": 440,
+        "nondegenerate": 440,
+        "area": 6.005276203155518,
+        "area_weighted_dot_as_stored": -4.1872695533129445e-08,
+        "area_weighted_dot_repaired": -0.9999676942825317
+      },
+      {
+        "part": "Axle5",
+        "slot": "Enamel",
+        "triangles": 1760,
+        "nondegenerate": 1760,
+        "area": 14.131386756896973,
+        "area_weighted_dot_as_stored": -3.9217322722606696e-08,
+        "area_weighted_dot_repaired": -0.999980628490448
+      },
+      {
+        "part": "Axle4",
+        "slot": "Steel",
+        "triangles": 440,
+        "nondegenerate": 440,
+        "area": 6.005276679992676,
+        "area_weighted_dot_as_stored": -4.2182858095429765e-08,
+        "area_weighted_dot_repaired": -0.9999675750732422
+      },
+      {
+        "part": "Axle4",
+        "slot": "Enamel",
+        "triangles": 1760,
+        "nondegenerate": 1760,
+        "area": 14.131387710571289,
+        "area_weighted_dot_as_stored": -3.755322808274286e-08,
+        "area_weighted_dot_repaired": -0.9999806880950928
+      },
+      {
+        "part": "Centre",
+        "slot": "Enamel",
+        "triangles": 33300,
+        "nondegenerate": 33300,
+        "area": 66.5813980102539,
+        "area_weighted_dot_as_stored": 0.0005368153215385973,
+        "area_weighted_dot_repaired": -0.9974222183227539
+      },
+      {
+        "part": "Centre",
+        "slot": "Steel",
+        "triangles": 4792,
+        "nondegenerate": 4792,
+        "area": 2.583754301071167,
+        "area_weighted_dot_as_stored": -2.1446966869120843e-08,
+        "area_weighted_dot_repaired": -0.9946779608726501
+      },
+      {
+        "part": "Axle3",
+        "slot": "Steel",
+        "triangles": 440,
+        "nondegenerate": 440,
+        "area": 6.005276679992676,
+        "area_weighted_dot_as_stored": -4.2066545802299515e-08,
+        "area_weighted_dot_repaired": -0.9999675750732422
+      },
+      {
+        "part": "Axle3",
+        "slot": "Enamel",
+        "triangles": 1760,
+        "nondegenerate": 1760,
+        "area": 14.131387710571289,
+        "area_weighted_dot_as_stored": -3.707336304614728e-08,
+        "area_weighted_dot_repaired": -0.9999806880950928
+      },
+      {
+        "part": "Axle2",
+        "slot": "Steel",
+        "triangles": 440,
+        "nondegenerate": 440,
+        "area": 6.005276679992676,
+        "area_weighted_dot_as_stored": -4.1911462744792516e-08,
+        "area_weighted_dot_repaired": -0.9999676942825317
+      },
+      {
+        "part": "Axle2",
+        "slot": "Enamel",
+        "triangles": 1760,
+        "nondegenerate": 1760,
+        "area": 14.131387710571289,
+        "area_weighted_dot_as_stored": -3.707954121523471e-08,
+        "area_weighted_dot_repaired": -0.9999806880950928
+      },
+      {
+        "part": "Front",
+        "slot": "Enamel",
+        "triangles": 33300,
+        "nondegenerate": 33300,
+        "area": 66.58139038085938,
+        "area_weighted_dot_as_stored": 0.0005368156707845628,
+        "area_weighted_dot_repaired": -0.9974223375320435
+      },
+      {
+        "part": "Front",
+        "slot": "Steel",
+        "triangles": 4792,
+        "nondegenerate": 4792,
+        "area": 2.5837528705596924,
+        "area_weighted_dot_as_stored": 5.767254673827438e-09,
+        "area_weighted_dot_repaired": -0.9946779608726501
+      },
+      {
+        "part": "Axle1",
+        "slot": "Steel",
+        "triangles": 440,
+        "nondegenerate": 440,
+        "area": 6.005276679992676,
+        "area_weighted_dot_as_stored": -4.2182858095429765e-08,
+        "area_weighted_dot_repaired": -0.9999675750732422
+      },
+      {
+        "part": "Axle1",
+        "slot": "Enamel",
+        "triangles": 1760,
+        "nondegenerate": 1760,
+        "area": 14.131387710571289,
+        "area_weighted_dot_as_stored": -3.755322808274286e-08,
+        "area_weighted_dot_repaired": -0.9999806880950928
+      },
+      {
+        "part": "Axle0",
+        "slot": "Steel",
+        "triangles": 440,
+        "nondegenerate": 440,
+        "area": 6.005276203155518,
+        "area_weighted_dot_as_stored": -4.2182861648143444e-08,
+        "area_weighted_dot_repaired": -0.9999676942825317
+      },
+      {
+        "part": "Axle0",
+        "slot": "Enamel",
+        "triangles": 1760,
+        "nondegenerate": 1760,
+        "area": 14.131386756896973,
+        "area_weighted_dot_as_stored": -3.917818958143471e-08,
+        "area_weighted_dot_repaired": -0.9999806880950928
+      }
+    ],
+    "EP20Far.railmesh": [
+      {
+        "part": "Body",
+        "slot": "Steel",
+        "triangles": 10427,
+        "nondegenerate": 10427,
+        "area": 251.85882568359375,
+        "area_weighted_dot_as_stored": 0.021055812016129494,
+        "area_weighted_dot_repaired": -0.9228843450546265
+      },
+      {
+        "part": "Body",
+        "slot": "Enamel",
+        "triangles": 53858,
+        "nondegenerate": 53858,
+        "area": 1171.8636474609375,
+        "area_weighted_dot_as_stored": -0.003200580831617117,
+        "area_weighted_dot_repaired": -0.945257306098938,
+        "left": {
+          "n": 250,
+          "area": 34.94939041137695,
+          "outward_dot_original": -0.025543203577399254,
+          "outward_dot_repaired": 0.990355908870697,
+          "direct_sun_factor_original": 0.5348047122223757,
+          "direct_sun_factor_repaired": 0.7285230775404028
+        },
+        "right": {
+          "n": 251,
+          "area": 34.81610107421875,
+          "outward_dot_original": -0.006977848708629608,
+          "outward_dot_repaired": 0.9908192753791809,
+          "direct_sun_factor_original": 0.0,
+          "direct_sun_factor_repaired": 0.0
+        },
+        "roof": {
+          "area": 146.9483642578125,
+          "outward_dot_original": 0.00925095472484827,
+          "outward_dot_repaired": 0.9919606447219849,
+          "direct_sun_factor_original": 0.43526205844156557,
+          "direct_sun_factor_repaired": 0.5546212385947289
+        }
+      },
+      {
+        "part": "Body",
+        "slot": "Lamp",
+        "triangles": 1556,
+        "nondegenerate": 1556,
+        "area": 0.21372690796852112,
+        "area_weighted_dot_as_stored": -0.0019452833803370595,
+        "area_weighted_dot_repaired": -0.9778419137001038
+      },
+      {
+        "part": "Body",
+        "slot": "RubyLight",
+        "triangles": 1556,
+        "nondegenerate": 1556,
+        "area": 0.21372690796852112,
+        "area_weighted_dot_as_stored": 0.0019452845444902778,
+        "area_weighted_dot_repaired": -0.9778419137001038
+      },
+      {
+        "part": "Body",
+        "slot": "Glass",
+        "triangles": 137,
+        "nondegenerate": 137,
+        "area": 7.313349723815918,
+        "area_weighted_dot_as_stored": 9.416745160706341e-05,
+        "area_weighted_dot_repaired": -0.9970436096191406
+      },
+      {
+        "part": "Rear",
+        "slot": "Enamel",
+        "triangles": 8599,
+        "nondegenerate": 8599,
+        "area": 63.36142349243164,
+        "area_weighted_dot_as_stored": -0.013071831315755844,
+        "area_weighted_dot_repaired": -0.9532565474510193
+      },
+      {
+        "part": "Rear",
+        "slot": "Steel",
+        "triangles": 2012,
+        "nondegenerate": 2012,
+        "area": 2.047213315963745,
+        "area_weighted_dot_as_stored": 0.00614628242328763,
+        "area_weighted_dot_repaired": -0.9607595205307007
+      },
+      {
+        "part": "Axle5",
+        "slot": "Steel",
+        "triangles": 115,
+        "nondegenerate": 115,
+        "area": 5.837925910949707,
+        "area_weighted_dot_as_stored": 0.0017103180289268494,
+        "area_weighted_dot_repaired": -0.9978651404380798
+      },
+      {
+        "part": "Axle5",
+        "slot": "Enamel",
+        "triangles": 402,
+        "nondegenerate": 402,
+        "area": 13.771763801574707,
+        "area_weighted_dot_as_stored": -0.001262343255802989,
+        "area_weighted_dot_repaired": -0.9890507459640503
+      },
+      {
+        "part": "Axle4",
+        "slot": "Steel",
+        "triangles": 112,
+        "nondegenerate": 112,
+        "area": 5.839612007141113,
+        "area_weighted_dot_as_stored": -0.0025197723880410194,
+        "area_weighted_dot_repaired": -0.9976984262466431
+      },
+      {
+        "part": "Axle4",
+        "slot": "Enamel",
+        "triangles": 399,
+        "nondegenerate": 399,
+        "area": 13.773172378540039,
+        "area_weighted_dot_as_stored": 0.0002549856435507536,
+        "area_weighted_dot_repaired": -0.9906055927276611
+      },
+      {
+        "part": "Centre",
+        "slot": "Enamel",
+        "triangles": 8523,
+        "nondegenerate": 8523,
+        "area": 63.251773834228516,
+        "area_weighted_dot_as_stored": 0.014473156072199345,
+        "area_weighted_dot_repaired": -0.9530377388000488
+      },
+      {
+        "part": "Centre",
+        "slot": "Steel",
+        "triangles": 2006,
+        "nondegenerate": 2006,
+        "area": 2.027982234954834,
+        "area_weighted_dot_as_stored": 0.0013412232510745525,
+        "area_weighted_dot_repaired": -0.9570152163505554
+      },
+      {
+        "part": "Axle3",
+        "slot": "Steel",
+        "triangles": 113,
+        "nondegenerate": 113,
+        "area": 5.860297203063965,
+        "area_weighted_dot_as_stored": -0.0008884468697942793,
+        "area_weighted_dot_repaired": -0.9967812895774841
+      },
+      {
+        "part": "Axle3",
+        "slot": "Enamel",
+        "triangles": 405,
+        "nondegenerate": 405,
+        "area": 13.715896606445312,
+        "area_weighted_dot_as_stored": 0.0006025327602401376,
+        "area_weighted_dot_repaired": -0.9920152425765991
+      },
+      {
+        "part": "Axle2",
+        "slot": "Steel",
+        "triangles": 113,
+        "nondegenerate": 113,
+        "area": 5.850890159606934,
+        "area_weighted_dot_as_stored": -0.002622244181111455,
+        "area_weighted_dot_repaired": -0.9979361295700073
+      },
+      {
+        "part": "Axle2",
+        "slot": "Enamel",
+        "triangles": 403,
+        "nondegenerate": 403,
+        "area": 13.740400314331055,
+        "area_weighted_dot_as_stored": -0.0012426433386281133,
+        "area_weighted_dot_repaired": -0.9918006658554077
+      },
+      {
+        "part": "Front",
+        "slot": "Enamel",
+        "triangles": 8666,
+        "nondegenerate": 8666,
+        "area": 63.387569427490234,
+        "area_weighted_dot_as_stored": 0.0348813459277153,
+        "area_weighted_dot_repaired": -0.9532987475395203
+      },
+      {
+        "part": "Front",
+        "slot": "Steel",
+        "triangles": 2017,
+        "nondegenerate": 2017,
+        "area": 2.057281494140625,
+        "area_weighted_dot_as_stored": -0.005630251485854387,
+        "area_weighted_dot_repaired": -0.9524866342544556
+      },
+      {
+        "part": "Axle1",
+        "slot": "Steel",
+        "triangles": 112,
+        "nondegenerate": 112,
+        "area": 5.839612007141113,
+        "area_weighted_dot_as_stored": -0.0025197723880410194,
+        "area_weighted_dot_repaired": -0.9976984262466431
+      },
+      {
+        "part": "Axle1",
+        "slot": "Enamel",
+        "triangles": 399,
+        "nondegenerate": 399,
+        "area": 13.773172378540039,
+        "area_weighted_dot_as_stored": 0.0002549856435507536,
+        "area_weighted_dot_repaired": -0.9906055927276611
+      },
+      {
+        "part": "Axle0",
+        "slot": "Steel",
+        "triangles": 114,
+        "nondegenerate": 114,
+        "area": 5.84696626663208,
+        "area_weighted_dot_as_stored": -0.00038180858246050775,
+        "area_weighted_dot_repaired": -0.9978646039962769
+      },
+      {
+        "part": "Axle0",
+        "slot": "Enamel",
+        "triangles": 406,
+        "nondegenerate": 406,
+        "area": 13.765230178833008,
+        "area_weighted_dot_as_stored": -0.0013464048970490694,
+        "area_weighted_dot_repaired": -0.990780770778656
+      }
+    ],
+    "EP20Mid.railmesh": [
+      {
+        "part": "Body",
+        "slot": "Steel",
+        "triangles": 15495,
+        "nondegenerate": 15495,
+        "area": 253.5931854248047,
+        "area_weighted_dot_as_stored": 0.03073044866323471,
+        "area_weighted_dot_repaired": -0.9392556548118591
+      },
+      {
+        "part": "Body",
+        "slot": "Enamel",
+        "triangles": 98790,
+        "nondegenerate": 98790,
+        "area": 1192.928466796875,
+        "area_weighted_dot_as_stored": 0.003896977985277772,
+        "area_weighted_dot_repaired": -0.9765095114707947,
+        "left": {
+          "n": 787,
+          "area": 40.712928771972656,
+          "outward_dot_original": 0.0020309060346335173,
+          "outward_dot_repaired": 0.9924235343933105,
+          "direct_sun_factor_original": 0.5480417619634081,
+          "direct_sun_factor_repaired": 0.7085265115659344
+        },
+        "right": {
+          "n": 788,
+          "area": 39.59387969970703,
+          "outward_dot_original": 0.0011817063204944134,
+          "outward_dot_repaired": 0.9960449934005737,
+          "direct_sun_factor_original": 0.0,
+          "direct_sun_factor_repaired": 0.0
+        },
+        "roof": {
+          "area": 156.52548217773438,
+          "outward_dot_original": 0.005869306158274412,
+          "outward_dot_repaired": 0.9885228872299194,
+          "direct_sun_factor_original": 0.44022496245979403,
+          "direct_sun_factor_repaired": 0.5451557372455836
+        }
+      },
+      {
+        "part": "Body",
+        "slot": "Lamp",
+        "triangles": 1556,
+        "nondegenerate": 1556,
+        "area": 0.21081849932670593,
+        "area_weighted_dot_as_stored": -0.0019721188582479954,
+        "area_weighted_dot_repaired": -0.9775362014770508
+      },
+      {
+        "part": "Body",
+        "slot": "RubyLight",
+        "triangles": 1556,
+        "nondegenerate": 1556,
+        "area": 0.21081849932670593,
+        "area_weighted_dot_as_stored": 0.0019721207208931446,
+        "area_weighted_dot_repaired": -0.9775362014770508
+      },
+      {
+        "part": "Body",
+        "slot": "Glass",
+        "triangles": 136,
+        "nondegenerate": 136,
+        "area": 7.3173322677612305,
+        "area_weighted_dot_as_stored": 6.0991969803581014e-05,
+        "area_weighted_dot_repaired": -0.9878008961677551
+      },
+      {
+        "part": "Rear",
+        "slot": "Enamel",
+        "triangles": 11322,
+        "nondegenerate": 11322,
+        "area": 64.3843002319336,
+        "area_weighted_dot_as_stored": -0.010567480698227882,
+        "area_weighted_dot_repaired": -0.9447984099388123
+      },
+      {
+        "part": "Rear",
+        "slot": "Steel",
+        "triangles": 1995,
+        "nondegenerate": 1995,
+        "area": 2.0099716186523438,
+        "area_weighted_dot_as_stored": 0.0018456452526152134,
+        "area_weighted_dot_repaired": -0.9562958478927612
+      },
+      {
+        "part": "Axle5",
+        "slot": "Steel",
+        "triangles": 149,
+        "nondegenerate": 149,
+        "area": 5.908629894256592,
+        "area_weighted_dot_as_stored": 0.0002368949935771525,
+        "area_weighted_dot_repaired": -0.9995490908622742
+      },
+      {
+        "part": "Axle5",
+        "slot": "Enamel",
+        "triangles": 598,
+        "nondegenerate": 598,
+        "area": 13.948441505432129,
+        "area_weighted_dot_as_stored": -1.4061804904486053e-05,
+        "area_weighted_dot_repaired": -0.998469889163971
+      },
+      {
+        "part": "Axle4",
+        "slot": "Steel",
+        "triangles": 149,
+        "nondegenerate": 149,
+        "area": 5.902610778808594,
+        "area_weighted_dot_as_stored": 2.9779674150631763e-05,
+        "area_weighted_dot_repaired": -0.9991995692253113
+      },
+      {
+        "part": "Axle4",
+        "slot": "Enamel",
+        "triangles": 598,
+        "nondegenerate": 598,
+        "area": 13.944426536560059,
+        "area_weighted_dot_as_stored": 0.0002596616977825761,
+        "area_weighted_dot_repaired": -0.9987381100654602
+      },
+      {
+        "part": "Centre",
+        "slot": "Enamel",
+        "triangles": 11322,
+        "nondegenerate": 11322,
+        "area": 64.4993896484375,
+        "area_weighted_dot_as_stored": 0.004976699594408274,
+        "area_weighted_dot_repaired": -0.9554373621940613
+      },
+      {
+        "part": "Centre",
+        "slot": "Steel",
+        "triangles": 2050,
+        "nondegenerate": 2050,
+        "area": 1.9972405433654785,
+        "area_weighted_dot_as_stored": -0.007055012509226799,
+        "area_weighted_dot_repaired": -0.9498212337493896
+      },
+      {
+        "part": "Axle3",
+        "slot": "Steel",
+        "triangles": 149,
+        "nondegenerate": 149,
+        "area": 5.9014787673950195,
+        "area_weighted_dot_as_stored": 0.0002739914634730667,
+        "area_weighted_dot_repaired": -0.9991208910942078
+      },
+      {
+        "part": "Axle3",
+        "slot": "Enamel",
+        "triangles": 598,
+        "nondegenerate": 598,
+        "area": 13.957776069641113,
+        "area_weighted_dot_as_stored": 0.00018056224507745355,
+        "area_weighted_dot_repaired": -0.9987397789955139
+      },
+      {
+        "part": "Axle2",
+        "slot": "Steel",
+        "triangles": 149,
+        "nondegenerate": 149,
+        "area": 5.907381057739258,
+        "area_weighted_dot_as_stored": -0.00034310331102460623,
+        "area_weighted_dot_repaired": -0.9989132881164551
+      },
+      {
+        "part": "Axle2",
+        "slot": "Enamel",
+        "triangles": 598,
+        "nondegenerate": 598,
+        "area": 13.952248573303223,
+        "area_weighted_dot_as_stored": 0.00037221572711132467,
+        "area_weighted_dot_repaired": -0.9988583922386169
+      },
+      {
+        "part": "Front",
+        "slot": "Enamel",
+        "triangles": 11321,
+        "nondegenerate": 11321,
+        "area": 64.40299987792969,
+        "area_weighted_dot_as_stored": -0.0003864546015392989,
+        "area_weighted_dot_repaired": -0.9447058439254761
+      },
+      {
+        "part": "Front",
+        "slot": "Steel",
+        "triangles": 1995,
+        "nondegenerate": 1995,
+        "area": 2.009970188140869,
+        "area_weighted_dot_as_stored": 0.0003300134849268943,
+        "area_weighted_dot_repaired": -0.958244264125824
+      },
+      {
+        "part": "Axle1",
+        "slot": "Steel",
+        "triangles": 149,
+        "nondegenerate": 149,
+        "area": 5.902610778808594,
+        "area_weighted_dot_as_stored": 2.9779674150631763e-05,
+        "area_weighted_dot_repaired": -0.9991995692253113
+      },
+      {
+        "part": "Axle1",
+        "slot": "Enamel",
+        "triangles": 598,
+        "nondegenerate": 598,
+        "area": 13.944426536560059,
+        "area_weighted_dot_as_stored": 0.0002596616977825761,
+        "area_weighted_dot_repaired": -0.9987381100654602
+      },
+      {
+        "part": "Axle0",
+        "slot": "Steel",
+        "triangles": 149,
+        "nondegenerate": 149,
+        "area": 5.907140731811523,
+        "area_weighted_dot_as_stored": 0.00016409932868555188,
+        "area_weighted_dot_repaired": -0.9995500445365906
+      },
+      {
+        "part": "Axle0",
+        "slot": "Enamel",
+        "triangles": 598,
+        "nondegenerate": 598,
+        "area": 13.942731857299805,
+        "area_weighted_dot_as_stored": 0.00021833779464941472,
+        "area_weighted_dot_repaired": -0.9986139535903931
+      }
+    ]
+  },
+  "traffic_proxy": [
+    {
+      "model": "EP20",
+      "triangles": 6783,
+      "sampled_lateral_faces": 117,
+      "area_weighted_outward_cross_as_stored": -0.884204626083374,
+      "area_weighted_outward_cross_reversed": 0.884204626083374
+    },
+    {
+      "model": "Coach",
+      "triangles": 3474,
+      "sampled_lateral_faces": 465,
+      "area_weighted_outward_cross_as_stored": -0.8483497500419617,
+      "area_weighted_outward_cross_reversed": 0.8483497500419617
+    }
+  ],
+  "textures": {
+    "Enamel": {
+      "size": [
+        4,
+        128
+      ],
+      "original_channel_percentiles": [
+        [
+          3.0,
+          10.0,
+          16.0,
+          255.0
+        ],
+        [
+          13.0,
+          34.0,
+          26.0,
+          255.0
+        ],
+        [
+          127.0,
+          127.0,
+          127.0,
+          255.0
+        ],
+        [
+          255.0,
+          224.0,
+          194.0,
+          255.0
+        ],
+        [
+          255.0,
+          255.0,
+          255.0,
+          255.0
+        ]
+      ],
+      "candidate_channel_percentiles": [
+        [
+          3.0,
+          10.0,
+          16.0,
+          255.0
+        ],
+        [
+          13.0,
+          34.0,
+          26.0,
+          255.0
+        ],
+        [
+          127.0,
+          127.0,
+          127.0,
+          255.0
+        ],
+        [
+          255.0,
+          224.0,
+          194.0,
+          255.0
+        ],
+        [
+          255.0,
+          255.0,
+          255.0,
+          255.0
+        ]
+      ],
+      "changed_texels_per_channel": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "sha_old": "98cda03d208bcaf4ce559729920446d74075f9b3c4cab1d151373c2c45245d9c",
+      "sha_new": "98cda03d208bcaf4ce559729920446d74075f9b3c4cab1d151373c2c45245d9c"
+    },
+    "body_color": {
+      "size": [
+        2048,
+        2048
+      ],
+      "original_channel_percentiles": [
+        [
+          0.0,
+          0.0,
+          0.0,
+          255.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          255.0
+        ],
+        [
+          6.0,
+          6.0,
+          8.0,
+          255.0
+        ],
+        [
+          43.0,
+          49.0,
+          55.0,
+          255.0
+        ],
+        [
+          213.0,
+          221.0,
+          213.0,
+          255.0
+        ]
+      ],
+      "candidate_channel_percentiles": [
+        [
+          0.0,
+          0.0,
+          0.0,
+          255.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          255.0
+        ],
+        [
+          6.0,
+          6.0,
+          8.0,
+          255.0
+        ],
+        [
+          43.0,
+          49.0,
+          55.0,
+          255.0
+        ],
+        [
+          213.0,
+          221.0,
+          213.0,
+          255.0
+        ]
+      ],
+      "changed_texels_per_channel": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "sha_old": "f6ee55eddc6f9db732117f7a0e191a97a0f01db291befd39523abe8d56459aa8",
+      "sha_new": "f6ee55eddc6f9db732117f7a0e191a97a0f01db291befd39523abe8d56459aa8"
+    },
+    "nrm0": {
+      "size": [
+        2048,
+        2048
+      ],
+      "original_channel_percentiles": [
+        [
+          78.0,
+          100.0,
+          247.0,
+          255.0
+        ],
+        [
+          127.0,
+          128.0,
+          255.0,
+          255.0
+        ],
+        [
+          128.0,
+          128.0,
+          255.0,
+          255.0
+        ],
+        [
+          129.0,
+          128.0,
+          255.0,
+          255.0
+        ],
+        [
+          159.0,
+          163.0,
+          255.0,
+          255.0
+        ]
+      ],
+      "candidate_channel_percentiles": [
+        [
+          78.0,
+          100.0,
+          247.0,
+          255.0
+        ],
+        [
+          127.0,
+          128.0,
+          255.0,
+          255.0
+        ],
+        [
+          128.0,
+          128.0,
+          255.0,
+          255.0
+        ],
+        [
+          129.0,
+          128.0,
+          255.0,
+          255.0
+        ],
+        [
+          159.0,
+          163.0,
+          255.0,
+          255.0
+        ]
+      ],
+      "changed_texels_per_channel": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "sha_old": "28f8cd029a1ba502677c76b4e2ed1f78916f36f5d3a11215695d9e9795dd144f",
+      "sha_new": "28f8cd029a1ba502677c76b4e2ed1f78916f36f5d3a11215695d9e9795dd144f"
+    },
+    "rough0": {
+      "size": [
+        1024,
+        1024
+      ],
+      "original_channel_percentiles": [
+        [
+          255.0,
+          0.0,
+          0.0,
+          8.0
+        ],
+        [
+          255.0,
+          0.0,
+          0.0,
+          29.0
+        ],
+        [
+          255.0,
+          0.0,
+          0.0,
+          151.0
+        ],
+        [
+          255.0,
+          0.0,
+          0.0,
+          255.0
+        ],
+        [
+          255.0,
+          0.0,
+          0.0,
+          255.0
+        ]
+      ],
+      "candidate_channel_percentiles": [
+        [
+          0.0,
+          0.0,
+          0.0,
+          8.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          29.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          151.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          255.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          255.0
+        ]
+      ],
+      "changed_texels_per_channel": [
+        1048576,
+        0,
+        0,
+        0
+      ],
+      "sha_old": "237d58325f5c76659315619ab53ba156b802b9d47b686220ea5aa80c3ae8bb50",
+      "sha_new": "2104154845ffb6105e291a121c92fd5d3bc0ddd376f18e0eae5cbd90f8a53fda"
+    }
+  }
+}

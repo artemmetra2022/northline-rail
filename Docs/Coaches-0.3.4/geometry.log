@@ -1,0 +1,5 @@
+EP20 [473108, 162116, 102546]
+Coach [66648, 24077, 14763]
+train budgets [np.int64(739700), np.int64(258424), np.int64(161598)]
+21 part identities x3 levels, 1020714 vertex records; 843258 triangles inspected; 569 pre-existing tiny triangles in LOD0, no tiny triangles in derived meshes; max per-part inward AABB difference 0.025542736053466797
+146 unique Unity GUIDs; assets paired; six ScriptedImporter bindings; C# delimiter checks OK

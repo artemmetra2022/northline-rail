@@ -1,0 +1,99 @@
+{
+  "scope": "Recorded terminal results for the exact production lighting changes, measured on cloud Linux. These are summaries of completed checks; not Android frame measurements.",
+  "baseline_apk_sha256": "6c00c0539a2a46b5c728fe6724c45f85606beb6ab11412d71b71a1aa2ba7099e",
+  "baseline_apk_size": 50308375,
+  "baseline_imported_rough0": {
+    "format": "ETC2_RGBA8",
+    "size": [
+      1024,
+      1024
+    ],
+    "mipmaps": 11,
+    "base_red_range": [
+      255,
+      255
+    ],
+    "base_alpha_range": [
+      0,
+      255
+    ]
+  },
+  "baseline_apk_geometry": [
+    [
+      "EP20",
+      649539,
+      473012,
+      0.00042,
+      0.99901
+    ],
+    [
+      "EP20Mid",
+      137893,
+      162020,
+      -0.00681,
+      0.96958
+    ],
+    [
+      "EP20Far",
+      82944,
+      102450,
+      -0.00216,
+      0.94637
+    ],
+    [
+      "Coach",
+      80818,
+      71296,
+      0.99785,
+      0.99785
+    ],
+    [
+      "CoachMid",
+      38642,
+      24133,
+      0.9919,
+      0.9919
+    ],
+    [
+      "CoachFar",
+      26406,
+      15064,
+      0.99161,
+      0.99161
+    ]
+  ],
+  "baseline_apk_geometry_columns": [
+    "asset",
+    "vertices",
+    "triangles",
+    "shipped_normal_cosine",
+    "corrected_normal_cosine"
+  ],
+  "completed": {
+    "apk_static_seconds": 23.91,
+    "first_stock_import_seconds": 5.63,
+    "second_stock_import_seconds": 13.183,
+    "csharp_import_checks": 1145,
+    "complete_drive_geometry_controller_seconds": 76.01,
+    "controller_assertions": 16916,
+    "rated_drives": 30,
+    "fixed_physics_steps": 487176,
+    "rated_forced_reloads": 120,
+    "previous_golden_saves": 13,
+    "runtime_api_compile_including_setup_seconds": 63.762,
+    "unityengine_refs": 78,
+    "runtime_csharp_files": 68,
+    "runtime_configs": [
+      "UNITY_ANDROID",
+      "UNITY_EDITOR"
+    ],
+    "source_shaders_changed": 0,
+    "stock_archives_changed": 0
+  },
+  "limitations": [
+    "No Unity Editor or new Android player run",
+    "No actual Android GPU/display/thermal measurements",
+    "UGUI recompiled from source; URP/core package declarations only in runtime csharp compile",
+    "External Mesa A/B is not an Android screenshot"
+  ]
+}

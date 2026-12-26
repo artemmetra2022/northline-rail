@@ -1,0 +1,6 @@
+Clear: 12409 samples; y=6.07661..6.10128m, |x|max=0.39327m; raised contact, folded and halfway disconnected
+SignalHold: 12409 samples; y=6.07661..6.10128m, |x|max=0.39327m; raised contact, folded and halfway disconnected
+Local703: 12409 samples; y=6.07661..6.10128m, |x|max=0.39327m; raised contact, folded and halfway disconnected
+Coast705: 22009 samples; y=6.07661..6.10128m, |x|max=0.39327m; raised contact, folded and halfway disconnected
+Meet707: 22009 samples; y=6.07661..6.10128m, |x|max=0.39327m; raised contact, folded and halfway disconnected
+wire absence and journey bounds passed

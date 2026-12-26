@@ -1,0 +1,128 @@
+{
+  "horn_ep": {
+    "seed": 901,
+    "samples": 64000,
+    "rate": 32000,
+    "loop": true,
+    "sha256": "0e535eabdaf5e6638c0f874e309b46908b4eaa69a8a685bcd8b006e7f968da99"
+  },
+  "horn_vl": {
+    "seed": 902,
+    "samples": 64000,
+    "rate": 32000,
+    "loop": true,
+    "sha256": "117e9972ce0fc50fc3f3822b3d896cab18840bc97e157a741831df1bd780a5ac"
+  },
+  "whistle": {
+    "seed": 903,
+    "samples": 64000,
+    "rate": 32000,
+    "loop": true,
+    "sha256": "25cee07e3a041c6c3abb4595b7d371bffea29261992f0c1f2e1bd256af715618"
+  },
+  "drive_ep": {
+    "seed": 904,
+    "samples": 64000,
+    "rate": 32000,
+    "loop": true,
+    "sha256": "c458741df90cadbcad30e23008b4e099b2d0a0d03b8569a0a38ba8658f7de0ef"
+  },
+  "drive_vl": {
+    "seed": 905,
+    "samples": 64000,
+    "rate": 32000,
+    "loop": true,
+    "sha256": "9fb6430d2d81ffbd85b45088918252b70ed936ee08b61819c7e27feb2207aeea"
+  },
+  "roll": {
+    "seed": 906,
+    "samples": 96000,
+    "rate": 32000,
+    "loop": true,
+    "sha256": "76402b0e5d74c4532c41ec6da0dc9bcdf33330b80b80440f021d1576c6d80c17"
+  },
+  "pipe_vent": {
+    "seed": 907,
+    "samples": 64000,
+    "rate": 32000,
+    "loop": true,
+    "sha256": "4b4d29acd0d98e171007a99825a7083bd324004b3885102e1b8d80ca71d837ab"
+  },
+  "pipe_charge": {
+    "seed": 908,
+    "samples": 64000,
+    "rate": 32000,
+    "loop": true,
+    "sha256": "7e71de543ee0661b675388971cf47e5d6aea8a96f24eaac2825840e45261c8a2"
+  },
+  "compressor": {
+    "seed": 909,
+    "samples": 64000,
+    "rate": 32000,
+    "loop": true,
+    "sha256": "3712a459f925565f91e5da3d4e49441420ab0e06363f6d004ce89508522e6104"
+  },
+  "wind": {
+    "seed": 910,
+    "samples": 160000,
+    "rate": 32000,
+    "loop": true,
+    "sha256": "98a495cf8d9db133c5bfdcf7e99f1235adc2f212920de7fa2637220476662866"
+  },
+  "rain": {
+    "seed": 911,
+    "samples": 160000,
+    "rate": 32000,
+    "loop": true,
+    "sha256": "e068a8182fa9f65b7f3e62b6249bffd29c157d5d6e9720e1aa1444cad8ecd057"
+  },
+  "joint": {
+    "seed": 912,
+    "samples": 9280,
+    "rate": 32000,
+    "loop": false,
+    "sha256": "0977c1bd83c9964797b31624d23744ba76dfe7c95f07e3ba14825d7acff6b948"
+  },
+  "joint_b": {
+    "seed": 913,
+    "samples": 10240,
+    "rate": 32000,
+    "loop": false,
+    "sha256": "e9a61d330c250bfbbfa1e8506c92be732300c79d6c76ebca88b273cfdf66e070"
+  },
+  "door_open": {
+    "seed": 914,
+    "samples": 56000,
+    "rate": 32000,
+    "loop": false,
+    "sha256": "f0acc6af78a72c3b267731957fd91fb903e8778765862458f63c644aad72c350"
+  },
+  "door_close": {
+    "seed": 915,
+    "samples": 63680,
+    "rate": 32000,
+    "loop": false,
+    "sha256": "efe0f8d6102de73059f63843f8bf8d44e53f99041d775c6bd43153fa749aa446"
+  },
+  "collector_up": {
+    "seed": 916,
+    "samples": 67840,
+    "rate": 32000,
+    "loop": false,
+    "sha256": "e87a7255bda1acce1fb7e9cb0285863457c2b2969ffd71135112ae7826f30335"
+  },
+  "collector_down": {
+    "seed": 917,
+    "samples": 68480,
+    "rate": 32000,
+    "loop": false,
+    "sha256": "a930abc6f69aa09a75a7e7c6a260799495b7844e698d710af0e75c974608f6ce"
+  },
+  "emergency": {
+    "seed": 918,
+    "samples": 23360,
+    "rate": 32000,
+    "loop": false,
+    "sha256": "0d9112aa3d1df633471089a301025659a944d089d1261893a7744549fa72382e"
+  }
+}

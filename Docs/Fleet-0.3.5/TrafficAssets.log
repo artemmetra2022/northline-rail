@@ -1,0 +1,3 @@
+EP20 5312 static + 229 per wheelset = 6686 total triangles, worst silhouette support difference 0.227 m
+Coach 2666 static + 202 per wheelset = 3474 total triangles, worst silhouette support difference 0.158 m
+PASS: independent full distant train 13634 triangles plus two small articulated connectors; wheel marks survive proxy.
