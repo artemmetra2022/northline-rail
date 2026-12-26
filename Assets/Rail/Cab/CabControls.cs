@@ -48,10 +48,9 @@ namespace RailSim
             deskKeys.Add(new DeskKey{Kind=kind,Cap=cap,Caption=caption,Rest=rest,LabelRest=labelRest,Width=width});
         }
 
-        int? hornOwner33;NorthLine hornHost33;
+        int? hornOwner33;System.Action<bool> endHorn33;
         void EndHeldHorn33(bool cancel){
-            var host=hornHost33;hornOwner33=null;hornHost33=null;
-            if(host!=null)host.DeskHornEnd33(cancel);
+            var stop=endHorn33;hornOwner33=null;endHorn33=null;stop?.Invoke(cancel);
         }
         void Flash33(CabControl kind){
             for(int i=0;i<deskKeys.Count;i++)if(deskKeys[i].Kind==kind){deskKeys[i].FlashUntil=Time.unscaledTime+.15f;break;}
@@ -81,9 +80,13 @@ namespace RailSim
                 sweep=GlassKinematics.PhaseAfter(sweep,wipers,dt);
                 PoseWipers(GlassKinematics.Degrees(sweep));
             }
+            DrawPanelR4(trip.DoorsLocked,trip.State==RunState.Driving&&trip.Stopped&&trip.Power==0&&!trip.Emergency&&trip.DoorsLocked,trip.Direction,trip.Emergency,trip.Stopped,trip.PantographStatus,trip.CanOpenDoors,trip.CanCloseDoors);
+        }
+        internal void DrawPanelR4(bool locked,bool permit,int direction,bool emergency,bool stopped,PantographPhase collector,bool canOpen,bool canClose)
+        {
             if (!gameObject.activeInHierarchy) return;
-            if (proved.gameObject.activeSelf!=trip.DoorsLocked) proved.gameObject.SetActive(trip.DoorsLocked);
-            if (unproved.gameObject.activeSelf==trip.DoorsLocked) unproved.gameObject.SetActive(!trip.DoorsLocked);
+            if (proved.gameObject.activeSelf!=locked) proved.gameObject.SetActive(locked);
+            if (unproved.gameObject.activeSelf==locked) unproved.gameObject.SetActive(!locked);
             foreach(var key in deskKeys)
             {
                 bool down=gestures.Down(key.Kind)||Time.unscaledTime<key.FlashUntil;
@@ -98,15 +101,15 @@ namespace RailSim
                 switch(key.Kind)
                 {
                     case CabControl.Direction:
-                        bool permit=trip.State==RunState.Driving&&trip.Stopped&&trip.Power==0&&!trip.Emergency&&trip.DoorsLocked;
-                        tint=permit?(trip.Direction>0?Aqua:Amber):InactiveKey;
-                        string rev=trip.Direction>0?"РЕВЕРС +":"РЕВЕРС −";if(key.Caption.text!=rev)key.Caption.text=rev;break;
-                    case CabControl.Emergency:tint=down?Warning:trip.Emergency?Amber:Ice;
-                        string emergencyKey=trip.Emergency&&trip.Stopped?"СБРОС":"ЭКСТР.";
+                        
+                        tint=permit?(direction>0?Aqua:Amber):InactiveKey;
+                        string rev=direction>0?"РЕВЕРС +":"РЕВЕРС −";if(key.Caption.text!=rev)key.Caption.text=rev;break;
+                    case CabControl.Emergency:tint=down?Warning:emergency?Amber:Ice;
+                        string emergencyKey=emergency&&stopped?"СБРОС":"ЭКСТР.";
                         if(key.Caption.text!=emergencyKey)key.Caption.text=emergencyKey;break;
                     case CabControl.Pantograph:
                         string term;
-                        switch(trip.PantographStatus){
+                        switch(collector){
                             case PantographPhase.RaisedContact:term="ПАНТ. ↑";tint=Aqua;break;
                             case PantographPhase.RaisedNoContact:term="НЕТ СЕТИ";tint=Warning;break;
                             case PantographPhase.Raising:term="ПОДЪЁМ";tint=Amber;break;
@@ -114,8 +117,8 @@ namespace RailSim
                             default:term="ПАНТ. ↓";tint=InactiveKey;break;
                         }
                         if(key.Caption.text!=term)key.Caption.text=term;break;
-                    case CabControl.DoorOpen: tint=trip.CanOpenDoors ? Aqua : InactiveKey; break;
-                    case CabControl.DoorClose: tint=trip.CanCloseDoors ? Amber : InactiveKey; break;
+                    case CabControl.DoorOpen: tint=canOpen ? Aqua : InactiveKey; break;
+                    case CabControl.DoorClose: tint=canClose ? Amber : InactiveKey; break;
                     case CabControl.Wipers: tint=wipers ? Aqua : Ice; break;
                     case CabControl.Headlamps: tint=headLit?Amber:InactiveKey;break;
                     case CabControl.CabLamp: tint=cabLit?Amber:InactiveKey;break;
@@ -137,20 +140,35 @@ namespace RailSim
         }
         // HUD regions take priority. Capture remains attached to one finger until release/cancel.
         // Taps on physical buttons become a look gesture after a drag, not a delayed activation.
+        internal interface IDeskR4 {
+            float Power{get;} float Brake{get;} bool Emergency{get;} bool Stopped{get;}
+            void Lever(bool power,float value);void Look(Vector2 delta);
+            void Key(CabControl kind,bool held,bool wasEmergency);void BeginHorn();void EndHorn(bool cancel);
+        }
+        readonly struct RegularDeskR4:IDeskR4 {
+            readonly NorthLine game;internal RegularDeskR4(NorthLine g){game=g;}
+            public float Power=>game.Run.Power;public float Brake=>game.Run.Brake;public bool Emergency=>game.Run.Emergency;public bool Stopped=>game.Run.Stopped;
+            public void Lever(bool p,float v){if(p)game.Run.SetPower(v);else game.Run.SetBrake(v);}
+            public void Look(Vector2 v)=>game.Look(v);public void Key(CabControl k,bool held,bool was)=>game.DeskKeyAction33(k,held,was);
+            public void BeginHorn()=>game.DeskHornBegin33();public void EndHorn(bool c)=>game.DeskHornEnd33(c);
+        }
         public bool DirectPointer(NorthLine game,Camera eye,int id,Vector2 point,TouchPhase phase,float scale)
+            =>DirectR4(new RegularDeskR4(game),eye,id,point,phase,scale);
+
+        // A gesture belongs to exactly one active journey. Both EP20 services share the same picking and hold rules.
+        internal bool DirectR4<T>(T game,Camera eye,int id,Vector2 point,TouchPhase phase,float scale) where T:IDeskR4
         {
             if(scale<=0)return false;float x=point.x/scale, y=point.y/scale;
             double now=Time.realtimeSinceStartupAsDouble;
             if (phase==TouchPhase.Began)
             {
                 CabControl k=Pick(eye,point,scale);
-                return gestures.Begin(id,k,x,y,k==CabControl.Power ? game.Run.Power : game.Run.Brake,now,game.Run.Emergency,game.Run.Stopped);
+                return gestures.Begin(id,k,x,y,k==CabControl.Power ? game.Power : game.Brake,now,game.Emergency,game.Stopped);
             }
             if (!gestures.Advance(id,x,y,phase==TouchPhase.Ended,phase==TouchPhase.Canceled,out CabMotion motion,now)) return false;
             if (motion.SetLever)
             {
-                if(motion.Control==CabControl.Power) game.Run.SetPower(motion.LeverValue);
-                else game.Run.SetBrake(motion.LeverValue);
+                game.Lever(motion.Control==CabControl.Power,motion.LeverValue);
             }
             if (motion.PanX!=0 || motion.PanY!=0) game.Look(new Vector2(motion.PanX,motion.PanY));
             bool ending=phase==TouchPhase.Ended||phase==TouchPhase.Canceled;
@@ -159,11 +177,11 @@ namespace RailSim
             if(!ending && gestures.HoldCandidate33(id,now)!=CabControl.None &&
                gestures.FireHold33(id,Pick(eye,point,scale),now,out var held)){
                 Flash33(held.Control);
-                if(held.Control==CabControl.Horn){hornHost33=game;hornOwner33=id;game.DeskHornBegin33();}
-                else game.DeskKeyAction33(held.Control,held.Armed,held.EmergencyWasActive);
+                if(held.Control==CabControl.Horn){endHorn33=game.EndHorn;hornOwner33=id;game.BeginHorn();}
+                else game.Key(held.Control,held.Armed,held.EmergencyWasActive);
             }
             if(motion.Tap && Pick(eye,point,scale)==motion.Control){
-                Flash33(motion.Control);game.DeskKeyAction33(motion.Control,motion.Armed,motion.EmergencyWasActive);
+                Flash33(motion.Control);game.Key(motion.Control,motion.Armed,motion.EmergencyWasActive);
             }
             return true;
         }

@@ -5,7 +5,7 @@ using UnityEngine.UI;
 namespace RailSim
 {
     /// Mobile SafeArea UI. Every main control >=72 design units high, two independent multi-touch drags.
-    internal sealed class FleetPanel35 : TouchCanvas
+    internal sealed partial class FleetPanel35 : TouchCanvas
     {
         static readonly Color Ink=new Color32(9,24,30,255), Panel=new Color32(12,30,38,235), Slate=new Color32(34,58,66,247);
         static readonly Color Light=new Color32(237,242,231,255),Muted=new Color32(172,191,187,255),Sea=new Color32(95,219,194,255),Orange=new Color32(242,167,94,255),Red=new Color32(255,131,105,255);
@@ -79,6 +79,7 @@ namespace RailSim
             Key35(p,"Вернуться в депо",68,y+460,420,88,()=>host.ToDepot(),Sea,Ink,26);
         }
         void Driving(RectTransform page){
+            if(!host.IsFreight){Driving709R4(page);return;}
             var r=host.Run;float w=Width,h=Height;
             var top=Box(page,18,15,w-36,110,Panel).rectTransform;OpaqueHUD(top);
             speed=Label(top,"",14,18,194,78,43,Light,true,C);
@@ -120,13 +121,14 @@ namespace RailSim
             var bar=Box(bg,14,72,w-28,15,traction?Sea:Orange,ShapeType.Plain);
             Label(bg,"0",9,91,36,26,15,Muted);Label(bg,"100",w-42,91,35,26,15,Muted);
             Drag(bg,q=>{var r=host.Run;if(r==null||host.Page!=FleetPage35.Driving)return;
-                float n=Mathf.Clamp01((q.x-14)/(w-28));if(n<.025f)n=0;if(n>.975f)n=1;
+            float n=Mathf.Clamp01((q.x-14)/(w-28));if(n<.025f)n=0;if(n>.975f)n=1;
                 if(traction)r.SetPower(n);else r.SetBrake(n);Refresh();});
             if(traction){tPower=txt;powerBar=bar;}else{tBrake=txt;brakeBar=bar;}
         }
         static void Set(Text t,string s){if(t&&t.text!=s)t.text=s;}
         internal void Refresh(){
             var r=host.Run;if(r==null||host.Page!=FleetPage35.Driving)return;
+            if(!host.IsFreight){Refresh709R4();return;}
             if(stationCam37)stationCam37.transform.parent.gameObject.SetActive(host.StationNear37);
             if(stationShunt37)stationShunt37.transform.parent.gameObject.SetActive(host.StationShuntReady37);
             Set(speed,Mathf.RoundToInt(r.Kmh)+" км/ч");Set(station,r.TargetName+"   "+Fmt(r.DistanceToTarget));

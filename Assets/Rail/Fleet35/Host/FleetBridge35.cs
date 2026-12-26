@@ -10,6 +10,7 @@ namespace RailSim
         void FleetLegacyMenuVisible35(bool on){ui.CancelCaptures();Transform content=ui.transform.Find("Interface");if(content)content.gameObject.SetActive(on);}
 
         Trip fleetLamps35;
+        internal bool FleetDarkR4=>atmosphere.Frame.Darkness>.48f;
         internal void FleetDepotCamera35(){PositionCamera(0);}
         internal PassengerAssets[] FleetSkins35()=>crowd.FleetSkins35();
 
