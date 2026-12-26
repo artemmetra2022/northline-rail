@@ -60,6 +60,12 @@ namespace RailSim
             TrackPose a = route.At(d), b = route.At(d + 50);
             m.Frame(a);
             float x = (d % 100 == 0) ? .21f : -.21f;
+            if(d>=-300&&d<=100){
+                foreach(float post in new[]{-15.15f,9.65f}){m.Box(post,3.65f,0,.24f,8.95f,.25f,Grey);m.Box(post,.03f,0,.44f,1.7f,.44f,Grey);}
+                m.Box(-2.75f,8.03f,0,25.08f,.23f,.23f,Grey);
+                m.Beam(m.Point(x,8.0f,0),m.Point(x,6.12f,0),.035f,.035f,Wire);
+                m.Beam(m.Point(-4.64f+x,8.0f,0),m.Point(-4.64f+x,6.12f,0),.035f,.035f,Wire);
+            }else{
             m.Box(-3.45f,3.8f,0,.26f,9.3f,.26f,Grey);
             m.Box(-3.45f,.04f,0,.44f,1.68f,.44f,Paint(0x666762,Stone));
             m.Box(-3.45f,.52f,0,.45f,.25f,.45f,Paint(0xEEEEEB));
@@ -68,6 +74,7 @@ namespace RailSim
             m.Beam(m.Point(-1.6f,6.65f),m.Point(x,6.12f),.045f,.045f,Wire);
             for (int i = 0; i < 5; i++)
                 m.Box(-2.87f + .09f*i,7.53f,0,.05f,.24f,.24f,Ceramics);
+            }
             Vector3 previous = Offset(a,x,7.5f);
             Vector3 from = Offset(a,x,6.1f), to = Offset(b,-x,6.1f);
             m.Beam(from,to,.022f,.022f,Wire);

@@ -70,6 +70,15 @@ namespace RailSim
             if(a.Generation==b.Generation)return b.Tombstone?b:a;
             return a.Generation>b.Generation?a:b;
         }
+        // A genuine old long-consist run is copied once, never moved. A tombstone or damaged new-generation file is never silently replaced from a stale slot.
+        internal void ImportPrevious36(string source){
+            var previous=new FleetSave35(source);
+            if(string.Equals(previous.directory,directory,StringComparison.Ordinal))return;
+            foreach(var k in new[]{FleetJourney35.Freight,FleetJourney35.Passenger})lock(gate){
+                if(File.Exists(PathFor(k,0))||File.Exists(PathFor(k,1)))continue;
+                if(previous.TryLoad(k,out var old)&&!old.Finished&&!old.ShuntRequested37)Save(old);
+            }
+        }
         public bool TryLoad(FleetJourney35 kind,out FleetDrive35 drive)
         {
             drive=null;if(!ValidKind(kind))return false;

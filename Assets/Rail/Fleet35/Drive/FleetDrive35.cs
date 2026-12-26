@@ -77,6 +77,21 @@ namespace RailSim
         public float BrakeCylinder=>cylinder;
         public float EnergyKwh=>(float)energy;
         public float Acceleration=>acceleration;
+        // An optional station movement on a physically separate, buffer-ended track. No main-route authority is issued.
+        int shuntAt37=-1;
+        public bool ShuntRequested37=>shuntAt37>=0;
+        public bool ShuntAvailable37=>!ShuntRequested37&&!Finished&&!emergency&&Stopped&&power==0&&brake>=.5f&&Math.Abs(Position)<3;
+        public bool RequestShunt37(){if(!ShuntAvailable37)return false;shuntAt37=ticks;return true;}
+        public float ShuntTime37=>shuntAt37<0?-1:(ticks-shuntAt37)*StepSeconds;
+        public static float ShuntDistance37(float elapsed){
+            // After route setting + a departure delay: eased acceleration, 4 m/s traverse, symmetric stop.
+            float t=Math.Max(0,elapsed-6);if(t<10)return .2f*t*t;
+            if(t<55.5f)return 20f+4f*(t-10f);if(t<65.5f){float q=t-55.5f;return 202f+4f*q-.2f*q*q;}
+            return 222f;
+        }
+        public float ShuntCentre37=>19f-ShuntDistance37(ShuntTime37);
+        public bool ShuntWhite37=>ShuntTime37>=4 && ShuntCentre37+22.4366f>=-33;
+        public string ShuntMessage37=>!ShuntRequested37?"Путь II: манёвр по запросу":ShuntTime37<4?"Путь II: подготовка":ShuntTime37<6?"М2: лунно-белый":ShuntTime37<71.5f?"Путь II: идёт манёвр":"Путь II: манёвр завершён";
         public float MassKg=>FleetProfile36.Mass(Freight,loaded);
         public int StopIndex=>stop;
         public int StopCount=>Stops.Length;
@@ -247,6 +262,7 @@ namespace RailSim
                 w.Write(power);w.Write(brake);w.Write(air);w.Write(cylinder);w.Write(acceleration);w.Write(oppSpeed);
                 w.Write(direction);w.Write(ticks);w.Write(stop);w.Write(doorTick);w.Write(dwell);w.Write(pantoA);w.Write(pantoB);w.Write(overspeed);w.Write(overruns);
                 w.Write(emergency);w.Write(loaded);w.Write(cargoHandled);w.Write(cargoAction);w.Write(raiseA);w.Write(raiseB);w.Write(contactA);w.Write(contactB);w.Write(opposingStarted);w.Write(failed);w.Write(overshot);
+                if(shuntAt37>=0)w.Write(shuntAt37);
                 w.Flush();return outp.ToArray();
             }
         }
@@ -301,6 +317,7 @@ namespace RailSim
                         power=r.ReadSingle(),brake=r.ReadSingle(),air=r.ReadSingle(),cylinder=r.ReadSingle(),acceleration=r.ReadSingle(),oppSpeed=r.ReadSingle(),
                         direction=r.ReadInt32(),ticks=r.ReadInt32(),stop=r.ReadInt32(),doorTick=r.ReadInt32(),dwell=r.ReadInt32(),pantoA=r.ReadInt32(),pantoB=r.ReadInt32(),overspeed=r.ReadInt32(),overruns=r.ReadInt32(),
                         emergency=r.ReadBoolean(),loaded=r.ReadBoolean(),cargoHandled=r.ReadBoolean(),cargoAction=r.ReadBoolean(),raiseA=r.ReadBoolean(),raiseB=r.ReadBoolean(),contactA=r.ReadBoolean(),contactB=r.ReadBoolean(),opposingStarted=r.ReadBoolean(),failed=r.ReadBoolean(),overshot=r.ReadBoolean()};
+                    if(r.BaseStream.Length-r.BaseStream.Position==4){x.shuntAt37=r.ReadInt32();if(x.shuntAt37<0||x.shuntAt37>x.ticks)return false;}
                     if(r.BaseStream.Position!=r.BaseStream.Length||!x.Valid())return false;
                     // Reject all noncanonical encodings, including bool bytes >1.
                     var exact=x.Capture();for(int i=0;i<exact.Length;i++)if(exact[i]!=payload[i])return false;

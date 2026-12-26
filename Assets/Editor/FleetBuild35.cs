@@ -24,6 +24,7 @@ namespace RailSim.Editor
         // A partial packet is not an absent optional packet. Never silently omit a broken personal asset.
         static partial void ValidateAdditionalFleet35()
         {
+            ValidateSosnovaya37();
             bool all=File.Exists(PrivateMarker35);
             if(all){
                 var marker=Need<TextAsset>(PrivateMarker35);
@@ -51,6 +52,18 @@ namespace RailSim.Editor
             if(all||Any35(Scan35+"TrackScanColour.png",Scan35+"TrackScanRelief.png")){
                 Map35(Scan35+"TrackScanColour",1024,1024);Map35(Scan35+"TrackScanRelief",1024,1024);
             }
+        }
+        static void ValidateSosnovaya37(){
+            const string dir="Assets/Rail/World/Resources/Sosnovaya37/";if(!Directory.Exists(dir))return;
+            foreach(string k in new[]{"Palette","Paving","Signs"}){var t=Need<Texture2D>(dir+k+".png");if(t.width>1024||t.height>1024)throw new BuildFailedException("Station atlas exceeds budget: "+k);}
+            foreach(string k in new[]{"SignalSkin37","SignalNormal37"}){var t=Need<Texture2D>(dir+k+".png");if(t.width!=2048||t.height!=2048)throw new BuildFailedException("Native signal texture budget: "+k);}
+            var walk=Need<StockModel>(dir+"Walk.railmesh");if(walk.Parts.Length!=1||walk.Parts[0].Mesh.name!="Walkable"||walk.Parts[0].Mesh.GetIndexCount(0)!=818*3)throw new BuildFailedException("Station collision mesh incomplete");
+            var p=Need<TextAsset>(dir+"BridgeWalk.bytes");if(p.bytes.Length!=8+431*12||BitConverter.ToUInt32(p.bytes,0)!=0x37305742)throw new BuildFailedException("Station walkway incomplete");
+            foreach(string group in new[]{"Station","Signal"}){ulong last=ulong.MaxValue;foreach(var lod in Lod35){var m=Need<StockModel>(dir+group+lod+".railmesh");var names=new HashSet<string>();
+                ulong total=0;foreach(var part in m.Parts){if(!part.Mesh||!names.Add(part.Mesh.name)||part.Materials.Length!=part.Mesh.subMeshCount||part.Materials.Any(x=>x!="Palette"&&x!="Paving"&&x!="Signs"&&!x.StartsWith("Author",StringComparison.Ordinal)&&!x.StartsWith("Glass",StringComparison.Ordinal)))throw new BuildFailedException("Station material/mesh contract: "+group+lod);
+                    for(int i=0;i<part.Mesh.subMeshCount;i++)total+=part.Mesh.GetIndexCount(i)/3;}
+                if(!names.SetEquals(group=="Station"?new[]{"Base","Bridge","Cell0","Cell1","Cell2","Cell3","Cell4","Cell5"}:new[]{"Mast","Yellow","Green","Red","Moon"})||total<1000||total>=last)throw new BuildFailedException("Station LOD contract: "+group+lod);last=total;
+            }}
         }
         [MenuItem("Northline/Diagnostics/Validate full private fleet 0.3.5")]
         public static void ValidatePrivateFleet35(){

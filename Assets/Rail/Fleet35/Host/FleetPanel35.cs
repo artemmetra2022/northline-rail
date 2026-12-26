@@ -11,12 +11,12 @@ namespace RailSim
         static readonly Color Light=new Color32(237,242,231,255),Muted=new Color32(172,191,187,255),Sea=new Color32(95,219,194,255),Orange=new Color32(242,167,94,255),Red=new Color32(255,131,105,255);
         const TextAnchor C=TextAnchor.MiddleCenter;
         FleetHost35 host;
-        Text speed,station,phase,context,gear,panto,tPower,tBrake,operation,cam,fps;
+        Text speed,station,phase,context,gear,panto,tPower,tBrake,operation,cam,fps,stationCam37,stationShunt37;
         Image powerBar,brakeBar;
         internal void Bind(FleetHost35 h){host=h;Setup();}
         protected override void Pan(Vector2 d)=>host.Look(d);
         protected override void Draw(RectTransform page){
-            speed=station=phase=context=gear=panto=tPower=tBrake=operation=cam=fps=null;powerBar=brakeBar=null;
+            speed=station=phase=context=gear=panto=tPower=tBrake=operation=cam=fps=stationCam37=stationShunt37=null;powerBar=brakeBar=null;
             switch(host.Page){
                 case FleetPage35.Depot:Depot(page);break;case FleetPage35.Confirm:Confirm(page);break;
                 case FleetPage35.Pause:Pause(page);break;case FleetPage35.Result:Result(page);break;
@@ -36,7 +36,7 @@ namespace RailSim
             Label(p,sub,70,top+132,Width-135,42,19,Muted);
         }
         void Depot(RectTransform p){
-            Stage(p,"NORTHLINE    /    ПАРК  036","Служебное депо","Два самостоятельных рейса. Старые маршруты и их сохранения остаются в главном меню.");
+            Stage(p,"NORTHLINE    /    ПАРК  037","Служебное депо","Два самостоятельных рейса. Старые маршруты и их сохранения остаются в главном меню.");
             float top=(Height-720)*.5f;float w=(Width-104)*.5f;
             Card(p,42,top+201,w,FleetJourney35.Freight);Card(p,62+w,top+201,w,FleetJourney35.Passenger);
             Key35(p,"←   Главное меню",42,top+615,260,76,host.Leave,Slate,Light);
@@ -57,7 +57,7 @@ namespace RailSim
             Key35(p,saved?"Продолжить":host.HasShort(k)?"Запись 0.3.5":"Нет записи",38+btn,273,btn,75,saved?(Action)(()=>host.Choose(k,true)):null,Panel,saved?Light:Muted);
         }
         void Confirm(RectTransform p){
-            Stage(p,"ДЕПО   /   СОХРАНЕНИЕ","Начать заново?",host.HasSave(host.Pending)?"Будет заменена только запись этого рейса 0.3.6. Остальные не изменятся.":"Старая запись короткого состава останется для 0.3.5. Начать отдельный рейс с длинным составом?");
+            Stage(p,"ДЕПО   /   СОХРАНЕНИЕ","Начать заново?",host.HasSave(host.Pending)?"Будет заменена только запись этого рейса 0.3.7. Остальные не изменятся.":"Старая запись короткого состава останется для 0.3.5. Начать отдельный рейс с длинным составом?");
             float top=(Height-720)*.5f;Key35(p,"Сохранить прежнюю",64,top+380,360,87,()=>host.Confirm(false),Slate,Light);
             Key35(p,"Начать новый рейс",455,top+380,360,87,()=>host.Confirm(true),Orange,Ink);
         }
@@ -94,6 +94,10 @@ namespace RailSim
             Key35(b,host.Controls?"Пульт ×":"Пульт",x+239,20,138,101,host.ToggleControls,Slate,Light);
             Key35(b,"Экстр.",x+390,20,142,101,()=>{r.ToggleEmergency();Refresh();},new Color32(139,54,46,242),Light);
             context=Label(page,"",23,136,w-47,40,19,Light,true);
+            if(!host.Controls){
+                stationCam37=Key35(page,"Станция",23,184,179,73,host.ShowStation37,Slate,Light,18);
+                stationShunt37=Key35(page,"Манёвр · путь II",216,184,288,73,host.RequestStationShunt37,Sea,Ink,18);
+            }
             if(host.Controls){
                 float ww=614,hh=259;var p=Box(page,(w-ww)*.5f,(h-hh)*.48f,ww,hh,Panel).rectTransform;OpaqueHUD(p);
                 gear=Label(p,"",16,6,ww-32,32,17,Muted,true);
@@ -123,6 +127,8 @@ namespace RailSim
         static void Set(Text t,string s){if(t&&t.text!=s)t.text=s;}
         internal void Refresh(){
             var r=host.Run;if(r==null||host.Page!=FleetPage35.Driving)return;
+            if(stationCam37)stationCam37.transform.parent.gameObject.SetActive(host.StationNear37);
+            if(stationShunt37)stationShunt37.transform.parent.gameObject.SetActive(host.StationShuntReady37);
             Set(speed,Mathf.RoundToInt(r.Kmh)+" км/ч");Set(station,r.TargetName+"   "+Fmt(r.DistanceToTarget));
             Set(phase,(host.IsFreight?"ГРУЗОВОЙ 801":"ДВУХЭТАЖНЫЙ 709")+"   ·   "+(int)r.MaxKmh+" км/ч   ·   "+Clock35(r.Elapsed));
             Set(fps,host.Owner.ShowLiveFPS?host.Owner.LiveFpsText34:"");Set(cam,host.ViewName+"  ›");
@@ -135,6 +141,7 @@ namespace RailSim
                 else if(host.MeetingInView)advice="ВЛ85 на соседнем пути. Камера «Разъезд» доступна.";
                 else advice=host.IsFreight?(r.Loaded?"Груз принят. Следуйте к месту выгрузки.":"Следуйте в Озёрную для погрузки."):
                     "У метки остановитесь, снимите тягу и откройте двери.";}
+            if(host.StationNear37&&r.ShuntRequested37&&host.ViewName=="Станция")advice=r.ShuntMessage37+" · главный путь независим";
             Set(context,(block.Length>0?block+"   ·   ":"")+advice);
             Set(operation,host.IsFreight?(r.CargoCommandAvailable?(r.Loaded?"Выгрузить уголь":"Погрузить уголь"):r.ServiceProgress>0&&r.ServiceProgress<1?"Операция  "+Mathf.RoundToInt(r.ServiceProgress*100)+"%":r.Loaded?"Уголь на борту":"Порожний"):r.Doors==FleetDoor35.Locked?"Открыть двери":r.Doors==FleetDoor35.Open?"Закрыть двери":(r.Doors==FleetDoor35.Opening?"Открытие ":"Закрытие ")+Mathf.RoundToInt(100*r.DoorTravel)+"%");
             Set(gear,(r.Direction<0?"НАЗАД":r.Direction>0?"ВПЕРЁД":"НЕЙТРАЛЬ")+"   ·   ИГРОВОЙ ПУЛЬТ   ·   "+(r.Emergency?"ЭКСТРЕННОЕ":"ГОТОВ"));

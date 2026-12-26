@@ -43,6 +43,7 @@ namespace RailSim
                     corridor.SetVector("_SurfaceMaps29",new Vector4(1,ultra?.92f:.72f,range,1));
                 }
             }
+            pack37?.Update(eye,ultra,pressure);
             workers?.Present(metres,eye,selectedJourney,ultra,pressure,visualSeconds);
             shore?.Update(metres,ultra,pressure);
             if(ReplacementForest)flora.Update(metres,eye,selectedJourney,ultra,pressure);
@@ -73,7 +74,7 @@ namespace RailSim
             {
                 BuildChunk(m,reserve,d,false);
             }
-            Station(m,0,"СОСНОВАЯ");
+            pack37=SosnovayaPack37.Open();if(pack37!=null)NewStation37(m);else Station(m,0,"СОСНОВАЯ");
             Station(m,Line.Terminus,"ОЗЁРНАЯ");
             Signal(m,Line.Departure);
             Signal(m,Line.Distant);
@@ -148,11 +149,13 @@ namespace RailSim
                 m.Flush(r,"Dispatch identification",corridor);Label(r,pos,11.9f,2.64f,-.085f,"РЗД. БЕРЕГОВОЙ",.073f,Color.white);
             }
             var west=Area("Opposing exit 3550",3550,0);var op=PassingAlignment.West(route,MeetPlan.Arc(3550));
-            opposingHead=SignalOptics34.Build(m,west,op,corridor,signalPalette,meshes,5.04f,4.15f,false);
+            opposingHead=SignalOptics34.Build(m,west,op,corridor,signalPalette,meshes,5.04f,4.15f,false,null,pack37);
+            if(pack37!=null)SignalFoundation37.Install(meshes,west,corridor,route,3550,op,false);
             opposingHead.Set(Aspect.Stop);
             var back=Area("Reverse guard "+MeetPlan.LowClear,MeetPlan.LowClear,0);var main=route.At(MeetPlan.LowClear);
             var reverse=new TrackPose(main.Position,main.Rotation*Quaternion.Euler(0,180,0));
-            guardHead=SignalOptics34.Build(m,back,reverse,corridor,signalPalette,meshes,1.85f,1.22f,false);
+            guardHead=SignalOptics34.Build(m,back,reverse,corridor,signalPalette,meshes,1.85f,1.22f,false,null,pack37);
+            if(pack37!=null)SignalFoundation37.Install(meshes,back,corridor,route,MeetPlan.LowClear,reverse,false);
             guardHead.Set(Aspect.Clear);buildParent=null;
         }
         public void DispatchView(Trip trip)
@@ -204,7 +207,7 @@ namespace RailSim
         }
         public void SelectService(JourneyId service)
         {
-            selectedJourney=service;bool changed=coast!=CapePlan.Coastal(service) || meeting!=(service==JourneyId.Meet707);coast=CapePlan.Coastal(service);meeting=service==JourneyId.Meet707;
+            StationMessage37("СОСНОВАЯ  /  ПУТЬ I",false);selectedJourney=service;bool changed=coast!=CapePlan.Coastal(service) || meeting!=(service==JourneyId.Meet707);coast=CapePlan.Coastal(service);meeting=service==JourneyId.Meet707;
             if(meeting)EnsureLoop();if(loopRoot!=null)loopRoot.gameObject.SetActive(meeting);
             foreach(var o in defaultCover)if(o.activeSelf==meeting)o.SetActive(!meeting);foreach(var p in frogs)SelectFrog(p,meeting);
             bool local=service==JourneyId.Local703 || coast;
@@ -219,6 +222,7 @@ namespace RailSim
         }
         public void PassengerBoard(Trip trip,float metres)
         {
+            if(pack37!=null&&Mathf.Abs(metres)<330)StationMessage37(trip.DoorsLocked?(trip.OriginServed?"ПУТЬ I  /  ОТПРАВЛЕНИЕ":"ПУТЬ I  /  "+trip.GoalName):"ПУТЬ I  /  ПОСАДКА",false);
             if(!trip.Local || !forestBoard || Mathf.Abs(metres-ServicePlan.Halt)>290)return;
             int c=trip.MidServed?4:trip.ServiceStop==PlatformStop.ForestHalt?
                 trip.Doors==DoorPhase.Closing?3:trip.CanCloseDoors?2:1:0;
@@ -311,14 +315,15 @@ namespace RailSim
             var root=Area("Signal "+d,d,0);
             bool distant=d==Line.Distant||d==CapePlan.Distant;
             Aspect? fixedAspect=d==CapePlan.Exit?Aspect.Stop:(Aspect?)null;
-            var head=SignalOptics34.Build(m,root,route.At(d),corridor,signalPalette,meshes,5.45f,4.25f,distant,fixedAspect);
+            var head=SignalOptics34.Build(m,root,route.At(d),corridor,signalPalette,meshes,5.45f,4.25f,distant,fixedAspect,pack37);
+            if(pack37!=null)SignalFoundation37.Install(meshes,root,corridor,route,d,route.At(d),false);
             head.Set(SignalAspect34.Forward(d,coast,false));
             controlled.Add((head,d));
         }
 
         void OnDestroy()
         {
-            workers?.Dispose();
+            if(pedestrians37!=null)foreach(var a in pedestrians37)a.Dispose();pack37?.Dispose();workers?.Dispose();
             flora?.Dispose();shore?.Dispose();
             Font.textureRebuilt -= UpdateFont;
             foreach (Mesh mesh in meshes)

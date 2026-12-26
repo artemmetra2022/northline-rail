@@ -20,6 +20,7 @@ namespace RailSim
             if(reverse)m.Face(P(a,xa,hi),P(b,xb,hi),P(b,xb,lo),P(a,xa,lo),c);
             else m.Face(P(a,xa,lo),P(b,xb,lo),P(b,xb,hi),P(a,xa,hi),c);
         }
+        internal static void StationRail37(SceneryMesh m,TrackPose a,TrackPose b,float x)=>Rail(m,a,b,x);
         static void Rail(SceneryMesh m,TrackPose a,TrackPose b,float x)
         {
             Strip(m,a,b,x-.077f,x+.077f,x-.077f,x+.077f,-.161f,TrackScan35.Finish(Web,TrackScan35.Upright));

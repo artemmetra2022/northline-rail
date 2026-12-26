@@ -52,7 +52,7 @@ namespace RailSim
             world.Initialize(route);
             consist = new GameObject("ЭП20 + 4").AddComponent<RollingStock>();
             consist.Initialize(route);otherTrain=new OpposingStock(transform,route,consist);
-            crowd=new GameObject("Пассажиры платформ").AddComponent<PlatformPassengers>();crowd.Initialize(route,consist);
+            crowd=new GameObject("Пассажиры платформ").AddComponent<PlatformPassengers>();crowd.Initialize(route,consist);world.StationCrowd37(crowd.FleetSkins35());
             cab = new GameObject("Кабина").AddComponent<DriverCab>();
             cab.Initialize();
             weatherFx=new WeatherEffects(transform,cab.transform,route);
@@ -279,7 +279,7 @@ namespace RailSim
             // Paused service stays still. Menu/paused lighting can preview a newly selected preset.
             float previewDt=Mathf.Min(.25f,Time.unscaledDeltaTime); // no visual leap after returning from OS suspension
             atmosphere.Step(previewDt,Page==ScreenMode.Menu?previewDt:sceneDt,oldSweep,cab.WipersEnabled);
-            world.PassengerBoard(Run,metres);world.DispatchView(Run);
+            world.StationTime37(Run.Elapsed,eye.transform.position,Ultra);world.PassengerBoard(Run,metres);world.DispatchView(Run);
             PositionCamera(metres);world.UpdateEnvironment(metres,eye.transform.position,Ultra,RenderPressure,Page==ScreenMode.Running?Time.unscaledDeltaTime:0);
             ui.UpdateCabGuides();
             var conditions=atmosphere.Choice;var frame=atmosphere.Frame;

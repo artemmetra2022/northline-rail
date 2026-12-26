@@ -13,8 +13,8 @@ namespace RailSim
         const int Segments=32;
         internal sealed class Palette
         {
-            readonly Material[] materials=new Material[3];
-            static readonly Color32[] pigments={new Color32(9,255,92,0),new Color32(255,163,5,0),new Color32(255,14,6,0)};
+            readonly Material[] materials=new Material[4];
+            static readonly Color32[] pigments={new Color32(9,255,92,0),new Color32(255,163,5,0),new Color32(255,14,6,0),new Color32(217,232,255,0)};
             internal static Color32 Pigment(Aspect a)=>pigments[(int)a];
             internal Palette(Material corridor)
             {
@@ -48,25 +48,36 @@ namespace RailSim
             internal Material For(Aspect a)=>materials[(int)a];
             internal void Dispose(){foreach(var m in materials)Object.Destroy(m);}
         }
-        readonly MeshRenderer clear, caution, stop;
+        readonly MeshRenderer clear, caution, stop;MeshRenderer white37;bool yardOnly37;MeshRenderer[] originalLenses37;SosnovayaPack37 source37;
+        internal void SetYard37(bool allow){if(yardOnly37)Set(allow?(Aspect)3:Aspect.Stop);}
         Aspect current=(Aspect)(-1);
         SignalOptics34(MeshRenderer g,MeshRenderer y,MeshRenderer r)
         {clear=g;caution=y;stop=r;}
 
         internal void Set(Aspect a)
         {
+            if((int)a==3&&!yardOnly37)a=Aspect.Stop;
             if(a==current)return;
             current=a;
+            if(originalLenses37!=null)for(int i=0;i<4;i++)originalLenses37[i].sharedMaterial=i==(int)a?source37.lensOn[i]:source37.lensOff[i];
             if(clear!=null)clear.enabled=a==Aspect.Clear;
             if(caution!=null)caution.enabled=a==Aspect.Caution;
             if(stop!=null)stop.enabled=a==Aspect.Stop;
+            if(white37!=null)white37.enabled=yardOnly37&&(int)a==3;
         }
 
         // Two-lens head admits clear/red, distant admits clear/yellow. The dark
         // housing, rim and hood are ordinary Corridor geometry in the rail frame.
         internal static SignalOptics34 Build(SceneryMesh m,Transform root,TrackPose pose,Material body,
-            Palette palette,List<Mesh> meshes,float upper,float lower,bool distant,Aspect? fixedAspect=null)
+            Palette palette,List<Mesh> meshes,float upper,float lower,bool distant,Aspect? fixedAspect=null,SosnovayaPack37 pack=null,bool yard=false)
         {
+            if(pack!=null){
+                // Native source is svetofor_4.blend: two distinct original shields. All four centres relative to its unchanged footing.
+                float y=yard?1.066f:0f;
+                var mast=new TrackPose(pose.Position+pose.Rotation*new Vector3(X,y,0),pose.Rotation);var native=pack.Place(root,mast,true);
+                var model=new SignalOptics34(Lit(root,pose,5.76f+y,Aspect.Clear,palette,meshes,true),Lit(root,pose,6.12f+y,Aspect.Caution,palette,meshes,true),Lit(root,pose,5.12f+y,Aspect.Stop,palette,meshes,true)){yardOnly37=yard,originalLenses37=native,source37=pack};
+                model.white37=Lit(root,pose,4.76f+y,(Aspect)3,palette,meshes,true);return model;
+            }
             float restrictive=distant?(upper+lower)*.5f:lower;
             m.Frame(pose);
             m.Box(X,.02f,0,.53f,1.56f,.59f,Paint(0x838579));
@@ -106,11 +117,12 @@ namespace RailSim
             }
         }
 
-        static MeshRenderer Lit(Transform root,TrackPose pose,float y,Aspect a,Palette palette,List<Mesh> meshes)
+        static MeshRenderer Lit(Transform root,TrackPose pose,float y,Aspect a,Palette palette,List<Mesh> meshes,bool small=false)
         {
             var o=new GameObject("Lens",typeof(MeshFilter),typeof(MeshRenderer));
             o.transform.SetParent(root,false);
-            o.transform.SetPositionAndRotation(pose.Position+pose.Rotation*new Vector3(X,y,LensZ),pose.Rotation);
+            o.transform.SetPositionAndRotation(pose.Position+pose.Rotation*new Vector3(X,y,small?-.327f:LensZ),pose.Rotation);
+            if(small)o.transform.localScale=new Vector3(.454f,.454f,1);
             var v=new Vector3[Segments+1];var uv=new Vector2[Segments+1];var ix=new int[Segments*3];
             uv[0]=new Vector2(.5f,.5f);
             for(int i=0;i<Segments;i++)
@@ -126,7 +138,7 @@ namespace RailSim
             mesh.SetNormals(normals);mesh.SetColors(colours);
             // Bounds include the capped optical enlargement so Unity frustum
             // culling remains conservative, without enlarging physical near mesh.
-            mesh.bounds=new Bounds(Vector3.zero,new Vector3(6.6f,6.6f,.06f));
+            mesh.bounds=new Bounds(Vector3.zero,new Vector3(small?15f:6.6f,small?15f:6.6f,.06f));
             meshes.Add(mesh);mesh.UploadMeshData(true);
             o.GetComponent<MeshFilter>().sharedMesh=mesh;
             var mr=o.GetComponent<MeshRenderer>();mr.sharedMaterial=palette.For(a);
