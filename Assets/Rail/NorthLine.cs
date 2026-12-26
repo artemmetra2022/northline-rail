@@ -279,7 +279,7 @@ namespace RailSim
             // Paused service stays still. Menu/paused lighting can preview a newly selected preset.
             float previewDt=Mathf.Min(.25f,Time.unscaledDeltaTime); // no visual leap after returning from OS suspension
             atmosphere.Step(previewDt,Page==ScreenMode.Menu?previewDt:sceneDt,oldSweep,cab.WipersEnabled);
-            world.StationTime37(Run.Elapsed,eye.transform.position,Ultra);world.PassengerBoard(Run,metres);world.DispatchView(Run);
+            world.StationTime37(Run.Elapsed,eye.transform.position,Ultra);world.PassengerBoard(Run,metres);world.DispatchView(Run);world.RoadState38(Run.VisibleCrossing38);
             PositionCamera(metres);world.UpdateEnvironment(metres,eye.transform.position,Ultra,RenderPressure,Page==ScreenMode.Running?Time.unscaledDeltaTime:0);
             ui.UpdateCabGuides();
             var conditions=atmosphere.Choice;var frame=atmosphere.Frame;

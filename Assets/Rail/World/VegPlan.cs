@@ -16,7 +16,7 @@ namespace RailSim
         }
         internal static bool Clear(float d,float x,bool shrub,JourneyId journey)
         {
-            float a=Mathf.Abs(x);bool local=journey==JourneyId.Local703||CapePlan.Coastal(journey);
+            if(Mathf.Abs(d-Crossing38.Site)<11&&Mathf.Abs(x)<100)return false;float a=Mathf.Abs(x);bool local=journey==JourneyId.Local703||CapePlan.Coastal(journey);
             if(a<(shrub?7.2f:13f)||a>295f)return false;
             if(d>=BaseEnd&&!CapePlan.Coastal(journey))return false;
             if(Mathf.Abs(d-128)<(shrub?22:29)&&a<113)return false;

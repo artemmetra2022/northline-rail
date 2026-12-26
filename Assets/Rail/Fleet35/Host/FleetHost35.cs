@@ -20,7 +20,7 @@ namespace RailSim
         internal bool DiskReady=>disk!=null;
         internal float ConsistLength{get;private set;}
         internal bool MeetingInView=>!opposingFault&&Run!=null&&Run.OpposingActive&&Vl85Rig35.Available&&Mathf.Abs(Run.Position-Run.OpposingChain)<425f;
-        internal bool FreightOK=>Vl85Rig35.Available&&FreightRig35.Available;
+        internal bool FreightOK=>Vl85Rig35.Available&&FreightRig35.Available&&Vl85Cab38.Available;
         internal bool PassengerOK=>DoubleDeckRig35.Available;
         FleetSave35 disk;FleetPanel35 ui;RailWorld world;RollingStock old;DriverCab desk;RailRoute rail;Camera eye;RailAudio sound;
         FleetSpacing35 spacing;
@@ -29,9 +29,9 @@ namespace RailSim
         internal bool StationShuntReady37=>StationNear37&&!stationFault37&&Vl85Rig35.Available&&Run.ShuntAvailable37;
         internal void RequestStationShunt37(){
             if(Page!=FleetPage35.Driving||!StationShuntReady37)return;
-            if(Run.RequestShunt37()){ResetPassengerLookR4();Save(false);View=FleetView35.Station;yaw=pitch=0;ui.Refresh();}
+            if(Run.RequestShunt37()){ResetPassengerLookR4();if(IsFreight){Focus38=false;ui.CancelCaptures();}Save(false);View=FleetView35.Station;yaw=pitch=0;ui.Refresh();}
         }
-        internal void ShowStation37(){if(Page==FleetPage35.Driving&&StationNear37){ResetPassengerLookR4();View=View==FleetView35.Station?FleetView35.Train:FleetView35.Station;yaw=pitch=0;ui.Refresh();}}
+        internal void ShowStation37(){if(Page==FleetPage35.Driving&&StationNear37){ResetPassengerLookR4();if(IsFreight){Focus38=false;ui.CancelCaptures();}View=View==FleetView35.Station?FleetView35.Train:FleetView35.Station;yaw=pitch=0;ui.Refresh();}}
         void StationPresentation37(float s,Vector3 eyePos,bool ultra,float frame){
             if(!world.HasStation37)return;var r=Run;
             if(Mathf.Abs(s)>460f){if(stationMotor37!=null&&stationMotor37.Root.gameObject.activeSelf)stationMotor37.Root.gameObject.SetActive(false);return;}
@@ -56,7 +56,8 @@ namespace RailSim
         internal void Bind(NorthLine owner,RailRoute route,RailWorld scenery,RollingStock stock,DriverCab cab,Camera cam,RailAudio audio)
         {Owner=owner;rail=route;world=scenery;old=stock;desk=cab;eye=cam;sound=audio;mainPath=rail.At;westPath=s=>PassingAlignment.West(rail,-s);
          try{var dir=Application.persistentDataPath;if(!string.IsNullOrEmpty(dir)){
-             disk=new FleetSave35(Path.Combine(dir,"northline-fleet-037"));
+             disk=new FleetSave35(Path.Combine(dir,"northline-fleet-038"));
+             disk.ImportPrevious37(Path.Combine(dir,"northline-fleet-037"));
              disk.ImportPrevious36(Path.Combine(dir,"northline-fleet-036"));
              var oldDir=Path.Combine(dir,"northline-fleet-035");
              oldF=FleetSave35.ShortSlotExists(oldDir,FleetJourney35.Freight);oldP=FleetSave35.ShortSlotExists(oldDir,FleetJourney35.Passenger);
@@ -96,7 +97,7 @@ namespace RailSim
                     spacing=FleetSpacing35.Passenger(RollingStock.LocoLength,pitch);ConsistLength=spacing.Length;
                     boarding=new FleetBoarding35(scene,rail,coaches,Owner.FleetSkins35(),spacing);
                 }
-                Page=FleetPage35.Driving;View=IsFreight?FleetView35.Train:FleetView35.Cab;FocusR4=ZoomR4=false;yaw=pitch=0;SnapPrevious();sound.ResetSound();Owner.FleetBoundary35();
+                Page=FleetPage35.Driving;Rear38=Run.RearDuty38;Focus38=false;View=Rear38?FleetView35.RearCab:FleetView35.Cab;FocusR4=ZoomR4=false;yaw=pitch=0;SnapPrevious();sound.ResetSound();Owner.FleetBoundary35();
                 Present(1);Save(false);nextSave=Run.Elapsed+25;ui.Rebuild();
             }catch(Exception e)when(e is InvalidDataException||e is IOException||e is ArgumentException||e is InvalidOperationException){
                 Debug.LogWarning("Fleet035: "+e.Message);ClearVisuals();ReturnDepot("Данные состава не прошли проверку. Старая поездка сохранена.");
@@ -138,6 +139,7 @@ namespace RailSim
             if(Input.GetKeyDown(KeyCode.C))CameraNext();if(Input.GetKeyDown(KeyCode.R))Reverse();if(Input.GetKeyDown(KeyCode.Space))Run.ToggleEmergency();
             if(Input.GetKeyDown(KeyCode.Return))Operate();if(Input.GetKeyDown(KeyCode.H))Horn();if(Input.GetKeyDown(KeyCode.P))Run.TogglePantographA();
             if(Input.GetKeyDown(KeyCode.B))ToggleControls();
+            if(IsFreight){if(Input.GetKeyDown(KeyCode.O))Run.TogglePantographB();if(Input.GetKeyDown(KeyCode.V))CabSwitch38();if(Input.GetKeyDown(KeyCode.F))Key38(VlKey38.Light);if(Input.GetKeyDown(KeyCode.J))Key38(VlKey38.Wiper);if(Input.GetKeyDown(KeyCode.L))Key38(VlKey38.Dome);}
             Owner.FleetDisplay35(true);
             if(Time.unscaledTime>=displayAt){ui.Refresh();displayAt=Time.unscaledTime+.095f;}
         }
@@ -151,11 +153,11 @@ namespace RailSim
             if(prior!=Run.Phase||load!=Run.Loaded||door!=Run.Doors||Run.Elapsed>=nextSave){Save(false);nextSave=Run.Elapsed+25;}
         }
         internal void Operate(){if(Page!=FleetPage35.Driving)return;if(IsFreight)Run.SetLoaded(!Run.Loaded);else Run.ToggleDoor();ui.Refresh();}
-        internal void Reverse(){if(Page!=FleetPage35.Driving)return;Run.SetReverser(Run.Direction<0?1:-1);ui.Refresh();}
+        internal void Reverse(){if(Page!=FleetPage35.Driving)return;if(IsFreight){Key38(VlKey38.Reverse);return;}Run.SetReverser(Run.Direction<0?1:-1);ui.Refresh();}
         internal void Horn(){if(Page==FleetPage35.Driving&&Owner.Sound)sound.Horn();}
-        internal void ToggleControls(){if(Page!=FleetPage35.Driving)return;if(!IsFreight){FocusPassengerR4();return;}Controls=!Controls;ui.Rebuild();}
+        internal void ToggleControls(){if(Page!=FleetPage35.Driving)return;if(!IsFreight){FocusPassengerR4();return;}Desk38();}
         internal void CameraNext(){
-            if(Page!=FleetPage35.Driving)return;ResetPassengerLookR4();int n=(int)View;for(int i=0;i<5;i++){n=(n+1)%5;var v=(FleetView35)n;
+            if(Page!=FleetPage35.Driving)return;if(IsFreight){Cycle38();return;}ResetPassengerLookR4();int n=(int)View;for(int i=0;i<5;i++){n=(n+1)%5;var v=(FleetView35)n;
                 if(v==FleetView35.RearCab&&!IsFreight||v==FleetView35.Meet&&!MeetingInView)continue;View=v;break;}
             yaw=pitch=0;ui.Refresh();
         }
@@ -176,7 +178,7 @@ namespace RailSim
             bool ultra=Owner.Ultra&&Owner.RenderPressure<2;var pos=eye.transform.position;
             bool cabin=View==FleetView35.Cab||View==FleetView35.RearCab;
             if(IsFreight){
-                head.Present(mainPath,s,s,pos,ultra,a,b);head.Headlights(!Owner.Conditions.HeadOff,r.Reverse);head.SetCab(cabin,View==FleetView35.RearCab,r.Kmh,r.Power,r.Brake,r.Reverse,Owner.Conditions.CabOn);
+                head.Present(mainPath,s,s,pos,ultra,a,b);head.Headlights(!Owner.Conditions.HeadOff,r.Reverse);head.ShowCab38(cabin,View==FleetView35.RearCab,ultra,r,Owner.Conditions.CabOn,!Owner.Conditions.HeadOff,Owner.WipersActive,world.FleetNextR4(spacing.LeadEnd(s),spacing.LastEnd(s),out _),Page==FleetPage35.Driving?Mathf.Min(.08f,Time.unscaledDeltaTime):0);
                 for(int i=0;i<cargo.Length;i++)cargo[i].Present(mainPath,spacing.Centre(s,i),s,pos,ultra,r.CargoFill01);
             }else{
                 old.Place(s,a,JourneyId.Meet707);old.ShowLoco(!cabin);old.UpdateDetail(pos,Owner.Ultra,Owner.RenderPressure);
@@ -196,11 +198,11 @@ namespace RailSim
             }
             if(westNeeded&&opposing!=null){
                 if(!westRoot.gameObject.activeSelf)westRoot.gameObject.SetActive(true);
-                float ch=Mathf.Lerp(prevOpp,r.OpposingChain,t);opposing.Present(westPath,-MeetPlan.Arc(ch),Mathf.Lerp(prevOppDist,r.OpposingDistance,t),pos,ultra,1,0);opposing.Headlights(true,false);opposing.SetCab(false,false,r.OpposingSpeed*3.6f,0,0,false,false);
+                float ch=Mathf.Lerp(prevOpp,r.OpposingChain,t);opposing.Present(westPath,-MeetPlan.Arc(ch),Mathf.Lerp(prevOppDist,r.OpposingDistance,t),pos,ultra,1,0);opposing.Headlights(true,false);
             }else if(westRoot&&westRoot.gameObject.activeSelf)westRoot.gameObject.SetActive(false);
             world.UpdateView(s,Owner.Ultra,false);
             bool doorOpen=!r.DoorsLocked;world.FleetSigns35(IsFreight,spacing.LeadEnd(s),spacing.LastEnd(s),IsFreight?"ПРОХОД БЕЗ ОСТАНОВКИ":doorOpen?"ПОСАДКА • ДВУХЭТАЖНЫЙ":"ДВУХЭТАЖНЫЙ • ПО РАСПИСАНИЮ");
-            PositionCam(s);pos=eye.transform.position;StationPresentation37(s,pos,ultra,t);world.StationTime37(r.Elapsed,pos,ultra);
+            world.RoadState38(r.VisibleCrossing38);PositionCam(s);pos=eye.transform.position;StationPresentation37(s,pos,ultra,t);world.StationTime37(r.Elapsed,pos,ultra);
             world.UpdateEnvironment(s,pos,Owner.Ultra,Owner.RenderPressure,Page==FleetPage35.Driving?Time.unscaledDeltaTime:0);
             boarding?.Present(r,s,door,pos,ultra);yard?.Present(r,pos,Owner.Ultra);
             Owner.FleetWeather35(s,pos,cabin&&!IsFreight,Page==FleetPage35.Driving,r.Elapsed);
@@ -210,7 +212,8 @@ namespace RailSim
             var r=Run;var pose=rail.At(s);bool cabin=View==FleetView35.Cab||View==FleetView35.RearCab;eye.nearClipPlane=cabin?.045f:.12f;eye.fieldOfView=cabin?62:49;
             if(desk.gameObject.activeSelf!=(cabin&&!IsFreight))desk.gameObject.SetActive(cabin&&!IsFreight);
             if(cabin){
-                if(IsFreight){var p=View==FleetView35.RearCab?head.RearEye:head.CabEye;eye.transform.SetPositionAndRotation(p.position,p.rotation*Quaternion.Euler(7f+pitch,yaw,0));return;}
+                if(IsFreight){var p=head.CabTransform38;if(!p)return;eye.nearClipPlane=.037f;eye.fieldOfView=Focus38?68f:61f;
+                    eye.transform.SetPositionAndRotation(p.TransformPoint(Focus38?Vl85Cab38.DeskEye:Vl85Cab38.Seated),p.rotation*Quaternion.Euler((Focus38?27f:7f)+pitch,yaw,0));return;}
                 float sway=.006f*Mathf.Clamp01(r.Kmh/55);Vector3 p0=pose.Position+pose.Rotation*new Vector3(.75f+sway*Mathf.Sin(s*.43f),3.59f+sway*Mathf.Cos(s*.61f),9.35f);
                 desk.transform.SetPositionAndRotation(p0,pose.Rotation);
                 Vector3 seat=FocusR4?p0+pose.Rotation*(ZoomR4?new Vector3(-.09f,.025f,-.075f):new Vector3(NorthLine.DeskEyeX30,NorthLine.DeskEyeY30,NorthLine.DeskEyeZ30)):p0;

@@ -75,7 +75,7 @@ namespace RailSim.Editor
                 mesh.SetTriangles(indices, slot, false);
             }
             mesh.name = part;
-            if (System.Array.IndexOf(slots, "Passenger") >= 0 || System.Array.IndexOf(slots, "AuthorBlack") >= 0)
+            if (System.Array.IndexOf(slots, "Passenger") >= 0 || System.Array.IndexOf(slots, "AuthorBlack") >= 0 || System.Array.Exists(slots,s=>s.StartsWith("Cab38_",System.StringComparison.Ordinal)))
                 mesh.RecalculateTangents();
             mesh.RecalculateBounds();
             return mesh;

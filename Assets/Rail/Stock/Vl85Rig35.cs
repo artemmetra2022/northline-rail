@@ -13,14 +13,14 @@ namespace RailSim {
  readonly Transform root;readonly Section[] sections=new Section[2];readonly Dictionary<string,Part> parts=new Dictionary<string,Part>();
  readonly Material[] white=new Material[2],red=new Material[2];
  RailRoute wireRoute;bool westbound,disposed;float minWire=-350f,maxWire=5450f;
- int selectedCab=-1;bool lamp,reverse,lightsSet,lastOn,lastReverse;float speed,power,brake;
+ int selectedCab=-1;bool lightsSet,lastOn,lastReverse;Vl85Cab38 cab38; internal Transform CabTransform38=>cab38?.Root; internal Vector3 CabAnchor38(string role,Vector3 offset)=>cab38.WorldAnchor38(role,offset);
  internal Transform Body=>sections[0].Body;internal Transform RearBody=>sections[1].Body;
  internal Transform CabEye=>sections[0].Eye;internal Transform RearEye=>sections[1].Eye;
  internal Transform Root=>root;internal bool ContactA{get;private set;}internal bool ContactB{get;private set;}
  internal float ContactTopA{get;private set;}internal float ContactTopB{get;private set;}
  internal static bool Available=>Resources.Load<StockModel>(Path+"VL85")&&Resources.Load<StockModel>(Path+"VL85Mid")&&Resources.Load<StockModel>(Path+"VL85Far")&&Resources.Load<Texture2D>(Path+"VL85Atlas");
  sealed class Part {internal Transform Node;internal MeshFilter Filter;internal MeshRenderer Renderer;internal Mesh[] Levels;int detail=-1;internal void Detail(int lod){if(lod==detail)return;detail=lod;Filter.sharedMesh=Levels[lod];}}
- sealed class Section {internal Transform Body,Eye;internal Part Hull,Shoe,Base,White,Red;internal readonly Part[] Trucks=new Part[3],Wheels=new Part[6];internal Vl85PantographLinks35 Lift;internal Vl85Cab35 Cab;internal int Level=-1;}
+ sealed class Section {internal Transform Body,Eye;internal Part Hull,Shoe,Base,White,Red;internal readonly Part[] Trucks=new Part[3],Wheels=new Part[6];internal Vl85PantographLinks35 Lift;internal int Level=-1;}
  static Transform Child(Transform p,string name){var n=new GameObject(name).transform;n.SetParent(p,false);return n;}
  static void Load(){
   if(shared!=null&&shared[0]&&painted&&glass&&rods&&texture)return;
@@ -95,15 +95,22 @@ namespace RailSim {
    if(rear){ContactB=sample.Contact;ContactTopB=sample.Top;}else{ContactA=sample.Contact;ContactTopA=sample.Top;}
    var dp=pose.Local(eye);var edge=new Vector3(Mathf.Max(0,Mathf.Abs(dp.x)-1.75f),Mathf.Max(0,Mathf.Abs(dp.y-3f)-3.4f),Mathf.Max(0,Mathf.Abs(dp.z)-12.8f));SetLevel(s,selectedCab==i?0:VisualPlan.StockDetail(edge.magnitude,s.Level,ultra,0));
   }
-  if(selectedCab>=0)UpdateCab();
+  
  }
  static void SetLevel(Section s,int lod){if(lod==s.Level)return;s.Level=lod;var all=new[]{s.Hull,s.Base,s.Shoe,s.White,s.Red};var sh=lod<2?ShadowCastingMode.On:ShadowCastingMode.Off;foreach(var p in all){p.Detail(lod);p.Renderer.shadowCastingMode=sh;}foreach(var p in s.Trucks){p.Detail(lod);p.Renderer.shadowCastingMode=sh;}foreach(var p in s.Wheels){p.Detail(lod);p.Renderer.shadowCastingMode=sh;}}
- internal void SetCab(bool show,bool rear,float speedKph,float power01,float brake01,bool reverse,bool lamp){
-  int target=show?(rear?1:0):-1;speed=speedKph;power=power01;brake=brake01;this.reverse=reverse;this.lamp=lamp;
-  if(target!=selectedCab){if(selectedCab>=0&&sections[selectedCab].Cab!=null)sections[selectedCab].Cab.Visible(false);selectedCab=target;if(target>=0){var s=sections[target];if(s.Cab==null)s.Cab=new Vl85Cab35(s.Body,rear);s.Cab.Visible(true);SetLevel(s,0);}}
-  if(selectedCab>=0)UpdateCab();
+ internal void ShowCab38(bool show,bool rear,bool ultra,FleetDrive35 run,bool lamp,bool headlights,bool sweep,Aspect aspect,float dt){
+  int target=show?(rear?1:0):-1;
+  if(target!=selectedCab){
+    if(selectedCab>=0)sections[selectedCab].Hull.Renderer.enabled=true;
+    selectedCab=target;
+    if(target>=0){
+      var s=sections[target];
+      if(cab38==null)cab38=new Vl85Cab38(s.Body,rear,ultra);else cab38.Mount(s.Body,rear);
+      s.Hull.Renderer.enabled=false;cab38.Visible(true);
+    }else if(cab38!=null)cab38.Visible(false);
+  }
+  if(target>=0){cab38.Detail(ultra);cab38.Values(run,lamp,headlights,sweep,aspect,rear,dt);}
  }
- void UpdateCab()=>sections[selectedCab].Cab.Values(speed,power,brake,reverse,lamp,ContactA,ContactB);
- public void Dispose(){if(disposed)return;disposed=true;foreach(var s in sections){s.Cab?.Dispose();s.Lift?.Dispose();}foreach(var m in white)if(m)UnityEngine.Object.Destroy(m);foreach(var m in red)if(m)UnityEngine.Object.Destroy(m);if(root)UnityEngine.Object.Destroy(root.gameObject);}
+ public void Dispose(){if(disposed)return;disposed=true;cab38?.Dispose();foreach(var s in sections){s.Lift?.Dispose();}foreach(var m in white)if(m)UnityEngine.Object.Destroy(m);foreach(var m in red)if(m)UnityEngine.Object.Destroy(m);if(root)UnityEngine.Object.Destroy(root.gameObject);}
  }
 }

@@ -7,7 +7,7 @@ namespace RailSim
     internal static class RunCodec
     {
         const uint Magic=0x53524C4E; // NLRS in little-endian byte order
-        internal const ushort Current=8;
+        internal const ushort Current=10;
         internal const int MaxBytes=768;
         static uint Check(byte[] data,int count)
         {
@@ -51,6 +51,7 @@ namespace RailSim
                 if(version>=7 && t.Journey==JourneyId.Meet707)
                 {var c=t.Traffic;w.Write(c.Began);w.Write(c.EastClear);w.Write(c.WestGranted);w.Write(c.Exited);w.Write(c.ArcPrecise);w.Write(c.Speed);w.Write(c.ReleaseAt);w.Write(c.WestAt);w.Write(c.WaitTicks);w.Write((byte)c.EastThrow);w.Write((byte)c.WestThrow);}
                 if(version>=8){w.Write((byte)t.PantographDownTicks);w.Write(t.PantographLowerRequested);}
+                if(version>=9)t.Crossing.Write(w);
                 w.Flush();
                 byte[] body=buf.ToArray();
                 w.Write(Check(body,body.Length));w.Flush();
@@ -105,6 +106,12 @@ namespace RailSim
                         t.Traffic=new MeetState{Began=Flag(r),EastClear=Flag(r),WestGranted=Flag(r),Exited=Flag(r),ArcPrecise=r.ReadDouble(),Speed=r.ReadSingle(),ReleaseAt=r.ReadSingle(),WestAt=r.ReadSingle(),WaitTicks=r.ReadInt32(),EastThrow=r.ReadByte(),WestThrow=r.ReadByte()};
                     }
                     if(version>=8){t.PantographDownTicks=r.ReadByte();t.PantographLowerRequested=Flag(r);}
+                    if(version>=9){t.Crossing=Crossing38.Read(r);
+                        if(version==9){bool wants=Crossing38.Wants(t.Position-MeetPlan.PlayerTail,t.Position+Line.LocoLength*.5f,t.Speed);
+                            if(t.Journey==JourneyId.Meet707&&t.Traffic.Began&&!t.Traffic.Exited)
+                                wants|=Crossing38.Wants(MeetPlan.Chain(t.Traffic.Arc)-Line.LocoLength*.5f,MeetPlan.TailS(t.Traffic),-t.Traffic.Speed);
+                            t.Crossing.UpgradeR2(wants);}
+                    }
                     if(b.Position!=bytes.Length-4) return DecodeStatus.Invalid;
                     data.Trip=t;data.View=v;if(!data.IsValid(practice)) return DecodeStatus.Invalid;
                     value=data;return DecodeStatus.Good;

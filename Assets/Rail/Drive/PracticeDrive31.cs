@@ -70,7 +70,7 @@ namespace RailSim
             if(Journey!=JourneyId.Clear && Journey!=JourneyId.Coast705 && Journey!=JourneyId.SignalHold)
                 throw new InvalidOperationException("Unsupported practice line");
             if(Finished)return PracticeProtection31.None;
-            StepPantograph();
+            RoadTick38();StepPantograph();
             if(State==RunState.Boarding)
             {
                 StepPlatform();

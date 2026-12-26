@@ -148,6 +148,7 @@ namespace RailSim
                 int side = random.Next(2) == 0 ? 1 : -1;
                 float d = start + (float)random.NextDouble() * 100;
                 float offset = Mathf.Lerp(8,117,Mathf.Pow((float)random.NextDouble(),1.7f));
+                if(Mathf.Abs(d-Crossing38.Site)<11&&offset<100)continue;
                 if (Mathf.Abs(d - 128) < 20 && offset < 100) continue;
                 if (StationArea(d) && offset < 36) continue;
                 if(side>0 && d>=4790 && d<5950 && Elevation(offset,d)<-1.10f)continue;

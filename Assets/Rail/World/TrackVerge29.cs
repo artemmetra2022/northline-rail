@@ -46,6 +46,7 @@ namespace RailSim
             {
                 float s=start+U(rng)*100,side=U(rng)>.5f?1:-1;
                 float x=side*(2.92f+5.23f*U(rng));float patch=Mathf.PerlinNoise(815+s*.060f,38+x*.115f);
+                if(Mathf.Abs(s-Crossing38.Site)<5.4f)continue;
                 if(U(rng)>(.23f+.92f*patch))continue;
                 if(side>0 && ((s>=-230&&s<145)||(s>=2760&&s<3145)||(s>=5205&&s<5455)))continue;
                 var mesh=local!=null&&ServicePlan.SiteStrip(s,x)?local:passing!=null&&MeetPlan.Site(s,x)?passing:m;

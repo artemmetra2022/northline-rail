@@ -71,6 +71,16 @@ namespace RailSim
             return a.Generation>b.Generation?a:b;
         }
         // A genuine old long-consist run is copied once, never moved. A tombstone or damaged new-generation file is never silently replaced from a stale slot.
+        // Preserve the 0.3.7 directory byte-for-byte; new records (independent brake/section) live separately.
+        internal void ImportPrevious37(string source){
+            var prev=new FleetSave35(source);
+            if(string.Equals(prev.directory,directory,StringComparison.Ordinal))return;
+            foreach(var k in new[]{FleetJourney35.Freight,FleetJourney35.Passenger})lock(gate){
+                if(File.Exists(PathFor(k,0))||File.Exists(PathFor(k,1)))continue;
+                if(!File.Exists(prev.PathFor(k,0))&&!File.Exists(prev.PathFor(k,1)))continue;
+                var r=prev.Latest(k);if(r!=null&&!r.Tombstone&&!r.Drive.Finished)Save(r.Drive);else TryClear(k);
+            }
+        }
         internal void ImportPrevious36(string source){
             var previous=new FleetSave35(source);
             if(string.Equals(previous.directory,directory,StringComparison.Ordinal))return;

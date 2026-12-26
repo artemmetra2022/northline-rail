@@ -289,10 +289,18 @@ namespace RailSim
             }
         }
 
+        public Crossing38 CrossingState38;
+        void RoadInputs38(out bool approaching,out bool occupies){
+            float tail=Position-MeetPlan.PlayerTail,front=Front;
+            approaching=Crossing38.Wants(tail,front,Speed);occupies=Crossing38.Overlap(tail,front);
+            if(Meeting&&traffic.Began&&!traffic.Exited){float l=OppCentre-Line.LocoLength*.5f,h=OppTail;approaching|=Crossing38.Wants(l,h,-traffic.Speed);occupies|=Crossing38.Overlap(l,h);}
+        }
+        void RoadTick38(){RoadInputs38(out bool a,out bool b);CrossingState38.Step(a,b);}
+        public Crossing38 VisibleCrossing38{get{var c=CrossingState38;if(!c.Started){RoadInputs38(out bool a,out bool b);c.Seed(a||b);}return c;}}
         public void Step()
         {
             if (Finished) return;
-            StepPantograph();
+            RoadTick38();StepPantograph();
             if(Meeting && !(State==RunState.Boarding && (ServiceStop==PlatformStop.Sosnovaya||ServiceStop==Terminal)))
             {
                 traffic.Step(Elapsed,Position,Red && Stopped && Line.InWaitWindow(SignalDistance));
@@ -413,5 +421,78 @@ namespace RailSim
                 return speed > desired + .35f && distance <= speed * 2.4f + (speed * speed - desired * desired) / 1.28f;
             }
         }
+    }
+
+    // Self-contained road scenery for the game. It reads rolling-stock envelopes; it never commands a train.
+    public struct Crossing38
+    {
+        public const int Site=175;
+        public const int Travel=188,Warning=90,ClearHold=60;
+        const float Stop=-11f,Exit=8.5f,Limit=5.5f,Decel=4,Accel=2,Dt=.02f;
+        internal const int Bytes=1+3*4+4*4+2;
+        public bool Started,CommitA,CommitB;
+        public int Gate,Alert,Clock; // raised fraction Gate/Travel; Alert 0=open, >0 blocks new road entries
+        public float PosA,PosB,VelA,VelB;
+        public bool Lit=>Started&&Alert!=0;
+        public bool LeftLit=>Lit&&Clock<30;
+        public float Raised=>Started?(float)Gate/Travel:1f;
+        // A stopped train can move back toward the road, from either end. Inside this short
+        // pocket keep the road reserved even if Speed rounds to zero or has changed sign.
+        // 66 m from centre leaves 57.5 m from the protected apron: >11 s from rest for the
+        // quickest stock here (0.91 m/s²). A fully committed car clears in <5 s; closing
+        // takes 3.76 s. Beyond the pocket, use speed towards (not away from) the crossing.
+        public const float RestartGuard=66f;
+        public static bool Wants(float lo,float hi,float speed)
+        {
+            if(lo>hi){float swap=lo;lo=hi;hi=swap;}
+            if(lo<=Site+RestartGuard&&hi>=Site-RestartGuard)return true;
+            return (speed>0&&hi<Site&&Site-hi<=RestartGuard+15f*speed)||(speed<0&&lo>Site&&lo-Site<=RestartGuard-15f*speed);
+        }
+        // Only used while importing older R2 visual states. Never overrides a valid R3
+        // animation phase or gives any command to the train. First frame must already agree.
+        internal void UpgradeR2(bool wants){
+            if(!Started||!wants||Gate==0&&Alert>0)return;
+            Gate=0;Alert=Warning+ClearHold+1;CommitA=CommitB=false;
+            if(PosA>Stop&&PosA<Exit){PosA=Stop;VelA=0;}
+            if(PosB>Stop&&PosB<Exit){PosB=Stop;VelB=0;}
+        }
+        bool Commit(float pos,float vel)=>pos<Exit&&(pos>Stop+.0001f||vel>.30f&&pos>Stop-vel*vel/(2*Decel)-.08f);
+        void Move(ref float p,ref float v,ref bool committed,float cruise)
+        {
+            bool halt=Alert!=0&&!committed&&p<=Stop+.0001f;
+            float aim=halt?(float)Math.Sqrt(2*Decel*Math.Max(0,Stop-p)):cruise;
+            aim=Math.Min(aim,cruise);float prior=v;
+            v=v<aim?Math.Min(aim,v+Accel*Dt):Math.Max(aim,v-Decel*Dt);
+            p+=(prior+v)*.5f*Dt;
+            if(halt&&p>=Stop){p=Stop;v=0;}
+            if(p>=Exit)committed=false;
+            if(p>81){p=-81;v=cruise;committed=false;}
+        }
+        public void Seed(bool hazard){
+            Started=true;Gate=hazard?0:Travel;Alert=hazard?Warning+ClearHold+1:0;PosA=-46;PosB=-68;VelA=4.8f;VelB=Limit;
+        }
+        public void Step(bool request,bool overlap)
+        {
+            if(!Started)Seed(request||overlap);
+            if(request){
+                if(Alert==0){CommitA=Commit(PosA,VelA);CommitB=Commit(PosB,VelB);}
+                if(Alert<0){Alert=Warning+ClearHold+1;} // second train during release, no new road entries
+                else Alert=Math.Min(Warning+ClearHold+1,Alert+1);
+            }else if(Alert>0){Alert=-ClearHold;}
+            else if(Alert< -1){Alert++;}
+            bool closing=request&&Alert>=Warning&&!CommitA&&!CommitB;
+            if(closing)Gate=Math.Max(0,Gate-1);
+            if(!request&&Alert==-1){Gate=Math.Min(Travel,Gate+1);if(Gate==Travel){Alert=0;CommitA=CommitB=false;}}
+            Clock=(Clock+1)%60;
+            Move(ref PosA,ref VelA,ref CommitA,4.8f);Move(ref PosB,ref VelB,ref CommitB,Limit);
+        }
+        internal bool Valid=>!Started ? Equals(default(Crossing38)) : Gate>=0&&Gate<=Travel&&Alert>=-ClearHold&&Alert<=Warning+ClearHold+1&&Clock>=0&&Clock<60&&
+            Trip.Between(PosA,-81,81.2f)&&Trip.Between(PosB,-81,81.2f)&&Trip.Between(VelA,0,Limit+.001f)&&Trip.Between(VelB,0,Limit+.001f)&&
+            (Alert!=0||Gate==Travel&&!CommitA&&!CommitB)&&(Gate==Travel||Math.Abs(PosA)>7.1f&&Math.Abs(PosB)>7.1f);
+        internal void Write(System.IO.BinaryWriter w){w.Write(Started);w.Write(Gate);w.Write(Alert);w.Write(Clock);w.Write(PosA);w.Write(PosB);w.Write(VelA);w.Write(VelB);w.Write(CommitA);w.Write(CommitB);}
+        internal static Crossing38 Read(System.IO.BinaryReader r){bool F(){byte b=r.ReadByte();if(b>1)throw new System.IO.InvalidDataException();return b==1;}
+            var c=new Crossing38{Started=F(),Gate=r.ReadInt32(),Alert=r.ReadInt32(),Clock=r.ReadInt32(),PosA=r.ReadSingle(),PosB=r.ReadSingle(),VelA=r.ReadSingle(),VelB=r.ReadSingle(),CommitA=F(),CommitB=F()};
+            if(!c.Valid)throw new System.IO.InvalidDataException("crossing state");return c;}
+        public static bool Overlap(float lo,float hi)=>lo<=Site+8.5f&&hi>=Site-8.5f;
     }
 }

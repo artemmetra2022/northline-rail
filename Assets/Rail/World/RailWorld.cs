@@ -43,7 +43,7 @@ namespace RailSim
                     corridor.SetVector("_SurfaceMaps29",new Vector4(1,ultra?.92f:.72f,range,1));
                 }
             }
-            pack37?.Update(eye,ultra,pressure);
+            crossingVis?.Update(eye,ultra,pressure);pack37?.Update(eye,ultra,pressure);
             workers?.Present(metres,eye,selectedJourney,ultra,pressure,visualSeconds);
             shore?.Update(metres,ultra,pressure);
             if(ReplacementForest)flora.Update(metres,eye,selectedJourney,ultra,pressure);
@@ -91,7 +91,7 @@ namespace RailSim
             forestBoard=Label(halt,route.At(ForestHalt.BoardAt),5.15f,3.40f,-.109f,"ОТПР.  +"+ServicePlan.Clock(ServicePlan.MidDepartureDue),.049f,new Color(1f,.79f,.31f));
             Board(m,ServicePlan.Approach,"50",false,true);Board(m,ServicePlan.Release,"100",false,true);
             Board(m,ServicePlan.Halt+Line.LocoLength/2,"ОП",true,true);
-            SelectService(JourneyId.Clear);
+            crossingVis=CrossVisual38.Create(route,transform,corridor,meshes);SelectService(JourneyId.Clear);
             UpdateView(0,true,false);
         }
 
@@ -321,10 +321,11 @@ namespace RailSim
             controlled.Add((head,d));
         }
 
+        CrossVisual38 crossingVis;internal void RoadState38(Crossing38 r){crossingVis?.Present(r);}
         void OnDestroy()
         {
             if(pedestrians37!=null)foreach(var a in pedestrians37)a.Dispose();pack37?.Dispose();workers?.Dispose();
-            flora?.Dispose();shore?.Dispose();
+            crossingVis?.Dispose();flora?.Dispose();shore?.Dispose();
             Font.textureRebuilt -= UpdateFont;
             foreach (Mesh mesh in meshes)
                 Destroy(mesh);

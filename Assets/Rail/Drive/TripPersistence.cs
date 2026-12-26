@@ -14,7 +14,7 @@ namespace RailSim
         public int Direction, Emergencies, HeldTicks, DwellTicks, DoorTicks;
         public bool Emergency, Red, Delayed;
         public int PantographDownTicks;
-        public bool PantographLowerRequested;
+        public bool PantographLowerRequested; public Crossing38 Crossing;
         public DoorPhase Doors;
         public PlatformStop ServiceStop;
     }
@@ -23,7 +23,7 @@ namespace RailSim
     {
         public TripSnapshot Snapshot() => new TripSnapshot
         {
-            State=State, Journey=Journey,Traffic=traffic,OriginServed=OriginServed,LakeServed=LakeServed,LakeArrival=LakeArrival,LakeDeparture=LakeDeparture,LakeError=LakeError,MidServed=MidServed,MidArrival=MidArrival,MidDeparture=MidDeparture,MidError=MidError, Position=Position, Speed=Speed, Direction=Direction, Power=Power, Brake=Brake, Cylinder=Cylinder,
+            Crossing=CrossingState38,State=State, Journey=Journey,Traffic=traffic,OriginServed=OriginServed,LakeServed=LakeServed,LakeArrival=LakeArrival,LakeDeparture=LakeDeparture,LakeError=LakeError,MidServed=MidServed,MidArrival=MidArrival,MidDeparture=MidDeparture,MidError=MidError, Position=Position, Speed=Speed, Direction=Direction, Power=Power, Brake=Brake, Cylinder=Cylinder,
             Emergency=Emergency, Emergencies=Emergencies, Red=Red, Delayed=Delayed, HeldTicks=heldTicks,
             DwellTicks=dwellTicks, DoorTicks=doorTicks, Doors=Doors, ServiceStop=ServiceStop,
             Elapsed=Elapsed, SpeedingTime=SpeedingTime, Peak=Peak,
@@ -36,7 +36,7 @@ namespace RailSim
         public static bool ValidSnapshot(TripSnapshot r)=>ValidSnapshot(r,false);
         internal static bool ValidSnapshot(TripSnapshot r,bool practice)
         {
-            if(r.PantographDownTicks<0 || r.PantographDownTicks>PantographTransitionTicks)return false;
+            if(!r.Crossing.Valid||r.PantographDownTicks<0 || r.PantographDownTicks>PantographTransitionTicks)return false;
             if(r.State!=RunState.Driving && r.State!=RunState.Boarding) return false;
             if(!ServicePlan.Valid(r.Journey) || r.Delayed!=(r.Journey==JourneyId.SignalHold))return false;
             bool meet=r.Journey==JourneyId.Meet707,coast=CapePlan.Coastal(r.Journey);
@@ -103,7 +103,7 @@ namespace RailSim
             if(!ValidSnapshot(r,practice)) return false;
             trip=new Trip(r.Journey)
             {
-                State=r.State,traffic=r.Traffic,OriginServed=r.OriginServed,LakeServed=r.LakeServed,LakeArrival=r.LakeArrival,LakeDeparture=r.LakeDeparture,LakeError=r.LakeError,MidServed=r.MidServed,MidArrival=r.MidArrival,MidDeparture=r.MidDeparture,MidError=r.MidError, Position=r.Position, Speed=r.Speed, Direction=r.Direction,
+                CrossingState38=r.Crossing,State=r.State,traffic=r.Traffic,OriginServed=r.OriginServed,LakeServed=r.LakeServed,LakeArrival=r.LakeArrival,LakeDeparture=r.LakeDeparture,LakeError=r.LakeError,MidServed=r.MidServed,MidArrival=r.MidArrival,MidDeparture=r.MidDeparture,MidError=r.MidError, Position=r.Position, Speed=r.Speed, Direction=r.Direction,
                 Power=r.Power, Brake=r.Brake, Cylinder=r.Cylinder, Emergency=r.Emergency, Emergencies=r.Emergencies,
                 Red=r.Red, heldTicks=r.HeldTicks, dwellTicks=r.DwellTicks, doorTicks=r.DoorTicks,
                 Doors=r.Doors, ServiceStop=r.ServiceStop, Elapsed=r.Elapsed, SpeedingTime=r.SpeedingTime, Peak=r.Peak,

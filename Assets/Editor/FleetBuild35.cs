@@ -25,6 +25,7 @@ namespace RailSim.Editor
         static partial void ValidateAdditionalFleet35()
         {
             ValidateSosnovaya37();
+            if(File.Exists(PrivateMarker35))ValidateCab38();
             bool all=File.Exists(PrivateMarker35);
             if(all){
                 var marker=Need<TextAsset>(PrivateMarker35);
@@ -52,6 +53,16 @@ namespace RailSim.Editor
             if(all||Any35(Scan35+"TrackScanColour.png",Scan35+"TrackScanRelief.png")){
                 Map35(Scan35+"TrackScanColour",1024,1024);Map35(Scan35+"TrackScanRelief",1024,1024);
             }
+        }
+        static void ValidateCab38(){
+            const string dir="Assets/Rail/Stock/Resources/Vl85Cab38/";
+            var ready=Need<TextAsset>(dir+"Cab038Ready.bytes");if(!ready.bytes.SequenceEqual(System.Text.Encoding.ASCII.GetBytes("VL85-CAB-v3/038")))throw new BuildFailedException("VL85 CAB 038 marker");
+            foreach(var key in new[]{"Desk","DeskMobile"}){
+                var m=Need<StockModel>(dir+key+".railmesh");if(m.Parts.Length!=28)throw new BuildFailedException("Incomplete VL85 cabin "+key);
+                var names=new HashSet<string>();foreach(var p in m.Parts){if(!p.Mesh||!names.Add(p.Mesh.name)||p.Materials.Length!=p.Mesh.subMeshCount||p.Mesh.vertexCount<3||p.Materials.Any(x=>!x.StartsWith("Cab38_",StringComparison.Ordinal)))throw new BuildFailedException("VL85 cabin role/material: "+key);}
+                if(!new[]{"Shell","Wheel","Brake","Aux","Reverse","Gauge8","WipeL","WipeR","Emergency","PantoA","PantoB"}.All(names.Contains))throw new BuildFailedException("VL85 interactive cab incomplete");
+            }
+            foreach(var x in new[]{"ResinNormalN","ResinFinishS0","RubberNormalN","RubberFinishS0","PaintNormalN","PaintFinishS0","EnamelNormalN","EnamelFinishS0","SteelNormalN","SteelFinishS87","HideNormalN","HideFinishS0"})Map35(dir+x,512,512);
         }
         static void ValidateSosnovaya37(){
             const string dir="Assets/Rail/World/Resources/Sosnovaya37/";if(!Directory.Exists(dir))return;
