@@ -6,12 +6,16 @@ namespace RailSim
     // Reuse a short strip around the current camera, including free and trackside views.
     internal sealed class GrassVerge
     {
-        const int Radius = 9;
+        const int Radius = 22;
         const int Slots = 2 * Radius + 1;
         readonly Transform[] patches = new Transform[Slots * 2];
         readonly Transform[] clumps = new Transform[Slots * 2];
         readonly Transform[] fill = new Transform[Slots * 2];
-        bool tallProfile;
+        readonly Transform[] dense = new Transform[Slots * 2];
+        readonly Transform[] baseGrass = new Transform[Slots * 2];
+        float tallRange=-1, farRange, denseRange, extraWeight, fieldReach;
+        static readonly int Ranges = Shader.PropertyToID("_NLGrassRanges");
+        static readonly int Window = Shader.PropertyToID("_NLFieldWindow");
         readonly RailRoute route;
         int previous = int.MinValue;
         JourneyId service;
@@ -35,6 +39,8 @@ namespace RailSim
                 // Reuse the near mesh and material. A half-turn keeps the footprint
                 // inside the verge while interleaving a second set of blades.
                 var near = patch.transform.Find("Meadow/Near");
+                dense[i] = near;
+                baseGrass[i] = patch.transform.Find("Meadow/Far");
                 var extra = Object.Instantiate(near.gameObject, patch.transform, false);
                 extra.name = "Ultra undergrowth";
                 extra.SetActive(false);
@@ -55,6 +61,7 @@ namespace RailSim
         readonly Field[] fields = new Field[Rows * 2];
         readonly List<Vector3> roots = new List<Vector3>();
         readonly List<Vector2> uv = new List<Vector2>();
+        readonly List<Vector2> fieldCoords = new List<Vector2>();
         readonly List<int> indices = new List<int>();
         readonly Transform owner;
         readonly Material blades;
@@ -63,7 +70,11 @@ namespace RailSim
         void UpdateFields(float focus, JourneyId journey, bool ultra, int pressure)
         {
             int centre = Mathf.FloorToInt(focus / Step);
-            int radius = !ultra || pressure >= 2 ? -1 : pressure == 1 ? 6 : Reach;
+            float target = !ultra || pressure >= 2 ? 0 : pressure == 1 ? 135 : 375;
+            fieldReach = Mathf.MoveTowards(fieldReach,target,Time.unscaledDeltaTime*250);
+            int radius = Mathf.CeilToInt(Mathf.Max(target,fieldReach)/Step)+1;
+            if (target==0 && fieldReach==0) radius=-1;
+            Shader.SetGlobalVector(Window,new Vector4(focus,fieldReach,0,0));
             int end = CapePlan.Coastal(journey) ? VegPlan.CoastEnd : VegPlan.BaseEnd;
             foreach (var f in fields)
             {
@@ -106,7 +117,7 @@ namespace RailSim
 
         void BuildField(Mesh mesh, int start, int side, JourneyId journey)
         {
-            roots.Clear(); uv.Clear(); indices.Clear();
+            roots.Clear(); uv.Clear(); indices.Clear(); fieldCoords.Clear();
             var rng = new System.Random(unchecked(start*3917 + side*8317 + 177));
             float Next() => (float)rng.NextDouble();
             for (int band=0; band<3; band++)
@@ -130,14 +141,17 @@ namespace RailSim
                     Vector3 axis = new Vector3(Mathf.Cos(angle),0,Mathf.Sin(angle));
                     Vector3 cross = new Vector3(-axis.z,0,axis.x);
                     float spread = band==0 ? .19f : band==1 ? .35f : .52f;
+                    int firstVertex=roots.Count;
                     Blade(point,axis*spread,cross*(spread*.55f),h);
                     Blade(point,cross*spread,-axis*spread,h*.82f);
                     if (band==0) Blade(point,(axis+cross)*(.6f*spread),axis*spread,h*.68f);
+                    for (int v=firstVertex; v<roots.Count; v++) fieldCoords.Add(new Vector2(0,d));
                 }
             }
             mesh.Clear();
             mesh.SetVertices(roots);
             mesh.SetUVs(0,uv);
+            mesh.SetUVs(1,fieldCoords);
             mesh.SetTriangles(indices,0);
             var bounds = mesh.bounds;
             bounds.Expand(new Vector3(4,2,4));
@@ -169,6 +183,14 @@ namespace RailSim
 
         internal void Update(float focus, Vector3 eye, JourneyId journey, bool ultra, int pressure)
         {
+            // The camera can be far behind the locomotive on long consists.
+            // Project onto the local track twice to account for bends.
+            for (int pass=0; pass<2; pass++)
+            {
+                var frame = route.At(focus);
+                focus = Mathf.Clamp(focus + Vector3.Dot(eye-frame.Position,frame.Rotation*Vector3.forward),
+                    VegPlan.Start,VegPlan.CoastEnd);
+            }
             UpdateFields(focus, journey, ultra, pressure);
             int centre = Mathf.FloorToInt(focus / 10f);
             if (previous != centre || service != journey)
@@ -196,23 +218,21 @@ namespace RailSim
                 service=journey;
             }
             bool full = ultra && pressure == 0;
-            if (tallProfile != full)
-            {
-                tallProfile = full;
-                foreach (var patch in patches)
-                    patch.localScale = full ? new Vector3(1f,1.22f,1f) : Vector3.one;
-            }
-            float distance = ultra ? 80f : 10f;
-            if (ultra && pressure == 1) distance = 32f;
-            if (pressure >= 2) distance = 0f;
+            // Keep a margin beyond every shader fade, independently of zoom and FOV.
+            float dt = tallRange<0 ? 1f : Mathf.Min(.05f,Time.unscaledDeltaTime);
+            farRange=Mathf.MoveTowards(farRange,ultra ? 172 : 104,dt*200);
+            denseRange=Mathf.MoveTowards(denseRange,full ? 54 : 32,dt*80);
+            tallRange=Mathf.MoveTowards(tallRange,pressure>=2 ? 0 : ultra ? (full ? 96 : 44) : 20,dt*130);
+            extraWeight=Mathf.MoveTowards(extraWeight,full ? 1 : 0,dt*1.6f);
+            Shader.SetGlobalVector(Ranges,new Vector4(farRange,denseRange,tallRange,1+.22f*extraWeight));
             for (int i=0; i<patches.Length; i++)
             {
                 if (!patches[i].gameObject.activeSelf) continue;
                 float d = (patches[i].position - eye).magnitude;
-                // Taper height before recycling a strip, keeping the roots fixed.
-                float tall = full ? Mathf.Clamp01((distance-d)/16f) : (d < distance ? 1f : 0f);
-                SetLayer(clumps[i], tall);
-                SetLayer(fill[i], full ? .76f * Mathf.Clamp01((36f-d)/14f) : 0f);
+                SetLayer(baseGrass[i],d<farRange+10 ? 1 : 0);
+                SetLayer(dense[i],d<denseRange+10 ? 1 : 0);
+                SetLayer(clumps[i],tallRange>0 && d<tallRange+10 ? 1 : 0);
+                SetLayer(fill[i],.76f*extraWeight*Mathf.SmoothStep(0,1,(42f-d)/24f));
             }
         }
 

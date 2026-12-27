@@ -10,7 +10,7 @@ Shader "Custom/GrassWindURP"
     }
     SubShader
     {
-        Tags { "RenderType"="Opaque" "RenderPipeline"="UniversalPipeline" }
+        Tags { "DisableBatching"="True" "RenderType"="Opaque" "RenderPipeline"="UniversalPipeline" }
         Pass
         {
             Tags { "LightMode"="UniversalForward" }
@@ -25,14 +25,36 @@ Shader "Custom/GrassWindURP"
             #include "GrassWind.hlsl"
             half4 _RootColor, _TipColor;
 
-            struct A { float4 pos : POSITION; float2 uv : TEXCOORD0; UNITY_VERTEX_INPUT_INSTANCE_ID };
+            float4 _NLGrassRanges, _NLFieldWindow;
+            struct A { float4 pos : POSITION; float2 uv : TEXCOORD0; float2 layer : TEXCOORD1; UNITY_VERTEX_INPUT_INSTANCE_ID };
             struct V { float4 pos : SV_POSITION; float2 uv : TEXCOORD0; float fog : TEXCOORD1; };
 
             V vert(A i)
             {
                 V o;
                 UNITY_SETUP_INSTANCE_ID(i);
-                float3 ws = ApplyWind(TransformObjectToWorld(i.pos.xyz), i.uv);
+                float3 ws = TransformObjectToWorld(i.pos.xyz);
+                float variation = frac(i.uv.x * 47.31);
+                float fade;
+                if (i.layer.x < 0.5)
+                {
+                    // Fade by track position, leaving the full lateral meadow visible.
+                    float gap = _NLFieldWindow.y - abs(i.layer.y - _NLFieldWindow.x);
+                    fade = smoothstep(0.0, 75.0 + 35.0 * variation, gap);
+                    ws.y -= (1.0 - fade) * i.uv.y * i.uv.x;
+                }
+                else
+                {
+                    float reach = i.layer.x < 1.5 ? _NLGrassRanges.x :
+                        (i.layer.x < 2.5 ? _NLGrassRanges.y : _NLGrassRanges.z);
+                    float d = distance(ws, _WorldSpaceCameraPos.xyz);
+                    fade = smoothstep(0.0, max(10.0, reach * (0.36 + variation * 0.24)), reach - d);
+                    float3 local = i.pos.xyz;
+                    local.y *= _NLGrassRanges.w * fade;
+                    ws = TransformObjectToWorld(local);
+                }
+                ws.y -= 0.35 * (1.0 - smoothstep(0.0, 0.2, fade));
+                ws = ApplyWind(ws, float2(i.uv.x * fade, i.uv.y));
                 o.pos = TransformWorldToHClip(ws);
                 o.uv = i.uv;
                 o.fog = ComputeFogFactor(o.pos.z);

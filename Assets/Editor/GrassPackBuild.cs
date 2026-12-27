@@ -55,23 +55,13 @@ namespace RailSim.Editor
             {
                 var field = new GameObject("Meadow");
                 field.transform.SetParent(patch.transform, false);
-                var near = GrassLevel(field, "TallGrass", "Near", 4, blades, seeds);
-                var far = GrassLevel(field, "TallGrass", "Far", 16, blades, seeds);
+                GrassLevel(field, "TallGrass", "Near", 4, blades, seeds);
+                GrassLevel(field, "TallGrass", "Far", 16, blades, seeds);
                 var clump = new GameObject("Close grass");
                 clump.transform.SetParent(patch.transform, false);
-                var xl = GrassLevel(clump, "TallGrass_XL", "XL", 3, blades, seeds);
-                var close = clump.AddComponent<LODGroup>();
-                // GrassVerge controls distance. Keep XL visible through 80 m at 90° FOV and Ultra bias.
-                close.SetLODs(new[] { new LOD(.045f, new Renderer[] {xl}) });
-                close.localReferencePoint = Vector3.up;
-                close.size = 5f;
-                var lod = field.AddComponent<LODGroup>();
-                lod.SetLODs(new[] {
-                    new LOD(.30f, new Renderer[] {near}),
-                    new LOD(.105f, new Renderer[] {far})
-                });
-                lod.localReferencePoint = Vector3.up * .55f;
-                lod.size = 9f;
+                GrassLevel(clump, "TallGrass_XL", "XL", 3, blades, seeds);
+                // Near contains only additional blades. The far layer stays in place
+                // through the whole approach; the shader blends individual blades.
                 PrefabUtility.SaveAsPrefabAsset(patch, GrassOutput + "Verge.prefab");
             }
             finally { Object.DestroyImmediate(patch); }
@@ -108,6 +98,7 @@ namespace RailSim.Editor
                         uint key = (uint)Mathf.RoundToInt(uv[triangles[t]].x * 100000);
                         uint hash = unchecked(key * 2654435761u);
                         if ((hash >> 12) % stride != 0) continue;
+                        if (level == "Near" && (hash >> 12) % 16 == 0) continue;
                         for (int k = 0; k < 3; k++)
                         {
                             int index = triangles[t+k];
@@ -136,6 +127,9 @@ namespace RailSim.Editor
             output.indexFormat = points.Count > 65535 ? IndexFormat.UInt32 : IndexFormat.UInt16;
             output.SetVertices(points);
             output.SetUVs(0, coords);
+            var layer = new Vector2(tall ? 3 : level == "Near" ? 2 : 1, 0);
+            for (int i=0; i<coords.Count; i++) coords[i]=layer;
+            output.SetUVs(1, coords);
             output.subMeshCount = tall ? 2 : 1;
             output.SetTriangles(leaves, 0);
             if (tall) output.SetTriangles(heads, 1);
