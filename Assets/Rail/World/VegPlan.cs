@@ -14,16 +14,16 @@ namespace RailSim
             {D=d;X=x;Height=height;Yaw=yaw;Width=width;Species=species;}
             internal bool Shrub=>Species>=5;
         }
-        internal static bool Clear(float d,float x,bool shrub,JourneyId journey)
+        internal static bool Clear(float d,float x,bool shrub,JourneyId journey,bool grass=false)
         {
             if(Mathf.Abs(d-Crossing38.Site)<11&&Mathf.Abs(x)<100)return false;float a=Mathf.Abs(x);bool local=journey==JourneyId.Local703||CapePlan.Coastal(journey);
-            if(a<(shrub?7.2f:13f)||a>295f)return false;
+            if(a<(shrub?7.2f:13f)||a>(grass?320f:295f))return false;
             if(d>=BaseEnd&&!CapePlan.Coastal(journey))return false;
             if(Mathf.Abs(d-128)<(shrub?22:29)&&a<113)return false;
             if(((d>=-230&&d<145)||(d>=2760&&d<3145)||(d>=5205&&d<5455))&&a<(shrub?37:46))return false;
             if(x<0&&d>=550&&d<1000&&a<51)return false;
             // Keep lakeside trees offshore of the rail and permit the dry far bank.
-            if(x>0&&d>=2270&&d<=2800&&a>9&&a<108)return false;
+            if(!grass&&x>0&&d>=2270&&d<=2800&&a>9&&a<108)return false;
             if(x<0&&d>=3965&&d<=4010&&a<29)return false;
             if(local&&x>0&&d>=ServicePlan.DeckStart-12&&d<=ServicePlan.DeckEnd+13&&x<27)return false;
             if(journey==JourneyId.Meet707&&x>0&&d>=MeetPlan.LowJoin-30&&d<=MeetPlan.HighJoin+30&&x<MeetPlan.Offset(d)+10)return false;

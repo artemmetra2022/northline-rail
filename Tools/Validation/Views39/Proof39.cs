@@ -2,7 +2,7 @@ using System;using System.Linq;using System.IO;using System.Collections.Generic;
 namespace RailSim{
  internal static partial class ProofR4 {
   internal static void ProbeCameras39(FleetHost35 h){
-    var ui=h.CanvasProof;var cam=h.CameraProof;h.Pause();Tap(ui,"Настройки камеры");Tap(ui,ViewSettings39.RangeLabel(h.Owner.Ultra));Tap(ui,ViewSettings39.RangeLabel(h.Owner.Ultra));Tap(ui,ViewSettings39.RangeLabel(h.Owner.Ultra));Tap(ui,ViewSettings39.Invert?"Включена":"Выключена");Tap(ui,ViewSettings39.Invert?"Включена":"Выключена");Tap(ui,"Назад к паузе");Q(h.Page==FleetPage35.Pause,"settings back does not start train");Tap(ui,"Продолжить");
+    var ui=h.CanvasProof;var cam=h.CameraProof;h.Pause();Tap(ui,"Настройки камеры");for(int i=0;i<ViewSettings39.RangeCount;i++)Tap(ui,ViewSettings39.RangeLabel(h.Owner.Ultra));Tap(ui,ViewSettings39.Invert?"Включена":"Выключена");Tap(ui,ViewSettings39.Invert?"Включена":"Выключена");Tap(ui,"Назад к паузе");Q(h.Page==FleetPage35.Pause,"settings back does not start train");Tap(ui,"Продолжить");
     var seen=new HashSet<FleetView35>();var positions=new List<Vector3>();int max=h.IsFreight?11:12;
     // Use real touch dispatcher and the camera button in its original top-right slot even when caption changes.
     Vector2 cameraButton=Find(ui,"Камера").Mid;
@@ -34,7 +34,7 @@ namespace RailSim{
     }
     Q(h.View==FleetView35.Cab,"returns to original cab");Q(Math.Abs(RailCamera39.MenuX((float)Math.PI/(2*.225f))+9.4f)<.001f,"flyby quarter period at unchanged amplitude");Q(seen.Contains(FleetView35.Loco39)&&seen.Contains(FleetView35.Roof39)&&seen.Contains(FleetView35.Trackside39)&&seen.Contains(FleetView35.Platform39)&&seen.Contains(FleetView35.Free39)&&seen.Contains(FleetView35.Side39),"all common views available");Q(h.IsFreight!=seen.Contains(FleetView35.Passenger39),"correct passenger view availability");
     var oldX=ViewSettings39.Invert;ViewSettings39.ToggleX();ViewSettings39.Load();Q(ViewSettings39.Invert!=oldX,"inversion persists");ViewSettings39.ToggleX();
-    for(int n=0;n<3;n++){ViewSettings39.CycleRange();int r=ViewSettings39.Range;var scale=ViewSettings39.Scale;ViewSettings39.Load();Q(ViewSettings39.Range==r&&ViewSettings39.Scale==scale,"range persisted");Q(ViewSettings39.Vegetation(1000)%100==0,"vegetation lattice");}
+    for(int n=0;n<ViewSettings39.RangeCount;n++){ViewSettings39.CycleRange();int r=ViewSettings39.Range;var scale=ViewSettings39.Scale;ViewSettings39.Load();Q(ViewSettings39.Range==r&&ViewSettings39.Scale==scale,"range persisted");Q(ViewSettings39.Vegetation(1000)%100==0,"vegetation lattice");}
     foreach(int d in new[]{-100,0,500,1300,1500,3000,3500,5400}){Q(RailCamera39.Available(Lens39.Free,true,d,true,true),"free everywhere");Q(!RailCamera39.Available(Lens39.Passenger,false,d,true,true),"no passenger on cargo");}
     Q(!RailCamera39.Available(Lens39.Platform, true,1500,false,false),"no nonexistent halt");Q(!RailCamera39.Available(Lens39.Platform,true,640,true,true),"no fictitious platform");
   }

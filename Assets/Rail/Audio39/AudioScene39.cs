@@ -1,6 +1,6 @@
 using UnityEngine;
 namespace RailSim {
-    public sealed partial class DriverUI {
+    public abstract partial class DriveCanvas {
         partial void SoundLevelRow39(RectTransform p){
             Label(p,"Громкость звука",26,320,235,58,21,Frost);
             Key(p,RailSoundLevel39.Label,268,320,264,58,()=>{RailSoundLevel39.Next();Rebuild();},Slate,Sea,21);

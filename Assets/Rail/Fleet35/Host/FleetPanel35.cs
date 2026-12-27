@@ -5,22 +5,30 @@ using UnityEngine.UI;
 namespace RailSim
 {
     /// Mobile SafeArea UI. Every main control >=72 design units high, two independent multi-touch drags.
-    internal sealed partial class FleetPanel35 : TouchCanvas
+    internal sealed partial class FleetPanel35 : DriveCanvas
     {
-        static readonly Color Ink=new Color32(9,24,30,255), Panel=new Color32(12,30,38,235), Slate=new Color32(34,58,66,247);
-        static readonly Color Light=new Color32(237,242,231,255),Muted=new Color32(172,191,187,255),Sea=new Color32(95,219,194,255),Orange=new Color32(242,167,94,255),Red=new Color32(255,131,105,255);
+        new static readonly Color Ink=new Color32(9,24,30,255), Panel=new Color32(12,30,38,235), Slate=new Color32(34,58,66,247);
+        static readonly Color Light=new Color32(237,242,231,255);
+        new static readonly Color Muted=new Color32(172,191,187,255),Sea=new Color32(95,219,194,255);
+        static readonly Color Orange=new Color32(242,167,94,255),Red=new Color32(255,131,105,255);
         const TextAnchor C=TextAnchor.MiddleCenter;
         FleetHost35 host;
-        internal void Bind(FleetHost35 h){host=h;Setup();}
+        internal void Bind(FleetHost35 h){host=h;game=h.Owner;Setup();}
         protected override bool PairEnabled39=>host&&host.Extended39&&host.Page==FleetPage35.Driving;
         protected override void Pair39(Vector2 delta,float spread)=>host.Pair39(delta,spread);
         protected override void Pan(Vector2 d)=>host.Look(d);
         protected override void Draw(RectTransform page){
-            if(host.Page==FleetPage35.Pause&&cameraMenu39){CameraMenu39(page);return;}cameraMenu39=false;
+            if(host.Page==FleetPage35.Pause){
+                if(graphicsPanel){GraphicsDialog(page);return;}
+                if(weatherPanel){EnvironmentDialog(page);return;}
+                if(confirmRestart || confirmDiscard){ConfirmPauseAction(page);return;}
+            }else{
+                graphicsPanel=weatherPanel=confirmRestart=confirmDiscard=false;
+            }
             switch(host.Page){
                 case FleetPage35.Depot:Depot(page);break;case FleetPage35.Confirm:Confirm(page);break;
                 case FleetPage35.Pause:Pause(page);break;case FleetPage35.Result:Result(page);break;
-                default:Driving(page);break;
+                default:Driving(page);PeopleBanner(page);break;
             }Refresh();
         }
         Text Key35(RectTransform p,string label,float x,float y,float w,float h,Action tap,Color bg,Color fg,int sz=21){
@@ -65,29 +73,43 @@ namespace RailSim
         }
         static string Fmt(float m){return Mathf.Abs(m)>=1000?(m/1000f).ToString("0.0")+" км":Mathf.RoundToInt(m)+" м";}
         static string Clock35(float s){int i=(int)s;return (i/60).ToString("00")+":"+(i%60).ToString("00");}
-        void Pause(RectTransform p){
-            var r=host.Run;Stage(p,"РЕЙС   /   ПАУЗА","Поездка приостановлена",host.Status);
-            float y=(Height-720)*.5f;
-            Label(p,(host.IsFreight?"ВЛ85-079":"ЭП20-029")+"   •   "+Fmt(r.Position)+"   •   "+Clock35(r.Elapsed),68,y+206,Width-140,58,27,Light,true);
-            Key35(p,"Продолжить",68,y+329,350,86,host.Pause,Sea,Ink,27);
-            Key35(p,"В депо",440,y+329,258,86,()=>host.ToDepot(),Slate,Light);
-            Key35(p,host.Owner.ShowLiveFPS?"Счётчик FPS  ·  вкл":"Счётчик FPS  ·  выкл",68,y+442,350,75,()=>{host.Owner.ToggleLiveFPS34();Rebuild();},Slate,Light,20);
-            Key35(p,"Настройки камеры",Width-348,y+442,280,75,()=>{cameraMenu39=true;Rebuild();},Slate,Light,20);
-            Key35(p,r.Observer39?"Наблюдатель · вкл":"Наблюдатель · выкл",68,y+534,350,76,host.ObserverToggle39,Slate,Light,20);
-            if(host.SaveProblem)Key35(p,"Выйти без сохранения",440,y+442,360,75,host.ExplicitDiscard,Red,Ink,19);
+        bool confirmRestart, confirmDiscard;
+
+        void Pause(RectTransform page)
+        {
+            var r=host.Run;
+            string train=host.IsFreight?"№801 · ВЛ85-079":"№709 · ЭП20-029";
+            string detail=host.IsFreight ? (r.Loaded?"Грузовой состав с грузом":"Порожний грузовой состав")
+                : "Двухэтажный состав  ·  "+r.TargetName;
+            var p=PauseFrame(page,train,detail,r.Kmh,r.Position,r.Elapsed,host.Status,host.SaveProblem,
+                host.Pause,"В депо",()=>host.ToDepot(),out _);
+            ServiceKeys(p,r.Observer39,host.ObserverToggle39,()=>{confirmRestart=true;Rebuild();});
+            if(host.SaveProblem)
+                Key(p,"Выйти без сохранения",335,444,290,72,()=>{confirmDiscard=true;Rebuild();},Slate,Coral,18);
         }
-        bool cameraMenu39;
-        internal bool CloseCameraMenu39(){if(!cameraMenu39||host.Page!=FleetPage35.Pause)return false;cameraMenu39=false;Rebuild();return true;}
-        void CameraMenu39(RectTransform p){
-            Stage(p,"РЕЙС   /   НАСТРОЙКИ","Камера и видимость","Поездка остаётся на паузе. Изменения общие для всех рейсов.");
-            float y=(Height-720)*.5f;
-            Label(p,"Дальность обзора",70,y+230,300,75,23,Light);
-            Key35(p,ViewSettings39.RangeLabel(host.Owner.Ultra),394,y+230,276,75,()=>{host.Owner.ChangeRange39();Rebuild();},Slate,Sea,23);
-            Label(p,"Инверсия оси X",70,y+322,300,75,23,Light);
-            Key35(p,ViewSettings39.Invert?"Включена":"Выключена",394,y+322,276,75,()=>{ViewSettings39.ToggleX();Rebuild();},Slate,Sea,23);
-            Label(p,"Инверсия оси Y",70,y+414,300,75,23,Light);
-            Key35(p,ViewSettings39.InvertY?"Включена":"Выключена",394,y+414,276,75,()=>{ViewSettings39.ToggleY();Rebuild();},Slate,Sea,23);
-            Key35(p,"Назад к паузе",70,y+530,350,75,()=>CloseCameraMenu39(),Orange,Ink,22);
+
+        internal bool ClosePausePanel()
+        {
+            if(host.Page!=FleetPage35.Pause)return false;
+            if(TryCloseGraphics() || TryCloseEnvironment())return true;
+            if(!confirmRestart && !confirmDiscard)return false;
+            confirmRestart=confirmDiscard=false;
+            Rebuild();
+            return true;
+        }
+
+        void ConfirmPauseAction(RectTransform page)
+        {
+            var p=Modal(page,350);
+            Label(p,confirmDiscard?"Выйти без сохранения?":"Начать заново?",10,20,540,58,32,Frost,true,C);
+            Label(p,confirmDiscard?"Последние изменения будут потеряны.":"Новый рейс заменит текущую запись.",
+                10,85,540,48,20,Muted,false,C);
+            Key(p,"Назад к паузе",32,147,496,75,()=>ClosePausePanel(),Slate,Frost,22);
+            Key(p,confirmDiscard?"Выйти без сохранения":"Заменить и начать",32,238,496,75,()=>{
+                bool discard=confirmDiscard;
+                confirmRestart=confirmDiscard=false;
+                if(discard)host.ExplicitDiscard();else host.RestartPaused();
+            },confirmDiscard?Coral:Amber,Ink,22);
         }
         void Result(RectTransform p){
             var r=host.Run;Stage(p,"РЕЙС   /   ИТОГ",r.Complete?"Рейс завершён":"Рейс остановлен",r.Notice);

@@ -96,7 +96,7 @@ namespace RailSim
         }
         internal void DeskHornBegin33(){
             if(Page!=ScreenMode.Running||!IsCab)return;
-            if(Sound)railAudio.DeskHornBegin33();TellDesk33(Sound?"Гудок · удержание":"Гудок: звук выключен");
+            SignalWalker();if(Sound)railAudio.DeskHornBegin33();TellDesk33(Sound?"Гудок · удержание":"Гудок: звук выключен");
         }
         internal void DeskHornEnd33(bool cancel)=>railAudio.DeskHornEnd33(cancel);
         internal bool DeskTarget(int slot,float scale,out DeskPatch30 patch,out CabControl kind)

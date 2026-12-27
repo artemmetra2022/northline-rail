@@ -61,8 +61,8 @@ namespace RailSim.Editor
                 clump.transform.SetParent(patch.transform, false);
                 var xl = GrassLevel(clump, "TallGrass_XL", "XL", 3, blades, seeds);
                 var close = clump.AddComponent<LODGroup>();
-                // GrassVerge controls distance. Keep XL visible through 50 m at 90° FOV and Ultra bias.
-                close.SetLODs(new[] { new LOD(.07f, new Renderer[] {xl}) });
+                // GrassVerge controls distance. Keep XL visible through 80 m at 90° FOV and Ultra bias.
+                close.SetLODs(new[] { new LOD(.045f, new Renderer[] {xl}) });
                 close.localReferencePoint = Vector3.up;
                 close.size = 5f;
                 var lod = field.AddComponent<LODGroup>();

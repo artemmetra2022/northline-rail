@@ -72,7 +72,7 @@ namespace RailSim {
             bool end=phase==TouchPhase.Ended;var delta=(point-g.Down)/g.Scale;float heldFor=Time.unscaledTime-g.Time;
             if(!cancel){if(g.Key==VlKey38.Wheel||g.Key==VlKey38.Brake||g.Key==VlKey38.Aux){
                   if(phase!=TouchPhase.Stationary){float v=Mathf.Round(Mathf.Clamp01(g.Initial+delta.y/145f)*20)/20;if(g.Key==VlKey38.Wheel)Run.SetPower(v);else if(g.Key==VlKey38.Aux)Run.SetAux38(v);else Run.SetBrake(v);}}
-                else if(g.Key==VlKey38.Horn&&!g.Horn&&!end&&heldFor>=.20f&&Owner.Sound&&delta.magnitude<28){g.Horn=true;sound.DeskHornBegin33();}
+                else if(g.Key==VlKey38.Horn&&!g.Horn&&!end&&heldFor>=.20f&&delta.magnitude<28){g.Horn=true;Owner.SignalWalker();if(Owner.Sound)sound.DeskHornBegin33();}
             }
             if(end||cancel){fingers38.Remove(id);if(g.Horn)sound.DeskHornEnd33(cancel);
                 else if(!cancel&&delta.magnitude<28&&Project38(g.Key,out var px,out float rad)&&(px-point).magnitude<=rad&&g.Key>=VlKey38.Reverse&&(g.Key!=VlKey38.Emergency||Run.Emergency==g.OldEmergency))Key38(g.Key,heldFor>=.6f);}

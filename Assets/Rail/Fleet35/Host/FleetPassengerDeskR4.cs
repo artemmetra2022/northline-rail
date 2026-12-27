@@ -18,7 +18,7 @@ namespace RailSim {
         bool DriverCab.IDeskR4.Emergency=>Run.Emergency; bool DriverCab.IDeskR4.Stopped=>Run.Stopped;
         void DriverCab.IDeskR4.Lever(bool power,float value){if(!FacingR4)return;if(power)Run.SetPower(value);else Run.SetBrake(value);}
         void DriverCab.IDeskR4.Look(Vector2 delta)=>Look(delta);
-        void DriverCab.IDeskR4.BeginHorn(){if(FacingR4&&Owner.Sound)sound.DeskHornBegin33();}
+        void DriverCab.IDeskR4.BeginHorn(){if(FacingR4){Owner.SignalWalker();if(Owner.Sound)sound.DeskHornBegin33();}}
         void DriverCab.IDeskR4.EndHorn(bool cancelled){if(sound)sound.DeskHornEnd33(cancelled);}
         void DriverCab.IDeskR4.Key(CabControl k,bool held,bool wasEmergency){
             if(!FacingR4)return;

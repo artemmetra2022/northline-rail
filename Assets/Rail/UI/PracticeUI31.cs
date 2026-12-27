@@ -174,30 +174,21 @@ namespace RailSim
 
         void DrawPracticePause31(RectTransform page)
         {
-            var p=PracticeModal31(page,600,660);
-            Label(p,"Пауза  /  "+PracticeName31,14,14,572,58,32,Frost,true,Center);
-            Label(p,PracticeWrap31(game.PracticeSaveNote31,60),22,78,556,45,17,Sea,false,Center);
             bool lesson=game.PracticeMode==PracticeMode31.Lesson;
             string objective=lesson?game.PracticeStageTitle31:Run.GoalName;
-            Label(p,objective,16,126,568,35,23,Amber,true,Center);
-            Label(p,PracticeWrap31(game.PracticeHint31,62),22,163,556,54,18,Frost,false,Center);
+            var p=PauseFrame(page,PracticeName31+"  ·  "+objective,PracticeWrap31(game.PracticeHint31,76),
+                Run.Kmh,Run.Position,Run.Elapsed,game.PracticeSaveNote31,false,game.TogglePause,"В меню",game.Menu,out _);
             if(lesson)
             {
-                Key(p,"Пропустить этап",46,232,248,53,()=>AskLessonChange31(1),Slate,Frost,19);
-                Key(p,"Повторить этап",306,232,248,53,()=>AskLessonChange31(2),Slate,Sea,19);
+                Key(p,"Повторить этап",32,444,442,72,()=>AskLessonChange31(2),Slate,Sea,21);
+                Key(p,"Пропустить этап",486,444,442,72,()=>AskLessonChange31(1),Slate,Frost,21);
             }
             else
             {
                 if(game.PracticeCanReturn31)
-                    Key(p,"Вернуться к метке",46,232,508,53,game.ReturnPracticeToMark31,Slate,Sea,21);
-                else Label(p,"Погода: "+NorthLine.WeatherName(game.Conditions.Sky)+" · "+NorthLine.HourName(game.Conditions.Hour),24,232,552,53,20,Muted,false,Center);
+                    Key(p,"Вернуться к метке",32,444,442,72,game.ReturnPracticeToMark31,Slate,Sea,21);
+                Key(p,"Закончить свободную поездку",486,444,442,72,game.RequestEndPractice31,Slate,Amber,20);
             }
-            Options(p,71,301);
-            Label(p,game.PerformanceSummary,20,360,560,29,17,Muted,false,Center);
-            Key(p,"Продолжить",46,400,508,66,game.TogglePause,Amber,Ink,26);
-            Key(p,"В меню",46,478,508,60,game.Menu,Slate,Frost,23);
-            if(!lesson)Key(p,"Закончить свободную поездку",46,550,508,59,game.RequestEndPractice31,Slate,Amber,21);
-            Label(p,"В меню — с сохранением записи",16,612,568,32,17,Muted,false,Center);
         }
 
         void DrawPracticeResult31(RectTransform page)

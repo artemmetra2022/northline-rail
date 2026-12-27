@@ -253,7 +253,7 @@ namespace RailSim
         {
             var k=PracticeMode;var slot=Slot31(k);endedByUser31=early;endedEarly31=early||incomplete;slot.InMemory=false;
             if(pe31>0){slot.Blocked=pe31;RefreshPracticeSlot31(k);}
-            pe31=seq31=0;ask31=Ask31.None;Page=ScreenMode.Result;
+            pe31=seq31=0;ask31=Ask31.None;ClearWalker();Page=ScreenMode.Result;
             PracticeSaveNote31=slot.Blocked==0?"Практика завершена. Рекорды не изменены.":"Диск не подтвердил закрытие практики.";ui.Rebuild();
         }
         void LeavePractice31()

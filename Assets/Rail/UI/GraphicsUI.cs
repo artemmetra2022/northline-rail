@@ -2,19 +2,20 @@ using UnityEngine;
 using UnityEngine.UI;
 namespace RailSim
 {
-    public sealed partial class DriverUI
+    public abstract partial class DriveCanvas
     {
-        bool graphicsPanel,screenDetails34,viewSettings39;float nextDisplayText34;
+        protected bool graphicsPanel;bool screenDetails34,viewSettings39,directCamera;float nextDisplayText34;
         Text pacingLabel34;Text[] displayLines34;
-        void OpenGraphics(){graphicsPanel=true;screenDetails34=false;viewSettings39=false;Rebuild();}
-        public bool TryCloseGraphics(){if(!graphicsPanel)return false;if(viewSettings39)viewSettings39=false;else if(screenDetails34)screenDetails34=false;else graphicsPanel=false;Rebuild();return true;}
+        void OpenPauseCamera(){graphicsPanel=true;directCamera=true;viewSettings39=true;screenDetails34=false;Rebuild();}
+        protected void OpenGraphics(){directCamera=false;graphicsPanel=true;screenDetails34=false;viewSettings39=false;Rebuild();}
+        public bool TryCloseGraphics(){if(!graphicsPanel)return false;if(directCamera){directCamera=false;viewSettings39=false;graphicsPanel=false;}else if(viewSettings39)viewSettings39=false;else if(screenDetails34)screenDetails34=false;else graphicsPanel=false;Rebuild();return true;}
         public void RefreshDisplay34()
         {
             if(!graphicsPanel || Time.unscaledTime<nextDisplayText34)return;nextDisplayText34=Time.unscaledTime+1;
-            if(screenDetails34&&displayLines34!=null){for(int i=0;i<displayLines34.Length;i++)if(displayLines34[i])SetText(displayLines34[i],game.DisplayDetail34(i));}
-            else if(pacingLabel34)SetText(pacingLabel34,game.PacingNote);
+            if(screenDetails34&&displayLines34!=null){for(int i=0;i<displayLines34.Length;i++)if(displayLines34[i])displayLines34[i].text=game.DisplayDetail34(i);}
+            else if(pacingLabel34)pacingLabel34.text=game.PacingNote;
         }
-        void GraphicsDialog(RectTransform root)
+        protected void GraphicsDialog(RectTransform root)
         {
             pacingLabel34=null;displayLines34=null;nextDisplayText34=0;
             if(viewSettings39){ViewSettingsDialog39(root);return;}if(screenDetails34){DeviceDialog34(root);return;}
@@ -52,7 +53,7 @@ namespace RailSim
             Label(p,"Внешний вид: один палец вращает; щипок меняет масштаб.",12,392,536,26,16,Muted,false,Center);
             Label(p,"Свободный вид: два пальца смещают камеру, щипок двигает вперёд.",12,422,536,35,14,Muted,false,Center);
             SoundLevelRow39(p);
-            Key(p,"Назад к графике",52,466,456,72,()=>TryCloseGraphics(),Amber,Ink,22);
+            Key(p,directCamera?"Назад к паузе":"Назад к графике",52,466,456,72,()=>TryCloseGraphics(),Amber,Ink,22);
         }
         void DeviceDialog34(RectTransform root)
         {

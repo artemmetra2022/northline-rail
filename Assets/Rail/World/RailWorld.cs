@@ -271,7 +271,7 @@ namespace RailSim
             lastUltra = ultra;
             foreach (var area in areas)
             {
-                float radius = area.range < 0 ? (ultra ? 240 : 135)*ViewSettings39.Scale : area.range + (ultra ? 1300 : 730)*ViewSettings39.Scale;
+                float radius = area.range < 0 ? (ultra ? 240 : 135)*Mathf.Min(2f, ViewSettings39.Scale) : area.range + (ultra ? 1300 : 730)*ViewSettings39.Scale;
                 bool visible = Mathf.Abs(cs-area.centre)<=radius || Mathf.Abs(metres-area.centre)<=Mathf.Min(radius,210f+Mathf.Max(0,area.range));
                 if (area.group.activeSelf != visible) area.group.SetActive(visible);
             }
@@ -377,7 +377,7 @@ namespace RailSim
         void OnDestroy()
         {
             if(pedestrians37!=null)foreach(var a in pedestrians37)a.Dispose();pack37?.Dispose();workers?.Dispose();
-            crossingVis?.Dispose();flora?.Dispose();shore?.Dispose();
+            grass?.Dispose();crossingVis?.Dispose();flora?.Dispose();shore?.Dispose();
             Font.textureRebuilt -= UpdateFont;
             foreach (Mesh mesh in meshes)
                 Destroy(mesh);

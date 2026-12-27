@@ -40,7 +40,7 @@ public static void Main(string[] args){
      if(!pauseChecked&&host.Run.Position>100&&host.Run.Position<3000){
       host.CameraNext();host.PresentProof();Q(host.Run.Observer39,"switching camera lost pilot");host.Pause();
       var snap=host.Run.Capture();Tick(host,40);Q(host.Run.Capture().SequenceEqual(snap),"pause moved");
-      ScreenProof(host,"pause");Tap(ui,"Наблюдатель · вкл");Q(!host.Run.Observer39,"stop viewing");Tap(ui,"Наблюдатель · выкл");Tap(ui,"Продолжить");for(int k=0;k<22&&(freight?!host.IsCab38:!host.CabR4);k++)host.CameraNext();host.PresentProof();pauseChecked=true;
+      ScreenProof(host,"pause");Tap(ui,"Наблюдатель: вкл");Q(!host.Run.Observer39,"stop viewing");Tap(ui,"Наблюдатель: выкл");Tap(ui,"Продолжить");for(int k=0;k<22&&(freight?!host.IsCab38:!host.CabR4);k++)host.CameraNext();host.PresentProof();pauseChecked=true;
      }
      if(host.Run.Phase==FleetPhase35.Stop){seenStop=true;Q(!Seen(ui,"Сменить кабину"),"intermediate cab-change visible");}
     }

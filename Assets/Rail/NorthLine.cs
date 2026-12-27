@@ -81,6 +81,7 @@ namespace RailSim
 
         void ResetScene(View mode)
         {
+            ClearWalker();eventRun=null;
             previousOppArc=Run.Meeting?Run.Traffic.Arc:0;previousPosition = previousDoor = 0;previousPanto35=Run.PantographTravel;atmosphere.Glass.Restore(null,0);
             notice = ""; noticeUntil = 0;
             consist.SetDoors(0);
@@ -204,7 +205,7 @@ namespace RailSim
         {
             Ultra = !Ultra;
             ResetPerformance();
-            world.UpdateView(Run.Position, Ultra, Run.Red);
+            if(enabled && Run!=null)world.UpdateView(Run.Position, Ultra, Run.Red);
             PlayerPrefs.SetInt("Ultra", Ultra ? 1 : 0);
             PlayerPrefs.Save();
             if(Page==ScreenMode.Paused)SaveNow();
@@ -229,6 +230,7 @@ namespace RailSim
 
         public void Horn()
         {
+            if(Page==ScreenMode.Running)SignalWalker();
             if (Sound) railAudio.Horn();
         }
 
@@ -265,6 +267,9 @@ namespace RailSim
             previousOppArc=Run.Meeting?Run.Traffic.Arc:0;previousPosition = Run.Position;
             previousDoor = Run.DoorTravel;previousPanto35=Run.PantographTravel;
             var beforeDoors=Run.Doors;bool beforeRed=Run.Red;
+            if(PracticeMode!=PracticeMode31.Lesson &&
+                StepWalker(Run,Run.CabSign39,Run.Return39?Run.Position-MeetPlan.PlayerTail:Run.Front,
+                    Run.Kmh,Run.Coastal,Run.Observer39) && !Run.Emergency)Run.EmergencyButton();
             if(InPractice31){StepPractice31();return;}
             Run.Step();
             if (!Run.Finished)
@@ -273,6 +278,7 @@ namespace RailSim
                 return;
             }
 
+            ClearWalker();
             RetireCurrent();
             Page = ScreenMode.Result;
             if (Run.State == RunState.Complete && !Run.Assisted39 && !Run.Return39)

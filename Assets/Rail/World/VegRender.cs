@@ -70,6 +70,8 @@ namespace RailSim
             stale.Clear();foreach(var k in cache.Keys)if(k<lo-200||k>hi+200||k>=end)stale.Add(k);
             foreach(int k in stale)cache.Remove(k);
             DrawCalls=0;Instances=0;
+            // Beyond 2x, extend the forest using the cheapest distant meshes.
+            float lodScale = Mathf.Min(2f, ViewSettings39.Scale);
             // Group by 200 m longitudinal regions and species/LOD. Engine instancing culls
             // each actual aggregate bound, rather than one giant whole-line cloud.
             for(int bucket=lo;bucket<=hi;bucket+=2*VegPlan.Chunk)
@@ -83,7 +85,7 @@ namespace RailSim
                         var p=pose.Plant;if(!VegPlan.Clear(p.D,p.X,p.Shrub,journey)||!VegPlan.FootprintClear(p,journey))continue;
                         var sq=(pose.Root-eye).sqrMagnitude;
                         if(sq>(range+140)*(range+140)||p.Shrub&&sq>(p.Species>=6?8100:20736))continue;
-                        int l=VegPlan.Lod(Mathf.Sqrt(sq)/ViewSettings39.Scale,ultra,p.Shrub,pressure);
+                        int l=VegPlan.Lod(Mathf.Sqrt(sq)/lodScale,ultra,p.Shrub,pressure);
                         var batch=draws[p.Species,l];
                         // Conservative tight bound of rotated mesh's horizontal extent (including wind).
                         var e=assets.Extents[p.Species,l];

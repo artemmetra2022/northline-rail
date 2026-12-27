@@ -4,20 +4,8 @@ using UnityEngine.UI;
 
 namespace RailSim
 {
-    public sealed partial class DriverUI : TouchCanvas
+    public sealed partial class DriverUI : DriveCanvas
     {
-        static readonly Color Ink = new Color32(9, 22, 31, 255);
-        static readonly Color Panel = new Color32(9, 23, 33, 224);
-        static readonly Color Frost = new Color32(225, 238, 239, 255);
-        static readonly Color Muted = new Color32(172, 196, 205, 255);
-        static readonly Color Amber = new Color32(255, 190, 64, 255);
-        static readonly Color Sea = new Color32(95, 235, 206, 255);
-        static readonly Color Coral = new Color32(255, 109, 91, 255);
-        static readonly Color Slate = new Color32(42, 63, 76, 238);
-        const TextAnchor Center = TextAnchor.MiddleCenter;
-        const TextAnchor Right = TextAnchor.MiddleRight;
-
-        NorthLine game;
         Trip Run => game.Run;
         Text speed, limit, timer, distance, aspect, advice, power, brake, reverse, urgent, sound, frameCap, doorText, viewText, focusText;
         RectTransform powerHandle, brakeHandle, bar, open, serviceView, cue;
@@ -25,7 +13,7 @@ namespace RailSim
         Image doorSurface;
         Image lamp;
         JourneyId choice=JourneyId.Clear;
-        Text destinationText, timetableText,headKey,wipeKey;bool weatherPanel;
+        Text destinationText, timetableText,headKey,wipeKey;
         Image middleTick,lakeTick;
         float refresh;
 
@@ -57,18 +45,10 @@ namespace RailSim
             switch (game.Page)
             {
                 case ScreenMode.Menu: Menu(page); break;
-                case ScreenMode.Running: Driving(page); break;
+                case ScreenMode.Running: Driving(page); PeopleBanner(page); break;
                 case ScreenMode.Paused: Pause(page); break;
                 case ScreenMode.Result: Result(page); break;
             }
-        }
-
-        Text Key(RectTransform parent, string title, float x, float y, float w, float h,
-                 Action tap, Color bg, Color fg, int size = 21)
-        {
-            var key = Box(parent, x, y, w, h, bg).rectTransform;
-            Button(key, tap);
-            return Label(key, title, 0, 0, w, h, size, fg, true, Center);
         }
 
         string AudioText => game.Sound ? "Звук вкл." : "Звук выкл.";
@@ -246,26 +226,6 @@ namespace RailSim
             Key(panel,"Назад",24,457,512,53,()=>TryCloseJourneyMenu(),Ink,Frost,21);
         }
 
-        void OpenEnvironment(){weatherPanel=true;Rebuild();}
-        public bool TryCloseEnvironment()
-        {if(!weatherPanel)return false;weatherPanel=false;Rebuild();return true;}
-        void EnvironmentDialog(RectTransform page)
-        {
-            var p=Modal(page,570);Label(p,"Погода и свет",22,20,516,55,36,Frost,true,Center);
-            Label(p,"Условия меняются плавно. График рейса прежний.",16,82,528,34,18,Muted,false,Center);
-            void Item(int y,string label,string value,Action action)
-            {
-                Label(p,label,30,y,245,54,22,Frost);
-                Key(p,value,288,y,240,54,()=>{action();Rebuild();},Slate,Sea,21);
-            }
-            var c=game.Conditions;
-            Item(133,"Погода",NorthLine.WeatherName(c.Sky),game.NextWeather);
-            Item(199,"Время суток",NorthLine.HourName(c.Hour),game.NextHour);
-            Item(265,"Фары локомотива",c.HeadOff?"Фары выкл.":"Фары вкл.",game.ToggleHeadlamps);
-            Item(331,"Освещение кабины",c.CabOn?"Свет вкл.":"Свет выкл.",game.ToggleCabLamp);
-            Item(397,"Освещение станций",NorthLine.LampName(c.Stations),game.NextStationLamps);
-            Key(p,"Назад",52,485,456,62,()=>TryCloseEnvironment(),Amber,Ink,23);
-        }
         void RefreshSaveText()
         {
             if(saveStatus && saveStatus.gameObject.activeInHierarchy)
@@ -282,27 +242,14 @@ namespace RailSim
             Key(p,off?"Начать без записи":"Заменить и начать",52,266,456,62,()=>game.AnswerNew(true),Amber,Ink,23);
         }
 
-        RectTransform Modal(RectTransform page, float height)
-        {
-            Box(page, -150,-150,Width+300,Height+300,new Color(.01f,.04f,.07f,.54f), ShapeType.Plain);
-            return Box(page,(Width-560)*.5f,(Height-height)*.5f,560,height,Ink).rectTransform;
-        }
-
         void Pause(RectTransform page)
         {
-            var p = Modal(page, 606);
-            Label(p,"Пауза",0,26,560,60,44,Frost,true,Center);
-            saveStatus=Label(p,game.SaveMessage,8,97,544,32,17,game.SaveProblem?Amber:Sea,false,Center);
-            Label(p,Run.Meeting?$"№707  ·  №706 отправится +{Clock(MeetPlan.Depart)}  ·  Мыс +{Clock(MeetPlan.ArrivalDue)}":Run.Coastal ? $"№705  ·  Озёрная +{Clock(CapePlan.LakeDeparture)}  ·  Мыс +{Clock(CapePlan.EndDue)}":Run.Local ? $"№703  ·  Поляна +{Clock(ServicePlan.MidArrivalDue)}  ·  Озёрная +{Clock(ServicePlan.FinalDue)}" :
-                "Для разгона отпустите тормоз.",0,131,560,32,Run.Local?20:23,Muted,false,Center);
-            Options(p,51,197);
-            Label(p,game.PerformanceSummary,10,254,540,27,17,Muted,false,Center);
-            Key(p,"Погода и свет",55,288,Run.Meeting?220:450,55,OpenEnvironment,Slate,Sea,Run.Meeting?19:22);
-            if(Run.Meeting)Key(p,"Диспетчер",285,288,220,55,OpenDispatch,Slate,Amber,19);
-            Key(p,"Продолжить",55,358,450,67,game.TogglePause,Amber,Ink,26);
-            Key(p,"Начать заново",55,430,209,72,() => game.StartTrip(Run.Journey),Slate,Frost,19);
-            Key(p,Run.Observer39?"Наблюдатель: вкл":"Наблюдатель: выкл",272,430,233,72,game.ObserverToggle39,Slate,Sea,18);
-            Key(p,"В меню",55,507,450,57,game.Menu,Slate,Frost);
+            string detail = Run.Meeting?$"№707  ·  №706 отправится +{Clock(MeetPlan.Depart)}  ·  Мыс +{Clock(MeetPlan.ArrivalDue)}":Run.Coastal ? $"№705  ·  Озёрная +{Clock(CapePlan.LakeDeparture)}  ·  Мыс +{Clock(CapePlan.EndDue)}":Run.Local ? $"№703  ·  Поляна +{Clock(ServicePlan.MidArrivalDue)}  ·  Озёрная +{Clock(ServicePlan.FinalDue)}" :
+                "Для разгона отпустите тормоз.";
+            var p=PauseFrame(page,MenuJourneyName(Run.Journey),detail,Run.Kmh,Run.Position,Run.Elapsed,
+                game.SaveMessage,game.SaveProblem,game.TogglePause,"В меню",game.Menu,out saveStatus);
+            ServiceKeys(p,Run.Observer39,game.ObserverToggle39,()=>game.StartTrip(Run.Journey));
+            if(Run.Meeting)Key(p,"Диспетчер",335,444,290,72,OpenDispatch,Slate,Sea,21);
         }
 
         void Result(RectTransform page)
