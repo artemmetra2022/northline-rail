@@ -10,8 +10,40 @@ namespace RailSim
         internal bool HasStation37=>pack37!=null;
         internal SosnovayaPack37 StationPack37=>pack37;
         internal TrackPose StationTrack37(float s){var p=route.At(s);return new TrackPose(p.Position+p.Rotation*Vector3.right*Side37,p.Rotation);}
+        ChizhikController tram018;
+
+        void PlaceChizhik()
+        {
+            // Track II: the shunter reaches 41.44 m, the buffer stop is at 94 m.
+            var pose = StationTrack37(67f);
+            var prefab = Resources.Load<GameObject>("Chizhik018");
+            if (!prefab)
+            {
+                Debug.LogWarning("Не найден Chizhik018. Сосновая загружена без трамвая.");
+                return;
+            }
+            var tram = Instantiate(prefab, pose.Position,
+                pose.Rotation * Quaternion.Euler(0,180,0), stationParent37);
+            tram.name = "Чижик №018 · маршрут 59";
+            tram018 = tram.GetComponent<ChizhikController>();
+            tram018.SetLights(true,true,false);
+        }
+
+        void UpdateChizhik(Vector3 eye,float metres)
+        {
+            if (!tram018) return;
+            var tram = tram018.gameObject;
+            bool visible = (eye-tram.transform.position).sqrMagnitude < 180f*180f;
+            if (tram.activeSelf != visible) tram.SetActive(visible);
+            if (!visible) return;
+            // A short greeting as the locomotive passes the tram.
+            bool greet = Mathf.Abs(metres-67f)<22f;
+            tram018.SetIndicators(greet,greet);
+        }
+
         void NewStation37(SceneryMesh m){
             var root=Area("СОСНОВАЯ",-105,160);stationParent37=root;var pos=route.At(0);pack37.Place(root,pos,false);
+            PlaceChizhik();
             var col=new GameObject("Физические платформы, ступени и переход");col.transform.SetParent(root,false);col.transform.SetPositionAndRotation(pos.Position,pos.Rotation);
             col.AddComponent<MeshCollider>().sharedMesh=pack37.Walk.Parts[0].Mesh;
             // Keep the rear apron flush to the donor slab and directly under the bridge's real landings.

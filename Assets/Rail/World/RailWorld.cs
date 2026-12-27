@@ -47,6 +47,7 @@ namespace RailSim
             crossingVis?.Update(eye,ultra,pressure);pack37?.Update(eye,ultra,pressure);
             workers?.Present(metres,eye,selectedJourney,ultra,pressure,visualSeconds);
             shore?.Update(metres,ultra,pressure);
+            UpdateChizhik(eye,metres);
             grass.Update(Focus39(metres),eye,selectedJourney,ultra,pressure);
             if(ReplacementForest)flora.Update(Focus39(metres),eye,selectedJourney,ultra,pressure);
         }

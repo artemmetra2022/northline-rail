@@ -99,6 +99,7 @@ namespace RailSim.Editor
                 EditorUtility.SetDirty(seed);
             }
             PrepareGrass();
+            ChizhikBuilder.Prepare();
             AssetDatabase.SaveAssets();
         }
 
