@@ -5,7 +5,7 @@ namespace RailSim {
     // Common legibility and sided motion with the EP20; freight strip, two pickup repeaters,
     // a brass notch scale and manual section transfer are specific to this engine.
     static readonly Color Enamel38=new Color32(16,43,41,234),Cream38=new Color32(241,234,203,255),Brass38=new Color32(238,185,104,255),Mint38=new Color32(150,221,183,255);
-    Text speed38,route38,progress38,pA38,pB38,cam38,desk38,sec38,ahead38,back38,em38,load38,stat38,shunt38,ta38,tb38,note38,fp38;
+    Text limit38,speed38,route38,progress38,pA38,pB38,cam38,desk38,sec38,ahead38,back38,em38,load38,stat38,shunt38,ta38,tb38,note38,fp38;
     RectTransform ha38,hb38,boxnote38;Text head38,cabLamp38,wipe38;
     RectTransform Lever38(RectTransform p,bool pull,out Text label){float w=108;var box=Box(p,pull?18:Width-w-18,Height-360,w,245,Enamel38).rectTransform;
         Label(box,pull?"КМ • ТЯГА":"КРАН • ТМ",0,6,w,26,15,Cream38,true,C);label=Label(box,"0",0,34,w,32,22,pull?Mint38:Brass38,true,C);
@@ -15,8 +15,13 @@ namespace RailSim {
     }
     void Driving80138(RectTransform p){
         float w=Width,h=Height;
-        var pace=Box(p,18,16,206,93,Enamel38).rectTransform;OpaqueHUD(pace);Box(pace,0,9,4,73,Brass38,ShapeType.Plain);
-        speed38=Label(pace,"0",10,2,112,64,46,Cream38,true,C);Label(pace,"км/ч",123,17,76,37,18,Brass38,true);fp38=Label(pace,"",12,65,182,23,14,Mint38);
+        var pace=Box(p,18,16,258,93,Enamel38).rectTransform;OpaqueHUD(pace);Box(pace,0,9,4,73,Brass38,ShapeType.Plain);
+        speed38=Label(pace,"0",6,2,100,64,44,Cream38,true,C);
+        Label(pace,"км/ч",106,14,63,38,17,Brass38,true,C);
+        var sign=Box(pace,179,9,72,72,Red,ShapeType.Circle).rectTransform;
+        Box(sign,6,6,60,60,Cream38,ShapeType.Circle);
+        limit38=Label(sign,"",2,0,68,72,26,Ink,true,C);
+        fp38=Label(pace,"",12,65,161,23,14,Mint38);
         var way=Box(p,w*.5f-188,16,376,102,Enamel38).rectTransform;OpaqueHUD(way);route38=Label(way,"",12,5,353,34,21,Cream38,true);
         progress38=Label(way,"",12,43,353,27,17,Brass38);sec38=Label(way,"",12,72,353,23,15,Mint38,true);
         desk38=Key709(p,"Пульт",w-324,16,101,70,host.Desk38,Enamel38,Mint38,18);
@@ -38,14 +43,21 @@ namespace RailSim {
     void Refresh80138(){
         if(!speed38||!speed38.gameObject.activeInHierarchy)return;
         var r=host.Run;bool d=host.Focus38&&host.IsCab38;int km=Mathf.RoundToInt(r.Kmh);
-        Set(speed38,km.ToString());speed38.color=km>r.MaxKmh?Red:Cream38;Set(fp38,host.Owner.ShowLiveFPS?host.Owner.LiveFpsText34:"ЛИМИТ "+Mathf.RoundToInt(r.MaxKmh));
+        Set(speed38,km.ToString());speed38.color=r.Kmh>r.MaxKmh?Red:Cream38;
+        Set(limit38,Mathf.RoundToInt(r.MaxKmh).ToString());
+        Set(fp38,host.Owner.ShowLiveFPS?host.Owner.LiveFpsText34:"ВЛ85-079");
         Set(route38,"801  /  "+(r.Return39?"Сосновая":r.StopIndex==1?"Озёрная":"Северный Мыс")+"   "+Fmt(r.DistanceToTarget*r.CabSign39));Set(progress38,"12 вагонов  ·  "+Mathf.RoundToInt(r.MassKg/1000f)+" т  ·  "+(r.Loaded?"с грузом":"порожний"));Set(sec38,(host.Rear38?"II":"I")+" · РЕВ: "+VlDirection38.Name(host.LocalGear38)+" · "+(host.LocalMotion38==0?"СТОЯНКА":("ХОД: "+VlDirection38.Name(host.LocalMotion38))));
+        if(r.Rescue){
+            Set(route38,r.Coupled?"Лесная Поляна  ·  "+Fmt(r.TowGap):"До сцепки  ·  "+Mathf.Abs(r.TowGap).ToString("0.0")+" м");
+            Set(progress38,r.Coupled?"Чижик на буксире  ·  333 т":"ВЛ85  ·  маневровый ход");
+        }
         Set(pA38,"ТП I  "+(r.ContactA?"есть":r.PantographACommand?"ход":"нет"));Set(pB38,"ТП II  "+(r.ContactB?"есть":r.PantographBCommand?"ход":"нет"));pA38.color=r.ContactA?Mint38:Brass38;pB38.color=r.ContactB?Mint38:Brass38;
         Set(desk38,d?"Обзор":"Пульт");Set(cam38,host.IsCab38?"Камера":host.ViewName);
         head38.color=host.Owner.Conditions.HeadOff?Muted:Brass38;cabLamp38.color=host.Owner.Conditions.CabOn?Brass38:Muted;wipe38.color=host.Owner.WipersActive?Mint38:Muted;
         Show709(ha38.parent.gameObject,!d);Show709(hb38.parent.gameObject,!d);ha38.anchoredPosition=new Vector2(14,-197+130*r.Power);hb38.anchoredPosition=new Vector2(14,-197+130*r.Brake);
         Set(ta38,"ПОЗ. "+Mathf.RoundToInt(r.Power*12));Set(tb38,Mathf.RoundToInt(r.Brake*100)+"%");ahead38.color=host.LocalGear38>0?Mint38:Muted;back38.color=host.LocalGear38<0?Mint38:Muted;
         Set(load38,r.CargoCommandAvailable?(r.Loaded?"Выгрузить уголь":"Погрузить уголь"):r.ServiceProgress>0&&r.ServiceProgress<1?"Операция "+Mathf.RoundToInt(100*r.ServiceProgress)+"%":r.Loaded?"Груз принят":"Порожний");Set(em38,r.Emergency&&r.Stopped?"Сброс ЭКСТР":"Экстр.");Show709(stat38.transform.parent.gameObject,!d&&host.StationNear37);Show709(shunt38.transform.parent.gameObject,host.View==FleetView35.Station&&host.StationShuntReady37);
+        if(r.Rescue){Set(load38,r.Coupled?"Отцепить":"Сцепить");load38.color=r.TowReady?Mint38:Brass38;}
         string info=host.CabHint38;if(info.Length==0)info=r.Notice;if(info.Length==0&&host.View==FleetView35.Station&&r.ShuntRequested37)info=r.ShuntMessage37;Set(note38,info);Show709(boxnote38.gameObject,info.Length>0);
     }
  }

@@ -44,11 +44,12 @@ namespace RailSim
             Label(p,sub,70,top+132,Width-135,42,19,Muted);
         }
         void Depot(RectTransform p){
-            Stage(p,"NORTHLINE    /    ПАРК  038","Служебное депо","Два самостоятельных рейса. Старые маршруты и их сохранения остаются в главном меню.");
+            Stage(p,"NORTHLINE    /    ПАРК  038","Служебное депо","Два рейса с сохранением и отдельное задание по буксировке.");
             float top=(Height-720)*.5f;float w=(Width-104)*.5f;
             Card(p,42,top+201,w,FleetJourney35.Freight);Card(p,62+w,top+201,w,FleetJourney35.Passenger);
             Key35(p,"←   Главное меню",42,top+615,260,76,host.Leave,Slate,Light);
-            Label(p,string.IsNullOrEmpty(host.Status)?"Личная коллекция  /  без публичного распространения":"Депо: "+host.Status,320,top+615,Width-365,76,18,Muted);
+            Key35(p,"Буксировка Чижика",320,top+615,300,76,host.StartRecovery,Orange,Ink,21);
+            Label(p,string.IsNullOrEmpty(host.Status)?"ВЛ85 + Чижик   ·   1,5 км   ·   без сохранения":host.Status,636,top+615,Width-670,76,16,Muted);
         }
         void Card(RectTransform parent,float x,float y,float w,FleetJourney35 k){
             bool f=k==FleetJourney35.Freight,ok=f?host.FreightOK:host.PassengerOK;Color accent=f?Orange:Sea;
@@ -78,12 +79,12 @@ namespace RailSim
         void Pause(RectTransform page)
         {
             var r=host.Run;
-            string train=host.IsFreight?"№801 · ВЛ85-079":"№709 · ЭП20-029";
-            string detail=host.IsFreight ? (r.Loaded?"Грузовой состав с грузом":"Порожний грузовой состав")
+            string train=r.Rescue?"ВЛ85 · Буксировка Чижика":host.IsFreight?"№801 · ВЛ85-079":"№709 · ЭП20-029";
+            string detail=r.Rescue?r.Notice:host.IsFreight ? (r.Loaded?"Грузовой состав с грузом":"Порожний грузовой состав")
                 : "Двухэтажный состав  ·  "+r.TargetName;
             var p=PauseFrame(page,train,detail,r.Kmh,r.Position,r.Elapsed,host.Status,host.SaveProblem,
                 host.Pause,"В депо",()=>host.ToDepot(),out _);
-            ServiceKeys(p,r.Observer39,host.ObserverToggle39,()=>{confirmRestart=true;Rebuild();});
+            ServiceKeys(p,r.Observer39,r.Rescue?null:(Action)host.ObserverToggle39,()=>{confirmRestart=true;Rebuild();});
             if(host.SaveProblem)
                 Key(p,"Выйти без сохранения",335,444,290,72,()=>{confirmDiscard=true;Rebuild();},Slate,Coral,18);
         }
@@ -102,10 +103,10 @@ namespace RailSim
         {
             var p=Modal(page,350);
             Label(p,confirmDiscard?"Выйти без сохранения?":"Начать заново?",10,20,540,58,32,Frost,true,C);
-            Label(p,confirmDiscard?"Последние изменения будут потеряны.":"Новый рейс заменит текущую запись.",
+            Label(p,confirmDiscard?"Последние изменения будут потеряны.":host.Run.Rescue?"Буксировка начнётся с нуля.":"Новый рейс заменит текущую запись.",
                 10,85,540,48,20,Muted,false,C);
             Key(p,"Назад к паузе",32,147,496,75,()=>ClosePausePanel(),Slate,Frost,22);
-            Key(p,confirmDiscard?"Выйти без сохранения":"Заменить и начать",32,238,496,75,()=>{
+            Key(p,confirmDiscard?"Выйти без сохранения":host.Run.Rescue?"Начать заново":"Заменить и начать",32,238,496,75,()=>{
                 bool discard=confirmDiscard;
                 confirmRestart=confirmDiscard=false;
                 if(discard)host.ExplicitDiscard();else host.RestartPaused();

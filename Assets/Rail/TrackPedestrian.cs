@@ -20,7 +20,8 @@ namespace RailSim
         object eventRun;
         int direction,site,appearance;
         float offset,delay,phase,gap,clearTime,pace;
-        bool warned,escaping,braking,entering;
+        bool warned,entering,impact;
+        float impactTime;
         GameObject walker;
         MaterialPropertyBlock pose;
         PassengerAssets skin;
@@ -36,35 +37,40 @@ namespace RailSim
         }
 
         // Choose one open stretch per leg, away from platforms, the crossing and the siding.
-        internal bool StepWalker(object run,int sign,float nose,float kmh,bool coast,bool observer)
+        internal void StepWalker(object run,int sign,float nose,bool coast,bool observer)
         {
             if(eventRun!=run || direction!=sign)
             {
                 ClearWalker();eventRun=run;direction=sign;
                 if(PeopleEnabled && !observer)PlanWalker(nose,coast);
             }
-            if(!PeopleEnabled || observer){ClearWalker();eventRun=null;return false;}
-            if(site==0)return false;
-            gap=(site-nose)*direction;
-            if(gap < -100 || gap>450 && walker && walker.activeSelf){ClearWalker();return false;}
-            if(gap>450)return false;
+            if(!PeopleEnabled || observer){ClearWalker();eventRun=null;return;}
+            if(site==0)return;
             const float dt=.02f;
-            float speed=kmh/3.6f;
-            bool danger=entering || offset<2.6f;
-            if(danger && !warned && gap<Mathf.Max(28f,speed*5.5f))
+            if(impact)
             {
-                // A missed warning triggers a protective stop and an evasive run.
-                braking=true; escaping=true; delay=0;
+                impactTime+=dt;
+                if(impactTime>3f)ClearWalker();
+                return;
             }
-            if(danger && gap<speed*2.7f+6){braking=true;escaping=true;delay=0;}
+            gap=(site-nose)*direction;
+            if(gap < -100 || gap>450 && walker && walker.activeSelf){ClearWalker();return;}
+            if(gap>450)return;
+            if(gap<=0 && offset<1.85f)
+            {
+                impact=true; impactTime=0;
+                if(walker)walker.SetActive(false);
+                PeopleNotice="Наезд на пешехода";
+                return;
+            }
             bool moving=false;
-            if(warned || escaping)
+            if(warned)
             {
                 entering=false;
                 delay-=dt;
                 if(delay<=0 && offset<4.8f)
                 {
-                    float step=Mathf.Min(4.8f-offset,(escaping?4.6f:pace)*dt);
+                    float step=Mathf.Min(4.8f-offset,pace*dt);
                     offset+=step;phase+=step/1.26f;moving=true;
                 }
             }
@@ -76,13 +82,18 @@ namespace RailSim
             }
             else phase+=dt*.22f;
             if(!entering && offset>=2.6f)clearTime+=dt;
-            string msg=clearTime>2.5f?"":clearTime>0?"Путь свободен":
-                braking?"Человек на пути! Экстренное торможение":
-                warned?"Сигнал подан. Следи за путём":"Человек на пути! Подай тифон";
-            if(msg.Length>0 && clearTime==0)msg+="  ·  "+Mathf.Max(0,Mathf.RoundToInt(gap))+" м";
-            PeopleNotice=msg;
             DrawWalker(moving);
-            return braking && danger;
+            PeopleNotice="";
+            if(clearTime>2.5f || gap<0 || gap>125 || !eye)return;
+            // Only warn for a figure large enough to distinguish through this camera.
+            var chest=walker.transform.position+Vector3.up;
+            var screen=eye.WorldToViewportPoint(chest);
+            if(screen.z<=0 || screen.x<.02f || screen.x>.98f || screen.y<.03f || screen.y>.97f)return;
+            float size=1.7f/(2*screen.z*Mathf.Tan(eye.fieldOfView*Mathf.Deg2Rad*.5f));
+            if(size<.013f || (RenderSettings.fog && screen.z>RenderSettings.fogEndDistance*.75f))return;
+            if(Physics.Linecast(eye.transform.position,chest,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))return;
+            PeopleNotice=clearTime>0?"Путь свободен":(warned?"Сигнал подан. Следи за путём":"Человек на пути! Подай тифон")
+                +"  ·  "+Mathf.RoundToInt(gap)+" м";
         }
         void PlanWalker(float nose,bool coast)
         {
@@ -98,7 +109,7 @@ namespace RailSim
             offset=4.8f;entering=true;phase=clearTime=0;
             delay=.35f+.8f*(float)peopleRandom.NextDouble();
             pace=1.8f+.9f*(float)peopleRandom.NextDouble();
-            warned=escaping=braking=false;gap=9999;
+            warned=impact=false;gap=9999;
         }
         MeshRenderer personRenderer;
         MeshFilter personMesh;

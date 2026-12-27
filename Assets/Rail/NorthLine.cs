@@ -267,9 +267,9 @@ namespace RailSim
             previousOppArc=Run.Meeting?Run.Traffic.Arc:0;previousPosition = Run.Position;
             previousDoor = Run.DoorTravel;previousPanto35=Run.PantographTravel;
             var beforeDoors=Run.Doors;bool beforeRed=Run.Red;
-            if(PracticeMode!=PracticeMode31.Lesson &&
+            if(PracticeMode!=PracticeMode31.Lesson)
                 StepWalker(Run,Run.CabSign39,Run.Return39?Run.Position-MeetPlan.PlayerTail:Run.Front,
-                    Run.Kmh,Run.Coastal,Run.Observer39) && !Run.Emergency)Run.EmergencyButton();
+                    Run.Coastal,Run.Observer39);
             if(InPractice31){StepPractice31();return;}
             Run.Step();
             if (!Run.Finished)

@@ -10,6 +10,7 @@ namespace RailSim
         internal bool HasStation37=>pack37!=null;
         internal SosnovayaPack37 StationPack37=>pack37;
         internal TrackPose StationTrack37(float s){var p=route.At(s);return new TrackPose(p.Position+p.Rotation*Vector3.right*Side37,p.Rotation);}
+        internal bool TramOnDuty;
         ChizhikController tram018;
 
         void PlaceChizhik()
@@ -33,7 +34,7 @@ namespace RailSim
         {
             if (!tram018) return;
             var tram = tram018.gameObject;
-            bool visible = (eye-tram.transform.position).sqrMagnitude < 180f*180f;
+            bool visible = !TramOnDuty && (eye-tram.transform.position).sqrMagnitude < 180f*180f;
             if (tram.activeSelf != visible) tram.SetActive(visible);
             if (!visible) return;
             // A short greeting as the locomotive passes the tram.

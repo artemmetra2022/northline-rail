@@ -87,7 +87,7 @@ namespace RailSim
 
         protected void ServiceKeys(RectTransform p,bool observer,Action toggle,Action restart)
         {
-            Key(p,observer?"Наблюдатель: вкл":"Наблюдатель: выкл",32,444,290,72,toggle,Slate,observer?Sea:Frost,20);
+            if(toggle!=null)Key(p,observer?"Наблюдатель: вкл":"Наблюдатель: выкл",32,444,290,72,toggle,Slate,observer?Sea:Frost,20);
             Key(p,"Начать заново",638,444,290,72,restart,Slate,Amber,20);
         }
     }

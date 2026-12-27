@@ -86,10 +86,27 @@ namespace RailSim
             // Replace only after visuals and the simulation really started; a failed asset does not erase the old run.
             var fresh=new FleetDrive35(Pending);fresh.SetObserver39(wantObserver39);Begin(fresh);
         }
+        ChizhikController recoveryTram;
+        internal void StartRecovery()
+        {
+            if(Page!=FleetPage35.Depot)return;
+            if(!FreightOK || !Resources.Load<GameObject>("Chizhik018"))
+            {Status="Нет модели ВЛ85 или Чижика";ui.Rebuild();return;}
+            Begin(FleetDrive35.Recovery());
+        }
+        void PlaceRecovery(float s)
+        {
+            float at=spacing.Centre(Run.Coupled?s:FleetDrive35.Pickup,0);
+            var centre=rail.At(at);
+            recoveryTram.transform.SetPositionAndRotation(centre.Position,centre.Rotation);
+            float Bend(float distance)=>Mathf.DeltaAngle(centre.Rotation.eulerAngles.y,rail.At(at+distance).Rotation.eulerAngles.y);
+            recoveryTram.SetArticulation(Bend(10),Bend(-10));
+            recoveryTram.SetManualSpeed(Page==FleetPage35.Driving&&Run.Coupled?Run.Speed*3.6f:0);
+        }
         internal void RestartPaused()
         {
             if(Page!=FleetPage35.Pause || Run==null)return;
-            var fresh=new FleetDrive35(IsFreight?FleetJourney35.Freight:FleetJourney35.Passenger);
+            var fresh=Run.Rescue?FleetDrive35.Recovery():new FleetDrive35(IsFreight?FleetJourney35.Freight:FleetJourney35.Passenger);
             Begin(fresh);
         }
         void Begin(FleetDrive35 fresh){
@@ -100,10 +117,24 @@ namespace RailSim
                 old.FleetCoachBodies35(false);old.gameObject.SetActive(!IsFreight);desk.gameObject.SetActive(false);
                 if(IsFreight){
                     head=new Vl85Rig35(scene);head.SetWireLimits(PantographGeometry35.MinWire,PantographGeometry35.CoastWireEnd);head.SetWireRoute(rail,false);
+                    if(Run.Rescue)
+                    {
+                        world.TramOnDuty=true;
+                        recoveryTram=Instantiate(Resources.Load<GameObject>("Chizhik018"),scene,false).GetComponent<ChizhikController>();
+                        recoveryTram.SetPantographs(false,false);
+                        recoveryTram.SetLights(true,false,true);
+                        recoveryTram.SetIndicators(true,true);
+                        spacing=new FleetSpacing35(head.Length,34.2f);
+                        ConsistLength=spacing.Length;
+                        cargo=Array.Empty<FreightRig35>();
+                    }
+                    else
+                    {
                     cargo=new FreightRig35[FleetProfile36.FreightCount];var pitch=new float[cargo.Length];
                     for(int i=0;i<cargo.Length;i++){cargo[i]=new FreightRig35(scene,FleetProfile36.FreightAsset(i));pitch[i]=cargo[i].Length;}
                     spacing=new FleetSpacing35(head.Length,pitch);ConsistLength=spacing.Length;
                     yard=new FleetYard35(scene,rail,spacing);
+                    }
                 }else{
                     coaches=new DoubleDeckRig35[FleetProfile36.CoachCount];var pitch=new float[coaches.Length];
                     for(int i=0;i<coaches.Length;i++){coaches[i]=new DoubleDeckRig35(scene);pitch[i]=coaches[i].Length;}
@@ -111,12 +142,14 @@ namespace RailSim
                     boarding=new FleetBoarding35(scene,rail,coaches,Owner.FleetSkins35(),spacing);
                 }
                 Page=FleetPage35.Driving;Rear38=Run.RearDuty38;Focus38=false;View=Rear38?FleetView35.RearCab:FleetView35.Cab;FocusR4=ZoomR4=false;yaw=pitch=0;SnapPrevious();sound.ResetSound();Owner.FleetBoundary35();
+                if(Run.Rescue)View=FleetView35.Detail;
                 Present(1);Save(false);nextSave=Run.Elapsed+25;ui.Rebuild();
             }catch(Exception e)when(e is InvalidDataException||e is IOException||e is ArgumentException||e is InvalidOperationException){
                 Debug.LogWarning("Fleet035: "+e.Message);ClearVisuals();ReturnDepot("Данные состава не прошли проверку. Старая поездка сохранена.");
             }
         }
         bool Save(bool visible){
+            if(Run!=null && Run.Rescue){if(visible)Status="Разовое задание без сохранения";return true;}
             if(Run==null||Run.Finished)return false;bool ok=disk!=null&&disk.Save(Run);
             savingIssue=!ok;if(visible||!ok)Status=ok?"Поездка сохранена.":"Не удалось записать поездку. Эта сессия доступна в памяти.";
             return ok;
@@ -162,14 +195,13 @@ namespace RailSim
             SnapPrevious();bool a=IsFreight?head.FeedContact(false,mainPath,Run.Position,Run.PantographATravel):PantographGeometry35.HasContact(JourneyId.Meet707,Run.Position,Run.PantographATravel);
             bool b=IsFreight&&head.FeedContact(true,mainPath,Run.Position,Run.PantographBTravel);
             float nose=Run.Return39?FleetProfile36.Tail(IsFreight,Run.Position):FleetProfile36.Front(IsFreight,Run.Position);
-            if(Owner.StepWalker(Run,Run.CabSign39,nose,Run.Kmh,true,Run.Observer39) && !Run.Emergency)
-                Run.ToggleEmergency();
+            if(!Run.Rescue)Owner.StepWalker(Run,Run.CabSign39,nose,true,Run.Observer39);
             var prior=Run.Phase;bool load=Run.Loaded;var door=Run.Doors;Run.Step(a,b);
-            if(Run.Finished){Owner.ClearWalker();Page=FleetPage35.Result;Controls=false;if(disk!=null&&!disk.TryClear(Run.Kind))Status="Финиш засчитан; прежняя точка на диске могла сохраниться.";
+            if(Run.Finished){Owner.ClearWalker();Page=FleetPage35.Result;Controls=false;if(!Run.Rescue&&disk!=null&&!disk.TryClear(Run.Kind))Status="Финиш засчитан; прежняя точка на диске могла сохраниться.";
                 SnapPrevious();Owner.FleetBoundary35();ui.Rebuild();return;}
             if(prior!=Run.Phase||load!=Run.Loaded||door!=Run.Doors||Run.Elapsed>=nextSave){Save(false);nextSave=Run.Elapsed+25;}
         }
-        internal void Operate(){if(Page!=FleetPage35.Driving)return;if(IsFreight)Run.SetLoaded(!Run.Loaded);else Run.ToggleDoor();ui.Refresh();}
+        internal void Operate(){if(Page!=FleetPage35.Driving)return;if(Run.Rescue){bool coupled=Run.Coupled;Run.TowAction();if(!coupled&&Run.Coupled)View=FleetView35.Train;}else if(IsFreight)Run.SetLoaded(!Run.Loaded);else Run.ToggleDoor();ui.Refresh();}
         internal void Reverse(){if(Page!=FleetPage35.Driving)return;if(IsFreight){Key38(VlKey38.Reverse);return;}Run.SetReverser(Run.Direction<0?1:-1);ui.Refresh();}
         internal void Horn(){if(Page==FleetPage35.Driving){Owner.SignalWalker();if(Owner.Sound)sound.Horn();}}
         internal void ToggleControls(){if(Page!=FleetPage35.Driving)return;if(!IsFreight){FocusPassengerR4();return;}Desk38();}
@@ -181,7 +213,7 @@ namespace RailSim
             {
                 case FleetView35.Cab:return Rear38||Run.Return39?"Кабина II":"Кабина I";
                 case FleetView35.Train:return "Состав";
-                case FleetView35.Detail:return IsFreight?"Полувагон":"Тамбур";
+                case FleetView35.Detail:return Run!=null&&Run.Rescue?"Чижик":IsFreight?"Полувагон":"Тамбур";
                 case FleetView35.Meet:return "Разъезд";
                 case FleetView35.Station:return "Станция";
                 default:return null;
@@ -224,13 +256,14 @@ namespace RailSim
             float t=Page==FleetPage35.Driving?Mathf.Clamp01((Time.time-Time.fixedTime)/Time.fixedDeltaTime):1;
             Present(t);
         }
-        internal string ViewName=>Extended39?RailCamera39.Name((Lens39)((int)View-6)):View==FleetView35.Cab?(Run!=null&&Run.Return39?"Кабина II":"Кабина I"):View==FleetView35.RearCab?"Кабина II":View==FleetView35.Station?"Станция":View==FleetView35.Train?"Состав":View==FleetView35.Meet?"Разъезд":IsFreight?"Полувагон":"Тамбур";
+        internal string ViewName=>Extended39?RailCamera39.Name((Lens39)((int)View-6)):View==FleetView35.Cab?(Run!=null&&Run.Return39?"Кабина II":"Кабина I"):View==FleetView35.RearCab?"Кабина II":View==FleetView35.Station?"Станция":View==FleetView35.Train?"Состав":View==FleetView35.Meet?"Разъезд":Run!=null&&Run.Rescue?"Чижик":IsFreight?"Полувагон":"Тамбур";
         void Present(float t){
             var r=Run;float s=Mathf.Lerp(prevS,r.Position,t),door=Mathf.Lerp(prevDoor,r.DoorTravel,t),a=Mathf.Lerp(prevA,r.PantographATravel,t),b=Mathf.Lerp(prevB,r.PantographBTravel,t);
             bool ultra=Owner.Ultra&&Owner.RenderPressure<2;var pos=eye.transform.position;
             bool cabin=View==FleetView35.Cab||View==FleetView35.RearCab;
             if(IsFreight){
                 head.Present(mainPath,s,s,pos,ultra,a,b);head.Headlights(!Owner.Conditions.HeadOff,r.RearDuty38);head.ShowCab38(cabin,View==FleetView35.RearCab,ultra,r,Owner.Conditions.CabOn,!Owner.Conditions.HeadOff,Owner.WipersActive,NextSignalR4(out _),Page==FleetPage35.Driving?Mathf.Min(.25f,Time.unscaledDeltaTime):0,Owner.CabPrecip39,Owner.CabSnow39);
+                if(r.Rescue)PlaceRecovery(s);
                 for(int i=0;i<cargo.Length;i++)cargo[i].Present(mainPath,spacing.Centre(s,i),s,pos,ultra,r.CargoFill01);
             }else{
                 old.Place(s,a,JourneyId.Meet707);old.ShowLoco(!cabin);old.UpdateDetail(pos,Owner.Ultra,Owner.RenderPressure);
@@ -293,6 +326,10 @@ namespace RailSim
             if(View==FleetView35.Station){var pt=rail.At(r.ShuntRequested37?r.ShuntCentre37:20);
                 center=pt.Position+pt.Rotation*new Vector3(r.ShuntRequested37?-3.2f:-2,3.8f,0);rot=pt.Rotation;range=r.ShuntRequested37?37:56;az=59;el=23;}
             else if(View==FleetView35.Detail&&!IsFreight){var c=coaches[0];center=c.Body.TransformPoint(c.ThresholdLocal+Vector3.up*1.1f);rot=c.Body.rotation;range=4.8f;az=75;el=13;}
+            else if(View==FleetView35.Detail&&r.Rescue){
+                var q=rail.At(spacing.Centre(r.Coupled?s:FleetDrive35.Pickup,0)+(r.Coupled?0:17));
+                center=q.Position+Vector3.up*1.6f;rot=q.Rotation;range=r.Coupled?28:15;az=82;el=19;
+            }
             else if(View==FleetView35.Detail){var c=cargo[1];center=c.Body.TransformPoint(new Vector3(0,2.1f,0));rot=c.Body.rotation;range=14.5f;az=62;el=22;}
             else if(View==FleetView35.Meet&&opposing!=null){var p=opposing.Body;center=p.position+p.rotation*new Vector3(0,2.8f,0);rot=p.rotation;range=36;az=60;el=14;}
             else{var q=rail.At(spacing.Midpoint(s));center=q.Position+q.Rotation*Vector3.up*2;rot=q.Rotation;range=Mathf.Max(28,ConsistLength*.76f);az=55;el=17;}
@@ -300,7 +337,7 @@ namespace RailSim
             eye.transform.SetPositionAndRotation(point,Quaternion.LookRotation(center-point,rot*Vector3.up));
         }
         internal void ObserverToggle39(){
-            if(Page!=FleetPage35.Pause)return;Run.SetObserver39(!Run.Observer39);Save(true);ui.Rebuild();
+            if(Page!=FleetPage35.Pause||Run.Rescue)return;Run.SetObserver39(!Run.Observer39);Save(true);ui.Rebuild();
         }
         internal void Turn39(){
             if(Page!=FleetPage35.Result||Run==null||!Run.Turn39())return;
@@ -309,6 +346,7 @@ namespace RailSim
             SnapPrevious();sound.ResetSound();Owner.FleetBoundary35();Present(1);Save(false);nextSave=Run.Elapsed+25;ui.Rebuild();
         }
         void ClearVisuals(){
+            recoveryTram=null;if(world)world.TramOnDuty=false;
             if(Owner)Owner.ClearWalker();
             stationMotor37?.Dispose();stationMotor37=null;boarding?.Dispose();boarding=null;yard?.Dispose();yard=null;
             if(cargo!=null){foreach(var c in cargo)c?.Dispose();cargo=null;}
