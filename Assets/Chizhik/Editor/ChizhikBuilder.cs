@@ -215,7 +215,31 @@ public static class ChizhikBuilder
                 throw new InvalidDataException(file);
             string path = Home + "/Textures/" + file;
             texture = AssetDatabase.LoadAssetAtPath<Texture2D>(path);
-            if (!texture) throw new FileNotFoundException(path);
+            if (!texture)
+            {
+                if (!File.Exists(path)) throw new FileNotFoundException("Missing tram texture", path);
+                AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceSynchronousImport | ImportAssetOptions.ForceUpdate);
+                texture = AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+            }
+            if (!texture)
+            {
+                // Persist the decoded PNG so the prefab retains its reference in Android builds.
+                string key = "Tram_" + Path.GetFileNameWithoutExtension(file);
+                texture = AssetDatabase.LoadAssetAtPath<Texture2D>(folder + "/" + key + ".asset");
+                if (!texture)
+                {
+                    var decoded = new Texture2D(2, 2, TextureFormat.RGBA32, true, false);
+                    if (!ImageConversion.LoadImage(decoded, File.ReadAllBytes(path), false))
+                    {
+                        UnityEngine.Object.DestroyImmediate(decoded);
+                        throw new InvalidDataException("Cannot decode tram texture: " + path);
+                    }
+                    decoded.name = key;
+                    Store(decoded, folder, ".asset");
+                    texture = decoded;
+                    Debug.LogWarning("Chizhik: recovered texture from source PNG: " + path);
+                }
+            }
         }
         var color = new Color(r.ReadSingle(), r.ReadSingle(), r.ReadSingle(), r.ReadSingle());
         float metallic = r.ReadSingle(), smooth = r.ReadSingle(), emit = r.ReadSingle();
