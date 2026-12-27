@@ -167,7 +167,7 @@ namespace RailSim
             {
                 CloseCameraList();
                 firstCameraButton=controls.Count;
-                var panel=Box(root,Width-386,96,368,310,new Color32(9,22,31,246)).rectTransform;
+                var panel=Box(root,Width-386,96,368,16+50*((count+1)/2),new Color32(9,22,31,246)).rectTransform;
                 cameraList=panel;
                 int slot=0;
                 for(int i=0;i<count;i++)

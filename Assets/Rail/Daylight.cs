@@ -195,6 +195,16 @@ namespace RailSim
             {probe.RenderProbe();probeDirty=false;probeKey=key;nextProbe=Time.unscaledTime+12f;}
         }
 
+        internal void Lightning40(float pulse)
+        {
+            if(pulse<=0)return;
+            sun.intensity+=pulse*1.18f;
+            RenderSettings.fogColor=Color.Lerp(RenderSettings.fogColor,new Color(.58f,.72f,.96f),pulse*.6f);
+            RenderSettings.ambientSkyColor+=new Color(.23f,.31f,.46f,0)*pulse;
+            // Refresh the base weather before the next pulse, including on pause.
+            weatherSet=false;
+        }
+
         void OnDestroy()
         {
             Shader.SetGlobalFloat("_NLFogDensity",0f);

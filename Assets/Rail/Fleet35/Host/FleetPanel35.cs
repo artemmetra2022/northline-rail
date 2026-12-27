@@ -26,7 +26,7 @@ namespace RailSim
                 graphicsPanel=weatherPanel=confirmRestart=confirmDiscard=false;
             }
             switch(host.Page){
-                case FleetPage35.Depot:Depot(page);break;case FleetPage35.Confirm:Confirm(page);break;
+                case FleetPage35.Depot:if(missionMenu)MissionMenu(page);else Depot(page);break;case FleetPage35.Confirm:Confirm(page);break;
                 case FleetPage35.Pause:Pause(page);break;case FleetPage35.Result:Result(page);break;
                 default:Driving(page);PeopleBanner(page);break;
             }Refresh();
@@ -44,12 +44,13 @@ namespace RailSim
             Label(p,sub,70,top+132,Width-135,42,19,Muted);
         }
         void Depot(RectTransform p){
-            Stage(p,"NORTHLINE    /    ПАРК  038","Служебное депо","Два рейса с сохранением и отдельное задание по буксировке.");
+            Stage(p,"NORTHLINE    /    ПАРК  038","Служебное депо","Два регулярных рейса, буксировка «Чижика» и шесть сценариев.");
             float top=(Height-720)*.5f;float w=(Width-104)*.5f;
             Card(p,42,top+201,w,FleetJourney35.Freight);Card(p,62+w,top+201,w,FleetJourney35.Passenger);
             Key35(p,"←   Главное меню",42,top+615,260,76,host.Leave,Slate,Light);
             Key35(p,"Буксировка Чижика",320,top+615,300,76,host.StartRecovery,Orange,Ink,21);
-            Label(p,string.IsNullOrEmpty(host.Status)?"ВЛ85 + Чижик   ·   1,5 км   ·   без сохранения":host.Status,636,top+615,Width-670,76,16,Muted);
+            Key35(p,"Сценарии    /    6    ›",638,top+615,Width-680,76,()=>{missionMenu=true;Rebuild();},Sea,Ink,23);
+            if(!string.IsNullOrEmpty(host.Status))Label(p,host.Status,43,top+580,Width-86,32,16,Orange);
         }
         void Card(RectTransform parent,float x,float y,float w,FleetJourney35 k){
             bool f=k==FleetJourney35.Freight,ok=f?host.FreightOK:host.PassengerOK;Color accent=f?Orange:Sea;
@@ -79,18 +80,19 @@ namespace RailSim
         void Pause(RectTransform page)
         {
             var r=host.Run;
-            string train=r.Rescue?"ВЛ85 · Буксировка Чижика":host.IsFreight?"№801 · ВЛ85-079":"№709 · ЭП20-029";
-            string detail=r.Rescue?r.Notice:host.IsFreight ? (r.Loaded?"Грузовой состав с грузом":"Порожний грузовой состав")
+            string train=r.Duty!=Duty40.Regular?r.MissionTitle:r.Rescue?"ВЛ85 · Буксировка Чижика":host.IsFreight?"№801 · ВЛ85-079":"№709 · ЭП20-029";
+            string detail=r.OneOff?(string.IsNullOrEmpty(r.Notice)?r.TargetName:r.Notice):host.IsFreight ? (r.Loaded?"Грузовой состав с грузом":"Порожний грузовой состав")
                 : "Двухэтажный состав  ·  "+r.TargetName;
             var p=PauseFrame(page,train,detail,r.Kmh,r.Position,r.Elapsed,host.Status,host.SaveProblem,
                 host.Pause,"В депо",()=>host.ToDepot(),out _);
-            ServiceKeys(p,r.Observer39,r.Rescue?null:(Action)host.ObserverToggle39,()=>{confirmRestart=true;Rebuild();});
+            ServiceKeys(p,r.Observer39,r.OneOff?null:(Action)host.ObserverToggle39,()=>{confirmRestart=true;Rebuild();});
             if(host.SaveProblem)
                 Key(p,"Выйти без сохранения",335,444,290,72,()=>{confirmDiscard=true;Rebuild();},Slate,Coral,18);
         }
 
         internal bool ClosePausePanel()
         {
+            if(host.Page==FleetPage35.Depot&&missionMenu){missionMenu=false;Rebuild();return true;}
             if(host.Page!=FleetPage35.Pause)return false;
             if(TryCloseGraphics() || TryCloseEnvironment())return true;
             if(!confirmRestart && !confirmDiscard)return false;
@@ -103,20 +105,21 @@ namespace RailSim
         {
             var p=Modal(page,350);
             Label(p,confirmDiscard?"Выйти без сохранения?":"Начать заново?",10,20,540,58,32,Frost,true,C);
-            Label(p,confirmDiscard?"Последние изменения будут потеряны.":host.Run.Rescue?"Буксировка начнётся с нуля.":"Новый рейс заменит текущую запись.",
+            Label(p,confirmDiscard?"Последние изменения будут потеряны.":host.Run.OneOff?"Задание начнётся сначала.":"Новый рейс заменит текущую запись.",
                 10,85,540,48,20,Muted,false,C);
             Key(p,"Назад к паузе",32,147,496,75,()=>ClosePausePanel(),Slate,Frost,22);
-            Key(p,confirmDiscard?"Выйти без сохранения":host.Run.Rescue?"Начать заново":"Заменить и начать",32,238,496,75,()=>{
+            Key(p,confirmDiscard?"Выйти без сохранения":host.Run.OneOff?"Начать заново":"Заменить и начать",32,238,496,75,()=>{
                 bool discard=confirmDiscard;
                 confirmRestart=confirmDiscard=false;
                 if(discard)host.ExplicitDiscard();else host.RestartPaused();
             },confirmDiscard?Coral:Amber,Ink,22);
         }
         void Result(RectTransform p){
-            var r=host.Run;Stage(p,"РЕЙС   /   ИТОГ",r.Complete?"Рейс завершён":"Рейс остановлен",r.Notice);
+            var r=host.Run;Stage(p,r.Duty==Duty40.Regular?"РЕЙС   /   ИТОГ":r.MissionTitle,r.Complete?"Рейс завершён":"Рейс остановлен",r.Notice);
             float y=(Height-720)*.5f;Label(p,r.Score+" / 100",68,y+208,450,98,68,Sea,true);
             Label(p,Clock35(r.Elapsed)+" в пути   ·   "+Fmt(r.Position)+"   ·   "+Mathf.RoundToInt(r.EnergyKwh)+" кВт·ч (игра)",68,y+318,Width-138,68,23,Light);
             Key35(p,"Вернуться в депо",68,y+460,350,88,()=>host.ToDepot(),Slate,Light,24);
+            if(r.OneOff)Key35(p,"Повторить задание",438,y+460,395,88,host.RestartPaused,Sea,Ink,22);
             if(r.CanTurn39)Key35(p,"Сменить кабину и вернуться",438,y+460,440,88,host.Turn39,Sea,Ink,22);
         }
         void Driving(RectTransform page){if(host.IsFreight)Driving80138(page);else Driving709R4(page);}

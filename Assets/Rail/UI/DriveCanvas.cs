@@ -32,10 +32,11 @@ namespace RailSim
         protected void EnvironmentDialog(RectTransform page)
         {
             var p=Modal(page,650);Label(p,"Погода и свет",22,20,516,55,36,Frost,true,Center);
-            Label(p,"Условия меняются плавно. График рейса прежний.",16,82,528,34,18,Muted,false,Center);
+            Label(p,game.InStorm40?"Ночь и гроза заданы сценарием.":"Условия меняются плавно. График рейса прежний.",16,82,528,34,18,Muted,false,Center);
             void Item(int y,string label,string value,Action action)
             {
                 Label(p,label,30,y,245,54,22,Frost);
+                if(game.InStorm40&&(y==133||y==199)){Label(p,value,288,y,240,54,21,Muted,true,Center);return;}
                 Key(p,value,288,y,240,54,()=>{action();Rebuild();},Slate,Sea,21);
             }
             var c=game.Conditions;

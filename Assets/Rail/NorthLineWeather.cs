@@ -23,6 +23,7 @@ namespace RailSim
         }
         void Choose(WeatherChoice c)
         {
+            if(InStorm40){c.Sky=WeatherKind.Rain;c.Hour=DayPart.Night;atmosphere.Set(c);return;}
             atmosphere.Set(c);if(!InPractice31){PlayerPrefs.SetInt(WeatherPrefs,c.Packed);PlayerPrefs.Save();}
             if(Page==ScreenMode.Paused && (CanCapture||ActivePractice31))SaveNow();else MarkCheckpointSoon();
         }

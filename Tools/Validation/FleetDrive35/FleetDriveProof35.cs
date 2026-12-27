@@ -23,7 +23,7 @@ internal static class FleetDriveProof35
         var old=new FleetSave35(oldDir);var d=new FleetDrive35(FleetJourney35.Freight);Step(d,4);Q(d.RequestShunt37(),"RC3 shunt baseline");Q(old.Save(d),"old duty saved");
         var oldBytes=Directory.GetFiles(oldDir).ToDictionary(x=>x,x=>File.ReadAllBytes(x));var fresh=new FleetSave35(newDir);fresh.ImportPrevious37(oldDir);
         Q(fresh.TryLoad(FleetJourney35.Freight,out var x)&&x.ShuntRequested37&&x.Capture().SequenceEqual(d.Capture()),"exact older shunt bytes migrated");
-        x.SetRearDuty38(true);x.SetAux38(.7f);Step(x,30);Q(x.RearDuty38&&x.AuxCylinder38>.6f,"separate brake response");
+        x.SetRearDuty38(true);x.SetAux38(.7f);Step(x,30);Q(!x.RearDuty38&&x.AuxCylinder38>.6f,"cab locked before terminal, separate brake response");
         Q(fresh.Save(x),"save aux");Q(fresh.TryLoad(x.Kind,out var y)&&y.Capture().SequenceEqual(x.Capture()),"new cab+aux sector restore");
         var exact=y.Capture();fresh.ImportPrevious37(oldDir);Q(fresh.TryLoad(x.Kind,out var z)&&z.Capture().SequenceEqual(exact),"rerunning migration cannot revert newer drive");
         foreach(var p in oldBytes)Q(File.ReadAllBytes(p.Key).SequenceEqual(p.Value),"previous release file untouched");
@@ -256,6 +256,7 @@ internal static class FleetDriveProof35
     }
     public static int Main(string[] args)
     {
+        MissionProof40.Run(args[0]);
         string dir=Path.Combine(args[0],"fleet-proof-"+Guid.NewGuid().ToString("N"));Directory.CreateDirectory(dir);
         Console.WriteLine("FleetDrive35 actual C# deterministic route proof (managed, not Unity Player).");
         Profiles();Probe(dir);float empty=EmptyAcceleration();Trip(dir,FleetJourney35.Freight,empty);Trip(dir,FleetJourney35.Passenger,empty);Journal(dir);

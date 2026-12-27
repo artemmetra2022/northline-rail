@@ -1,11 +1,11 @@
 using UnityEngine;
 namespace RailSim {
     // Cinematic modes have no authority over a train. Persistent slots keep legacy indices 0..4 unchanged.
-    internal enum Lens39 { Platform,Trackside,Side,Roof,Passenger,Free,Locomotive }
+    internal enum Lens39 { Platform,Trackside,Side,Roof,Passenger,Free,Locomotive,Collector }
     internal sealed class RailCamera39 {
         int last=-1,platform=-1;
         float anchor,freeS,freeX,freeY,orbit,zoom;
-        static readonly string[] Names={"Платформа","У путей","Сбоку","С крыши","Салон","Свободная","Локомотив"};
+        static readonly string[] Names={"Платформа","У путей","Сбоку","С крыши","Салон","Свободная","Локомотив","Контакт"};
         internal static string Name(Lens39 m)=>Names[(int)m];
         internal static int Nearest(float s,bool halt,bool cape){
             int best=0;void Maybe(int n){if(Mathf.Abs(s-n)<Mathf.Abs(s-best))best=n;}
@@ -36,7 +36,8 @@ namespace RailSim {
                 ((Input.GetKey(KeyCode.UpArrow)?1:0)-(Input.GetKey(KeyCode.DownArrow)?1:0))*k/.15f,yaw,pitch);
         }
         internal void Place(Lens39 mode,Camera eye,RailRoute rail,float s,bool backward,float end,bool halt,bool cape,
-            float locoLen, Transform coach,bool doubleDeck,float yaw,float pitch,bool input){
+            float locoLen, Transform coach,bool doubleDeck,float yaw,float pitch,bool input,
+            Transform collector,float shoeZ){
             bool fresh=(int)mode!=last;var p=rail.At(s);float sign=backward?-1:1;
             if(fresh){last=(int)mode;orbit=mode==Lens39.Side?34:Mathf.Max(26,locoLen*.96f);zoom=55;
                 anchor=s+sign*48;platform=Nearest(s,halt,cape);freeS=s-14;freeX=9;freeY=6;}
@@ -59,6 +60,13 @@ namespace RailSim {
                     // Watch from the non-platform side of the main line, beyond parallel traffic.
                     point=Countryside.Surface(rail,-13,anchor)+Vector3.up*2.35f;
                     rot=Quaternion.LookRotation(target-point,Vector3.up)*Quaternion.Euler(pitch,yaw,0);break;
+                case Lens39.Collector:
+                    // Frame the entire head and its travel, without following the
+                    // wire's side-to-side stagger or jumping when contact is lost.
+                    target=collector.TransformPoint(new Vector3(0,5.63f,shoeZ));
+                    var orbitAngle=collector.rotation*Quaternion.Euler(-Mathf.Clamp(14+pitch,4,50),144+yaw,0);
+                    point=target+orbitAngle*Vector3.forward*3.65f;
+                    rot=Quaternion.LookRotation(target-point,collector.up);break;
                 case Lens39.Roof:
                     point=P(p,.0f,locoLen>32?5.60f:5.07f,sign*(locoLen*.5f-3));
                     rot=p.Rotation*Quaternion.Euler(6+pitch,(backward?180:0)+yaw,0);break;

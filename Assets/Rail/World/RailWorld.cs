@@ -352,6 +352,7 @@ namespace RailSim
             h.Set(at==GameBlock39.WestEnd?Aspect.Stop:Aspect.Clear);returning39.Add((h,at));return h;
         }
         internal void FleetSignals39(FleetDrive35 r,float front,float tail){
+            if(meeting&&loopRoot!=null)highPoints.Set(r.OnSiding?0:1);
             float clock=r.Elapsed;foreach(var lamp in controlled){
                 var a=GameBlock39.Head(lamp.at,1,true,Aspect.Clear,tail,front,true,false,0,0);
                 lamp.head.Animate39(a,GameBlock39.Blink(a,lamp.at),clock);
@@ -373,7 +374,7 @@ namespace RailSim
             controlled.Add((head,d));if(d!=CapePlan.Exit)BackSignal39(m,d);
         }
 
-        CrossVisual38 crossingVis;internal void RoadState38(Crossing38 r){crossingVis?.Present(r);}
+        CrossVisual38 crossingVis;internal void RoadState38(Crossing38 r,float cleared=-1){crossingVis?.Present(r,cleared);}
         void OnDestroy()
         {
             if(pedestrians37!=null)foreach(var a in pedestrians37)a.Dispose();pack37?.Dispose();workers?.Dispose();

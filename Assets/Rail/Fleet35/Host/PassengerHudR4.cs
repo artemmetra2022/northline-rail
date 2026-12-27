@@ -145,7 +145,7 @@ namespace RailSim {
             stop709=Label(trip,"",20,89,434,29,17,Sea709);
             focus709=Key709(page,"Пульт",Width-350,20,93,68,host.FocusPassengerR4,Panel709,Sea709,16);
             var cameraKey=Key709(page,host.Extended39?host.ViewName:"Камера",Width-248,20,142,68,host.CameraNext,Panel709,Frost709);
-            CameraHold(cameraKey,13,()=>host.CameraIndex,host.CameraLabel,host.CanUseCamera,host.SelectCamera);
+            CameraHold(cameraKey,14,()=>host.CameraIndex,host.CameraLabel,host.CanUseCamera,host.SelectCamera);
             lights709=Key709(page,"Фары",Width-248,98,107,48,host.Owner.ToggleHeadlamps,Panel709,Sea709,17);
             wipers709=Key709(page,"Щётки",Width-132,98,112,48,host.Owner.ToggleWeatherWipers,Panel709,Sea709,17);
             float minimum=Mathf.CeilToInt(44f/CanvasUnit30());var pause=Box(page,Width-90,20,Mathf.Max(70,minimum),Mathf.Max(68,minimum),Panel709).rectTransform;Button(pause,host.Pause);
@@ -178,6 +178,13 @@ namespace RailSim {
             Set(aspect709,r.Direction*r.CabSign39<0?"Задний ход":(a==Aspect.Clear?"Зелёный":a==Aspect.Caution?"Жёлтый":"Красный")+"  ·  "+Fmt(range));
             bar709.sizeDelta=new Vector2(434*Mathf.Clamp01(r.Return39?1-r.Position/CapePlan.End:r.Position/CapePlan.End),3);
             Set(stop709,"№709  ·  "+(r.StopIndex+1)+"/"+r.StopCount+"  ·  "+(r.DoorsLocked?"Двери заперты":"Посадка / высадка"));
+            if(r.Duty==Duty40.Late){
+                if(r.Kmh>r.MaxKmh-2)v709.color=Amber709;
+                Set(timer709,"− "+Clock35(r.SecondsLeft));timer709.color=r.SecondsLeft<=60?Coral709:Amber709;
+                int delay=r.DelaySeconds;
+                Set(stop709,(delay>0?"Опоздание ":"Запас ")+Mathf.Abs(delay)+" с   ·   "+(r.StopIndex+1)+"/"+r.StopCount+"   ·   без превышений");
+                if(r.Phase==FleetPhase35.Running)Set(aspect709,aspect709.text+"  ·  цель "+Mathf.FloorToInt(r.AdvisoryKmh)+" км/ч");
+            }
             powerHandle709.anchoredPosition=new Vector2(15,-286+r.Power*212);
             brakeHandle709.anchoredPosition=new Vector2(15,-286+r.Brake*212);
             Set(traction709,Mathf.RoundToInt(100*r.Power)+"%");Set(brake709,Mathf.RoundToInt(100*r.Brake)+"%");

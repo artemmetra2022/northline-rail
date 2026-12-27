@@ -9,7 +9,7 @@ namespace RailSim
     public enum FleetDoor35 : byte { Locked, Opening, Open, Closing }
     public enum FleetPhase35 : byte { Start, Running, Stop, Final, Complete }
 
-    public sealed class FleetDrive35
+    public sealed partial class FleetDrive35
     {
         public const float StepSeconds=.02f;
         public const int PantographTicks=100, OpenTicks=80, CloseTicks=90, BoardTicks=300, CargoTicks=200;
@@ -71,7 +71,7 @@ namespace RailSim
         public float PantographBTravel=>pantoB/(float)PantographTicks;
         public bool ContactA=>contactA&&raiseA&&pantoA==PantographTicks;
         public bool ContactB=>Freight&&contactB&&raiseB&&pantoB==PantographTicks;
-        public bool TractionAvailable=>!Finished&&phase==FleetPhase35.Running&&DoorsLocked&&direction!=0&&!emergency&&(ContactA||ContactB);
+        public bool TractionAvailable=>!Hold40&&!Finished&&phase==FleetPhase35.Running&&DoorsLocked&&direction!=0&&!emergency&&(ContactA||ContactB);
         public float EffectiveTraction=>TractionAvailable&&brake<.08f&&cylinder<.14f&&aux38<.08f&&auxCylinder38<.14f?power:0;
         float aux38,auxCylinder38; bool rearDuty38;
         public float Aux38=>aux38;public float AuxCylinder38=>auxCylinder38;
@@ -80,7 +80,7 @@ namespace RailSim
         public bool Return39 {get;private set;}
         bool driver39;
         public int CabSign39=>Return39?-1:1;
-        public bool CanTurn39=>!Rescue&&Complete&&DoorsLocked&&Stopped&&Math.Abs(position-Target)<=StopTolerance;
+        public bool CanTurn39=>!OneOff&&Complete&&DoorsLocked&&Stopped&&Math.Abs(position-Target)<=StopTolerance;
         public bool Turn39(){
             if(!CanTurn39)return false;
             Return39=!Return39;rearDuty38=Freight&&Return39;direction=CabSign39;
@@ -90,7 +90,7 @@ namespace RailSim
             power=aux38=0;brake=1;dwell=doorTick=overspeed=overruns=0;
             return true;
         }
-        public void SetObserver39(bool on){if(!Finished&&(!emergency||!on)){Observer39=on;if(on)power=0;}}
+        public void SetObserver39(bool on){if(!OneOff&&!Finished&&(!emergency||!on)){Observer39=on;if(on)power=0;}}
         void Pilot39(){
             if(!Observer39)return;driver39=true;
             try{
@@ -115,7 +115,7 @@ namespace RailSim
         // An optional station movement on a physically separate, buffer-ended track. No main-route authority is issued.
         int shuntAt37=-1;
         public bool ShuntRequested37=>shuntAt37>=0;
-        public bool ShuntAvailable37=>!Rescue&&!ShuntRequested37&&!Finished&&!emergency&&Stopped&&power==0&&brake>=.5f&&Math.Abs(Position)<3;
+        public bool ShuntAvailable37=>!OneOff&&!ShuntRequested37&&!Finished&&!emergency&&Stopped&&power==0&&brake>=.5f&&Math.Abs(Position)<3;
         public bool RequestShunt37(){if(!ShuntAvailable37)return false;shuntAt37=ticks;return true;}
         public float ShuntTime37=>shuntAt37<0?-1:(ticks-shuntAt37)*StepSeconds;
         public static float ShuntDistance37(float elapsed){
@@ -145,14 +145,14 @@ namespace RailSim
             if(!Coupled){Coupled=true;direction=1;brake=1;}
             else {phase=FleetPhase35.Complete;brake=1;direction=0;}
         }
-        public float MassKg=>Rescue?FleetProfile36.VL85Mass+(Coupled?45000f:0f):FleetProfile36.Mass(Freight,loaded);
+        public float MassKg=>Rescue?FleetProfile36.VL85Mass+(Coupled?45000f:0f):JobMass;
         public int StopIndex=>stop;
         public int StopCount=>Stops.Length;
         int Location39=>Return39?Stops.Length-1-stop:stop;
-        public float Target=>Stops[Location39];
+        public float Target=>JobTarget;
         public float DistanceToTarget=>Target-Position;
-        public string TargetName=>Names[Location39];
-        public float MaxKmh=>Rescue?(Coupled?Math.Min(40,CapePlan.Limit(Position)):5):Math.Min(CapePlan.Limit(Position),Freight?85:100);
+        public string TargetName=>JobLocation;
+        public float MaxKmh=>Rescue?(Coupled?Math.Min(40,CapePlan.Limit(Position)):5):Math.Min(CapePlan.Limit(Position),DutyLimit);
         // Conservative GAME driver hint only. Looks ahead to board restrictions
         // and the required stop; it never applies brakes or controls the vehicle.
         static readonly float[] advisoryMarks={360,1180,1610,2220,2650,3160,4540,5030};
@@ -175,7 +175,8 @@ namespace RailSim
                     int limit=i==0?60:advisoryLimits[i-1];
                     want=Math.Min(want,Math.Sqrt(Math.Pow(Math.Min(limit,Freight?85:100)/3.6,2)+2*.44*Math.Max(0,d-12)));
                 }
-                if(remain<90)want=Math.Min(want,Math.Max(.64,.075*(remain-1.75)));
+                if(Duty==Duty40.Late&&remain<20)want=Math.Min(want,Math.Max(.9,.19*(remain-1.6)));
+                else if(Duty!=Duty40.Late&&remain<90)want=Math.Min(want,Math.Max(.64,.075*(remain-1.75)));
                 return remain<=2.1?0:(float)(want*3.6);
             }
         }
@@ -185,7 +186,7 @@ namespace RailSim
         public int Score=>failed?0:(int)Math.Max(0L,100L-(overspeed/100L)-overruns*5L);
         // Entire 44.9 m pair remains inside the parallel (7.2 m lateral) corridor.
         // At west and east limits there is >7 m buffer even with a 46 m bounding envelope.
-        public bool OpposingActive=>true;
+        public bool OpposingActive=>Duty!=Duty40.Shunt;
         public float OpposingChain=>MeetPlan.Chain((float)oppArc);
         public float OpposingDistance=>Math.Max(0,MeetPlan.Arc(OpposingStart)-(float)oppArc);
         public float OpposingSpeed=>oppSpeed;
@@ -204,6 +205,7 @@ namespace RailSim
                     if(!Coupled)return "Сдайте назад к трамваю • до 5 км/ч";
                     return TowGap<0?"Вернитесь к метке":"Остановитесь у метки • допуск 3 м";
                 }
+                if(Duty!=Duty40.Regular){var hint=JobNotice();if(hint!=null)return hint;}
                 if(Failed)return "Граница маршрута пройдена. Рейс завершён.";
                 if(Complete&&Return39)return Freight?"Порожний состав вернулся на Сосновую.":"Обратный рейс завершён на Сосновой.";
                 if(Complete)return Freight?"Уголь доставлен и выгружен. Рейс завершён.":"Пассажирский рейс завершён.";
@@ -283,6 +285,7 @@ namespace RailSim
         void RoadInputs38(out bool request,out bool occupy){
             float lo=FleetProfile36.Tail(Freight,Position),hi=FleetProfile36.Front(Freight,Position);
             if(Rescue)lo=Position-FleetProfile36.FreightLead*.5f-(Coupled?34.2f:0);
+            if(Duty==Duty40.Double)lo-=FleetProfile36.FreightLead;
             float ol=OpposingChain-FleetProfile36.FreightLead*.5f,oh=OpposingChain+FleetProfile36.FreightLead*.5f;
             request=Crossing38.Wants(lo,hi,Speed)||Crossing38.Wants(ol,oh,-oppSpeed);occupy=Crossing38.Overlap(lo,hi)||Crossing38.Overlap(ol,oh);
         }
@@ -300,15 +303,19 @@ namespace RailSim
             cylinder=Approach(cylinder,aim,StepSeconds*(emergency?4.5f:aim>cylinder?1.4f:2.2f));
             air=Unit(air+StepSeconds*(aim<.15f?.036f:.007f)-Math.Max(0,cylinder-prior)*(emergency?.28f:.19f));
             if(Freight)auxCylinder38=Approach(auxCylinder38,aux38,StepSeconds*1.6f);
-            OpposingStep();
+            if(OpposingActive)OpposingStep();
+            if(Duty==Duty40.Late&&Serving&&StepJob())return;
             if(Serving){Service();return;}
+            if(Hold40){speed=power=acceleration=0;brake=1;StepJob();return;}
             double mass=MassKg,velocity=speed;
-            double grade=Rescue?Line.Grade(Position):FleetProfile36.Grade(Freight,loaded,Position);
+            double grade=JobGrade();
             double engine=(Freight?340000:214000)*EffectiveTraction;
             engine=Math.Min(engine,(Freight?8.3e6:4.8e6)*EffectiveTraction/Math.Max(1,Math.Abs(velocity)));
+            if(HelperLive)engine*=2;
+            if(Duty==Duty40.Storm)engine*=.8;
             double drive=engine*direction-mass*9.81*grade;
             double drag=mass*9.81*.0018+Math.Abs(velocity)*Math.Abs(velocity)*50;
-            double brakeForce=(Rescue?FleetProfile36.VL85Mass*.98f:FleetProfile36.ServiceForce(Freight,loaded))*(emergency?1.45:1)*cylinder*(.45+.55*air);
+            double brakeForce=BrakeCapacity()*(emergency?1.45:1)*cylinder*(.45+.55*air);
             // Independent locomotive brake adds only the remaining available force on the locomotive axles.
             if(Freight&&auxCylinder38>cylinder)brakeForce+=FleetProfile36.VL85Mass*.98f*(auxCylinder38-cylinder)*(.45+.55*air);
             double resistance=drag+brakeForce;
@@ -334,6 +341,7 @@ namespace RailSim
                 if(failed){phase=FleetPhase35.Complete;speed=power=0;brake=1;}
                 return;
             }
+            if(Duty!=Duty40.Regular&&StepJob())return;
             if((position-Target)*CabSign39>StopTolerance&&!overshot){overshot=true;if(overruns<int.MaxValue)overruns++;}
             if(position<-46||position>CapePlan.End+26)
             {failed=true;phase=FleetPhase35.Complete;speed=0;power=0;brake=1;contactA=contactB=false;return;}

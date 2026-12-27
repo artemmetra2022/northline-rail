@@ -6,7 +6,7 @@ namespace RailSim
 
     public sealed partial class NorthLine : MonoBehaviour
     {
-        enum View { Cab, Front, Chase, Panorama, Doors, Platform39, Trackside39, Side39, Roof39, Passenger39, Free39, Loco39 }
+        enum View { Cab, Front, Chase, Panorama, Doors, Platform39, Trackside39, Side39, Roof39, Passenger39, Free39, Loco39, Collector40 }
 
         public Trip Run { get; private set; }
         public ScreenMode Page { get; private set; }
@@ -125,7 +125,7 @@ namespace RailSim
         public void CycleCamera()
         {
             int n=CameraIndex;
-            do { n=(n+1)%12; } while(!CanUseCamera(n));
+            do { n=(n+1)%13; } while(!CanUseCamera(n));
             SelectCamera(n);
         }
         public void ToggleDoorCamera() {SetView(DoorCamera ? View.Cab : View.Doors);ui.RefreshDrivingView();ObservePracticeCamera31();}
@@ -321,6 +321,8 @@ namespace RailSim
             float doors=Page==ScreenMode.Running && !Run.DoorsLocked?Mathf.Lerp(previousDoor,Run.DoorTravel,t):Run.DoorTravel;
             crowd.Present(Run,metres,doors,Page==ScreenMode.Running?Mathf.Clamp01(t):0f,eye.transform.position,Ultra,Page==ScreenMode.Running || Page==ScreenMode.Menu?Time.unscaledDeltaTime:0,RenderPressure);
             consist.UpdateDetail(eye.transform.position, Ultra,RenderPressure);
+            var fx=StartArcs40(Page==ScreenMode.Running);
+            if(fx!=null){fx.Passenger(consist,Run.Speed,Run.TractionPower,Run.PantographInContact&&Run.PantographRaisedCommand);fx.End();}
             bool mixed39=false;SourceMix39(metres,ref mixed39);if(!mixed39)railAudio.Mix(Run, Sound && Page == ScreenMode.Running, view == View.Cab);
         }
 
@@ -352,7 +354,8 @@ namespace RailSim
 
             if(Extended39){
                 if(view==View.Platform39&&!RailCamera39.Available(Lens39.Platform,true,metres,Run.Local,Run.Coastal))SetView(View.Trackside39);
-                cinema39.Place((Lens39)((int)view-5),eye,route,metres,Run.Reversing,Run.EndMark,Run.Local,Run.Coastal,RollingStock.LocoLength,consist.FirstCoach,false,yaw,pitch,Page==ScreenMode.Running);return;
+                cinema39.Place((Lens39)((int)view-5),eye,route,metres,Run.Reversing,Run.EndMark,Run.Local,Run.Coastal,RollingStock.LocoLength,consist.FirstCoach,false,yaw,pitch,Page==ScreenMode.Running,
+                    consist.CoachBody(0),PantographGeometry35.StripZ);return;
             }
             if (view == View.Doors)
             {
@@ -377,6 +380,7 @@ namespace RailSim
 
         void OnDestroy()
         {
+            arcs?.Dispose();EndStorm40();
             screenRequest34.Dispose();otherTrain?.Dispose();weatherFx?.Dispose();
             Art.Dispose();
             Screen.sleepTimeout = SleepTimeout.SystemSetting;

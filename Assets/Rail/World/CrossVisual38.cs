@@ -76,14 +76,15 @@ namespace RailSim {
                 }
             }return m.Flush(group,"Легковой автомобиль",terrain).transform;
         }
-        internal void Present(Crossing38 r){last=r;if(group.gameObject.activeSelf)Draw();}
+        float cleared40=-1;
+        internal void Present(Crossing38 r,float cleared=-1){cleared40=cleared;last=r;if(group.gameObject.activeSelf)Draw();}
         void Draw(){
             float phase=last.Raised;int gate=last.Started?last.Gate:Crossing38.Travel;if(gate!=lastGate){
                 lastGate=gate;float u=phase*(CrossData38.Curve.Length-1);int i=Mathf.Min(CrossData38.Curve.Length-2,(int)u);float angle=Mathf.Lerp(CrossData38.Curve[i],CrossData38.Curve[i+1],u-i);
                 armA.localRotation=Quaternion.Euler(angle,0,0);armB.localRotation=Quaternion.Euler(-angle,0,0);
             }
             int state=last.Lit?last.LeftLit?1:2:0;if(state!=lastLights){lastLights=state;for(int i=0;i<4;i++)lights[i].sharedMaterial=state==1+(i%2)?lensOn:lensOff;}
-            PoseCar(carA,last.Started?last.PosA:-46,1);PoseCar(carB,last.Started?last.PosB:-68,-1);
+            PoseCar(carA,cleared40>=0?Mathf.SmoothStep(0,22,cleared40):last.Started?last.PosA:-46,1);PoseCar(carB,last.Started?last.PosB:-68,-1);
         }
         float[] hCache=new float[185];bool sampled;
         void PoseCar(Transform car,float travel,int dir){

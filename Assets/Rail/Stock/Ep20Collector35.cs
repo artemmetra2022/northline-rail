@@ -21,11 +21,17 @@ namespace RailSim {
  float s=chainage+PantographGeometry35.StripZ;int span=Mathf.FloorToInt(s/50f)*50;float strip=PantographGeometry35.StripZ;Vector3 result=Vector3.zero;float best=float.PositiveInfinity;
  for(int d=span-50;d<=span+50;d+=50){float x=d%100==0?.21f:-.21f;var a=route.At(d);var b=route.At(d+50);Vector3 p=a.Position+a.Rotation*new Vector3(x,PantographGeometry35.WireHeight,0);Vector3 q=b.Position+b.Rotation*new Vector3(-x,PantographGeometry35.WireHeight,0);Vector3 cross=Vector3.Cross(Vector3.up,q-p).normalized;Vector3 down=-Vector3.Cross(q-p,cross).normalized*PantographGeometry35.WireHalfThickness;p=body.InverseTransformPoint(p+down);q=body.InverseTransformPoint(q+down);float t=(strip-p.z)/(q.z-p.z);float e=Mathf.Abs(t-Mathf.Clamp01(t));if(e<best){best=e;result=Vector3.Lerp(p,q,Mathf.Clamp01(t));}}
  return result;}
+ internal Vector3 ContactPoint{get;private set;}
+ internal bool Touching{get;private set;}
  internal void Present(RailRoute route,float chainage,float travel,JourneyId journey=JourneyId.Clear){
  float along=chainage+PantographGeometry35.StripZ;
  bool wire=along>=PantographGeometry35.MinWire&&along<=(CapePlan.Coastal(journey)?PantographGeometry35.CoastWireEnd:PantographGeometry35.BaseWireEnd);
  float stroke=PantographGeometry35.Gap(travel);CurrentGap=wire?stroke:float.PositiveInfinity;
- float top=wire?Mathf.Clamp(WireBelow(route,body,chainage).y,PantographGeometry35.MinSpringHeight,PantographGeometry35.MaxSpringHeight):PantographGeometry35.MaxSpringHeight;
+ Vector3 local=wire?WireBelow(route,body,chainage):Vector3.zero;
+ ContactPoint=body.TransformPoint(local);
+ Touching=wire&&Mathf.Abs(local.x)<=PantographGeometry35.ShoeHalfWidth&&stroke<=PantographGeometry35.ContactTolerance
+     &&local.y>=PantographGeometry35.MinSpringHeight&&local.y<=PantographGeometry35.MaxSpringHeight;
+ float top=wire?Mathf.Clamp(local.y,PantographGeometry35.MinSpringHeight,PantographGeometry35.MaxSpringHeight):PantographGeometry35.MaxSpringHeight;
  SetHeight(top-stroke);
  }
  void SetHeight(float top){if(!float.IsNaN(lastTop)&&Mathf.Abs(top-lastTop)<.00025f)return;lastTop=top;head.localPosition=new Vector3(0,top,PantographGeometry35.ShoeZ);

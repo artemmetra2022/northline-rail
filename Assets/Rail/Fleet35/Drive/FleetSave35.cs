@@ -96,7 +96,7 @@ namespace RailSim
         }
         public bool Save(FleetDrive35 drive)
         {
-            if(drive==null)return false;
+            if(drive==null||drive.OneOff)return false;
             byte[] payload=drive.Capture();
             if(!FleetDrive35.Restore(payload,drive.Kind,out _))return false;
             return Write(drive.Kind,payload,false);

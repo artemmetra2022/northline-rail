@@ -12,6 +12,8 @@ namespace RailSim {
  static StockModel[] shared;static Texture2D texture;static Material painted,glass,rods;
  readonly Transform root;readonly Section[] sections=new Section[2];readonly Dictionary<string,Part> parts=new Dictionary<string,Part>();
  readonly Material[] white=new Material[2],red=new Material[2];
+ internal Vector3 PointA{get;private set;}internal Vector3 PointB{get;private set;}
+ internal bool EastSiding;
  RailRoute wireRoute;bool westbound,disposed;float minWire=-350f,maxWire=5450f;
  int selectedCab=-1;bool lightsSet,lastOn,lastReverse;Vl85Cab38 cab38; internal Transform CabTransform38=>cab38?.Root; internal Vector3 CabAnchor38(string role,Vector3 offset)=>cab38.WorldAnchor38(role,offset);
  internal Transform Body=>sections[0].Body;internal Transform RearBody=>sections[1].Body;
@@ -76,7 +78,7 @@ namespace RailSim {
   if(approximate>=minWire-1f&&approximate<=maxWire+1f){
    int span=Mathf.FloorToInt(approximate/50f)*50;
    for(int d=span-50;d<=span+50;d+=50){if(d<minWire||d+50>maxWire)continue;float x=d%100==0?.21f:-.21f;TrackPose p=wireRoute!=null?wireRoute.At(d):track(d),q=wireRoute!=null?wireRoute.At(d+50):track(d+50);AddSpan(body,shoe,WireEnd(p,x),WireEnd(q,-x),.011f,ref result);}
-   if(westbound&&wireRoute!=null&&approximate>MeetPlan.LowJoin-55&&approximate<MeetPlan.HighJoin+55){
+   if((westbound||EastSiding)&&wireRoute!=null&&approximate>MeetPlan.LowJoin-55&&approximate<MeetPlan.HighJoin+55){
     int siding=MeetPlan.LowJoin+Mathf.FloorToInt((approximate-MeetPlan.LowJoin)/50f)*50;
     for(int d=siding-50;d<=siding+50;d+=50){if(d<MeetPlan.LowJoin||d>=MeetPlan.HighJoin)continue;int e=Math.Min(MeetPlan.HighJoin,d+50);if(d<minWire||e>maxWire)continue;AddSpan(body,shoe,PassingWay.Contact(wireRoute,d),PassingWay.Contact(wireRoute,e),.010f,ref result);}
    }
@@ -92,6 +94,8 @@ namespace RailSim {
    var spin=RollingStock.WheelSpin(rollMetres,TreadRadius);
    for(int k=0;k<3;k++){float d=k==0?TruckSpan:k==1?(rear?-.006975f:.006975f):-TruckSpan;Chord(track,along+d,WheelSpan).Apply(s.Trucks[k].Node);s.Wheels[2*k].Node.localRotation=spin;s.Wheels[2*k+1].Node.localRotation=spin;}
    var sample=Sample(pose,track,along,rear,rear?pantoB:pantoA);s.Shoe.Node.localPosition=new Vector3(0,sample.Top,rear?-ShoeZ:ShoeZ);s.Lift.SetHeight(sample.Top);
+   Vector3 point=pose.Centre+pose.Rotation*new Vector3(sample.X,sample.WireBelow,rear?-ShoeZ:ShoeZ);
+   if(rear)PointB=point;else PointA=point;
    if(rear){ContactB=sample.Contact;ContactTopB=sample.Top;}else{ContactA=sample.Contact;ContactTopA=sample.Top;}
    var dp=pose.Local(eye);var edge=new Vector3(Mathf.Max(0,Mathf.Abs(dp.x)-1.75f),Mathf.Max(0,Mathf.Abs(dp.y-3f)-3.4f),Mathf.Max(0,Mathf.Abs(dp.z)-12.8f));SetLevel(s,selectedCab==i?0:VisualPlan.StockDetail(edge.magnitude,s.Level,ultra,0));
   }

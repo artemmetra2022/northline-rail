@@ -26,7 +26,7 @@ namespace RailSim {
         progress38=Label(way,"",12,43,353,27,17,Brass38);sec38=Label(way,"",12,72,353,23,15,Mint38,true);
         desk38=Key709(p,"Пульт",w-324,16,101,70,host.Desk38,Enamel38,Mint38,18);
         cam38=Key709(p,"Камера",w-216,16,111,70,host.CameraNext,Enamel38,Cream38,18);
-        CameraHold(cam38,13,()=>host.CameraIndex,host.CameraLabel,host.CanUseCamera,host.SelectCamera);
+        CameraHold(cam38,14,()=>host.CameraIndex,host.CameraLabel,host.CanUseCamera,host.SelectCamera);
         Key709(p,"Пауза",w-97,16,79,70,host.Pause,Enamel38,Cream38,15);
         pA38=Key709(p,"ТП I",18,122,105,66,()=>host.Key38(VlKey38.PantoA),Enamel38,Mint38,15);
         pB38=Key709(p,"ТП II",132,122,108,66,()=>host.Key38(VlKey38.PantoB),Enamel38,Mint38,15);
@@ -58,6 +58,19 @@ namespace RailSim {
         Set(ta38,"ПОЗ. "+Mathf.RoundToInt(r.Power*12));Set(tb38,Mathf.RoundToInt(r.Brake*100)+"%");ahead38.color=host.LocalGear38>0?Mint38:Muted;back38.color=host.LocalGear38<0?Mint38:Muted;
         Set(load38,r.CargoCommandAvailable?(r.Loaded?"Выгрузить уголь":"Погрузить уголь"):r.ServiceProgress>0&&r.ServiceProgress<1?"Операция "+Mathf.RoundToInt(100*r.ServiceProgress)+"%":r.Loaded?"Груз принят":"Порожний");Set(em38,r.Emergency&&r.Stopped?"Сброс ЭКСТР":"Экстр.");Show709(stat38.transform.parent.gameObject,!d&&host.StationNear37);Show709(shunt38.transform.parent.gameObject,host.View==FleetView35.Station&&host.StationShuntReady37);
         if(r.Rescue){Set(load38,r.Coupled?"Отцепить":"Сцепить");load38.color=r.TowReady?Mint38:Brass38;}
+        if(r.CustomJob){
+            float gap=r.DistanceToTarget;
+            string distance=(gap<0?"← ":"→ ")+Mathf.Abs(gap).ToString(Mathf.Abs(gap)<10?"0.0":"0")+" м";
+            Set(route38,r.TargetName+"   "+distance);
+            string hint=r.MissionTitle+"  ·  "+Mathf.RoundToInt(r.MassKg/1000f)+" т";
+            if(r.PickingUp&&Mathf.Abs(gap)<25)hint="Перед касанием • не более 3 км/ч";
+            else if(r.Duty==Duty40.Shunt)hint="Манёвры  ·  "+r.WagonCount40+" / 4 вагонов  ·  путь "+(r.OnSiding?"II":"I");
+            if(r.Duty==Duty40.Double)hint=(r.HelperLive?"2 × ВЛ85":"ВЛ85 №2 без тяги")+"  ·  "+Mathf.RoundToInt(r.MassKg/1000f)+" т";
+            if(r.Duty==Duty40.Crossing&&r.Stage40<2)hint="До переезда "+Mathf.RoundToInt(r.RoadGap)+" м от носа";
+            if(r.Duty==Duty40.Crossing&&r.Stage40==1)hint="Эвакуация  ·  "+Mathf.RoundToInt(r.RoadClear01*100)+"%";
+            Set(progress38,hint);Set(load38,r.JobButton);load38.color=r.JobReady?Mint38:Brass38;
+        }
+        if(r.Duty==Duty40.Storm)Set(progress38,"Гроза  ·  мокрые рельсы  ·  "+Mathf.RoundToInt(r.MassKg/1000f)+" т");
         string info=host.CabHint38;if(info.Length==0)info=r.Notice;if(info.Length==0&&host.View==FleetView35.Station&&r.ShuntRequested37)info=r.ShuntMessage37;Set(note38,info);Show709(boxnote38.gameObject,info.Length>0);
     }
  }

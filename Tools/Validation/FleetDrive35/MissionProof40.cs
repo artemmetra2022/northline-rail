@@ -1,0 +1,85 @@
+using RailSim;
+using System;
+using System.IO;
+
+static class MissionProof40
+{
+    static void Check(bool value,string label){if(!value)throw new Exception(label);}
+    static void Tick(FleetDrive35 r)
+    {
+        if(r.JobReady)r.JobAction();
+        else if(r.DoorCommandAvailable)r.ToggleDoor();
+        else if(r.CargoCommandAvailable)r.SetLoaded(!r.Loaded);
+        else if(r.Phase==FleetPhase35.Running){
+            float remaining=r.DistanceToTarget*r.Direction;
+            if(r.Duty==Duty40.Shunt&&r.Stage40==1)remaining+=12;
+            float target=Math.Min(r.MaxKmh-2,r.AdvisoryKmh)/3.6f;
+            if(r.Duty==Duty40.Late&&remaining>90)target=Math.Max(0,target-.5f);
+            if(r.PickingUp&&remaining<15)target=.52f;
+            if(r.Duty==Duty40.Shunt&&r.Stage40==1&&remaining<24)target=remaining<3?0:1.4f;
+            float err=target-r.Speed*r.Direction;
+            r.SetPower(0);
+            r.SetBrake(target==0?1:err<-.06f?Math.Min(1,.17f-err*1.35f):0);
+            if(err>.04f)r.SetPower(Math.Min(1,.15f+err));
+        }
+        r.SetHelperContact(true);
+        r.Step(true,true);
+    }
+    static void Drive(Duty40 job,FleetSave35 saves)
+    {
+        var r=FleetDrive35.Mission(job);
+        if(job==Duty40.Late)Check(r.DelaySeconds==45,"initial delay");
+        Check(r.OneOff&&!saves.Save(r)&&!r.RequestShunt37(),"slot isolation");
+        r.SetObserver39(true);Check(!r.Observer39,"manual only");
+        int seen=0;
+        for(int i=0;i<50000&&!r.Finished;i++){
+            seen|=1<<r.Stage40;
+            Tick(r);
+            if(r.OnSiding)Check(!r.OpposingActive,"occupied siding");
+        }
+        Console.WriteLine($"{job} {r.Elapsed:F1}s / {r.Position:F2} m / {r.Score} pts / {r.Notice}");
+        Check(r.Complete&&!r.CanTurn39&&!saves.Save(r),job+" completion, stage "+r.Stage40);
+        if(job==Duty40.Shunt)Check(seen==15&&r.WagonCount40==4,"collect both pairs");
+        if(job==Duty40.Crossing)Check(seen==7&&r.RoadClear01==1,"evacuation");
+        if(job==Duty40.Late)Check(r.StopIndex==3&&r.DoorsLocked&&r.Elapsed<=FleetDrive35.LateBudget&&r.DelaySeconds<=0,"timetable");
+        if(job==Duty40.Storm)Check(r.CargoHandled&&!r.Loaded,"night delivery");
+    }
+    internal static void Run(string dir)
+    {
+        var view=new RunRecord{Trip=new Trip(false).Snapshot(),UtcTicks=638000000000000000L,
+            View=new ViewSnapshot{ViewIndex=12,FrameCap=60}};
+        Check(RunCodec.Decode(RunCodec.Encode(view,3,7),3,7,out var back,out _)==DecodeStatus.Good
+            &&back.View.ViewIndex==12,"contact camera survives resume");
+        view.View.ViewIndex=13;Check(!view.View.Valid,"unknown camera rejected");
+        var saves=new FleetSave35(Path.Combine(dir,"mission-slots"));
+        var ordinary=new FleetDrive35(FleetJourney35.Freight);
+        Check(saves.Save(ordinary),"baseline slot");
+        for(var job=Duty40.Assist;job<=Duty40.Late;job++)Drive(job,saves);
+        Check(saves.TryLoad(ordinary.Kind,out var restored)&&!restored.OneOff&&restored.Position==0,"normal save preserved");
+        var late=FleetDrive35.Mission(Duty40.Late);
+        for(int i=0;i<=FleetDrive35.LateBudget*50;i++)late.Step(true,false);
+        Check(late.Failed,"late with doors closed at origin");
+        foreach(var job in new[]{Duty40.Assist,Duty40.Crossing,Duty40.Shunt,Duty40.Late}){
+            var r=FleetDrive35.Mission(job);
+            for(int i=0;i<15000&&!r.Finished;i++){
+                if(r.DoorCommandAvailable)r.ToggleDoor();
+                r.SetBrake(0);r.SetPower(1);r.Step(true,true);
+            }
+            Check(r.Failed,job+" unsafe approach");
+        }
+        var recovery=FleetDrive35.Recovery();
+        for(int i=0;i<2000&&!recovery.TowReady;i++){
+            recovery.SetBrake(0);recovery.SetPower(recovery.Kmh<3?.18f:0);recovery.Step(true,true);
+        }
+        Check(recovery.TowReady&&!saves.Save(recovery),"Chizhik pickup and slot isolation");
+        recovery.TowAction();Check(recovery.Coupled&&recovery.Direction==1,"Chizhik attached");
+
+        var a=FleetDrive35.Mission(Duty40.Double);var b=FleetDrive35.Mission(Duty40.Double);
+        a.JobAction();b.JobAction();b.SetHelperContact(true);
+        for(int i=0;i<100;i++){
+            a.SetBrake(0);b.SetBrake(0);a.SetPower(1);b.SetPower(1);a.Step(true,true);b.Step(true,true);
+        }
+        Check(b.Kmh>a.Kmh*1.7,"second locomotive supplies force only on contact");
+        Console.WriteLine("PASS 6 missions, failure cases, helper traction and slot isolation");
+    }
+}

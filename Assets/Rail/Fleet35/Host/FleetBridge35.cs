@@ -20,7 +20,7 @@ namespace RailSim
                 var host=new GameObject("Депо • рейсы 0.3.6"); host.transform.SetParent(transform,false);
                 fleet35=host.AddComponent<FleetHost35>();fleet35.Bind(this,route,world,consist,cab,eye,railAudio);
             }
-            FleetLegacyMenuVisible35(false); StopPerformance();enabled=false;
+            FleetLegacyMenuVisible35(false); StopArcs40();StopPerformance();enabled=false;
             otherTrain?.Dispose();otherTrain=new OpposingStock(transform,route,consist);
             crowd.gameObject.SetActive(false);fleet35.OpenHub();
         }
@@ -34,7 +34,7 @@ namespace RailSim
             var oldSweep=cab.WiperSweep;
             cab.AdvanceFleetWipers35(running&&cabVisible?preview:0);
             atmosphere.Step(preview,running?preview:0,oldSweep,cab.WipersEnabled);
-            var options=atmosphere.Choice;sky.Weather(atmosphere.Frame,options,metres);
+            var options=atmosphere.Choice;sky.Weather(atmosphere.Frame,options,metres);StormFrame40(elapsed,running);
             cab.SetLighting(options.CabOn,!options.HeadOff);
             if(!fleet35.IsFreight)consist.WeatherLights(!options.HeadOff,atmosphere.Frame.Wet,fleet35.Run.Return39);
             // Real rain and station lamps still render. The shared windshield overlay is attached to the EP20 only.
@@ -80,9 +80,9 @@ namespace RailSim
             string heading=back?(freight?"ГРУЗОВОЙ / СОСНОВАЯ":"№709 / СОСНОВАЯ"):freight?"ГРУЗОВОЙ  /  БЕЗ ОСТАНОВКИ":"ДВУХЭТАЖНЫЙ  /  СЕВЕРНЫЙ МЫС";
             if(forestHeading&&forestHeading.text!=heading)forestHeading.text=heading;
             if(forestBoard&&(fleetMessage35!=status||forestBoard.text!=status)){fleetMessage35=status;forestBoard.text=status;}
-            // Both main-line switches are straight; the work movement is confined to the parallel part of the siding.
+            // The eastern switch follows the shunting route in FleetSignals39.
             if(meeting&&loopRoot!=null){
-                lowPoints.Set(1);highPoints.Set(1); // Per-direction aspect and occupancy presentation follows in FleetSignals39.
+                lowPoints.Set(1); // Per-direction aspect and occupancy presentation follows in FleetSignals39.
             }
         }
     }
