@@ -32,6 +32,21 @@ jobs:
           large-packages: true
           docker-images: true
           swap-storage: false
+
+      # Restore only within the same editor/platform/runner architecture.
+      - name: Restore Unity Android cache
+        id: unity-cache
+        uses: actions/cache/restore@v4
+        continue-on-error: true
+        with:
+          path: |
+            Library
+            ~/.cache/unity3d/bee
+          key: Northline-Android-6000.3.15f1-${{ runner.os }}-${{ runner.arch }}-v1-${{ hashFiles('Assets/**', 'Packages/**', 'ProjectSettings/**') }}
+          restore-keys: |
+            Northline-Android-6000.3.15f1-${{ runner.os }}-${{ runner.arch }}-v1-
+      - name: Report space before Unity
+        run: df -h .
       - name: Build ARM64 APK
         uses: game-ci/unity-builder@v6
         env:
@@ -50,3 +65,44 @@ jobs:
           name: Northline-Android-${{ github.run_number }}
           path: build/Android/Northline.apk
           if-no-files-found: error
+
+      # Avoid filling the hosted runner while writing the compressed cache.
+      # This runs only after the APK was successfully verified and uploaded.
+      - name: Assess cache size and free space
+        id: cache-budget
+        if: steps.unity-cache.outputs.cache-hit != 'true'
+        continue-on-error: true
+        shell: bash
+        run: |
+          set -euo pipefail
+          paths=(Library)
+          if [[ -d "$HOME/.cache/unity3d/bee" ]]; then
+            paths+=("$HOME/.cache/unity3d/bee")
+          fi
+          [[ -d Library ]] || { echo "save=false" >> "$GITHUB_OUTPUT"; exit 0; }
+          # GameCI's Linux image can create root-owned caches.
+          sudo chown -R "$(id -u):$(id -g)" "${paths[@]}"
+          size=$(du -smc "${paths[@]}" | tail -1 | cut -f1)
+          free=$(df -Pm . | awk 'NR==2 {print $4}')
+          if (( free < size + 768 )); then
+            docker image rm unityci/editor:ubuntu-6000.3.15f1-android-4.0.0 || true
+            free=$(df -Pm . | awk 'NR==2 {print $4}')
+          fi
+          echo "Cache: ${size} MiB, free space: ${free} MiB" >> "$GITHUB_STEP_SUMMARY"
+          # Keep each cache under 5 GiB uncompressed; do not increase the account quota.
+          if (( size > 0 && size <= 5120 && free >= size + 768 )); then
+            echo "save=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "save=false" >> "$GITHUB_OUTPUT"
+            echo "Cache skipped: size or disk-space guard." >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: Save reusable Unity Android cache
+        if: steps.unity-cache.outputs.cache-hit != 'true' && steps.unity-cache.outputs.cache-primary-key != '' && steps.cache-budget.outputs.save == 'true'
+        uses: actions/cache/save@v4
+        timeout-minutes: 6
+        continue-on-error: true
+        with:
+          path: |
+            Library
+            ~/.cache/unity3d/bee
+          key: ${{ steps.unity-cache.outputs.cache-primary-key }}
