@@ -56,16 +56,16 @@ namespace RailSim
 
         string AudioText => game.Sound ? "Звук вкл." : "Звук выкл.";
 
-        void Options(RectTransform root, float x, float y)
+        void Options(RectTransform root, float x, float y,float height)
         {
-            Key(root,"Графика",x,y,135,56,OpenGraphics,Slate,Sea,19);
-            sound = Key(root, AudioText, x + 144, y, 150, 56, () =>
+            Key(root,"Графика",x,y,135,height,OpenGraphics,Slate,Sea,19);
+            sound = Key(root, AudioText, x + 144, y, 150, height, () =>
             {
                 game.ToggleSound();
                 sound.text = AudioText;
                 RefreshSaveText();
             }, Slate, Frost, 19);
-            frameCap = Key(root, $"{game.FrameCap} FPS", x + 303, y, 154, 56, () =>
+            frameCap = Key(root, $"{game.FrameCap} FPS", x + 303, y, 154, height, () =>
             {
                 game.CycleFrameCap();
                 // A new cap starts a fresh timing window; never leave frozen
@@ -76,7 +76,7 @@ namespace RailSim
             }, Slate, Amber, 19);
         }
 
-        partial void FleetMenuEntry35(RectTransform root,float x,float y,float width);
+        partial void FleetMenuEntry35(RectTransform root,float x,float y,float width,float height);
 
         bool journeyPicker, menuTimetable, cabPicker;
         bool CompactMenu => game && game.Page == ScreenMode.Menu && !practiceHub31 &&
@@ -104,15 +104,19 @@ namespace RailSim
             bool stacked=Width<1100;
             const float left=0;
             float top=0;
-            float scale=stacked?1f:.88f;
-            float panelHeight=game.ShowResumePanel?758:616;
-            float y=stacked?Height-panelHeight-24:(Height-panelHeight*scale)*.5f;
+            // Size the actual title-to-action span against the safe area, including a possible resume card.
+            float y=Mathf.Clamp(Height*.021f,12,30);
+            float natural=game.ShowResumePanel?689:547;
+            float scale=Mathf.Min((Height-2*y)/natural,stacked?(Width-32)/600f:Mathf.Min(1.42f,Width*.62f/600f));
+            float panelHeight=(Height-2*y)/scale;
+            float extra=Mathf.Max(0,panelHeight-natural);
+            float row=extra*.20f,gap=extra*.05f;
             if(stacked)
                 Box(root,-32,y-12,Width+64,Height-y+44,Panel,ShapeType.Plain);
             else
                 Box(root,-180,-100,1030,Height+200,new Color(.02f,.065f,.10f,.94f),ShapeType.Fade);
 
-            var content=Box(root,stacked?(Width-600)*.5f:42,y,600,panelHeight,
+            var content=Box(root,stacked?(Width-600*scale)*.5f:42,y,600,panelHeight,
                 Color.clear,ShapeType.Plain).rectTransform;
             content.localScale=Vector3.one*scale;
             root=content;
@@ -130,8 +134,8 @@ namespace RailSim
                     Label(saved,game.ResumeSource,20,78,560,36,17,Amber);
             }
 
-            float routeY=top+(game.ShowResumePanel?219:77);
-            var route=Box(root,left,routeY,600,255,new Color32(36,56,69,199)).rectTransform;
+            float routeY=top+(game.ShowResumePanel?219:77)+gap;
+            var route=Box(root,left,routeY,600,255+row,new Color32(36,56,69,199)).rectTransform;
             bool coast=CapePlan.Coastal(choice);
             string destination=coast?CapePlan.Name:"Озёрная";
             Label(route,MenuJourneyName(choice),20,12,560,40,29,Frost,true);
@@ -142,21 +146,21 @@ namespace RailSim
             Label(route,details,20,99,560,40,19,Muted);
             int best=PlayerPrefs.GetInt(ServicePlan.RecordKey(choice));
             if(best>0)Label(route,"Рекорд  "+best,20,145,560,29,18,Sea);
-            Key(route,"Сменить рейс",20,190,268,48,OpenJourneyPicker,Ink,Frost,20);
-            Key(route,"Расписание",300,190,280,48,()=>{menuTimetable=true;Rebuild();},Ink,Frost,20);
+            Key(route,"Сменить рейс",20,190,268,48+row,OpenJourneyPicker,Ink,Frost,20);
+            Key(route,"Расписание",300,190,280,48+row,()=>{menuTimetable=true;Rebuild();},Ink,Frost,20);
 
-            float linksY=routeY+270;
-            Key(root,game.ModernEp39?"ЭП20 · Duo2":"ЭП20 · Классика",0,linksY,210,48,
+            float linksY=routeY+270+row+gap;
+            Key(root,game.ModernEp39?"ЭП20 · Duo2":"ЭП20 · Классика",0,linksY,210,48+row,
                 ()=>{cabPicker=true;Rebuild();},Slate,Sea,19);
-            FleetMenuEntry35(root,220,linksY,136);
-            PracticeMenuEntry31(root,366,linksY,234);
-            float optionsY=linksY+62;
-            float actionY=optionsY+72;
-            Options(root,left,optionsY);
-            Key(root,"Погода",left+468,optionsY,132,56,OpenEnvironment,Slate,Sea,19);
-            Key(root,game.ShowResumePanel?"Новый рейс":"Начать рейс",left,actionY,405,66,
+            FleetMenuEntry35(root,220,linksY,136,48+row);
+            PracticeMenuEntry31(root,366,linksY,234,48+row);
+            float optionsY=linksY+62+row+gap;
+            float actionY=optionsY+72+row+gap;
+            Options(root,left,optionsY,56+row);
+            Key(root,"Погода",left+468,optionsY,132,56+row,OpenEnvironment,Slate,Sea,19);
+            Key(root,game.ShowResumePanel?"Новый рейс":"Начать рейс",left,actionY,405,66+row,
                 ()=>game.StartTrip(choice),game.CanResume?Slate:Amber,game.CanResume?Frost:Ink,26);
-            Key(root,"Наблюдать",left+417,actionY,183,66,()=>game.StartTrip39(choice,true),Slate,Sea,20);
+            Key(root,"Наблюдать",left+417,actionY,183,66+row,()=>game.StartTrip39(choice,true),Slate,Sea,20);
         }
 
         void CabMenu(RectTransform page)

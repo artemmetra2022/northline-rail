@@ -82,6 +82,10 @@ namespace RailSim {
                 r.DoorsLocked?"Открыть двери":r.DoorCommandAvailable?"Закрыть двери":"Посадка / высадка");
             load38.color=r.DoorCommandAvailable?Mint38:Brass38;
         }
+        if(r.FreeTem){
+            Set(route38,r.TargetName+"   "+Fmt(Mathf.Abs(r.DistanceToTarget)));
+            Set(progress38,"Свободная поездка  ·  "+(r.Reverse?"к Сосновой":"к Северному Мысу"));
+        }
         if(r.Duty==Duty40.Storm)Set(progress38,"Гроза  ·  мокрые рельсы  ·  "+Mathf.RoundToInt(r.MassKg/1000f)+" т");
         string info=host.CabHint38;if(info.Length==0)info=r.Notice;if(info.Length==0&&host.View==FleetView35.Station&&r.ShuntRequested37)info=r.ShuntMessage37;Set(note38,info);Show709(boxnote38.gameObject,info.Length>0);
     }

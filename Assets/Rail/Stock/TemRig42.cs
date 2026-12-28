@@ -32,6 +32,20 @@ namespace RailSim
             tex.wrapMode=TextureWrapMode.Clamp;tex.filterMode=pixel?FilterMode.Point:FilterMode.Bilinear;
             return tex;
         }
+        static Texture2D BodyPalette(){
+            // Grade the exterior only. Rescale all three channels together to preserve the hue.
+            var tex=new Texture2D(2,2,TextureFormat.RGBA32,false);
+            if(!ImageConversion.LoadImage(tex,Asset("TemPaint42").bytes,false))throw new InvalidDataException("TemPaint42");
+            var colors=tex.GetPixels32();
+            for(int i=0;i<colors.Length;i++){
+                var c=colors[i];float peak=Mathf.Max(c.r,Mathf.Max(c.g,c.b))/255f;
+                if(peak<=0)continue;
+                float gain=Mathf.Min(1.34f,.95f*Mathf.Pow(peak,-.21f));
+                colors[i]=new Color32((byte)Mathf.RoundToInt(c.r*gain),(byte)Mathf.RoundToInt(c.g*gain),(byte)Mathf.RoundToInt(c.b*gain),255);
+            }
+            tex.SetPixels32(colors);tex.filterMode=FilterMode.Point;tex.wrapMode=TextureWrapMode.Clamp;
+            tex.Apply(false,true);return tex;
+        }
         static void Load(){
             if(parts!=null&&paint&&parts["Body"].mesh)return;
             var result=new Dictionary<string,Part>();
@@ -55,15 +69,18 @@ namespace RailSim
                     result.Add(name,new Part{mesh=mesh,pivot=pivot});
                 }
             }
-            paint=Art.Surface("ТЭМ18ДМ • окраска",Color.white,.14f,.39f);
-            paint.SetTexture("_BaseMap",Atlas("TemPaint42",true));
+            paint=Art.Surface("ТЭМ18ДМ • окраска",Color.white,0f,.24f);
+            paint.SetTexture("_BaseMap",BodyPalette());
+            // Painted steel is a dielectric. Keep direct light and shadows, suppress the bright moving station probe.
+            paint.SetFloat("_EnvironmentReflections",0f);
+            paint.EnableKeyword("_ENVIRONMENTREFLECTIONS_OFF");
             inside=Art.Surface("ТЭМ18ДМ • кабина",Color.white,.04f,.28f);
-            inside.SetTexture("_BaseMap",paint.GetTexture("_BaseMap"));
+            inside.SetTexture("_BaseMap",Atlas("TemPaint42",true));
             labels=Art.Surface("ТЭМ18ДМ • шкалы",Color.white);
             var tex=Atlas("TemDesk42",false);labels.SetTexture("_BaseMap",tex);
             labels.SetTexture("_EmissionMap",tex);labels.EnableKeyword("_EMISSION");labels.SetColor("_EmissionColor",Color.white*.36f);
             labels.SetFloat("_Cull",0);
-            glass=Art.Surface("ТЭМ18ДМ • окна",new Color(.31f,.46f,.49f,.12f),.1f,.68f);
+            glass=Art.Surface("ТЭМ18ДМ • окна",new Color(.31f,.46f,.49f,.12f),0f,.44f);
             glass.SetFloat("_Surface",1);glass.SetFloat("_SrcBlend",(float)BlendMode.SrcAlpha);
             glass.SetFloat("_DstBlend",(float)BlendMode.OneMinusSrcAlpha);glass.SetFloat("_ZWrite",0);
             glass.SetOverrideTag("RenderType","Transparent");glass.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
@@ -95,6 +112,10 @@ namespace RailSim
                 go.AddComponent<MeshFilter>().sharedMesh=pair.Value.mesh;
                 var rd=go.AddComponent<MeshRenderer>();
                 rd.sharedMaterial=id=="Labels"?labels:id=="Glass"?glass:id=="Interior"?inside:paint;
+                if(rd.sharedMaterial==paint){
+                    rd.reflectionProbeUsage=ReflectionProbeUsage.Off;
+                    rd.receiveShadows=true;rd.shadowCastingMode=ShadowCastingMode.On;
+                }
                 if(id=="Glass"||id=="Labels")rd.shadowCastingMode=ShadowCastingMode.Off;
             }
             interior=nodes["Interior"];

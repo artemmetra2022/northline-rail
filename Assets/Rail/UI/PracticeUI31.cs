@@ -14,9 +14,9 @@ namespace RailSim
         WeatherKind practiceSky31;
         DayPart practiceHour31;
 
-        void PracticeMenuEntry31(RectTransform root,float x,float y,float width)
+        void PracticeMenuEntry31(RectTransform root,float x,float y,float width,float height)
         {
-            Key(root,"Учебный центр",x,y,width,48,OpenPracticeHub31,Slate,Frost,19);
+            Key(root,"Учебный центр",x,y,width,height,OpenPracticeHub31,Slate,Frost,19);
         }
 
         void OpenPracticeHub31()

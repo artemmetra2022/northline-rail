@@ -35,8 +35,8 @@ namespace RailSim
             raiseB=Freight;pantoB=Freight?PantographTicks:0;oppArc=MeetPlan.Arc(OpposingStart);brake=1;
         }
         bool Freight=>kind==FleetJourney35.Freight;
-        float[] Stops=>PassengerService?passengerStops:Built?directStops:freightStops;
-        string[] Names=>PassengerService?passengerNames:Built?directNames:freightNames;
+        float[] Stops=>FreeTem||PassengerService?passengerStops:Built?directStops:freightStops;
+        string[] Names=>FreeTem||PassengerService?passengerNames:Built?directNames:freightNames;
         public FleetJourney35 Kind=>kind;
         public FleetPhase35 Phase=>phase;
         public float Position=>(float)position;
@@ -146,9 +146,9 @@ namespace RailSim
             else {phase=FleetPhase35.Complete;brake=1;direction=0;}
         }
         public float MassKg=>Rescue?LeadMass+(Coupled?45000f:0f):JobMass;
-        public int StopIndex=>stop;
+        public int StopIndex=>FreeTem?FreeStation():stop;
         public int StopCount=>Stops.Length;
-        int Location39=>Return39?Stops.Length-1-stop:stop;
+        int Location39=>FreeTem?FreeStation():Return39?Stops.Length-1-stop:stop;
         public float Target=>JobTarget;
         public float DistanceToTarget=>Target-Position;
         public string TargetName=>JobLocation;
@@ -223,6 +223,11 @@ namespace RailSim
                     return "Откройте двери у платформы";
                 }
                 if(!Diesel&&!ContactA&&!ContactB)return "Нет контакта · тяга отключена";
+                if(FreeTem){
+                    if(Position<=0&&direction<0||Position>=CapePlan.End&&direction>0)return "Конец пути • смените направление";
+                    if(Stopped&&Math.Abs(DistanceToTarget)<=StopTolerance)return TargetName+" • свободная поездка";
+                    return Kmh>MaxKmh+1?"Превышение скорости":"";
+                }
                 if(Built&&!PassengerService&&Math.Abs(DistanceToTarget)<150&&DistanceToTarget>=0)return "Остановитесь у метки • допуск 3 м";
                 if(overshot&&DistanceToTarget*CabSign39 < -StopTolerance)return "Вернитесь к метке остановки";
                 if(SpeedKmh>MaxKmh+1)return "Превышение скорости";
@@ -346,6 +351,7 @@ namespace RailSim
                 if(failed){phase=FleetPhase35.Complete;speed=power=0;brake=1;}
                 return;
             }
+            if(FreeTem){FreeStep();return;}
             if(Duty!=Duty40.Regular&&StepJob())return;
             if((position-Target)*CabSign39>StopTolerance&&!overshot){overshot=true;if(overruns<int.MaxValue)overruns++;}
             if(position<-46||position>CapePlan.End+26)

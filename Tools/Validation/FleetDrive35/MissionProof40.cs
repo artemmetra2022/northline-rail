@@ -136,6 +136,19 @@ static class MissionProof40
         var saves=new FleetSave35(Path.Combine(dir,"mission-slots"));
         var ordinary=new FleetDrive35(FleetJourney35.Freight);
         Check(saves.Save(ordinary),"baseline slot");
+        for(int i=0;i<4;i++){
+            var free=FleetDrive35.FreeRide(i);
+            Check(free.FreeTem&&free.Diesel&&free.StopCount==4&&free.TargetName==FleetDrive35.StationName(i),"free departure");
+            Check(!saves.Save(free),"free slot isolation");
+            for(int leg=0;leg<2;leg++){
+                float target=free.Reverse?0:CapePlan.End;
+                free.SetBrake(0);free.SetPower(.65f);
+                for(int t=0;t<50000&&!free.Finished&&free.Position!=target;t++)free.Step(false,false);
+                Check(!free.Finished&&free.Position==target&&free.Stopped&&free.Power==0,"free terminus");
+                free.SetReverser(-free.Direction);
+            }
+        }
+        Console.WriteLine("PASS TEM free ride, 4 starts, both directions, no forced stops");
         Diesel(saves);
         Builder(saves);
         for(var job=Duty40.Assist;job<=Duty40.Late;job++)Drive(job,saves);

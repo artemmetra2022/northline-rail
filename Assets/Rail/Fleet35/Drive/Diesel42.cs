@@ -6,6 +6,28 @@ namespace RailSim
     public sealed partial class FleetDrive35
     {
         public const float TemLength=16.9f,TemMass=126000f;
+        public int FreeStart {get;private set;}=-1;
+        public bool FreeTem=>FreeStart>=0;
+        public static string StationName(int index)=>passengerNames[index];
+        public static FleetDrive35 FreeRide(int station){
+            if(station<0||station>=passengerStops.Length)throw new ArgumentOutOfRangeException(nameof(station));
+            var r=FromConsist(new Consist41("M"));
+            r.FreeStart=station;r.position=passengerStops[station];
+            r.direction=station==passengerStops.Length-1?-1:1;
+            return r;
+        }
+        int FreeStation(){
+            int i=0;
+            while(i<passengerStops.Length-1&&position>passengerStops[i]+StopTolerance)i++;
+            if(direction<0&&position<passengerStops[i]-StopTolerance&&i>0)i--;
+            return i;
+        }
+        void FreeStep(){
+            if(position>0&&position<CapePlan.End)return;
+            position=Math.Max(0,Math.Min(CapePlan.End,position));
+            if(position==0&&direction>=0||position==CapePlan.End&&direction<=0)return;
+            speed=acceleration=power=0;brake=1;
+        }
         public bool Diesel {get;private set;}
         public bool EngineRunning {get;private set;}
         public bool TowVL {get;private set;}

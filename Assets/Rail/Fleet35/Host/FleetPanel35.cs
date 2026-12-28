@@ -85,7 +85,7 @@ namespace RailSim
         void Pause(RectTransform page)
         {
             var r=host.Run;
-            string train=r.Built?r.Formation.Engine+"  ·  "+r.Formation.Service:r.Diesel?"ТЭМ18ДМ · "+r.TemTitle:r.Duty!=Duty40.Regular?r.MissionTitle:r.Rescue?"ВЛ85 · Буксировка Чижика":host.IsFreight?"№801 · ВЛ85-079":"№709 · ЭП20-029";
+            string train=r.FreeTem?"ТЭМ18ДМ · Свободная поездка":r.Built?r.Formation.Engine+"  ·  "+r.Formation.Service:r.Diesel?"ТЭМ18ДМ · "+r.TemTitle:r.Duty!=Duty40.Regular?r.MissionTitle:r.Rescue?"ВЛ85 · Буксировка Чижика":host.IsFreight?"№801 · ВЛ85-079":"№709 · ЭП20-029";
             string detail=r.OneOff?(string.IsNullOrEmpty(r.Notice)?r.TargetName:r.Notice):host.IsFreight ? (r.Loaded?"Грузовой состав с грузом":"Порожний грузовой состав")
                 : "Двухэтажный состав  ·  "+r.TargetName;
             var p=PauseFrame(page,train,detail,r.Kmh,r.Position,r.Elapsed,host.Status,host.SaveProblem,
@@ -97,7 +97,7 @@ namespace RailSim
 
         internal bool ClosePausePanel()
         {
-            if(host.Page==FleetPage35.Depot&&temMenu){temMenu=false;Rebuild();return true;}
+            if(host.Page==FleetPage35.Depot&&temMenu){if(freePicker)freePicker=false;else temMenu=false;Rebuild();return true;}
             if(host.Page==FleetPage35.Depot&&builder41){CloseBuilder41();return true;}
             if(host.Page==FleetPage35.Depot&&missionMenu){missionMenu=false;Rebuild();return true;}
             if(host.Page!=FleetPage35.Pause)return false;
