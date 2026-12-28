@@ -46,6 +46,7 @@ namespace RailSim
     public sealed partial class Trip
     {
         const float Mass = 342000f; // kg, locomotive and four occupied coaches (scenario estimates)
+        internal RailClimate Climate { get; set; }
         const float ServiceDeceleration = 1.03f;
         const float EmergencyDeceleration = 1.48f;
         public const int SignalTicks = 400;  // 8 s at 50 Hz, no floating point drift.
@@ -148,7 +149,7 @@ namespace RailSim
                 NextTarget(out float range,out int limit);
                 if(HoldForSignal39(out float gap)&&gap<range+2){range=Math.Max(0,gap-17);limit=0;}
                 double k=Math.Max(0,limit-3)/3.6;
-                double want=Math.Min(Math.Sqrt(k*k+2*.48*Math.Max(0,range-1.6f)),(Limit-3)/3.6);
+                double want=Math.Min(Math.Sqrt(k*k+2*.48*Climate.Brake*Math.Max(0,range-1.6f)),(Limit-3)/3.6);
                 if(range<=2f&&limit==0)want=0;
                 float error=(float)want-Speed*CabSign39;
                 SetBrake(want==0?.86f:Math.Max(0f,-error*.85f));SetPower(Math.Max(0f,error*.78f));
@@ -386,11 +387,11 @@ namespace RailSim
             float change = StepSeconds / (Emergency ? .48f : Brake > Cylinder ? 2.4f : 1.65f);
             Cylinder += Math.Max(-change, Math.Min(Brake - Cylinder, change));
             float v = Math.Abs(Speed);
-            float force = Math.Min(310000, 6600000 / Math.Max(1, v)) * TractionPower;
+            float force = Math.Min(310000, 6600000 / Math.Max(1, v)) * Climate.Tractive(false,TractionPower);
             float grade = (Line.Grade(Position) + Line.Grade(Position - 60) + Line.Grade(Position - 112)) / 3;
             float applied = Direction * force / Mass - 9.81f * grade;
             float resistance = (4800 + 130 * v + 10 * v * v) / Mass;
-            float retardation = resistance + Cylinder * (Emergency ? EmergencyDeceleration : ServiceDeceleration);
+            float retardation = resistance + Cylinder * Climate.Brake * (Emergency ? EmergencyDeceleration : ServiceDeceleration);
             float next = Speed + applied * StepSeconds;
             // Friction can consume the available momentum but cannot reverse the train.
             next = Math.Sign(next) * Math.Max(0, Math.Abs(next) - retardation * StepSeconds);

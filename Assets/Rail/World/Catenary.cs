@@ -31,6 +31,11 @@ namespace RailSim
                 for(int i=0;i<indices.Length;i++)indices[i]=input.ReadUInt16();
             }
 
+            internal void MarkWire()
+            {
+                for(int i=0;i<colours.Length;i++)colours[i].a=149;
+            }
+
             internal void Place(SceneryMesh mesh,Matrix4x4 transform) =>
                 mesh.AppendModule(points,normals,colours,indices,transform);
         }
@@ -46,6 +51,8 @@ namespace RailSim
             Plus=new Module(input);
             Minus=new Module(input);
             Span=new Module(input);
+            // Reserve a steel finish for the suspension wires only, never rail heads.
+            Span.MarkWire();
             Portal=new Module(input);
             Hangers=new Module(input,true);
         }

@@ -83,22 +83,45 @@ namespace RailSim
         {if(!weatherPanel)return false;weatherPanel=false;Rebuild();return true;}
         protected void EnvironmentDialog(RectTransform page)
         {
-            var p=Modal(page,650);Label(p,"Погода и свет",22,20,516,55,36,Frost,true,Center);
-            Label(p,game.InStorm40?"Ночь и гроза заданы сценарием.":"Условия меняются плавно. График рейса прежний.",16,82,528,34,18,Muted,false,Center);
-            void Item(int y,string label,string value,Action action)
-            {
-                Label(p,label,30,y,245,54,22,Frost);
-                if(game.InStorm40&&(y==133||y==199)){Label(p,value,288,y,240,54,21,Muted,true,Center);return;}
-                Key(p,value,288,y,240,54,()=>{action();Rebuild();},Slate,Sea,21);
-            }
+            var p=Modal(page,656);
             var c=game.Conditions;
-            Item(133,"Погода",NorthLine.WeatherName(c.Sky),game.NextWeather);
-            Item(199,"Время суток",NorthLine.HourName(c.Hour),game.NextHour);
-            Item(265,"Фары локомотива",c.HeadOff?"Фары выкл.":"Фары вкл.",game.ToggleHeadlamps);
-            Item(331,"Освещение кабины",c.CabOn?"Свет вкл.":"Свет выкл.",game.ToggleCabLamp);
-            Item(397,"Освещение станций",NorthLine.LampName(c.Stations),game.NextStationLamps);
-            Item(463,"Люди на путях",game.PeopleEnabled?"Есть":"Нет",game.TogglePeople);
-            Key(p,"Назад",52,563,456,62,()=>TryCloseEnvironment(),Amber,Ink,23);
+            var climate=new RailClimate(game.ActiveSeason,c,Atmosphere.Target(c));
+            Label(p,"Времена года",24,12,324,52,32,Frost,true);
+            string temp=climate.Celsius.ToString("+0;-0;0")+" °C";
+            Label(p,temp,362,14,174,48,28,game.ActiveSeason==Season.Winter?Sea:Amber,true,Right);
+            void Tab(Season season,int x)
+            {
+                bool active=game.SelectedSeason==season;
+                string name=NorthLine.SeasonName(season);
+                if(game.InStorm40){
+                    Label(p,name,x,71,98,52,19,season==Season.Summer?Sea:Muted,true,Center);
+                    return;
+                }
+                Key(p,name,x,71,98,52,()=>{game.SelectSeason(season);Rebuild();},
+                    active?Sea:Slate,active?Ink:Frost,19);
+            }
+            Tab(Season.Spring,23);Tab(Season.Summer,127);Tab(Season.Autumn,231);
+            Tab(Season.Winter,335);Tab(Season.Auto,439);
+            string surface=climate.Ice>.3f?"Иней на проводах":game.ActiveSeason==Season.Autumn?"Листопад":
+                c.Sky==WeatherKind.Fog?"Туман":c.Sky==WeatherKind.Rain?"Мокрые рельсы":
+                game.ActiveSeason==Season.Spring?"Оттепель":"Сухой путь";
+            string seasonNote=game.SelectedSeason==Season.Auto?"По календарю · "+NorthLine.SeasonName(game.ActiveSeason):surface;
+            Label(p,game.InStorm40?"Летняя гроза и ночь заданы сценарием":
+                seasonNote+"   /   Сцепление "+Mathf.RoundToInt((1-climate.Slip)*100)+" %",
+                12,128,536,36,18,climate.Slip>.16f?Amber:Muted,false,Center);
+            void Item(int y,string label,string value,Action action,bool locked=false)
+            {
+                Label(p,label,29,y,255,52,21,Frost);
+                if(locked){Label(p,value,294,y,240,52,21,Muted,true,Center);return;}
+                Key(p,value,294,y,240,52,()=>{action();Rebuild();},Slate,Sea,21);
+            }
+            Item(174,"Погода",NorthLine.WeatherName(c.Sky),game.NextWeather,game.InStorm40);
+            Item(238,"Время суток",NorthLine.HourName(c.Hour),game.NextHour,game.InStorm40);
+            Item(302,"Фары локомотива",c.HeadOff?"Фары выкл.":"Фары вкл.",game.ToggleHeadlamps);
+            Item(366,"Освещение кабины",c.CabOn?"Свет вкл.":"Свет выкл.",game.ToggleCabLamp);
+            Item(430,"Освещение станций",NorthLine.LampName(c.Stations),game.NextStationLamps);
+            Item(494,"Люди на путях",game.PeopleEnabled?"Есть":"Нет",game.TogglePeople);
+            Key(p,"Назад",26,571,508,62,()=>TryCloseEnvironment(),Amber,Ink,23);
         }
         protected RectTransform Modal(RectTransform page, float height)
         {
@@ -126,7 +149,7 @@ namespace RailSim
             void Change(Action change){change();Rebuild();}
             Key(p,"Графика",32,276,290,72,OpenGraphics,Slate,Frost,22);
             Key(p,"Настройки камеры",335,276,290,72,OpenPauseCamera,Slate,Frost,21);
-            Key(p,"Погода и свет",638,276,290,72,OpenEnvironment,Slate,Frost,21);
+            Key(p,"Сезон и погода",638,276,290,72,OpenEnvironment,Slate,Frost,21);
             Key(p,game.Sound?"Звук вкл.":"Звук выкл.",32,360,290,72,()=>Change(game.ToggleSound),Slate,game.Sound?Sea:Frost,21);
             Key(p,$"{game.FrameCap} FPS",335,360,290,72,()=>Change(game.CycleFrameCap),Slate,Sea,21);
             Key(p,game.ShowLiveFPS?"Счётчик FPS  ·  вкл":"Счётчик FPS  ·  выкл",638,360,290,72,

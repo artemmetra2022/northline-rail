@@ -3,6 +3,8 @@
 // Globals shared by the railway, platforms, passenger and rain shaders.
 // cloud, rain, night, dusk; surface wetness, station power, headlight power, clock.
 float4 _NLAtmo,_NLWet;
+float4 _NLSeason; // spring, autumn, winter, wire frost
+float _NLSnowCover;
 float _NLFogDensity;
 float4 _NLHeadOrigin,_NLHeadDir,_NLOppOrigin,_NLOppDir;
 float4 _NLStationLamp0,_NLStationLamp1,_NLStationLamp2;

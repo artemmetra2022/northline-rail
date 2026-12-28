@@ -43,7 +43,7 @@ namespace RailSim
                         {
                             pos[v]=new Vector3(F(r),F(r),F(r));norm[v]=new Vector3(F(r),F(r),F(r));
                             uv[v]=new Vector2(F(r),F(r));uv2[v]=new Vector2(F(r),F(r));
-                            colors[v]=new Color32(B(F(r)),B(F(r)),B(F(r)),255);
+                            colors[v]=new Color32(B(F(r)),B(F(r)),B(F(r)),(byte)(i<3?0:255)); // alpha marks deciduous foliage and ground cover at every LOD
                             if(Mathf.Abs(pos[v].x)>2||Mathf.Abs(pos[v].z)>2||pos[v].y<-.03f||pos[v].y>1.03f||
                                 uv2[v].x<0||uv2[v].x>63||uv2[v].y<0||uv2[v].y>1||norm[v].sqrMagnitude<.1f)
                                 throw new InvalidDataException("NF29 vertex");

@@ -244,11 +244,49 @@ Shader "RailSim/Corridor"
                         if(tclip)sparkle=lerp(sparkle,.22h*(1.0h-rr.b),scanFade*scanDetail);
                     }
                 }
+                // World-locked drift edges remain stable across camera and chunk changes.
+                // Keep signs, lit windows, rail heads and vertical walls unobscured.
+                half cover=0, melt=0;
+                if(tag==149.0h){
+                    base=lerp(base,half3(.66h,.78h,.86h),_NLSeason.w);
+                    sparkle+=.28h*_NLSeason.w;
+                }
+                else if(soil || ballast || ttie || tag==50.0h || tag==0.0h || kind>.96h)
+                {
+                    if(soil){
+                        half luma=dot(base,half3(.24h,.64h,.12h));
+                        base=lerp(base,half3(.62h,1.22h,.38h)*luma,_NLSeason.x*.66h);
+                        base=lerp(base,half3(1.48h,.83h,.29h)*luma,_NLSeason.y*.83h);
+                    }
+                    if(_NLSnowCover>.001h)
+                    {
+                        half2 pattern=SAMPLE_TEXTURE2D_GRAD(_Grain,sampler_Grain,uv*.034,wx.xz*.034,wy.xz*.034).rg;
+                        half drift=pattern.r*.65h+pattern.g*.35h;
+                        half exposed=smoothstep(.35h,.91h,p.normal.y);
+                        half depth=smoothstep(.40h,.76h,drift*.64h+_NLSnowCover*.72h);
+                        if(soil || ballast){
+                            // Moist depressions and the margins of receding snow in spring.
+                            melt=_NLSeason.x*exposed*(1-depth)*(.14h+.65h*smoothstep(.37h,.64h,drift));
+                        }
+                        cover=depth*exposed*(soil?1.0h:ballast?.79h:ttie?.48h:.68h);
+                        if(kind>.96h){
+                            // Lake ice damps ripples. Doubly sheltered patches retain powder.
+                            half frozen=saturate(_NLSeason.z+.14h*_NLSeason.x);
+                            n=normalize(lerp(n,half3(0,1,0),frozen*.94h));
+                            base=lerp(base,half3(.20h,.37h,.48h)*(.58h+drift),frozen);
+                            cover=depth*frozen*smoothstep(.32h,.68h,drift);
+                            sparkle*=1-.8h*frozen;
+                        }
+                        half textureValue=saturate(dot(base,half3(.33h,.52h,.15h))*2.2h);
+                        half3 powder=half3(.76h,.83h,.92h)*(.71h+.25h*drift+.15h*textureValue);
+                        base=lerp(base,powder,cover);
+                    }
+                }
                 Light sun = GetMainLight(TransformWorldToShadowCoord(p.world));
                 half diffuse = saturate(dot(n,sun.direction));
                 half3 direct = sun.color * sun.shadowAttenuation;
                 half3 ambient=max(SampleSH(n),half3(.16,.18,.22)*(1-.52h*_NLAtmo.w-.92h*_NLAtmo.z));
-                half wet=_NLWet.x*saturate((n.y-.12h)*1.3h)*smoothstep(.08h,.19h,kind)*(1-smoothstep(.78h,.94h,kind));
+                half wet=max(_NLWet.x,melt)*(1-cover)*saturate((n.y-.12h)*1.3h)*smoothstep(.08h,.19h,kind)*(1-smoothstep(.78h,.94h,kind));
                 base*=1-.26h*wet;sparkle=max(sparkle,.44h*wet);
                 half3 lit = base * (ambient + diffuse * direct + NLExtra(p.world,n));
                 if(kind>.886h && kind<.916h)lit+=half3(2.0h,1.43h,.70h)*_NLWet.y;
@@ -261,7 +299,7 @@ Shader "RailSim/Corridor"
                     if(kind>.96h)
                     {
                         half glint=.32h*pow(nh,48.0h)+1.62h*pow(nh,384.0h);
-                        lit+=direct*glint*(1-.72h*_NLAtmo.x);
+                        lit+=direct*glint*(1-.72h*_NLAtmo.x)*(1-.9h*_NLSeason.z);
                     }
                     else lit+=direct*sparkle*pow(nh,62.0h);
                 }

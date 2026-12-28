@@ -25,7 +25,8 @@ Shader "Custom/GrassWindURP"
             #include "GrassWind.hlsl"
             half4 _RootColor, _TipColor;
 
-            float4 _NLGrassRanges, _NLFieldWindow;
+            float4 _NLGrassRanges, _NLFieldWindow, _NLSeason;
+            float _NLSnowCover;
             struct A { float4 pos : POSITION; float2 uv : TEXCOORD0; float2 layer : TEXCOORD1; UNITY_VERTEX_INPUT_INSTANCE_ID };
             struct V { float4 pos : SV_POSITION; float2 uv : TEXCOORD0; float fog : TEXCOORD1; };
 
@@ -54,6 +55,9 @@ Shader "Custom/GrassWindURP"
                     ws = TransformObjectToWorld(local);
                 }
                 ws.y -= 0.35 * (1.0 - smoothstep(0.0, 0.2, fade));
+                float crush=saturate(_NLSeason.x*.32+_NLSeason.y*.17+_NLSnowCover*(1.14-.21*variation));
+                ws.y -= i.uv.x*i.uv.y*fade*crush;
+                fade*=1-crush;
                 ws = ApplyWind(ws, float2(i.uv.x * fade, i.uv.y));
                 o.pos = TransformWorldToHClip(ws);
                 o.uv = i.uv;
@@ -65,7 +69,11 @@ Shader "Custom/GrassWindURP"
             {
                 Light l = GetMainLight();
                 half3 light = l.color * saturate(l.direction.y * 0.7 + 0.3) + SampleSH(float3(0, 1, 0));
-                half3 c = lerp(_RootColor.rgb, _TipColor.rgb, i.uv.y) * (0.8 + 0.4 * frac(i.uv.x * 37)) * light;
+                half3 blade=lerp(_RootColor.rgb,_TipColor.rgb,i.uv.y);
+                blade=lerp(blade,lerp(half3(.047,.11,.015),half3(.39,.61,.104),i.uv.y),_NLSeason.x*.72);
+                blade=lerp(blade,lerp(half3(.081,.037,.012),half3(.56,.30,.064),i.uv.y),_NLSeason.y*.91);
+                blade=lerp(blade,lerp(half3(.17,.14,.12),half3(.68,.72,.74),i.uv.y),_NLSeason.z);
+                half3 c = blade * (0.8 + 0.4 * frac(i.uv.x * 37)) * light;
                 return half4(MixFog(c, i.fog), 1);
             }
             ENDHLSL

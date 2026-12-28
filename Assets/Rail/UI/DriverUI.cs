@@ -158,7 +158,7 @@ namespace RailSim
             float optionsY=linksY+62+row+gap;
             float actionY=optionsY+72+row+gap;
             Options(root,left,optionsY,56+row);
-            Key(root,"Погода",left+468,optionsY,132,56+row,OpenEnvironment,Slate,Sea,19);
+            Key(root,"Сезон · "+NorthLine.SeasonName(game.ActiveSeason),left+468,optionsY,132,56+row,OpenEnvironment,Slate,Sea,16);
             Key(root,game.ShowResumePanel?"Новый рейс":"Начать рейс",left,actionY,405,66+row,
                 ()=>game.StartTrip(choice),game.CanResume?Slate:Amber,game.CanResume?Frost:Ink,26);
             Key(root,"Наблюдать",left+417,actionY,183,66+row,()=>game.StartTrip39(choice,true),Slate,Sea,20);

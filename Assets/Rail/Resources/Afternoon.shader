@@ -14,6 +14,7 @@ Shader "Northline/Afternoon"
             TEXTURE2D(_Noise);
             SAMPLER(sampler_Noise);
             float _NLUltraLighting, _NLFogDensity;
+            float4 _NLSeason;
             float3 _SunDir;float4 _NLAtmo,_NLWet;
 
             struct Varyings
@@ -37,6 +38,9 @@ Shader "Northline/Afternoon"
                 float alignment = saturate(dot(dir, _SunDir));
                 float3 horizon = float3(.57, .674, .75);
                 float3 sky = lerp(horizon, float3(.048, .23, .53), 1 - exp(-4.3 * y));
+                sky=lerp(sky,float3(.64,.75,.91),_NLSeason.z*(.25+.28*(1-y)));
+                sky=lerp(sky,float3(.85,.62,.34),_NLSeason.y*.34*exp(-7*y));
+                sky=lerp(sky,float3(.55,.79,.94),_NLSeason.x*.19);
                 sky += float3(1,.79,.51) * (.24 * pow(alignment, 8) + .44 * pow(alignment, 240));
                 sky += float3(4,3.8,2.9) * smoothstep(.99993,.99998,alignment);
 

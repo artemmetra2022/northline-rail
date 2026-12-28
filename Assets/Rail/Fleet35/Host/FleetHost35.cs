@@ -235,6 +235,7 @@ namespace RailSim
                 helper.FeedContact(true,mainPath,Run.Position-head.Length,Run.PantographBTravel));
             float nose=Run.Return39?Run.Tail:Run.Front;
             if(!Run.Rescue&&(!Run.CustomJob||Run.Duty==Duty40.Double))Owner.StepWalker(Run,Run.FreeTem?Run.Direction:Run.CabSign39,Run.FreeTem&&Run.Reverse?Run.Tail:nose,true,Run.Observer39);
+            Run.Climate=Owner.CurrentClimate;
             var prior=Run.Phase;bool load=Run.Loaded;var door=Run.Doors;Run.Step(a,b);
             if(Run.Finished){Walk.End();Owner.ClearWalker();Page=FleetPage35.Result;Controls=false;if(!Run.OneOff&&disk!=null&&!disk.TryClear(Run.Kind))Status="Финиш засчитан; прежняя точка на диске могла сохраниться.";
                 SnapPrevious();Owner.FleetBoundary35();ui.Rebuild();return;}

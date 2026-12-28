@@ -157,23 +157,24 @@ namespace RailSim
         // and the required stop; it never applies brakes or controls the vehicle.
         static readonly float[] advisoryMarks={360,1180,1610,2220,2650,3160,4540,5030};
         static readonly int[] advisoryLimits={100,50,100,60,40,85,65,40};
+        internal RailClimate Climate { get; set; }
         public float AdvisoryKmh
         {
             get {
                 if(phase!=FleetPhase35.Running)return 0;
                 double remain=direction<0?-DistanceToTarget:DistanceToTarget;
                 if(remain<0)return 0;
-                double want=Math.Min(MaxKmh/3.6,Math.Sqrt(2*.32*Math.Max(0,remain-1.15)));
+                double want=Math.Min(MaxKmh/3.6,Math.Sqrt(2*.32*Climate.AdvisoryFactor*Math.Max(0,remain-1.15)));
                 if(direction>=0)for(int i=0;i<advisoryMarks.Length;i++)
                 {
                     float d=advisoryMarks[i]-Position;if(d<=0||d>=remain)continue;
-                    want=Math.Min(want,Math.Sqrt(Math.Pow(Math.Min(advisoryLimits[i],Freight?85:100)/3.6,2)+2*.44*Math.Max(0,d-12)));
+                    want=Math.Min(want,Math.Sqrt(Math.Pow(Math.Min(advisoryLimits[i],Freight?85:100)/3.6,2)+2*.44*Climate.AdvisoryFactor*Math.Max(0,d-12)));
                 }
                 else for(int i=advisoryMarks.Length-1;i>=0;i--)
                 {
                     float d=Position-advisoryMarks[i];if(d<=0||d>=remain)continue;
                     int limit=i==0?60:advisoryLimits[i-1];
-                    want=Math.Min(want,Math.Sqrt(Math.Pow(Math.Min(limit,Freight?85:100)/3.6,2)+2*.44*Math.Max(0,d-12)));
+                    want=Math.Min(want,Math.Sqrt(Math.Pow(Math.Min(limit,Freight?85:100)/3.6,2)+2*.44*Climate.AdvisoryFactor*Math.Max(0,d-12)));
                 }
                 if(Duty==Duty40.Late&&remain<20)want=Math.Min(want,Math.Max(.9,.19*(remain-1.6)));
                 else if(Duty!=Duty40.Late&&remain<90)want=Math.Min(want,Math.Max(.64,.075*(remain-1.75)));
@@ -319,7 +320,7 @@ namespace RailSim
             if(Hold40){speed=power=acceleration=0;brake=1;StepJob();return;}
             double mass=MassKg,velocity=speed;
             double grade=JobGrade();
-            double engine=(Diesel?290000:Freight?340000:214000)*EffectiveTraction;
+            double engine=(Diesel?290000:Freight?340000:214000)*Climate.Tractive(Diesel,EffectiveTraction);
             engine=Math.Min(engine,(Diesel?900000:Freight?8.3e6:4.8e6)*EffectiveTraction/Math.Max(1,Math.Abs(velocity)));
             if(HelperLive)engine*=2;
             if(Duty==Duty40.Storm)engine*=.8;
@@ -328,7 +329,7 @@ namespace RailSim
             double brakeForce=BrakeCapacity()*(emergency?1.45:1)*cylinder*(.45+.55*air);
             // Independent locomotive brake adds only the remaining available force on the locomotive axles.
             if(Freight&&auxCylinder38>cylinder)brakeForce+=LeadMass*.98f*(auxCylinder38-cylinder)*(.45+.55*air);
-            double resistance=drag+brakeForce;
+            double resistance=drag+brakeForce*Climate.Brake;
             double net=drive-(velocity==0?Math.Sign(drive):Math.Sign(velocity))*resistance;
             if(velocity==0&&Math.Abs(drive)<=resistance)net=0;
             double next=velocity+net/mass*StepSeconds;

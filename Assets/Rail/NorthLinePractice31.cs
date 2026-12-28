@@ -140,7 +140,7 @@ namespace RailSim
         {
             if(Page!=ScreenMode.Menu)return;var k=pendingPractice31;var slot=Slot31(k);
             var lesson=k==PracticeMode31.Lesson?new PracticeLesson31():null;var drive=lesson!=null?lesson.Drive:new PracticeDrive31(pendingRoute31);
-            var choice=Conditions;choice.Sky=pendingSky31;choice.Hour=pendingHour31;
+            var choice=Conditions;choice.Sky=RailClimate.Adapt(ActiveSeason,pendingSky31);choice.Hour=pendingHour31;
             var weather=new Atmosphere();weather.Set(choice,true);
             var v=new ViewSnapshot{ViewIndex=0,FrameCap=FrameCap,Ultra=Ultra,Sound=Sound,Weather=weather.Snapshot()};
             var data=MakePractice31(k,drive,lesson,MakeRecord(drive.Trip,v));PracticeSlot31 created=default;
@@ -153,7 +153,7 @@ namespace RailSim
             slot.InMemory=offline;slot.Memory=data;slot.Blocked=0;
             if(offline){pe31=seq31=0;slot.MemoryEpoch=slot.MemorySeq=0;}else{slot.Disk=created;pe31=created.Epoch;seq31=created.HighWater;}
             PracticeMode=k;freeDrive31=k==PracticeMode31.Free?drive:null;lesson31=lesson;Run=drive.Trip;endedByUser31=endedEarly31=false;demonstrationNotice31="";
-            Page=ScreenMode.Running;ResetScene(View.Cab);atmosphere.Restore(v.Weather);due31=Time.unscaledTime+15;
+            Page=ScreenMode.Running;ResetScene(View.Cab);atmosphere.Restore(v.Weather);RememberPracticeSeason();due31=Time.unscaledTime+15;
             PracticeSaveNote31=offline?"Практика только в памяти.":"Сохранено отдельно от рейсов.";ui.Rebuild();
         }
         public void ResumePractice31(PracticeMode31 k)
@@ -167,7 +167,7 @@ namespace RailSim
             PracticeMode=k;freeDrive31=v;lesson31=l;Run=Driver31.Trip;pe31=s.InMemory?s.MemoryEpoch:s.Disk.Epoch;seq31=s.InMemory?s.MemorySeq:s.Disk.HighWater;
             endedByUser31=endedEarly31=false;demonstrationNotice31="";Page=ScreenMode.Paused;var viewState=d.Base.View;
             // Keep the user's current global graphics/audio choices; restore this session's own weather and desk.
-            ResetPerformance();atmosphere.Restore(viewState.Weather);
+            ResetPerformance();atmosphere.Restore(viewState.Weather);RestorePracticeSeason();
             railAudio.ResetSound();SetView((View)viewState.ViewIndex);CabFocus=viewState.CabFocus;yaw=viewState.Yaw;pitch=viewState.Pitch;
             if(CabFocus)eye.fieldOfView=70;cab.RestoreWipers(viewState.Wipers,viewState.Sweep);
             SyncPracticePose31();PracticeSaveNote31=s.InMemory?"Восстановлено из памяти.":s.Disk.Status==SlotStatus.Backup?"Восстановлена резервная копия.":"Восстановлено на паузе.";

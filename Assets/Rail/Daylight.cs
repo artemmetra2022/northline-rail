@@ -134,6 +134,29 @@ namespace RailSim
             Color baseColor=day*(1-a.Dusk-a.Night)+dusk*a.Dusk+night*a.Night;
             Color grey=cloud*(1-.46f*a.Dusk-.88f*a.Night);return Color.Lerp(baseColor,grey,a.Cloud*.76f);
         }
+        // Uniforms shared by terrain, the plant atlas, meadow strips and weather particles.
+        // xyz are the spring, autumn and winter weights. Summer is the unmodified scene.
+        Vector4 seasons;
+        float snowCover;
+        bool seasonsReady,seasonSettled;
+        Season seasonTarget;
+        internal float AutumnWeight=>seasons.y;
+        internal void SeasonLight(Season season,RailClimate climate,float dt)
+        {
+            var target=new Vector4(season==Season.Spring?1:0,season==Season.Autumn?1:0,
+                season==Season.Winter?1:0,climate.Ice);
+            if(season!=seasonTarget){probeDirty=true;seasonTarget=season;}
+            float blend=seasonsReady?Mathf.Clamp01(1-Mathf.Exp(-3.2f*dt)):1;
+            var next=Vector4.Lerp(seasons,target,blend);
+            if((next-target).sqrMagnitude<.000001f)next=target;
+            seasonSettled=(next-target).sqrMagnitude<.0025f;
+            if(!seasonsReady || next!=seasons)
+            {
+                seasons=next;weatherSet=false;
+                Shader.SetGlobalVector("_NLSeason",seasons);
+            }
+            seasonsReady=true;
+        }
         public void Weather(WeatherFrame a,WeatherChoice choice,float metres)
         {
             // Smooth shadow range changes without reallocating the atlas.
@@ -142,6 +165,15 @@ namespace RailSim
             if(next!=pipeline.shadowDistance)pipeline.shadowDistance=next;
             // Fixed quality budgets. Smooth changes only touch light/sky constants,
             // not URP creation, MSAA targets, shadow cascades or probe rendering.
+            // A snowfall builds a deeper cover. Spring keeps pockets of melting snow.
+            float cover=seasons.z*.83f+seasons.x*.21f;
+            if(choice.Sky==WeatherKind.Snow)cover+=a.Rain*(.17f*seasons.z+.53f*seasons.x+.54f*seasons.y);
+            else cover*=1-.6f*a.Wet*(1-seasons.z);
+            float nextCover=Mathf.MoveTowards(snowCover,cover,dt*.57f);
+            if(!mistReady || nextCover!=snowCover){
+                snowCover=mistReady?nextCover:cover;
+                Shader.SetGlobalFloat("_NLSnowCover",snowCover);
+            }
             float fogTarget=choice.Sky==WeatherKind.Fog ? 1f : 0f;
             float nextMist=mistReady ? Mathf.MoveTowards(mist,fogTarget,dt*.4f) : fogTarget;
             mistReady=true;
@@ -178,6 +210,20 @@ namespace RailSim
                     sun.color = Color.Lerp(sun.color,new Color(1f,.62f,.34f),.45f * gold);
                     sun.intensity *= 1f + .08f * day + .18f * gold;
                 }
+                float spring=seasons.x,autumn=seasons.y,winter=seasons.z;
+                float daytime=1-a.Night;
+                float lower=(winter*.49f+autumn*.30f+spring*.13f)*(1-a.Dusk-a.Night);
+                if(lower>0){
+                    dir.y*=1-lower;
+                    sun.transform.rotation=Quaternion.LookRotation(dir);
+                }
+                sun.color=Color.Lerp(sun.color,new Color(1f,.72f,.41f),autumn*.52f*daytime);
+                sun.color=Color.Lerp(sun.color,new Color(.90f,.94f,1f),winter*.52f*daytime);
+                sun.intensity*=1-daytime*(.17f*winter+.07f*autumn);
+                RenderSettings.ambientGroundColor+=new Color(.14f,.18f,.24f,0)*winter*(1-.82f*a.Night);
+                RenderSettings.fogColor=Color.Lerp(RenderSettings.fogColor,new Color(.79f,.855f,.94f),winter*.48f*daytime);
+                RenderSettings.fogColor=Color.Lerp(RenderSettings.fogColor,new Color(.81f,.73f,.59f),autumn*.29f*daytime);
+                RenderSettings.fogEndDistance*=1-.18f*spring-.10f*autumn-.27f*winter*a.Rain;
                 if(mist>0)
                 {
                     Color haze=Color.Lerp(new Color(.73f,.77f,.79f),new Color(.14f,.18f,.24f),a.Darkness);
@@ -189,8 +235,8 @@ namespace RailSim
                 sky.SetVector("_SunDir",-sun.transform.forward);
                 Shader.SetGlobalVector("_NLAtmo",new Vector4(a.Cloud,a.Rain,a.Night,a.Dusk));
             }
-            int key=(int)choice.Sky*3+(int)choice.Hour;var target=Atmosphere.Target(choice);
-            if(lastQuality && Mathf.Abs(metres)<160 && (probeDirty||key!=probeKey) && Time.unscaledTime>=nextProbe &&
+            int key=(int)seasonTarget*16+(int)choice.Sky*3+(int)choice.Hour;var target=Atmosphere.Target(choice);
+            if(lastQuality && seasonSettled && Mathf.Abs(metres)<160 && (probeDirty||key!=probeKey) && Time.unscaledTime>=nextProbe &&
                Mathf.Abs(target.Cloud-a.Cloud)+Mathf.Abs(target.Dusk-a.Dusk)+Mathf.Abs(target.Night-a.Night)<.04f)
             {probe.RenderProbe();probeDirty=false;probeKey=key;nextProbe=Time.unscaledTime+12f;}
         }
@@ -207,6 +253,8 @@ namespace RailSim
 
         void OnDestroy()
         {
+            Shader.SetGlobalVector("_NLSeason",Vector4.zero);
+            Shader.SetGlobalFloat("_NLSnowCover",0);
             Shader.SetGlobalFloat("_NLFogDensity",0f);
             if(cameraData)cameraData.requiresDepthOption=initialDepth;
             Shader.SetGlobalFloat(UltraLighting,0f);

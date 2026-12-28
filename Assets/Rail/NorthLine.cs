@@ -77,6 +77,7 @@ namespace RailSim
         public void Menu()
         {
             if(InPractice31)LeavePractice31();else BeforeMenu();
+            if(SelectedSeason==Season.Auto)RefreshCalendar();
             Page = ScreenMode.Menu;
             Run = new Trip(false);
             ResetScene(View.Front);
@@ -295,6 +296,7 @@ namespace RailSim
             if(PracticeMode!=PracticeMode31.Lesson)
                 StepWalker(Run,Run.CabSign39,Run.Return39?Run.Position-MeetPlan.PlayerTail:Run.Front,
                     Run.Coastal,Run.Observer39);
+            Run.Climate=CurrentClimate;
             if(InPractice31){StepPractice31();return;}
             Run.Step();
             if (!Run.Finished)
@@ -340,6 +342,7 @@ namespace RailSim
             PositionCamera(metres);world.UpdateEnvironment(metres,eye.transform.position,Ultra,RenderPressure,Page==ScreenMode.Running?Time.unscaledDeltaTime:0);
             if(!Flying&&!Walk.Active)ui.UpdateCabGuides();
             var conditions=atmosphere.Choice;var frame=atmosphere.Frame;
+            sky.SeasonLight(ActiveSeason,CurrentClimate,previewDt);
             sky.Weather(frame,conditions,metres);cab.SetLighting(conditions.CabOn,!conditions.HeadOff);consist.WeatherLights(!conditions.HeadOff,frame.Wet,Run.Return39);
             otherTrain.Present(Run,Run.Meeting?(Page==ScreenMode.Running?Mathf.Lerp(previousOppArc,Run.Traffic.Arc,t):Run.Traffic.Arc):0,eye.transform.position,Ultra,RenderPressure);
             weatherFx.Present(atmosphere,Run,metres,eye.transform.position,Ultra,view==View.Cab && Page!=ScreenMode.Menu,Time.unscaledTime,RenderPressure,consist.CoachBody(0));

@@ -34,6 +34,7 @@ namespace RailSim
             var oldSweep=cab.WiperSweep;
             cab.AdvanceFleetWipers35(running&&cabVisible?preview:0);
             atmosphere.Step(preview,running?preview:0,oldSweep,cab.WipersEnabled);
+            sky.SeasonLight(ActiveSeason,CurrentClimate,preview);
             var options=atmosphere.Choice;sky.Weather(atmosphere.Frame,options,metres);StormFrame40(elapsed,running);
             cab.SetLighting(options.CabOn,!options.HeadOff);
             if(!fleet35.IsFreight)consist.WeatherLights(!options.HeadOff,atmosphere.Frame.Wet,fleet35.Run.Return39);

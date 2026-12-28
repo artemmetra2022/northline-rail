@@ -123,9 +123,11 @@ namespace RailSim
                 {byte b=a.Glass.Cell(x,y);pixels[y*GlassKinematics.Cols+x]=new Color32(b,b,b,255);}
                 wipe.SetPixels32(pixels);wipe.Apply(false,false);revision=a.Glass.Revision;lastUpload=unscaled;
             }
-            bool rain=f.Rain>.018f;if(field.activeSelf!=rain)field.SetActive(rain);
+            // Reuse the precipitation pool for autumn leaves, also during dry weather.
+            bool particles=f.Rain>.018f || daylight.AutumnWeight>.015f;
+            if(field.activeSelf!=particles)field.SetActive(particles);
             int target=VisualPlan.RainStreaks(ultra,pressure);float dt=Mathf.Clamp(unscaled-lastRainTime,0,.10f);lastRainTime=unscaled;
-            if(!rain || !weatherReady || ultra!=quality){density=target;quality=ultra;weatherReady=true;}
+            if(!particles || !weatherReady || ultra!=quality){density=target;quality=ultra;weatherReady=true;}
             else density=VisualPlan.Approach(density,target,96*dt);
             int size=VisualPlan.RainMeshSize(density);
             if(size!=meshSize)
@@ -137,7 +139,7 @@ namespace RailSim
             // At full density every submitted ID retains its legacy alpha.
             if(density!=submittedDensity)
             {Shader.SetGlobalVector("_NLRainBudget",new Vector4(VisualPlan.RainCutoff(density),0,0,0));submittedDensity=density;}
-            if(!rain)return;
+            if(!particles)return;
             field.transform.position=eye;
             var car=rail.At(metres);var forward=car.Rotation*Vector3.forward;var right=car.Rotation*Vector3.right;var up=car.Rotation*Vector3.up;
             Shader.SetGlobalVector("_NLRainEye",new Vector4(eye.x,eye.y,eye.z,a.RainTime));

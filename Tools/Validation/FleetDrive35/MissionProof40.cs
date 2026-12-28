@@ -126,8 +126,86 @@ static class MissionProof40
             Check(r.Complete&&r.DoorsLocked&&!saves.Save(r),"custom journey "+code);
         }
     }
+    static RailClimate Weather(Season season,WeatherKind sky)
+    {
+        var c=new WeatherChoice{Sky=sky};
+        return new RailClimate(season,c,Atmosphere.Target(c));
+    }
+    static float Braking(RailClimate climate)
+    {
+        // Reach 40 km/h on the same flat approach, then demand full service braking.
+        var t=new Trip(false);
+        t.SetPower(1);
+        for(int i=0;i<2000 && t.Kmh<40;i++)t.Step();
+        Check(t.Kmh>=40,"brake test setup");
+        float start=t.Position;
+        t.Climate=climate;t.SetBrake(1);
+        for(int i=0;i<3000&&!t.Stopped;i++)t.Step();
+        Check(t.Stopped && t.Position<240,"braking on flat section");
+        return t.Position-start;
+    }
+    static void Seasons()
+    {
+        Season[] calendar={Season.Winter,Season.Spring,Season.Summer,Season.Autumn};
+        for(int month=1;month<=12;month++)
+            Check(RailClimate.Resolve((int)Season.Auto,month)==calendar[(month%12)/3],"calendar");
+        foreach(var season in calendar){
+            WeatherKind sk=WeatherKind.Clear;
+            int mask=0;
+            do{
+                Check((mask&(1<<(int)sk))==0 && sk==RailClimate.Adapt(season,sk),"weather cycle");
+                mask|=1<<(int)sk;
+                foreach(DayPart hour in Enum.GetValues(typeof(DayPart))){
+                    var choice=new WeatherChoice{Sky=sk,Hour=hour};
+                    var climate=new RailClimate(season,choice,Atmosphere.Target(choice));
+                    Check(climate.Brake>=.75 && climate.Brake<=1 && climate.Tractive(false)>.54 &&
+                        climate.Tractive(true)<=1 && climate.Ice>=0 && climate.Ice<=1,"physics bounds");
+                }
+                sk=RailClimate.Next(season,sk);
+            }while(sk!=WeatherKind.Clear);
+            Check(mask==(season==Season.Winter?27:season==Season.Summer?23:31),"season weather options");
+        }
+        var summer=Weather(Season.Summer,WeatherKind.Clear);
+        var wet=Weather(Season.Autumn,WeatherKind.Rain);
+        var snow=Weather(Season.Winter,WeatherKind.Snow);
+        Check(summer.Brake==1 && summer.Tractive(false)==1 && snow.Tractive(false)<snow.Tractive(true),"wire icing");
+        var dryTem=FleetDrive35.FreeRide(0);
+        var snowTem=FleetDrive35.FreeRide(0);
+        snowTem.Climate=snow;
+        foreach(var tem in new[]{dryTem,snowTem}){
+            tem.SetBrake(0);tem.SetPower(1);
+            for(int i=0;i<150;i++)tem.Step(false,false);
+        }
+        Check(dryTem.Speed>snowTem.Speed && snowTem.Speed>0,"TEM winter adhesion");
+        Check(snow.Tractive(true,.25f)==.25f,"light throttle below adhesion limit");
+        float a=Braking(summer),b=Braking(wet),c=Braking(snow);
+        Check(a<b && b<c,"braking distances");
+        Console.WriteLine($"PASS 40 km/h: summer {a:F2} m, autumn rain {b:F2} m, winter snow {c:F2} m");
+        foreach(JourneyId j in Enum.GetValues(typeof(JourneyId))){
+            if(!ServicePlan.Valid(j))continue;
+            var t=new Trip(j){Climate=snow};t.SetObserver39(true);
+            for(int i=0;i<50000&&!t.Finished;i++)t.Step();
+            Console.WriteLine($"Winter {j}: {t.State} {t.Position:F1} m");
+            Check(t.State==RunState.Complete,"winter "+j);
+        }
+        foreach(FleetJourney35 j in Enum.GetValues(typeof(FleetJourney35))){
+            var r=new FleetDrive35(j){Climate=snow};r.SetObserver39(true);
+            for(int i=0;i<65000&&!r.Finished;i++)r.Step(true,true);
+            Console.WriteLine($"Winter {j}: {r.Phase} {r.Position:F1} m");
+            Check(r.Complete,"winter "+j);
+        }
+        for(var job=Duty40.Assist;job<=Duty40.Late;job++){
+            var r=FleetDrive35.Mission(job);
+            r.Climate=job==Duty40.Storm?Weather(Season.Summer,WeatherKind.Rain):snow;
+            for(int i=0;i<60000&&!r.Finished;i++)Tick(r);
+            Console.WriteLine($"Seasonal {job}: {r.Elapsed:F1}s / {r.Notice}");
+            Check(r.Complete,"seasonal mission "+job);
+            if(job==Duty40.Late)Check(r.Elapsed<FleetDrive35.LateBudget-5,"winter timetable margin");
+        }
+    }
     internal static void Run(string dir)
     {
+        Seasons();
         var view=new RunRecord{Trip=new Trip(false).Snapshot(),UtcTicks=638000000000000000L,
             View=new ViewSnapshot{ViewIndex=12,FrameCap=60}};
         Check(RunCodec.Decode(RunCodec.Encode(view,3,7),3,7,out var back,out _)==DecodeStatus.Good
