@@ -1,0 +1,51 @@
+using System;
+
+namespace RailSim
+{
+    // Track-relative coordinates. Movement is swept in short steps and slides along the consist.
+    internal sealed class FootPath44
+    {
+        internal float S,X;
+        readonly float front,tail,entry,last;
+        readonly bool forest,coast,siding;
+        internal float YardEngine=float.NaN;
+        internal bool Tram {get;set;}
+        internal float ParkedFrom=float.NaN,ParkedTo,ParkedOffset;
+        internal void Park(float from,float to,float offset=0){ParkedFrom=from;ParkedTo=to;ParkedOffset=offset;}
+        public FootPath44(float nose,float rear,float door,bool local,bool coastal,bool side){
+            front=nose;tail=rear;entry=door;forest=local;coast=coastal;siding=side;
+            last=coast?CapePlan.End:Line.Terminus;
+            S=door;X=Axis(S)+3.35f;
+        }
+        float Axis(float s)=>siding?MeetPlan.Offset(s):0;
+        internal float Distance=> (float)Math.Sqrt((S-entry)*(S-entry)+(X-Axis(entry))*(X-Axis(entry)));
+        internal bool CanBoard=>Distance<4.8f;
+        static bool Deck(float s,float mark)=>s>=mark-186&&s<=mark+18;
+        internal bool OnDeck=>X>=ServicePlan.InnerEdge&&(
+            X<=9.98f&&(Deck(S,0)||Deck(S,Line.Terminus)) ||
+            forest&&X<=ServicePlan.OuterEdge&&Deck(S,ServicePlan.Halt) ||
+            coast&&X<=8.2f&&S>=CapePlan.End-186&&S<=CapePlan.End+21);
+        internal float Surface{
+            get{
+                if(OnDeck)return ServicePlan.DeckHeight;
+                float offset=Math.Abs(X);
+                if(coast)offset=Math.Min(offset,Math.Abs(X-MeetPlan.Offset(S)));
+                return -.12f-.6f*Math.Min(1,Math.Max(0,(offset-1.6f)/2.4f));
+            }
+        }
+        bool Clear(float s,float x){
+            if(x< -12||x>14||s< -335||s>last+38)return false;
+            if(Math.Abs(x+4.64f)<2.06f&&(Math.Abs(s-YardEngine)<23||Tram&&Math.Abs(s-67)<17.6f))return false;
+            if(s>=ParkedFrom&&s<=ParkedTo&&Math.Abs(x-ParkedOffset)<2.08f)return false;
+            if(s>=tail-.55f&&s<=front+.55f&&Math.Abs(x-Axis(s))<2.08f)return false;
+            return true;
+        }
+        internal void Move(float ds,float dx){
+            int count=Math.Max(1,(int)Math.Ceiling(Math.Max(Math.Abs(ds),Math.Abs(dx))/.12f));
+            for(int i=0;i<count;i++){
+                if(Clear(S+ds/count,X))S+=ds/count;
+                if(Clear(S,X+dx/count))X+=dx/count;
+            }
+        }
+    }
+}

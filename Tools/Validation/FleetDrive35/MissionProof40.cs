@@ -149,6 +149,17 @@ static class MissionProof40
             }
         }
         Console.WriteLine("PASS TEM free ride, 4 starts, both directions, no forced stops");
+        var path=new FootPath44(11,-119,8,true,true,false);
+        Check(path.CanBoard&&path.OnDeck,"cab exit onto platform");
+        path.Move(0,-10);Check(path.X>=2.08f,"train blocks crossing");
+        path.Move(-135,0);Check(!path.CanBoard,"walk past tail");
+        path.Move(0,-6);Check(path.X<0,"cross behind consist");
+        path.Move(135,0);path.Move(0,7);Check(path.X<=-2.08f,"left body collision");
+        path.Move(8,0);path.Move(0,6);Check(path.X>2,"walk around nose");
+        path.Move(6000,0);Check(path.S<=CapePlan.End+38,"line bounds");
+        var loop=new FootPath44(4250,4100,4240,true,true,true);
+        loop.Move(0,-7);Check(loop.X>=MeetPlan.Spacing+2.08f,"siding train");
+        Console.WriteLine("PASS foot route, platform, train collision, siding and bounds");
         Diesel(saves);
         Builder(saves);
         for(var job=Duty40.Assist;job<=Duty40.Late;job++)Drive(job,saves);

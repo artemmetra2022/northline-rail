@@ -29,6 +29,7 @@ namespace RailSim
                 case FleetPage35.Depot:if(temMenu)TemMenu(page);else if(builder41)Builder41(page);else if(missionMenu)MissionMenu(page);else Depot(page);break;case FleetPage35.Confirm:Confirm(page);break;
                 case FleetPage35.Pause:Pause(page);break;case FleetPage35.Result:Result(page);break;
                 default:
+                    if(host.Walk.Active){WalkHud(page,host.Walk,host.ToggleWalk,host.Pause);break;}
                     if(host.Flying)FlightHud(page,host.Flight,host.ReturnCamera,()=>host.SelectCamera(0),host.Pause,host.Horn,host.Run.ToggleEmergency);
                     else Driving(page);
                     PeopleBanner(page);break;
@@ -90,7 +91,8 @@ namespace RailSim
                 : "Двухэтажный состав  ·  "+r.TargetName;
             var p=PauseFrame(page,train,detail,r.Kmh,r.Position,r.Elapsed,host.Status,host.SaveProblem,
                 host.Pause,"В депо",()=>host.ToDepot(),out _);
-            ServiceKeys(p,r.Observer39,r.OneOff?null:(Action)host.ObserverToggle39,()=>{confirmRestart=true;Rebuild();});
+            WalkKey(p,r.Stopped,host.Walk,host.ToggleWalk);
+            ServiceKeys(p,r.Observer39,r.OneOff||host.Walk.Active?null:(Action)host.ObserverToggle39,()=>{confirmRestart=true;Rebuild();});
             if(host.SaveProblem)
                 Key(p,"Выйти без сохранения",335,444,290,72,()=>{confirmDiscard=true;Rebuild();},Slate,Coral,18);
         }
@@ -133,6 +135,7 @@ namespace RailSim
         static void Set(Text t,string s){if(t&&t.text!=s)t.text=s;}
         internal void Refresh(){
             var r=host.Run;if(r==null||host.Page!=FleetPage35.Driving)return;
+            if(host.Walk.Active)return;
             if(host.Flying){FlightValues(host.Flight,r.Kmh,r.MaxKmh);return;}
             if(host.IsFreight)Refresh80138();else Refresh709R4();
         }

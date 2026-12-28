@@ -27,7 +27,7 @@ namespace RailSim
         protected override void Pair39(Vector2 delta,float spread)=>game.Pair39(delta,spread);
         protected override void Pan(Vector2 delta) => game.Look(delta);
         protected override bool WorldPointer(int id,Vector2 point,TouchPhase phase,float scale) =>
-            game.DirectPointer(id,point,phase,scale);
+            !game.Walk.Active&&game.DirectPointer(id,point,phase,scale);
         protected override void CancelWorldInputs() { if (game) game.ClearDeskTouches(); }
 
         protected override void Draw(RectTransform page)
@@ -46,6 +46,7 @@ namespace RailSim
             {
                 case ScreenMode.Menu: Menu(page); break;
                 case ScreenMode.Running:
+                    if(game.Walk.Active){WalkHud(page,game.Walk,game.ToggleWalk,game.TogglePause);break;}
                     if(game.Flying)FlightHud(page,game.Flight,game.ReturnCamera,()=>game.SelectCamera(0),game.TogglePause,game.Horn,Run.EmergencyButton);
                     else Driving(page);
                     PeopleBanner(page);break;
@@ -255,7 +256,8 @@ namespace RailSim
                 "Для разгона отпустите тормоз.";
             var p=PauseFrame(page,MenuJourneyName(Run.Journey),detail,Run.Kmh,Run.Position,Run.Elapsed,
                 game.SaveMessage,game.SaveProblem,game.TogglePause,"В меню",game.Menu,out saveStatus);
-            ServiceKeys(p,Run.Observer39,game.ObserverToggle39,()=>game.StartTrip(Run.Journey));
+            WalkKey(p,Run.Stopped,game.Walk,game.ToggleWalk);
+            ServiceKeys(p,Run.Observer39,game.Walk.Active?null:game.ObserverToggle39,()=>game.StartTrip(Run.Journey));
             if(Run.Meeting)Key(p,"Диспетчер",335,444,290,72,OpenDispatch,Slate,Sea,21);
         }
 
@@ -403,6 +405,7 @@ namespace RailSim
 
         public void UpdateReadouts()
         {
+            if(game.Walk.Active)return;
             if(game.Flying&&game.Page==ScreenMode.Running){FlightValues(game.Flight,Run.Kmh,Run.Limit);return;}
             if(liveFpsBadge34 && game.ShowLiveFPS)SetText(liveFpsBadge34,game.LiveFpsText34);
 

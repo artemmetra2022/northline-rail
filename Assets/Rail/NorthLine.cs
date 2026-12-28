@@ -84,7 +84,7 @@ namespace RailSim
 
         void ResetScene(View mode)
         {
-            ClearWalker();eventRun=null;
+            Walk.End();ClearWalker();eventRun=null;
             previousOppArc=Run.Meeting?Run.Traffic.Arc:0;previousPosition = previousDoor = 0;previousPanto35=Run.PantographTravel;atmosphere.Glass.Restore(null,0);
             notice = ""; noticeUntil = 0;
             consist.SetDoors(0);
@@ -171,6 +171,7 @@ namespace RailSim
         public void Look(Vector2 delta)
         {
             if (Page != ScreenMode.Running) return;
+            if(Walk.Active){Walk.Pan(delta);return;}
             if(Flying){yaw=Mathf.DeltaAngle(0,yaw-ViewSettings39.X(delta.x)*.17f);pitch=Mathf.Clamp(pitch+ViewSettings39.Y(delta.y)*.15f,-89,89);return;}
             yaw -= ViewSettings39.X(delta.x) * (CabFocus ? .088f : .135f);
             pitch += ViewSettings39.Y(delta.y) * (CabFocus ? .080f : .105f);
@@ -179,6 +180,19 @@ namespace RailSim
             pitch = Mathf.Clamp(pitch, view == View.Cab ? -30 : -10, 36);
         }
 
+        internal readonly Walk44 Walk=new Walk44();
+        internal void ToggleWalk(){
+            if(InPractice31||Page!=ScreenMode.Running&&Page!=ScreenMode.Paused)return;
+            if(Walk.Active){Walk.End();SetView(View.Cab);}
+            else{
+                if(!Run.Stopped)return;
+                Run.SetObserver39(false);Run.SetPower(0);Run.SetBrake(1);
+                SetView(View.Front);
+                Walk.Start(new FootPath44(Run.Position+RollingStock.LocoLength*.5f,Run.Position-MeetPlan.PlayerTail,
+                    Run.Position+(Run.Return39?-8:8),Run.Local,Run.Coastal,false){Tram=world.HasStation37},Run.Return39);
+            }
+            if(Page==ScreenMode.Paused)TogglePause();else ui.Rebuild();
+        }
         public void TogglePause()
         {
             if(PracticeQuestion31){AnswerPractice31(false);return;}
@@ -247,6 +261,8 @@ namespace RailSim
             ui.ReadInput();
             if (Input.GetKeyDown(KeyCode.Escape) && !ui.TryCloseGraphics() && !ui.TryCloseEnvironment() && !ui.TryCloseDispatch() && !ui.TryClosePractice31() && !ui.TryCloseJourneyMenu()) TogglePause();
             if (Page != ScreenMode.Running) return;
+            if(Input.GetKeyDown(KeyCode.X)){ToggleWalk();return;}
+            if(Walk.Active){ui.WalkValues(Walk);return;}
             if(Input.GetKeyDown(KeyCode.M)&&Run.Meeting){ui.OpenDispatch();return;}
             if(Input.GetKeyDown(KeyCode.F4))SelectCamera(Flying?0:(int)View.Free39);
             else if (Input.GetKeyDown(KeyCode.C)) CycleCamera();
@@ -262,7 +278,7 @@ namespace RailSim
             if(Input.GetKeyDown(KeyCode.Home)){if(Flying)ReturnCamera();else CenterView();}
             if (Input.GetKeyDown(KeyCode.V)) ToggleDoorCamera();
             if(Flying){cinema39.MouseLook(ref yaw,ref pitch);ui.UpdateReadouts();return;}
-            if(!cinema39.DrivingKeysReady()){ui.UpdateReadouts();return;}
+            if(!Walk.KeysReady()||!cinema39.DrivingKeysReady()){ui.UpdateReadouts();return;}
             if (Input.GetKey(KeyCode.W)) Run.SetPower(Run.Power + Time.deltaTime);
             if (Input.GetKey(KeyCode.S)) Run.SetPower(Run.Power - Time.deltaTime);
             if (Input.GetKey(KeyCode.D)) Run.SetBrake(Run.Brake + Time.deltaTime);
@@ -288,7 +304,7 @@ namespace RailSim
             }
 
             ClearWalker();
-            RetireCurrent();
+            Walk.End();RetireCurrent();
             Page = ScreenMode.Result;
             if (Run.State == RunState.Complete && !Run.Assisted39 && !Run.Return39)
             {
@@ -304,7 +320,7 @@ namespace RailSim
         {
             float t = (Time.time - Time.fixedTime) / Time.fixedDeltaTime;
             float metres = Page == ScreenMode.Running ? Mathf.Lerp(previousPosition, Run.Position, t) : Run.Position;
-            world.CameraFocus39=Extended39?cinema39.StreamChain(metres,(Lens39)((int)view-5)):metres;
+            world.CameraFocus39=Walk.Active?Walk.Path.S:Extended39?cinema39.StreamChain(metres,(Lens39)((int)view-5)):metres;
             if (Page == ScreenMode.Running || Page == ScreenMode.Result || Page==ScreenMode.Paused)
             {
                 if(Page!=ScreenMode.Paused)consist.Place(metres,Page==ScreenMode.Running?Mathf.Lerp(previousPanto35,Run.PantographTravel,t):Run.PantographTravel,Run.Journey);
@@ -322,7 +338,7 @@ namespace RailSim
             atmosphere.Step(previewDt,Page==ScreenMode.Menu?previewDt:sceneDt,oldSweep,cab.WipersEnabled);
             world.StationTime37(Run.Elapsed,eye.transform.position,Ultra);world.PassengerBoard(Run,metres);world.DispatchView(Run);world.RoadState38(Run.VisibleCrossing38);
             PositionCamera(metres);world.UpdateEnvironment(metres,eye.transform.position,Ultra,RenderPressure,Page==ScreenMode.Running?Time.unscaledDeltaTime:0);
-            if(!Flying)ui.UpdateCabGuides();
+            if(!Flying&&!Walk.Active)ui.UpdateCabGuides();
             var conditions=atmosphere.Choice;var frame=atmosphere.Frame;
             sky.Weather(frame,conditions,metres);cab.SetLighting(conditions.CabOn,!conditions.HeadOff);consist.WeatherLights(!conditions.HeadOff,frame.Wet,Run.Return39);
             otherTrain.Present(Run,Run.Meeting?(Page==ScreenMode.Running?Mathf.Lerp(previousOppArc,Run.Traffic.Arc,t):Run.Traffic.Arc):0,eye.transform.position,Ultra,RenderPressure);
@@ -337,6 +353,7 @@ namespace RailSim
 
         void PositionCamera(float metres)
         {
+            if(Walk.Active){Walk.Place(eye,route,Page==ScreenMode.Running);return;}
             TrackPose pose = route.At(metres);
             if (Page == ScreenMode.Menu)
             {
