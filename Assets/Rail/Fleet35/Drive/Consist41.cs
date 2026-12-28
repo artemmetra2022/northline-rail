@@ -3,19 +3,27 @@ using System;
 namespace RailSim
 {
     // Immutable formation shared by the depot preview, rolling stock and physics.
-    // First symbol is the engine, the remaining symbols are ordered front to back.
+    // First symbol is powered. All following vehicles, including engines, are hauled.
     public sealed class Consist41
     {
         public const int Limit=12;
         public readonly string Code;
-        public readonly float Length,Mass,BrakeForce,Gap;
-        public readonly int Coaches,Outside;
+        public readonly float Length,Mass,BrakeForce;
+        public readonly int Coaches,Outside,Hauled;
+        public int Wagons=>Count-Hauled;
+        public int Engines=>1+Hauled;
+        public bool HasVL=>Code.IndexOf('V')>=0;
+        // The rails begin at -350 m and the driver can back up 46 m from the start mark.
+        public bool TooLong=>Length-FleetProfile36.Lead(VL)*.5f>300f;
+        public bool Fits=>Outside==0&&!TooLong;
+        public static bool IsEngine(char c)=>c=='V'||c=='E';
+        internal float Offset(int i)=>offsets[i];
         public int Count=>Code.Length-1;
         public bool VL=>Code[0]=='V';
-        public bool Cargo=>Count>Coaches;
-        public int SpeedLimit=>VL||Cargo?85:100;
+        public bool Cargo=>Wagons>Coaches;
+        public int SpeedLimit=>HasVL||Cargo?85:100;
         public string Engine=>VL?"ВЛ85":"ЭП20";
-        public string Service=>Coaches==0?(Count==0?"Одиночный локомотив":"Грузовой"):Cargo?"Смешанный":"Пассажирский";
+        public string Service=>Hauled>0&&Wagons==0?"Перегонка локомотивов":Coaches==0?(Count==0?"Одиночный локомотив":"Грузовой"):Cargo?"Смешанный":"Пассажирский";
         public char Car(int index)=>Code[index+1];
         internal float CarMass(int index)=>weights[index];
         readonly float[] offsets,weights;
@@ -23,7 +31,7 @@ namespace RailSim
         public static bool Valid(string code)
         {
             if(string.IsNullOrEmpty(code)||code.Length>Limit+1||(code[0]!='V'&&code[0]!='E'))return false;
-            for(int i=1;i<code.Length;i++)if("DTGC".IndexOf(code[i])<0)return false;
+            for(int i=1;i<code.Length;i++)if("DTGCEV".IndexOf(code[i])<0)return false;
             return true;
         }
 
@@ -32,17 +40,25 @@ namespace RailSim
             if(!Valid(code))throw new ArgumentException("Invalid formation",nameof(code));
             Code=code;offsets=new float[Count];weights=new float[Count];
             float lead=FleetProfile36.Lead(VL);
-            Gap=Count>0&&(!VL||Car(0)=='D')?FleetProfile36.PassengerGap:0;
-            Length=lead+Gap;
+            Length=lead;
             Mass=VL?FleetProfile36.VL85Mass:FleetProfile36.EP20Mass;
             BrakeForce=Mass*(VL?.98f:1.04f);
             for(int i=0;i<Count;i++){
                 char c=Car(i);
-                float pitch=FleetProfile36.Pitch(c!='D',c=='T'?0:1);
+                char previous=Code[i];
+                // Account for the EP20 coupler at each end of an engine-to-engine joint.
+                if(previous=='E')Length+=FleetProfile36.PassengerGap;
+                if(c=='E')Length+=FleetProfile36.PassengerGap;
+                if(previous=='V'&&c=='D')Length+=FleetProfile36.PassengerGap;
+                float pitch=IsEngine(c)?FleetProfile36.Lead(c=='V'):FleetProfile36.Pitch(c!='D',c=='T'?0:1);
                 offsets[i]=Length-lead*.5f+pitch*.5f;
                 Length+=pitch;
                 float weight,force;
-                if(c=='D'){
+                if(IsEngine(c)){
+                    Hauled++;
+                    weight=c=='V'?FleetProfile36.VL85Mass:FleetProfile36.EP20Mass;
+                    force=weight*(c=='V'?.98f:1.04f);
+                }else if(c=='D'){
                     Coaches++;
                     // Platform begins at -185. Keep the entrance inside it even at -3 m stop error.
                     if(Outside==0&&offsets[i]-12.42859f>180)Outside=i+1;
@@ -61,7 +77,10 @@ namespace RailSim
         {
             double total=VL?FleetProfile36.VL85Mass*.5*(Line.Grade(s+11.3662f)+Line.Grade(s-11.3662f)):
                 FleetProfile36.EP20Mass*Line.Grade(s);
-            for(int i=0;i<Count;i++)total+=weights[i]*Line.Grade(s-offsets[i]);
+            for(int i=0;i<Count;i++){
+                float centre=s-offsets[i];
+                total+=weights[i]*(Car(i)=='V'?.5*(Line.Grade(centre+11.3662f)+Line.Grade(centre-11.3662f)):Line.Grade(centre));
+            }
             return total/Mass;
         }
     }
@@ -74,7 +93,7 @@ namespace RailSim
         public float Tail=>Built?FleetProfile36.Front(Freight,Position)-Formation.Length:FleetProfile36.Tail(Freight,Position);
         public static FleetDrive35 FromConsist(Consist41 plan)
         {
-            if(plan==null||plan.Outside!=0)throw new ArgumentException("Check platform clearance",nameof(plan));
+            if(plan==null||!plan.Fits)throw new ArgumentException("Check track and platform clearance",nameof(plan));
             var r=new FleetDrive35(plan.VL?FleetJourney35.Freight:FleetJourney35.Passenger){Formation=plan};
             r.phase=r.PassengerService?FleetPhase35.Start:FleetPhase35.Running;
             r.stop=r.PassengerService?0:1;

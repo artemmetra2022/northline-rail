@@ -311,7 +311,9 @@ namespace RailSim
                 float ch=Mathf.Lerp(prevOpp,r.OpposingChain,t);opposing.Present(westPath,-MeetPlan.Arc(ch),Mathf.Lerp(prevOppDist,r.OpposingDistance,t),pos,ultra,1,0);opposing.Headlights(true,false);
             }else if(westRoot&&westRoot.gameObject.activeSelf)westRoot.gameObject.SetActive(false);
             world.CameraFocus39=Extended39?cinema39.StreamChain(s,(Lens39)((int)View-6)):s;world.UpdateView(s,Owner.Ultra,false);
-            bool doorOpen=!r.DoorsLocked;world.FleetSigns35(!r.PassengerService,spacing.LeadEnd(s),Tail40(s),!r.PassengerService?"ПРОХОД БЕЗ ОСТАНОВКИ":doorOpen?"ПОСАДКА • ДВУХЭТАЖНЫЙ":"ДВУХЭТАЖНЫЙ • ПО РАСПИСАНИЮ",r.Return39);
+            bool doorOpen=!r.DoorsLocked;
+            bool transfer=r.Built&&r.Formation.Hauled>0&&r.Formation.Wagons==0;
+            world.FleetSigns35(!r.PassengerService,spacing.LeadEnd(s),Tail40(s),!r.PassengerService?"ПРОХОД БЕЗ ОСТАНОВКИ":doorOpen?"ПОСАДКА • ДВУХЭТАЖНЫЙ":"ДВУХЭТАЖНЫЙ • ПО РАСПИСАНИЮ",r.Return39,transfer);
             world.FleetSignals39(r,spacing.LeadEnd(s),Tail40(s));world.RoadState38(r.VisibleCrossing38,r.Duty==Duty40.Crossing?r.RoadClear01:-1);PositionCam(s);pos=eye.transform.position;StationPresentation37(s,pos,ultra,t);world.StationTime37(r.Elapsed,pos,ultra);
             float windSpeed = Page==FleetPage35.Driving ? r.Kmh : 0f;
             if (IsFreight)
@@ -362,7 +364,7 @@ namespace RailSim
             if(View==FleetView35.Station){var pt=rail.At(r.ShuntRequested37?r.ShuntCentre37:20);
                 center=pt.Position+pt.Rotation*new Vector3(r.ShuntRequested37?-3.2f:-2,3.8f,0);rot=pt.Rotation;range=r.ShuntRequested37?37:56;az=59;el=23;}
             else if(View==FleetView35.Detail&&r.Built&&!Saloon41){
-                Transform unit=cargo.Length>0?cargo[0].Body:IsFreight?head.Body:old.CoachBody(0);
+                Transform unit=HauledBody41??(cargo.Length>0?cargo[0].Body:IsFreight?head.Body:old.CoachBody(0));
                 center=unit.TransformPoint(new Vector3(0,2.4f,0));rot=unit.rotation;range=18;az=70;el=18;
             }
             else if(View==FleetView35.Detail&&Saloon41){var c=coaches[0];center=c.Body.TransformPoint(c.ThresholdLocal+Vector3.up*1.1f);rot=c.Body.rotation;range=4.8f;az=75;el=13;}
@@ -394,7 +396,7 @@ namespace RailSim
             SnapPrevious();sound.ResetSound();Owner.FleetBoundary35();Present(1);Save(false);nextSave=Run.Elapsed+25;ui.Rebuild();
         }
         void ClearVisuals(){
-            coachSlots41=cargoSlots41=null;helper?.Dispose();helper=null;
+            ClearBuilt41();helper?.Dispose();helper=null;
             if(Owner){Owner.EndStorm40();Owner.StopArcs40();}
             if(world&&Run!=null&&Run.Duty==Duty40.Crossing)world.RoadState38(default);
             recoveryTram=null;if(world)world.TramOnDuty=false;

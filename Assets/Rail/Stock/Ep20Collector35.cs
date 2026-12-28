@@ -1,7 +1,7 @@
 using UnityEngine;
 namespace RailSim {
  internal sealed class Ep20Collector35 {
- readonly Transform body,head;readonly MeshFilter headFilter;readonly Mesh[] levels;readonly Mesh links;readonly Material metal;bool built;
+ readonly Transform body,head;readonly MeshFilter headFilter;readonly Mesh[] levels;readonly Mesh links;static Material metal;bool built;
  readonly Vector3[] vertices=new Vector3[12*24],normals=new Vector3[12*24];readonly int[] indices=new int[12*36];
  int box,detail=-1;float lastTop=float.NaN;public float CurrentGap{get;private set;}
  internal Ep20Collector35(Transform body,StockModel[] models,Material[] headMaterials){
@@ -10,7 +10,7 @@ namespace RailSim {
  head.gameObject.AddComponent<MeshRenderer>().sharedMaterials=headMaterials;
  Transform linksNode=Node(body,"EP20 articulated collector links");links=new Mesh{name="EP20 articulated collector links"};links.MarkDynamic();
  linksNode.gameObject.AddComponent<MeshFilter>().sharedMesh=links;
- metal=Art.Surface("Токоприёмник • рама",new Color(.31f,.32f,.32f),.68f,.42f);linksNode.gameObject.AddComponent<MeshRenderer>().sharedMaterial=metal;
+ if(!metal)metal=Art.Surface("Токоприёмник • рама",new Color(.31f,.32f,.32f),.68f,.42f);linksNode.gameObject.AddComponent<MeshRenderer>().sharedMaterial=metal;
  for(int b=0;b<12;b++)for(int face=0;face<6;face++){int v=b*24+face*4,t=b*36+face*6;indices[t]=v;indices[t+1]=v+1;indices[t+2]=v+2;indices[t+3]=v;indices[t+4]=v+2;indices[t+5]=v+3;}
  SetHeight(PantographGeometry35.WireHeight-PantographGeometry35.WireHalfThickness);
  }

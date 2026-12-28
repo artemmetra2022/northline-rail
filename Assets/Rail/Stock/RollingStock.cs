@@ -13,7 +13,7 @@ namespace RailSim
 
         private const string ModelPath = "RollingStock/";
         private readonly Dictionary<string, Material> finishes = new Dictionary<string, Material>();
-        private readonly Vehicle[] vehicles = new Vehicle[CoachCount + 1];
+        private Vehicle[] vehicles = new Vehicle[CoachCount + 1];
         private RailRoute route;
         internal TrainWind GrassWind { get; private set; }
         Ep20Collector35 collector35;float collectorTravel35=1f;JourneyId collectorJourney35;
@@ -64,6 +64,22 @@ namespace RailSim
             var coach = LoadLevels("Coach");
             for (int i = 1; i < vehicles.Length; i++)
                 vehicles[i] = CreateVehicle(coach, i);
+        }
+
+        // Reuse the loaded player's finishes and meshes without creating a cab or four coaches.
+        Material coldLamps;
+        internal RollingStock HauledEngine(Transform parent)
+        {
+            var root=new GameObject("ЭП20 • перегонка");
+            root.transform.SetParent(parent,false);
+            var engine=root.AddComponent<RollingStock>();
+            engine.route=route;
+            foreach(var pair in finishes)engine.finishes.Add(pair.Key,pair.Value);
+            if(!coldLamps)coldLamps=Art.Surface("ЭП20 • выключенные фары",new Color(.21f,.23f,.23f));
+            engine.frontLamps=engine.rearLamps39=coldLamps;
+            engine.vehicles=new Vehicle[1];
+            engine.vehicles[0]=engine.CreateVehicle(LoadLevels("EP20"),0);
+            return engine;
         }
 
         private static StockModel[] LoadLevels(string key)

@@ -57,11 +57,32 @@ static class MissionProof40
         Check(mixed.CarMass(1)==96000&&mixed.CarMass(2)==86000&&mixed.CarMass(3)==26000,"ordered weights");
         var empty=new Consist41("EG");var full=new Consist41("EC");
         Check(full.Mass-empty.Mass==70000&&full.BrakeForce>empty.BrakeForce,"load physics");
-        foreach(string code in new[]{"E","V","EDDDDDD","VDTDC","VCTCTCTCTCTCT","EDTG","EG","VC","VDDDDDD","ETCCCCCCCCCCC"}){
+        var engines=new Consist41("VEVE");
+        Check(engines.Wagons==0&&engines.Engines==4&&!engines.Cargo&&engines.Mass==828000,"transfer mass and count");
+        Check(engines.BrakeForce>new Consist41("VEV").BrakeForce&&new Consist41("EV").SpeedLimit==85,"passive loco brakes and limit");
+        Check(new Consist41("VVVVD").Fits&&!new Consist41("VVVVVD").Fits,"locomotive offsets at platform");
+        var single=FleetDrive35.FromConsist(new Consist41("E"));
+        var hauled=FleetDrive35.FromConsist(new Consist41("EE"));
+        foreach(var train in new[]{single,hauled}){
+            train.SetBrake(0);train.SetPower(1);
+            for(int t=0;t<250;t++){train.SetHelperContact(true);train.Step(true,true);}
+        }
+        Check(!hauled.HelperLive&&hauled.Speed>0&&hauled.Speed<single.Speed,"only lead supplies traction");
+        var oversize=new Consist41("VVVVVVVV");
+        Check(oversize.TooLong&&!oversize.Fits,"track end");
+        try{FleetDrive35.FromConsist(oversize);throw new Exception("too long accepted");}
+        catch(ArgumentException){}
+        foreach(string code in new[]{"VEVE","EE","EV","VV","VE","EDEVCTD","VETDVE","VVVVVVV","EEEEEEEEEEEEE","E","V","EDDDDDD","VDTDC","VCTCTCTCTCTCT","EDTG","EG","VC","VDDDDDD","ETCCCCCCCCCCC"}){
             var plan=new Consist41(code);
             var r=FleetDrive35.FromConsist(plan);
             Check(r.OneOff&&!saves.Save(r)&&r.MassKg==plan.Mass&&r.MaxKmh==Math.Min(plan.SpeedLimit,CapePlan.Limit(r.Position)),"formation physics");
-            Check(r.WagonCount40==code.Length-1&&Math.Abs(FleetProfile36.Front(plan.VL,0)-r.Tail-plan.Length)<.001f,"train bounds");
+            int wagons=0;
+            for(int i=0;i<plan.Count;i++){
+                if("EV".IndexOf(plan.Car(i))<0)wagons++;
+                Check(plan.Offset(i)>(i==0?0:plan.Offset(i-1)),"vehicle order");
+            }
+            Check(plan.Engines+wagons==code.Length&&r.Tail-46>=-350,"train fits at origin");
+            Check(r.WagonCount40==wagons&&Math.Abs(FleetProfile36.Front(plan.VL,0)-r.Tail-plan.Length)<.001f,"train bounds");
             Check(!r.CargoCommandAvailable&&r.DoorCommandAvailable==code.Contains("D"),"departure controls");
             Check(r.StopCount==(plan.Coaches==0?2:4),"station count");
             for(int i=0;i<60000&&!r.Finished;i++)Tick(r);

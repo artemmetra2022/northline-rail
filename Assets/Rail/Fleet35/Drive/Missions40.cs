@@ -21,7 +21,7 @@ namespace RailSim
         string outcome;
         public int Stage40=>stage;
         public bool OnSiding=>Duty==Duty40.Shunt && stage>=2;
-        public int WagonCount40=>Built?Formation.Count:Duty==Duty40.Shunt?(stage==0?0:stage<3?2:4):FleetProfile36.FreightCount;
+        public int WagonCount40=>Built?Formation.Wagons:Duty==Duty40.Shunt?(stage==0?0:stage<3?2:4):FleetProfile36.FreightCount;
         public bool Hooked40=>Duty==Duty40.Assist && stage==1;
         public bool HelperOn=>Duty==Duty40.Double && stage==1;
         public bool HelperLive=>HelperOn && helperContact;

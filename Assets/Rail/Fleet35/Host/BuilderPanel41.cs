@@ -6,7 +6,7 @@ namespace RailSim
     internal sealed partial class FleetPanel35
     {
         const string LayoutKey41="rail.depot.layout.";
-        static readonly string[] Defaults41={"EDDD","VTCGTC","EDDTG"};
+        static readonly string[] Defaults41={"EDDD","VTCGTC","EDDTG","VEVE"};
         bool builder41;
         int slot41,selected41;
         Consist41 draft41,previous41;
@@ -53,13 +53,25 @@ namespace RailSim
             }
             Button(card,()=>{selected41=i;Rebuild();});
             char car=draft41.Car(i);
-            string title=car=='D'?"Двухэтажный":car=='T'?"Цистерна":car=='C'?"Уголь":"Порожний";
+            string title=car=='E'?"ЭП20":car=='V'?"ВЛ85":car=='D'?"Двухэтажный":car=='T'?"Цистерна":car=='C'?"Уголь":"Порожний";
             Label(card,(i+1).ToString("00"),8,4,30,30,17,focus?Ink:Muted,true,C);
             Label(card,title,0,51,176,31,18,ink,true,C);
             Color shell=car=='D'?(focus?Light:Sea):Orange;
             Box(card,39,39,106,5,ink,ShapeType.Plain);
             for(int j=0;j<4;j++)Box(card,45+12*j+(j>=2?47:0),42,10,10,ink,ShapeType.Circle);
-            if(car=='D'){
+            if(Consist41.IsEngine(car)){
+                bool vl=car=='V';
+                Color paint=focus?Light:vl?new Color32(145,195,247,255):new Color32(255,154,134,255);
+                Box(card,39,14,106,25,paint,ShapeType.Plain);
+                Box(card,40,30,104,4,Ink,ShapeType.Plain);
+                for(int j=0;j<2;j++){
+                    Box(card,42+85*j,17,15,10,Ink,ShapeType.Plain);
+                    Box(card,54+55*j,9,21,5,ink,ShapeType.Plain);
+                    Box(card,59+55*j,6,13,3,ink,ShapeType.Plain);
+                    for(int t=0;t<3;t++)Box(card,64+j*34+t*5,18,3,8,Ink,ShapeType.Plain);
+                }
+                if(vl)Box(card,90,14,4,25,bg,ShapeType.Plain);
+            }else if(car=='D'){
                 Box(card,40,9,104,30,shell,ShapeType.Plain);
                 for(int j=0;j<12;j++)Box(card,46+16*(j%6),14+12*(j/6),11,7,Ink,ShapeType.Plain);
             }else if(car=='T'){
@@ -85,37 +97,42 @@ namespace RailSim
                 Label(p,title,x,10,146,26,17,Muted,false,C);
                 Label(p,value,x,35,146,38,25,Light,true,C);
             }
-            Stat(0,"Вагонов",n+" / "+Consist41.Limit);Stat(1,"Масса",Mathf.RoundToInt(plan.Mass/1000f)+" т");
+            Stat(0,"За ведущим",n+" / "+Consist41.Limit);Stat(1,"Масса",Mathf.RoundToInt(plan.Mass/1000f)+" т");
             Stat(2,"Длина",Mathf.RoundToInt(plan.Length)+" м");Stat(3,"Макс. скорость",plan.SpeedLimit+" км/ч");
             void Choice(string name,int x,int w,bool on,Action tap){
-                Key35(p,name,x,84,w,72,on?null:tap,on?Sea:Slate,on?Ink:Light,23);
+                Key35(p,name,x,84,w,72,on?null:tap,on?Sea:Slate,on?Ink:Light,20);
             }
-            Choice("ЭП20",0,184,!plan.VL,()=>Edit41("E"+plan.Code.Substring(1),k));
-            Choice("ВЛ85",194,184,plan.VL,()=>Edit41("V"+plan.Code.Substring(1),k));
+            Choice("Ведущий ЭП20",0,198,!plan.VL,()=>Edit41("E"+plan.Code.Substring(1),k));
+            Choice("Ведущий ВЛ85",208,198,plan.VL,()=>Edit41("V"+plan.Code.Substring(1),k));
             for(int i=0;i<Defaults41.Length;i++){
                 int slot=i;
-                Choice("Схема "+(slot+1),416+230*i,220,i==slot41,()=>Load41(slot));
+                Choice("Схема "+(slot+1),426+170*i,160,i==slot41,()=>Load41(slot));
             }
             for(int i=0;i<Consist41.Limit;i++)Wagon41(p,i);
             void Add(int i,string title,char type){
                 bool ok=n<Consist41.Limit;
-                Key35(p,"+  "+title,i*277,356,265,72,ok?()=>Edit41(plan.Code+type,n):null,ok?Slate:Panel,ok?Sea:Muted,21);
+                Key35(p,"+ "+title,i*184,356,176,72,ok?()=>Edit41(plan.Code+type,n):null,ok?Slate:Panel,
+                    ok?(Consist41.IsEngine(type)?Orange:Sea):Muted,18);
             }
-            Add(0,"Двухэтажный",'D');Add(1,"Цистерна",'T');Add(2,"Пустой полувагон",'G');Add(3,"Полувагон с углём",'C');
+            Add(0,"ЭП20",'E');Add(1,"ВЛ85",'V');Add(2,"Двухэтажный",'D');
+            Add(3,"Цистерна",'T');Add(4,"Порожний",'G');Add(5,"С углём",'C');
             void Tool(int i,string title,bool ok,Action tap,Color fg){
                 Key35(p,title,i*222,440,208,72,ok?tap:null,ok?Slate:Panel,ok?fg:Muted,20);
             }
-            Tool(0,"К локомотиву",k>0,()=>Shift41(-1),Light);
+            Tool(0,"К голове",k>0,()=>Shift41(-1),Light);
             Tool(1,"К хвосту",k>=0&&k<n-1,()=>Shift41(1),Light);
-            Tool(2,"Убрать вагон",n>0,()=>Edit41(plan.Code.Remove(k+1,1),k),Red);
+            Tool(2,"Отцепить",n>0,()=>Edit41(plan.Code.Remove(k+1,1),k),Red);
             Tool(3,"Убрать все",n>0,()=>Edit41(plan.Code.Substring(0,1),-1),Red);
             Tool(4,"Отменить",previous41!=null,()=>{draft41=previous41;previous41=null;selected41=draft41.Count-1;Save41();Rebuild();},Light);
             bool ready=host.CanBuild(plan);
-            string hint=plan.Outside>0?"Двери вагона №"+plan.Outside+" за краем платформы. Переставьте его ближе к локомотиву или уберите вагон.":
-                !ready?"Для этой схемы не хватает моделей поезда.":n==0?"Можно отправиться без вагонов или добавить их кнопками выше.":
+            string hint=plan.TooLong?"Состав не помещается на пути в Сосновой. Отцепите часть состава или замените ВЛ85 на ЭП20.":
+                plan.Outside>0?"Двери вагона №"+plan.Outside+" за краем платформы. Переставьте вагон ближе к голове состава или отцепите его.":
+                !ready?"Для этой схемы не хватает моделей поезда.":n==0?"Для перегонки добавьте локомотивы кнопками «+ ЭП20» и «+ ВЛ85».":
+                Consist41.IsEngine(plan.Car(k))?(plan.Car(k)=='V'?"ВЛ85":"ЭП20")+"   /   "+Mathf.RoundToInt(plan.CarMass(k)/1000f)+" т     ·     Тягу даёт ведущий "+plan.Engine+". У остальных локомотивов токоприёмники опущены.":
                 "Вагон №"+(k+1)+"   /   "+Mathf.RoundToInt(plan.CarMass(k)/1000f)+" т     ·     Выберите вагон на схеме и перемещайте его на одно место за нажатие.";
             Label(p,hint,0,519,1096,37,18,ready?Light:Red);
-            Label(p,"Сосновая   —   Северный Мыс     /     "+(plan.Coaches>0?"С посадкой и высадкой":"Без промежуточных остановок"),0,559,1096,40,23,Sea,true);
+            Label(p,"Сосновая — Северный Мыс   /   "+(plan.Coaches>0?"С посадкой и высадкой":"Без промежуточных остановок"),0,559,760,40,20,Sea,true);
+            Label(p,"Локомотивов "+plan.Engines+"   /   Вагонов "+plan.Wagons,758,559,338,40,19,Light,true,TextAnchor.MiddleRight);
             Key35(p,"В депо",0,616,211,79,CloseBuilder41,Slate,Light,23);
             Label(p,"Схемы сохраняются автоматически.\nПрогресс рейса не сохраняется.",220,616,510,79,19,Muted,false,C);
             Key35(p,"Отправиться в рейс",737,616,359,79,ready?()=>{Save41();builder41=false;host.DriveBuilt(plan);}:null,

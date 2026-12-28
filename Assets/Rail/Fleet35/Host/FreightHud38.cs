@@ -72,7 +72,7 @@ namespace RailSim {
         }
         if(r.Built){
             Set(route38,r.TargetName+"   "+Fmt(r.DistanceToTarget));
-            Set(progress38,"Вагонов: "+r.Formation.Count+"  ·  "+Mathf.RoundToInt(r.MassKg/1000f)+" т  ·  "+Mathf.RoundToInt(r.Formation.Length)+" м");
+            Set(progress38,r.Formation.Engines+" лок.  ·  "+r.Formation.Wagons+" ваг.  ·  "+Mathf.RoundToInt(r.MassKg/1000f)+" т  ·  "+Mathf.RoundToInt(r.Formation.Length)+" м");
             Set(load38,!r.PassengerService?(host.View==FleetView35.Train?"Кабина":"Состав"):
                 r.DoorsLocked?"Открыть двери":r.DoorCommandAvailable?"Закрыть двери":"Посадка / высадка");
             load38.color=r.DoorCommandAvailable?Mint38:Brass38;
