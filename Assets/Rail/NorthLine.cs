@@ -331,7 +331,7 @@ namespace RailSim
             crowd.Present(Run,metres,doors,Page==ScreenMode.Running?Mathf.Clamp01(t):0f,eye.transform.position,Ultra,Page==ScreenMode.Running || Page==ScreenMode.Menu?Time.unscaledDeltaTime:0,RenderPressure);
             consist.UpdateDetail(eye.transform.position, Ultra,RenderPressure);
             var fx=StartArcs40(Page==ScreenMode.Running);
-            if(fx!=null){fx.Passenger(consist,Run.Speed,Run.TractionPower,Run.PantographInContact&&Run.PantographRaisedCommand);fx.End();}
+            if(fx!=null){fx.Passenger(consist,Run.Speed,Run.PantographTravel,Run.PantographInContact&&Run.PantographRaisedCommand);fx.End();}
             bool mixed39=false;SourceMix39(metres,ref mixed39);if(!mixed39)railAudio.Mix(Run, Sound && Page == ScreenMode.Running, view == View.Cab);
         }
 

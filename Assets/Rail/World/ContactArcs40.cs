@@ -10,7 +10,7 @@ namespace RailSim
         const int Shoes=6, Capacity=64, Quads=Capacity+Shoes*2;
         struct Particle { internal Vector3 Position,Velocity; internal float Life,Duration,Radius; internal int Shoe; }
         readonly Particle[] particles=new Particle[Capacity];
-        readonly float[] wait=new float[Shoes],flare=new float[Shoes];
+        readonly float[] previous=new float[Shoes],flare=new float[Shoes];
         readonly Vector3[] positions=new Vector3[Quads*4];
         readonly Color32[] colors=new Color32[Quads*4];
         readonly int[] indices=new int[Quads*6];
@@ -18,7 +18,9 @@ namespace RailSim
         Mesh mesh;
         MeshRenderer display;
         Material material;
-        int cursor,count,contacts;
+        int cursor,count,contacts,seen,armed;
+        float rainDelay;
+        bool raining,rainTick;
         float dt;
         bool detailed;
         Transform camera;
@@ -47,7 +49,7 @@ namespace RailSim
             if(display)display.enabled=false;
             System.Array.Clear(particles,0,Capacity);
             System.Array.Clear(flare,0,Shoes);
-            System.Array.Clear(wait,0,Shoes);
+            seen=armed=0;rainDelay=0;
         }
         internal void Dispose()
         {
@@ -55,10 +57,13 @@ namespace RailSim
             if(material)Object.Destroy(material);
             if(mesh)Object.Destroy(mesh);
         }
-        internal void Begin(Transform view,bool high)
+        internal void Begin(Transform view,bool high,bool rain)
         {
             camera=view;detailed=high;dt=Mathf.Min(Time.deltaTime,.08f);
             count=contacts=0;
+            raining=rain;rainTick=false;
+            if(!rain)rainDelay=0;
+            else if(rainDelay<=0)rainDelay=R(9,24);
         }
         float R(float min,float max)=>Mathf.Lerp(min,max,(float)random.NextDouble());
         void Quad(Vector3 p,Vector3 u,Vector3 v,Color tint)
@@ -68,29 +73,40 @@ namespace RailSim
             positions[k+2]=p+u+v;positions[k+3]=p+u-v;
             colors[k]=colors[k+1]=colors[k+2]=colors[k+3]=tint;
         }
-        void Shoe(int id,Vector3 point,Vector3 velocity,float load,bool touching)
+        void Shoe(int id,Vector3 point,Vector3 velocity,float travel,bool touching)
         {
+            // Arm only on observed upward travel. A loaded game, changing LOD
+            // or regaining the wire with a raised shoe cannot trigger a lift arc.
+            int bit=1<<id;
+            if((seen&bit)!=0){
+                if(travel<previous[id])armed&=~bit;
+                else if(travel>previous[id]&&previous[id]<.98f)armed|=bit;
+            }
+            seen|=bit;previous[id]=travel;
+            bool strike=touching&&(armed&bit)!=0;
+            if(touching||travel>=1)armed&=~bit;
             float distance=(camera.position-point).magnitude;
             if(!display || !touching || distance>(detailed?250:145)){
-                flare[id]=0;wait[id]=.1f;return;
+                flare[id]=0;return;
             }
-            contacts|=1<<id;
-            float speed=velocity.magnitude;
-            float stress=Mathf.Clamp01(.66f*load+.34f*speed/20);
-            if(speed>.7f||load>.08f){
-                wait[id]-=dt;
-                if(wait[id]<=0){
-                    wait[id]=R(.26f,1.28f)*Mathf.Lerp(2.4f,.62f,stress);
-                    flare[id]=.095f;
-                    int n=detailed?9:5;
-                    for(int i=0;i<n;i++){
-                        float life=R(.13f,.36f);
-                        particles[cursor]=new Particle{
-                            Position=point,Life=life,Duration=life,Shoe=id,Radius=R(.014f,.033f),
-                            Velocity=velocity*R(.12f,.58f)+new Vector3(R(-4,4),R(-1.6f,2.7f),R(-4,4))
-                        };
-                        cursor=(cursor+1)%Capacity;
-                    }
+            contacts|=bit;
+            // One rain timer for the entire consist, independent of shoe count.
+            if(raining&&velocity.sqrMagnitude>.01f&&!rainTick){
+                rainTick=true;
+                rainDelay-=dt;
+                if(rainDelay<=0)strike=true;
+            }
+            if(strike){
+                if(raining)rainDelay=R(9,24);
+                flare[id]=.095f;
+                int n=detailed?9:5;
+                for(int i=0;i<n;i++){
+                    float life=R(.13f,.36f);
+                    particles[cursor]=new Particle{
+                        Position=point,Life=life,Duration=life,Shoe=id,Radius=R(.014f,.033f),
+                        Velocity=velocity*R(.12f,.58f)+new Vector3(R(-4,4),R(-1.6f,2.7f),R(-4,4))
+                    };
+                    cursor=(cursor+1)%Capacity;
                 }
             }
             if(flare[id]<=0)return;
@@ -100,15 +116,15 @@ namespace RailSim
             Quad(point,camera.right*size*.61f,camera.up*size*.22f,new Color(.79f,.95f,1,f));
             flare[id]-=dt;
         }
-        internal void Loco(int id,Vl85Rig35 rig,float speed,float load,bool a,bool b)
+        internal void Loco(int id,Vl85Rig35 rig,float speed,float travelA,float travelB,bool a,bool b)
         {
             Vector3 v=rig.Body.forward*speed;
-            Shoe(id,rig.PointA,v,load,a&&rig.ContactA);
-            Shoe(id+1,rig.PointB,v,load,b&&rig.ContactB);
+            Shoe(id,rig.PointA,v,travelA,a&&rig.ContactA);
+            Shoe(id+1,rig.PointB,v,travelB,b&&rig.ContactB);
         }
-        internal void Passenger(RollingStock stock,float speed,float load,bool contact)
+        internal void Passenger(RollingStock stock,float speed,float travel,bool contact)
         {
-            Shoe(0,stock.ContactPoint40,stock.CoachBody(0).forward*speed,load,contact&&stock.WireTouch40);
+            Shoe(0,stock.ContactPoint40,stock.CoachBody(0).forward*speed,travel,contact&&stock.WireTouch40);
         }
         internal void End()
         {
@@ -140,7 +156,7 @@ namespace RailSim
         {
             if(!running){StopArcs40();return null;}
             if(arcs==null)arcs=new ContactArcs40();
-            arcs.Begin(eye.transform,Ultra&&RenderPressure==0);return arcs;
+            arcs.Begin(eye.transform,Ultra&&RenderPressure==0,Conditions.Sky==WeatherKind.Rain&&CabPrecip39>.05f);return arcs;
         }
         internal void StopArcs40(){arcs?.Clear();}
     }

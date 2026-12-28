@@ -318,10 +318,10 @@ namespace RailSim
             Owner.FleetWeather35(s,pos,cabin&&!IsFreight,Page==FleetPage35.Driving,r.Elapsed);
             var fx=Owner.StartArcs40(Page==FleetPage35.Driving);
             if(fx!=null){
-                if(IsFreight)fx.Loco(0,head,r.Speed,r.EffectiveTraction,r.ContactA,r.ContactB);
-                else fx.Passenger(old,r.Speed,r.EffectiveTraction,r.ContactA);
-                if(helper!=null&&r.HelperLive)fx.Loco(2,helper,r.Speed,r.EffectiveTraction,r.PantographACommand,r.PantographBCommand);
-                if(westNeeded&&opposing!=null)fx.Loco(4,opposing,r.OpposingSpeed,0,true,false);
+                if(IsFreight)fx.Loco(0,head,r.Speed,a,b,r.PantographACommand,r.PantographBCommand);
+                else fx.Passenger(old,r.Speed,a,r.PantographACommand);
+                if(helper!=null)fx.Loco(2,helper,r.Speed,a,b,r.PantographACommand,r.PantographBCommand);
+                if(westNeeded&&opposing!=null)fx.Loco(4,opposing,r.OpposingSpeed,1,0,true,false);
                 fx.End();
             }
             bool mixed39=false;SourceMix39(s,cabin,ref mixed39);if(!mixed39)sound.FleetMix35(r.Kmh,s,r.EffectiveTraction,r.BrakeCylinder,r.TractionAvailable,Page==FleetPage35.Driving&&Owner.Sound,cabin);
