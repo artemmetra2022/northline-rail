@@ -6,7 +6,7 @@ namespace RailSim
     internal sealed partial class FleetPanel35
     {
         const string LayoutKey41="rail.depot.layout.";
-        static readonly string[] Defaults41={"EDDD","VTCGTC","EDDTG","VEVE"};
+        static readonly string[] Defaults41={"EDDD","VTCGTC","EDDTG","VEVE","MVE"};
         bool builder41;
         int slot41,selected41;
         Consist41 draft41,previous41;
@@ -90,7 +90,7 @@ namespace RailSim
             var p=Box(page,(Width-1096)*.5f,(Height-720)*.5f,1096,720,Color.clear,ShapeType.Plain).rectTransform;
             var plan=draft41;
             int n=plan.Count,k=selected41;
-            Label(p,"ДЕПО   /   "+plan.Service.ToUpperInvariant(),0,7,450,27,17,Sea,true);
+            Label(p,plan.Engine+"   /   "+plan.Service.ToUpperInvariant(),0,7,450,27,17,Sea,true);
             Label(p,"Конструктор составов",0,30,480,45,36,Light,true);
             void Stat(int i,string title,string value){
                 float x=488+i*154;
@@ -102,11 +102,12 @@ namespace RailSim
             void Choice(string name,int x,int w,bool on,Action tap){
                 Key35(p,name,x,84,w,72,on?null:tap,on?Sea:Slate,on?Ink:Light,20);
             }
-            Choice("Ведущий ЭП20",0,198,!plan.VL,()=>Edit41("E"+plan.Code.Substring(1),k));
-            Choice("Ведущий ВЛ85",208,198,plan.VL,()=>Edit41("V"+plan.Code.Substring(1),k));
+            Choice("ЭП20",0,120,!plan.VL&&!plan.Tem,()=>Edit41("E"+plan.Code.Substring(1),k));
+            Choice("ВЛ85",130,120,plan.VL,()=>Edit41("V"+plan.Code.Substring(1),k));
+            Choice("ТЭМ18ДМ",260,152,plan.Tem,()=>Edit41("M"+plan.Code.Substring(1),k));
             for(int i=0;i<Defaults41.Length;i++){
                 int slot=i;
-                Choice("Схема "+(slot+1),426+170*i,160,i==slot41,()=>Load41(slot));
+                Choice("Схема "+(slot+1),426+136*i,126,i==slot41,()=>Load41(slot));
             }
             for(int i=0;i<Consist41.Limit;i++)Wagon41(p,i);
             void Add(int i,string title,char type){

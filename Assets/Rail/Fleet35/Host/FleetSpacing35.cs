@@ -11,7 +11,7 @@ namespace RailSim
         internal static FleetSpacing35 Passenger(float lead,params float[] lengths)=>new FleetSpacing35(lead,FleetProfile36.PassengerGap,lengths);
         internal static FleetSpacing35 Tandem(float lead,float[] sizes)=>new FleetSpacing35(lead,lead,sizes);
         internal FleetSpacing35(Consist41 plan){
-            LeadLength=FleetProfile36.Lead(plan.VL);Length=plan.Length;
+            LeadLength=plan.LeadLength;Length=plan.Length;
             offsets=new float[plan.Count];
             for(int i=0;i<plan.Count;i++)offsets[i]=plan.Offset(i);
         }

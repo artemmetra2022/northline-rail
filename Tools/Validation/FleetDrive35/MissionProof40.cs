@@ -23,7 +23,7 @@ static class MissionProof40
             if(err>.04f)r.SetPower(Math.Min(1,.15f+err));
         }
         r.SetHelperContact(true);
-        r.Step(true,true);
+        r.Step(!r.Diesel,!r.Diesel);
     }
     static void Drive(Duty40 job,FleetSave35 saves)
     {
@@ -43,6 +43,42 @@ static class MissionProof40
         if(job==Duty40.Crossing)Check(seen==7&&r.RoadClear01==1,"evacuation");
         if(job==Duty40.Late)Check(r.StopIndex==3&&r.DoorsLocked&&r.Elapsed<=FleetDrive35.LateBudget&&r.DelaySeconds<=0,"timetable");
         if(job==Duty40.Storm)Check(r.CargoHandled&&!r.Loaded,"night delivery");
+    }
+    static void Diesel(FleetSave35 saves)
+    {
+        foreach(var run in new[]{FleetDrive35.TemJob(Duty40.Assist,true),FleetDrive35.TemJob(Duty40.Assist),
+            FleetDrive35.TemJob(Duty40.Shunt),FleetDrive35.TemJob(Duty40.Regular)}){
+            Check(run.Diesel&&run.MassKg==126000&&!saves.Save(run),"TEM isolated");
+            run.TogglePantographA();run.TogglePantographB();run.SwitchEngine();
+            run.Step(true,true);
+            Check(!run.EngineRunning&&!run.ContactA&&!run.ContactB&&!run.TractionAvailable,"no overhead power");
+            run.SwitchEngine();run.Step(false,false);Check(run.TractionAvailable,"diesel running off wire");
+            if(run.Rescue){
+                for(int i=0;i<2000&&!run.TowReady;i++){
+                    run.SetBrake(0);run.SetPower(run.Kmh<3?.12f:0);run.Step(false,false);
+                }
+                run.TowAction();Check(run.Coupled&&run.MassKg==171000,"tram attached");
+            }
+            float peak=0;
+            for(int i=0;i<60000&&!run.Finished;i++){
+                if(run.Rescue&&run.TowReady)run.TowAction();
+                else if(run.Rescue){
+                    float t=(float)Math.Min(10,Math.Sqrt(.42*Math.Max(0,run.TowGap-1.6f)));
+                    float e=t-run.Speed;
+                    run.SetPower(0);run.SetBrake(t==0?1:e<-.16f?Math.Min(1,.16f-e*1.35f):0);
+                    if(e>.08f)run.SetPower(Math.Min(.55f,.08f+e*.6f));
+                    run.Step(false,false);
+                }else Tick(run);
+                peak=Math.Max(peak,run.MassKg);
+            }
+            Console.WriteLine($"TEM {run.TemTitle} {run.Position:F1} m {peak/1000} t / {run.Notice}");
+            Check(run.Complete&&!saves.Save(run)&&peak>FleetDrive35.TemMass,"diesel completion "+run.TemTitle);
+            if(run.TowVL)Check(peak==414000,"VL attached");
+        }
+        var crash=FleetDrive35.TemJob(Duty40.Assist,true);
+        crash.SetBrake(0);crash.SetPower(1);
+        for(int i=0;i<5000&&!crash.Finished;i++)crash.Step(false,false);
+        Check(crash.Failed,"hard coupling");
     }
     static void Builder(FleetSave35 saves)
     {
@@ -72,7 +108,7 @@ static class MissionProof40
         Check(oversize.TooLong&&!oversize.Fits,"track end");
         try{FleetDrive35.FromConsist(oversize);throw new Exception("too long accepted");}
         catch(ArgumentException){}
-        foreach(string code in new[]{"VEVE","EE","EV","VV","VE","EDEVCTD","VETDVE","VVVVVVV","EEEEEEEEEEEEE","E","V","EDDDDDD","VDTDC","VCTCTCTCTCTCT","EDTG","EG","VC","VDDDDDD","ETCCCCCCCCCCC"}){
+        foreach(string code in new[]{"M","MVE","MDTG","MCCCCCC","VEVE","EE","EV","VV","VE","EDEVCTD","VETDVE","VVVVVVV","EEEEEEEEEEEEE","E","V","EDDDDDD","VDTDC","VCTCTCTCTCTCT","EDTG","EG","VC","VDDDDDD","ETCCCCCCCCCCC"}){
             var plan=new Consist41(code);
             var r=FleetDrive35.FromConsist(plan);
             Check(r.OneOff&&!saves.Save(r)&&r.MassKg==plan.Mass&&r.MaxKmh==Math.Min(plan.SpeedLimit,CapePlan.Limit(r.Position)),"formation physics");
@@ -82,7 +118,7 @@ static class MissionProof40
                 Check(plan.Offset(i)>(i==0?0:plan.Offset(i-1)),"vehicle order");
             }
             Check(plan.Engines+wagons==code.Length&&r.Tail-46>=-350,"train fits at origin");
-            Check(r.WagonCount40==wagons&&Math.Abs(FleetProfile36.Front(plan.VL,0)-r.Tail-plan.Length)<.001f,"train bounds");
+            Check(r.WagonCount40==wagons&&Math.Abs(r.Front-r.Tail-plan.Length)<.001f,"train bounds");
             Check(!r.CargoCommandAvailable&&r.DoorCommandAvailable==code.Contains("D"),"departure controls");
             Check(r.StopCount==(plan.Coaches==0?2:4),"station count");
             for(int i=0;i<60000&&!r.Finished;i++)Tick(r);
@@ -100,6 +136,7 @@ static class MissionProof40
         var saves=new FleetSave35(Path.Combine(dir,"mission-slots"));
         var ordinary=new FleetDrive35(FleetJourney35.Freight);
         Check(saves.Save(ordinary),"baseline slot");
+        Diesel(saves);
         Builder(saves);
         for(var job=Duty40.Assist;job<=Duty40.Late;job++)Drive(job,saves);
         Check(saves.TryLoad(ordinary.Kind,out var restored)&&!restored.OneOff&&restored.Position==0,"normal save preserved");

@@ -53,6 +53,11 @@ namespace RailSim
     internal sealed partial class FleetHost35
     {
         internal HeadlightFrame39 BeamFrame39(){
+            if(Run.Diesel){
+                float sign=Run.Reverse?-1:1;
+                return new HeadlightFrame39(tem.Body.TransformPoint(new Vector3(0,3.349f,7.611f*sign)),
+                    tem.Body.TransformDirection(new Vector3(0,-.041f,sign).normalized));
+            }
             bool rear=IsFreight?Run.RearDuty38:Run.Return39;
             Transform body=IsFreight?(rear?head.RearBody:head.Body):old.CoachBody(0);
             return HeadlightFrame39.FromBody(body,rear,IsFreight);

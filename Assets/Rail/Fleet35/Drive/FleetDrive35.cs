@@ -71,7 +71,7 @@ namespace RailSim
         public float PantographBTravel=>pantoB/(float)PantographTicks;
         public bool ContactA=>contactA&&raiseA&&pantoA==PantographTicks;
         public bool ContactB=>Freight&&contactB&&raiseB&&pantoB==PantographTicks;
-        public bool TractionAvailable=>!Hold40&&!Finished&&phase==FleetPhase35.Running&&DoorsLocked&&direction!=0&&!emergency&&(ContactA||ContactB);
+        public bool TractionAvailable=>!Hold40&&!Finished&&phase==FleetPhase35.Running&&DoorsLocked&&direction!=0&&!emergency&&(Diesel?EngineRunning:ContactA||ContactB);
         public float EffectiveTraction=>TractionAvailable&&brake<.08f&&cylinder<.14f&&aux38<.08f&&auxCylinder38<.14f?power:0;
         float aux38,auxCylinder38; bool rearDuty38;
         public float Aux38=>aux38;public float AuxCylinder38=>auxCylinder38;
@@ -142,10 +142,10 @@ namespace RailSim
         public void TowAction()
         {
             if(!TowReady)return;
-            if(!Coupled){Coupled=true;direction=1;brake=1;}
+            if(!Coupled){if(Diesel)position=Pickup;Coupled=true;direction=1;brake=1;}
             else {phase=FleetPhase35.Complete;brake=1;direction=0;}
         }
-        public float MassKg=>Rescue?FleetProfile36.VL85Mass+(Coupled?45000f:0f):JobMass;
+        public float MassKg=>Rescue?LeadMass+(Coupled?45000f:0f):JobMass;
         public int StopIndex=>stop;
         public int StopCount=>Stops.Length;
         int Location39=>Return39?Stops.Length-1-stop:stop;
@@ -194,6 +194,8 @@ namespace RailSim
         public string Notice
         {
             get {
+                if(Diesel&&aux38>.01f&&!Finished&&!emergency)return "Тормоз локомотива • "+Math.Round(100*aux38)+"%";
+                if(Diesel&&!EngineRunning&&!Finished)return "Запустите дизель • тяга на нуле";
                 if(Rescue)
                 {
                     if(Failed)return Coupled?"Вы вышли за пределы задания.":"Слишком резкое сближение с трамваем.";
@@ -202,6 +204,7 @@ namespace RailSim
                     if(Kmh>MaxKmh+1)return "Превышение скорости";
                     if(TowReady)return Coupled?"Отцепите трамвай":"Нажмите «Сцепить»";
                     if(Math.Abs(TowGap)<=(Coupled?3f:.65f))return "Снимите тягу, тормоз от 50%";
+                    if(Diesel&&Coupled&&TowGap>3&&TowGap<Speed*Speed/.45f+8&&Speed>1)return "Снижайте скорость перед платформой";
                     if(!Coupled)return "Сдайте назад к трамваю • до 5 км/ч";
                     return TowGap<0?"Вернитесь к метке":"Остановитесь у метки • допуск 3 м";
                 }
@@ -219,7 +222,7 @@ namespace RailSim
                     if(doors==FleetDoor35.Open)return dwell<BoardTicks?"Посадка / высадка":"Закройте двери для отправления";
                     return "Откройте двери у платформы";
                 }
-                if(!ContactA&&!ContactB)return "Нет контакта · тяга отключена";
+                if(!Diesel&&!ContactA&&!ContactB)return "Нет контакта · тяга отключена";
                 if(Built&&!PassengerService&&Math.Abs(DistanceToTarget)<150&&DistanceToTarget>=0)return "Остановитесь у метки • допуск 3 м";
                 if(overshot&&DistanceToTarget*CabSign39 < -StopTolerance)return "Вернитесь к метке остановки";
                 if(SpeedKmh>MaxKmh+1)return "Превышение скорости";
@@ -238,8 +241,8 @@ namespace RailSim
             Observer39=false;if(emergency){if(Stopped){emergency=false;brake=1;}return;}
             emergency=true;power=0;
         }
-        public void TogglePantographA(){if((!Observer39||driver39)&&!Finished){raiseA=!raiseA;if(!raiseA)contactA=false;}}
-        public void TogglePantographB(){if((!Observer39||driver39)&&Freight&&!Finished){raiseB=!raiseB;if(!raiseB)contactB=false;}}
+        public void TogglePantographA(){if(!Diesel&&(!Observer39||driver39)&&!Finished){raiseA=!raiseA;if(!raiseA)contactA=false;}}
+        public void TogglePantographB(){if(!Diesel&&(!Observer39||driver39)&&Freight&&!Finished){raiseB=!raiseB;if(!raiseB)contactB=false;}}
         public void ToggleDoor()
         {
             if(Observer39&&!driver39||!DoorCommandAvailable)return;
@@ -285,8 +288,8 @@ namespace RailSim
         }
         public Crossing38 CrossingState38;
         void RoadInputs38(out bool request,out bool occupy){
-            float lo=Tail,hi=FleetProfile36.Front(Freight,Position);
-            if(Rescue)lo=Position-FleetProfile36.FreightLead*.5f-(Coupled?34.2f:0);
+            float lo=Tail,hi=Front;
+            if(Rescue)lo=Position-LeadLength*.5f-(Coupled?34.2f:0);
             if(Duty==Duty40.Double)lo-=FleetProfile36.FreightLead;
             float ol=OpposingChain-FleetProfile36.FreightLead*.5f,oh=OpposingChain+FleetProfile36.FreightLead*.5f;
             request=Crossing38.Wants(lo,hi,Speed)||Crossing38.Wants(ol,oh,-oppSpeed);occupy=Crossing38.Overlap(lo,hi)||Crossing38.Overlap(ol,oh);
@@ -311,15 +314,15 @@ namespace RailSim
             if(Hold40){speed=power=acceleration=0;brake=1;StepJob();return;}
             double mass=MassKg,velocity=speed;
             double grade=JobGrade();
-            double engine=(Freight?340000:214000)*EffectiveTraction;
-            engine=Math.Min(engine,(Freight?8.3e6:4.8e6)*EffectiveTraction/Math.Max(1,Math.Abs(velocity)));
+            double engine=(Diesel?290000:Freight?340000:214000)*EffectiveTraction;
+            engine=Math.Min(engine,(Diesel?900000:Freight?8.3e6:4.8e6)*EffectiveTraction/Math.Max(1,Math.Abs(velocity)));
             if(HelperLive)engine*=2;
             if(Duty==Duty40.Storm)engine*=.8;
             double drive=engine*direction-mass*9.81*grade;
             double drag=mass*9.81*.0018+Math.Abs(velocity)*Math.Abs(velocity)*50;
             double brakeForce=BrakeCapacity()*(emergency?1.45:1)*cylinder*(.45+.55*air);
             // Independent locomotive brake adds only the remaining available force on the locomotive axles.
-            if(Freight&&auxCylinder38>cylinder)brakeForce+=FleetProfile36.VL85Mass*.98f*(auxCylinder38-cylinder)*(.45+.55*air);
+            if(Freight&&auxCylinder38>cylinder)brakeForce+=LeadMass*.98f*(auxCylinder38-cylinder)*(.45+.55*air);
             double resistance=drag+brakeForce;
             double net=drive-(velocity==0?Math.Sign(drive):Math.Sign(velocity))*resistance;
             if(velocity==0&&Math.Abs(drive)<=resistance)net=0;

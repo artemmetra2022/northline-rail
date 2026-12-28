@@ -26,7 +26,7 @@ namespace RailSim
                 graphicsPanel=weatherPanel=confirmRestart=confirmDiscard=false;
             }
             switch(host.Page){
-                case FleetPage35.Depot:if(builder41)Builder41(page);else if(missionMenu)MissionMenu(page);else Depot(page);break;case FleetPage35.Confirm:Confirm(page);break;
+                case FleetPage35.Depot:if(temMenu)TemMenu(page);else if(builder41)Builder41(page);else if(missionMenu)MissionMenu(page);else Depot(page);break;case FleetPage35.Confirm:Confirm(page);break;
                 case FleetPage35.Pause:Pause(page);break;case FleetPage35.Result:Result(page);break;
                 default:
                     if(host.Flying)FlightHud(page,host.Flight,host.ReturnCamera,()=>host.SelectCamera(0),host.Pause,host.Horn,host.Run.ToggleEmergency);
@@ -50,9 +50,10 @@ namespace RailSim
             Stage(p,"NORTHLINE    /    ПАРК","Служебное депо","Выберите рейс или соберите свой поезд в конструкторе.");
             float top=(Height-720)*.5f;float w=(Width-104)*.5f;
             Card(p,42,top+201,w,FleetJourney35.Freight);Card(p,62+w,top+201,w,FleetJourney35.Passenger);
-            Key35(p,"←   Главное меню",42,top+615,260,76,host.Leave,Slate,Light);
-            Key35(p,"Буксировка Чижика",320,top+615,300,76,host.StartRecovery,Orange,Ink,21);
-            Key35(p,"Сценарии  /  6",638,top+615,210,76,()=>{missionMenu=true;Rebuild();},Slate,Light,20);
+            Key35(p,"←   В меню",42,top+615,156,76,host.Leave,Slate,Light,19);
+            Key35(p,"ВЛ85 + Чижик",210,top+615,209,76,host.StartRecovery,Slate,Light,20);
+            Key35(p,"ТЭМ18ДМ  /  4",431,top+615,208,76,()=>{temMenu=true;Rebuild();},Orange,Ink,20);
+            Key35(p,"Сценарии  /  6",651,top+615,203,76,()=>{missionMenu=true;Rebuild();},Slate,Light,20);
             Key35(p,"Конструктор  ›",866,top+615,Width-908,76,OpenBuilder41,Sea,Ink,23);
             if(!string.IsNullOrEmpty(host.Status))Label(p,host.Status,43,top+580,Width-86,32,16,Orange);
         }
@@ -84,7 +85,7 @@ namespace RailSim
         void Pause(RectTransform page)
         {
             var r=host.Run;
-            string train=r.Built?r.Formation.Engine+"  ·  "+r.Formation.Service:r.Duty!=Duty40.Regular?r.MissionTitle:r.Rescue?"ВЛ85 · Буксировка Чижика":host.IsFreight?"№801 · ВЛ85-079":"№709 · ЭП20-029";
+            string train=r.Built?r.Formation.Engine+"  ·  "+r.Formation.Service:r.Diesel?"ТЭМ18ДМ · "+r.TemTitle:r.Duty!=Duty40.Regular?r.MissionTitle:r.Rescue?"ВЛ85 · Буксировка Чижика":host.IsFreight?"№801 · ВЛ85-079":"№709 · ЭП20-029";
             string detail=r.OneOff?(string.IsNullOrEmpty(r.Notice)?r.TargetName:r.Notice):host.IsFreight ? (r.Loaded?"Грузовой состав с грузом":"Порожний грузовой состав")
                 : "Двухэтажный состав  ·  "+r.TargetName;
             var p=PauseFrame(page,train,detail,r.Kmh,r.Position,r.Elapsed,host.Status,host.SaveProblem,
@@ -96,6 +97,7 @@ namespace RailSim
 
         internal bool ClosePausePanel()
         {
+            if(host.Page==FleetPage35.Depot&&temMenu){temMenu=false;Rebuild();return true;}
             if(host.Page==FleetPage35.Depot&&builder41){CloseBuilder41();return true;}
             if(host.Page==FleetPage35.Depot&&missionMenu){missionMenu=false;Rebuild();return true;}
             if(host.Page!=FleetPage35.Pause)return false;
@@ -120,7 +122,7 @@ namespace RailSim
             },confirmDiscard?Coral:Amber,Ink,22);
         }
         void Result(RectTransform p){
-            var r=host.Run;Stage(p,r.Built?"КОНСТРУКТОР   /   "+r.Formation.Engine:r.Duty==Duty40.Regular?"РЕЙС   /   ИТОГ":r.MissionTitle,r.Complete?"Рейс завершён":"Рейс остановлен",r.Notice);
+            var r=host.Run;Stage(p,r.Built?"КОНСТРУКТОР   /   "+r.Formation.Engine:r.Diesel?"ТЭМ18ДМ   /   "+r.TemTitle:r.Duty==Duty40.Regular?"РЕЙС   /   ИТОГ":r.MissionTitle,r.Complete?"Рейс завершён":"Рейс остановлен",r.Notice);
             float y=(Height-720)*.5f;Label(p,r.Score+" / 100",68,y+208,450,98,68,Sea,true);
             Label(p,Clock35(r.Elapsed)+" в пути   ·   "+Fmt(r.Position)+"   ·   "+Mathf.RoundToInt(r.EnergyKwh)+" кВт·ч (игра)",68,y+318,Width-138,68,23,Light);
             Key35(p,"Вернуться в депо",68,y+460,350,88,()=>host.ToDepot(),Slate,Light,24);

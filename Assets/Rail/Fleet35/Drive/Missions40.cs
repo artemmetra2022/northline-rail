@@ -50,7 +50,7 @@ namespace RailSim
                 return (int)Math.Round(Elapsed+45-due);
             }
         }
-        public string MissionTitle=>Title40(Duty);
+        public string MissionTitle=>Diesel?TemTitle:Title40(Duty);
         public static string Title40(Duty40 job)
         {
             switch(job){
@@ -79,7 +79,7 @@ namespace RailSim
         {
             get {
                 switch(Duty){
-                    case Duty40.Assist:return stage==0?RescuePoint:Line.Terminus;
+                    case Duty40.Assist:return stage==0?PickupMark:TowVL?CapePlan.End:Line.Terminus;
                     case Duty40.Double:return stage==0?0:CapePlan.End;
                     case Duty40.Shunt:return stage==0?FirstPair:stage==1?ClearPoints:stage==2?SecondPair:YardEnd;
                     case Duty40.Crossing:return stage<2?Crossing38.Site-Lead*.5f-16:RoadFinish;
@@ -91,7 +91,7 @@ namespace RailSim
         {
             get {
                 switch(Duty){
-                    case Duty40.Assist:return stage==0?"ЭП20 • сцепка":"Озёрная";
+                    case Duty40.Assist:return TowVL?(stage==0?"ВЛ85 • сцепка":CapePlan.Name):stage==0?"ЭП20 • сцепка":"Озёрная";
                     case Duty40.Double:return stage==0?"Сосновая":CapePlan.Name;
                     case Duty40.Shunt:return stage==0?"Путь I • 2 вагона":stage==1?"За стрелкой":stage==2?"Путь II • 2 вагона":"Парк • 4 вагона";
                     case Duty40.Crossing:return stage<2?"Переезд":"За переездом";
@@ -103,7 +103,7 @@ namespace RailSim
         {
             get {
                 switch(Duty){
-                    case Duty40.Assist:return stage==0?"Сцепить ЭП20":"Отцепить ЭП20";
+                    case Duty40.Assist:return TowVL?(stage==0?"Сцепить ВЛ85":"Отцепить ВЛ85"):stage==0?"Сцепить ЭП20":"Отцепить ЭП20";
                     case Duty40.Double:return stage==0?"Включить ВЛ85 №2":"Сдать груз";
                     case Duty40.Shunt:return PickingUp?"Сцепить пару":stage==1?"Перевести стрелку":"Сдать вагоны";
                     case Duty40.Crossing:return stage==0?"Вызвать помощь":stage==1?"Эвакуация…":"Завершить";
@@ -127,7 +127,7 @@ namespace RailSim
             brake=1;
             if(PickingUp){position=JobTarget;stage++;direction=1;return;}
             switch(Duty){
-                case Duty40.Assist:stage=2;EndJob("ЭП20 с пассажирскими вагонами доставлен на Озёрную.");break;
+                case Duty40.Assist:stage=2;EndJob(TowVL?"Неисправный ВЛ85 доставлен на Северный Мыс.":"ЭП20 с пассажирскими вагонами доставлен на Озёрную.");break;
                 case Duty40.Double:
                     if(stage==0){stage++;direction=1;}
                     else EndJob("Два ВЛ85 доставили 12 гружёных вагонов на Северный Мыс.");
@@ -158,7 +158,7 @@ namespace RailSim
             if(JobReady)return "Нажмите «"+JobButton+"»";
             if(InZone40)return "Остановитесь • тяга 0, тормоз от 50%";
             if(Kmh>MaxKmh+1)return "Превышение скорости";
-            if(!ContactA&&!ContactB)return "Нет контакта с проводом";
+            if(!Diesel&&!ContactA&&!ContactB)return "Нет контакта с проводом";
             if(PickingUp)return "Назад • у сцепки не более 3 км/ч";
             if(Duty==Duty40.Shunt&&stage==1)return Position>ClearPoints+60?"Сдайте назад к стрелке":"Выведите вагоны за стрелку";
             if(Duty==Duty40.Crossing&&stage==0)return "Остановитесь за 6–30 м до переезда";
@@ -183,8 +183,8 @@ namespace RailSim
         float JobMass {
             get {
                 switch(Duty){
-                    case Duty40.Assist:return FleetProfile36.VL85Mass+(Hooked40?FleetProfile36.EP20Mass+4*FleetProfile36.CoachMass:0);
-                    case Duty40.Shunt:return FleetProfile36.VL85Mass+WagonCount40/2*(FleetProfile36.TankMass+FleetProfile36.GondolaTare);
+                    case Duty40.Assist:return LeadMass+(Hooked40?TowVL?FleetProfile36.VL85Mass:FleetProfile36.EP20Mass+4*FleetProfile36.CoachMass:0);
+                    case Duty40.Shunt:return LeadMass+WagonCount40/2*(FleetProfile36.TankMass+FleetProfile36.GondolaTare);
                     case Duty40.Double:return FleetProfile36.Mass(true,true)+FleetProfile36.VL85Mass;
                     default:return Built?Formation.Mass:FleetProfile36.Mass(Freight,loaded);
                 }
@@ -201,8 +201,8 @@ namespace RailSim
         double BrakeCapacity()
         {
             if(Built)return Formation.BrakeForce;
-            if(Rescue)return FleetProfile36.VL85Mass*.98f;
-            if(Duty==Duty40.Shunt || Duty==Duty40.Assist)return FleetProfile36.VL85Mass*.98f+(MassKg-FleetProfile36.VL85Mass)*.74;
+            if(Rescue)return LeadMass*.98f;
+            if(Duty==Duty40.Shunt || Duty==Duty40.Assist)return LeadMass*.98f+(MassKg-LeadMass)*.74;
             return FleetProfile36.ServiceForce(Freight,loaded)*(Duty==Duty40.Storm?.78:1)
                 +(Duty==Duty40.Double?FleetProfile36.VL85Mass*.98f:0);
         }
@@ -227,7 +227,7 @@ namespace RailSim
             }
             if(position< -46 || position>CapePlan.End+26 ||
                Duty==Duty40.Shunt&&(position<4100||position>YardEnd+60) ||
-               Duty==Duty40.Assist&&(position>Line.Terminus+60||position<RescuePoint-1))
+               Duty==Duty40.Assist&&(position>(TowVL?CapePlan.End:Line.Terminus)+60||position<PickupMark-1))
                 EndJob("Состав вышел за пределы задания.",true);
             return true;
         }

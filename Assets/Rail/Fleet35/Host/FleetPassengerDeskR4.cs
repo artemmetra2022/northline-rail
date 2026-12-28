@@ -66,7 +66,7 @@ namespace RailSim {
                 distance=CapePlan.Mark[i]-s;limit=CapePlan.Speed[i];return;}
             distance=Mathf.Max(0,goal-s);
         }
-        internal Aspect NextSignalR4(out float range){bool f=IsFreight;float front=FleetProfile36.Front(f,Run.Position),tail=Run.Tail;int d=Run.CabSign39;float nose=d>0?front:tail;int m=GameBlock39.Next(nose,d,true);range=m==int.MinValue?0:(m-nose)*d;return m==int.MinValue?Aspect.Stop:GameBlock39.Head(m,d,true,Aspect.Clear,tail,front,false,false,0,0);}
+        internal Aspect NextSignalR4(out float range){float front=Run.Front,tail=Run.Tail;int d=Run.CabSign39;float nose=d>0?front:tail;int m=GameBlock39.Next(nose,d,true);range=m==int.MinValue?0:(m-nose)*d;return m==int.MinValue?Aspect.Stop:GameBlock39.Head(m,d,true,Aspect.Clear,tail,front,false,false,0,0);}
     }
     public sealed partial class NorthLine {
         internal void FleetToggleGuideR4(){DeskGuide=!DeskGuide;PlayerPrefs.SetInt(GuidePrefKey,DeskGuide?1:0);PlayerPrefs.Save();}

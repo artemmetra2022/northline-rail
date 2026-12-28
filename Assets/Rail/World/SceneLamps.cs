@@ -7,7 +7,7 @@ namespace RailSim
     internal readonly struct HeadlightFrame39
     {
         internal readonly Vector3 Origin,Direction;
-        HeadlightFrame39(Vector3 origin,Vector3 direction){Origin=origin;Direction=direction;}
+        internal HeadlightFrame39(Vector3 origin,Vector3 direction){Origin=origin;Direction=direction;}
         internal static HeadlightFrame39 FromBody(Vector3 centre,Quaternion rotation,bool rear,bool vl85){
             float sign=rear?-1f:1f;
             Vector3 lens=vl85?new Vector3(sign*.011734f,4.19147f,sign*10.03879f):new Vector3(0,4.41350f,sign*10.23394f);

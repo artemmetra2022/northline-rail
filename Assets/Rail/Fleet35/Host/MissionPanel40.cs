@@ -46,9 +46,13 @@ namespace RailSim
         }
         void BuildFreight40()
         {
-            if(Run.Duty==Duty40.Assist){
+            if(Run.TowVL){
+                towed42=new Vl85Rig35(scene);towed42.SetWireRoute(rail,false);
+                spacing=new FleetSpacing35(Run.LeadLength,towed42.Length);
+                cargo=System.Array.Empty<FreightRig35>();
+            }else if(Run.Duty==Duty40.Assist){
                 old.gameObject.SetActive(true);old.FleetCoachBodies35(true);old.ShowLoco(true);old.SetDoors(0);
-                spacing=FleetSpacing35.Passenger(head.Length,RollingStock.LocoLength,27.1f,27.1f,27.1f,27.1f);
+                spacing=FleetSpacing35.Passenger(Run.LeadLength,RollingStock.LocoLength,27.1f,27.1f,27.1f,27.1f);
                 cargo=System.Array.Empty<FreightRig35>();
             }else{
                 cargo=new FreightRig35[Run.Duty==Duty40.Shunt?4:FleetProfile36.FreightCount];
@@ -59,26 +63,29 @@ namespace RailSim
                 if(Run.Duty==Duty40.Double){
                     helper=new Vl85Rig35(scene);helper.SetWireRoute(rail,false);
                     helper.SetWireLimits(PantographGeometry35.MinWire,PantographGeometry35.CoastWireEnd);
-                    spacing=FleetSpacing35.Tandem(head.Length,pitch);
-                }else spacing=new FleetSpacing35(head.Length,pitch);
+                    spacing=FleetSpacing35.Tandem(Run.LeadLength,pitch);
+                }else spacing=new FleetSpacing35(Run.LeadLength,pitch);
                 if(!Run.CustomJob)yard=new FleetYard35(scene,rail,spacing);
             }
             ConsistLength=spacing.Length;
         }
         float Tail40(float s)
         {
-            if(Run.Rescue&&!Run.Coupled || Run.Duty==Duty40.Assist&&!Run.Hooked40)return s-head.Length*.5f;
-            if(Run.Duty==Duty40.Shunt)return s-head.Length*.5f-Run.WagonCount40/2*(FleetProfile36.TankPitch+FleetProfile36.GondolaPitch);
+            if(Run.Rescue&&!Run.Coupled || Run.Duty==Duty40.Assist&&!Run.Hooked40)return s-Run.LeadLength*.5f;
+            if(Run.Duty==Duty40.Shunt)return s-Run.LeadLength*.5f-Run.WagonCount40/2*(FleetProfile36.TankPitch+FleetProfile36.GondolaPitch);
             return spacing.LastEnd(s);
         }
         void PresentFreight40(float s,Vector3 pos,bool ultra,float a,float b)
         {
             if(helper!=null){
-                helper.Present(mainPath,s-head.Length,s,pos,ultra,a,b);
+                helper.Present(mainPath,s-Run.LeadLength,s,pos,ultra,a,b);
                 helper.Headlights(false,false);
             }
-            if(Run.Duty==Duty40.Assist){
-                float at=Run.Stage40==0?FleetDrive35.RescuePoint:s;
+            if(Run.TowVL){
+                float at=Run.Stage40==0?Run.PickupMark:s;
+                towed42.Present(mainPath,spacing.Centre(at,0),at-Run.PickupMark,pos,ultra,0,0);
+            }else if(Run.Duty==Duty40.Assist){
+                float at=Run.Stage40==0?Run.PickupMark:s;
                 old.Place(spacing.Centre(at,0),0,JourneyId.Meet707);
                 old.WeatherLights(false,0,false);old.UpdateDetail(pos,ultra,Owner.RenderPressure);
             }

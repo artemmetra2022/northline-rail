@@ -19,7 +19,11 @@ namespace RailSim {
         float noteEnd38;
         internal string CabHint38=>Time.unscaledTime<noteEnd38?CabNote38:"";
         internal void Note38(string s){CabNote38=s;noteEnd38=Time.unscaledTime+2.4f;}
-        internal void CabSwitch38(){if(CabChange38)Turn39();}
+        internal void CabSwitch38(){
+            if(Run.Diesel&&Page==FleetPage35.Driving){
+                Rear38=!Rear38;SelectCamera(0);
+            }else if(CabChange38)Turn39();
+        }
         internal void Desk38(){if(Page!=FleetPage35.Driving||!IsFreight)return;ui.CancelCaptures();Focus38=!IsCab38||!Focus38;View=Rear38?FleetView35.RearCab:FleetView35.Cab;yaw=pitch=0;Present(1);ui.Rebuild();}
         internal void Centre38(){if(!IsCab38)return;ui.CancelCaptures();yaw=pitch=0;PositionCam(Run.Position);}
         internal void Cycle38(){
@@ -50,11 +54,13 @@ namespace RailSim {
         static readonly string[] help38={"Штурвал: тяга ↑↓","Кран поезда: тормоз ↑↓","Кран локомотива: тормоз ↑↓","Реверс","Токоприёмник секции I","Токоприёмник секции II","Тифон: нажми или удерживай","Фары","Освещение кабины","Щётки","Экстренное торможение / сброс"};
         static readonly string[] target38={"Wheel","Brake","Aux","Reverse","PantoA","PantoB","Horn","Light","Dome","Wiper","Emergency"};
         internal bool Project38(VlKey38 key,out Vector2 p,out float radius){
-            p=default;radius=0;if(!IsCab38||Page!=FleetPage35.Driving||head==null||head.CabTransform38==null)return false;
+            p=default;radius=0;if(!IsCab38||Page!=FleetPage35.Driving)return false;
+            if(Run.Diesel){if(key>VlKey38.Aux)return false;}
+            else if(head==null||head.CabTransform38==null)return false;
             Vector3 local=Vector3.zero;
             switch(key){case VlKey38.Brake:local+=new Vector3(-.072f,0,-.077f);break;case VlKey38.Aux:local+=new Vector3(-.075f,0,-.097f);break;
               case VlKey38.Reverse:local+=new Vector3(-.072f,.096f,-.084f);break;case VlKey38.Wheel:local.y+=.012f;break;}
-            Vector3 pos=head.CabAnchor38(target38[(int)key],local);Vector3 sp=eye.WorldToScreenPoint(pos);
+            Vector3 pos=Run.Diesel?tem.Lever(Rear38,(int)key):head.CabAnchor38(target38[(int)key],local);Vector3 sp=eye.WorldToScreenPoint(pos);
             if(sp.z<.07f||sp.x<0||sp.y<0||sp.x>Screen.width||sp.y>Screen.height)return false;
             p=new Vector2(sp.x,sp.y);float physical=key==VlKey38.Wheel?.084f:key==VlKey38.Aux||key==VlKey38.Brake?.034f:.014f;
             float focal=eye.pixelHeight/(2*Mathf.Tan(eye.fieldOfView*Mathf.Deg2Rad*.5f));radius=Mathf.Clamp(focal*physical/sp.z,22,Mathf.Max(28,eye.pixelHeight*.095f));return true;
@@ -65,7 +71,7 @@ namespace RailSim {
                 VlKey38 pick=0;float best=1.00001f;bool got=false;
                 for(int i=0;i<target38.Length;i++){var key=(VlKey38)i;if(!Project38(key,out var px,out float rad))continue;float d=(point-px).magnitude/rad;if(d<best){best=d;pick=key;got=true;}}
                 if(!got)return false;foreach(var f in fingers38.Values)if(f.Key==pick)return true;
-                Note38(help38[(int)pick]);fingers38[id]=new Finger38{Key=pick,Down=point,Time=Time.unscaledTime,Scale=Mathf.Max(.1f,scale),Initial=pick==VlKey38.Wheel?Run.Power:pick==VlKey38.Aux?Run.Aux38:Run.Brake,OldEmergency=Run.Emergency};return true;
+                Note38(Run.Diesel&&pick==VlKey38.Wheel?"Контроллер • тяга ↑↓":help38[(int)pick]);fingers38[id]=new Finger38{Key=pick,Down=point,Time=Time.unscaledTime,Scale=Mathf.Max(.1f,scale),Initial=pick==VlKey38.Wheel?Run.Power:pick==VlKey38.Aux?Run.Aux38:Run.Brake,OldEmergency=Run.Emergency};return true;
             }
             if(!fingers38.TryGetValue(id,out var g))return false;
             bool cancel=phase==TouchPhase.Canceled||Page!=FleetPage35.Driving||!IsCab38;
