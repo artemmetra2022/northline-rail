@@ -17,6 +17,58 @@ namespace RailSim
         protected const TextAnchor Center = TextAnchor.MiddleCenter;
         protected const TextAnchor Right = TextAnchor.MiddleRight;
 
+        Text flightStatus,flightRate,flightLens;
+        float nextFlightStatus;
+        internal void FlightHud(RectTransform page,RailCamera39 cam,Action home,Action cab,Action pause,Action horn,Action emergency)
+        {
+            cam.StopFlightInput();flightStatus=flightRate=null;nextFlightStatus=0;
+            void Toggle(){cam.Minimal=!cam.Minimal;Rebuild();}
+            if(cam.Minimal){
+                Key(page,"HUD",Width-96,18,78,56,Toggle,new Color(0,0,0,.32f),Frost,16);
+                return;
+            }
+            var info=Box(page,20,18,354,82,Panel).rectTransform;
+            Label(info,"СВОБОДНАЯ КАМЕРА",16,6,320,28,16,Sea,true);
+            flightStatus=Label(info,"",16,33,327,39,19,Frost,true);
+            flightLens=Key(page,"Угол",Width-682,18,122,72,()=>{cam.ChangeLens();nextFlightStatus=0;},Panel,Sea,17);
+            Key(page,"К поезду",Width-550,18,148,72,home,Slate,Frost,19);
+            Key(page,"Кабина",Width-392,18,131,72,cab,Sea,Ink,19);
+            Key(page,"Скрыть",Width-251,18,111,72,Toggle,Slate,Frost,18);
+            Key(page,"Пауза",Width-130,18,110,72,pause,Panel,Frost,18);
+            var pad=Box(page,34,Height-240,208,208,Panel,ShapeType.Circle).rectTransform;
+            Box(pad,24,103,160,2,Slate,ShapeType.Plain);
+            Box(pad,103,24,2,160,Slate,ShapeType.Plain);
+            var knob=Box(pad,70,70,68,68,Sea,ShapeType.Circle).rectTransform;
+            Continuous(pad,p=>{
+                var v=Vector2.ClampMagnitude(new Vector2(p.x-104,104-p.y)/70,1);
+                cam.Stick=v.magnitude<.10f?Vector2.zero:v;
+                knob.anchoredPosition=new Vector2(70,-70)+70*cam.Stick;
+            },()=>{cam.Stick=Vector2.zero;if(knob)knob.anchoredPosition=new Vector2(70,-70);});
+            void Vertical(bool up,float y){
+                var padY=Box(page,Width-164,y,138,84,Panel).rectTransform;
+                var text=Label(padY,up?"Вверх":"Вниз",0,0,138,84,21,Sea,true,Center);
+                Continuous(padY,_=>{if(up)cam.Climb=1;else cam.Drop=1;text.color=Amber;},
+                    ()=>{if(up)cam.Climb=0;else cam.Drop=0;if(text)text.color=Sea;});
+            }
+            Vertical(true,Height-216);Vertical(false,Height-120);
+            float x=Width*.5f-222;
+            flightRate=Key(page,"",x,Height-108,178,72,()=>{cam.CycleSpeed();nextFlightStatus=0;},Slate,Sea,18);
+            Key(page,"Тифон",x+188,Height-108,116,72,horn,Panel,Frost,18);
+            Key(page,"Экстр.",x+314,Height-108,130,72,emergency,Panel,Coral,19);
+            Label(page,Application.isMobilePlatform?"Свайп — обзор   ·   Два пальца — перемещение":
+                "WASD • Q/E высота • Shift быстрее • Tab скорость • ПКМ обзор",
+                255,Height-158,Width-470,38,16,Frost,true,Center);
+        }
+        internal void FlightValues(RailCamera39 cam,float kmh,float limit)
+        {
+            if(!flightStatus||Time.unscaledTime<nextFlightStatus)return;
+            nextFlightStatus=Time.unscaledTime+.1f;
+            flightStatus.text=$"Высота {cam.Height:0} м   ·   {kmh:0} / {limit:0} км/ч";
+            flightStatus.color=kmh>limit?Coral:Frost;
+            flightLens.text=$"Угол  {cam.Fov:0}°";
+            flightRate.text=$"Полёт  {cam.FlightSpeed:0} м/с";
+        }
+
         protected NorthLine game;
         protected Text Key(RectTransform parent, string title, float x, float y, float w, float h,
                  Action tap, Color bg, Color fg, int size = 21)

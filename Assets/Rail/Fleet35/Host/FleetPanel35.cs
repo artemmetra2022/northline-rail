@@ -28,7 +28,10 @@ namespace RailSim
             switch(host.Page){
                 case FleetPage35.Depot:if(missionMenu)MissionMenu(page);else Depot(page);break;case FleetPage35.Confirm:Confirm(page);break;
                 case FleetPage35.Pause:Pause(page);break;case FleetPage35.Result:Result(page);break;
-                default:Driving(page);PeopleBanner(page);break;
+                default:
+                    if(host.Flying)FlightHud(page,host.Flight,host.ReturnCamera,()=>host.SelectCamera(0),host.Pause,host.Horn,host.Run.ToggleEmergency);
+                    else Driving(page);
+                    PeopleBanner(page);break;
             }Refresh();
         }
         Text Key35(RectTransform p,string label,float x,float y,float w,float h,Action tap,Color bg,Color fg,int sz=21){
@@ -126,6 +129,7 @@ namespace RailSim
         static void Set(Text t,string s){if(t&&t.text!=s)t.text=s;}
         internal void Refresh(){
             var r=host.Run;if(r==null||host.Page!=FleetPage35.Driving)return;
+            if(host.Flying){FlightValues(host.Flight,r.Kmh,r.MaxKmh);return;}
             if(host.IsFreight)Refresh80138();else Refresh709R4();
         }
     }

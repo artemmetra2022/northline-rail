@@ -17,6 +17,9 @@ namespace RailSim
         internal bool Controls{get;private set;}
         internal bool PassengerView39=>View==FleetView35.Passenger39;
         internal bool Extended39=>(int)View>=6;
+        internal bool Flying=>View==FleetView35.Free39;
+        internal RailCamera39 Flight=>cinema39;
+        internal void ReturnCamera(){ui.CancelCaptures();cinema39.Recenter();yaw=0;pitch=15;}
         readonly RailCamera39 cinema39=new RailCamera39();
         internal void Pair39(Vector2 pan,float spread){if(Extended39&&Page==FleetPage35.Driving)cinema39.Pair((Lens39)((int)View-6),pan,spread,yaw,pitch);}
         internal bool IsFreight=>Run!=null&&Run.Kind==FleetJourney35.Freight;
@@ -179,9 +182,16 @@ namespace RailSim
                 switch(Page){case FleetPage35.Depot:Leave();return;case FleetPage35.Confirm:Confirm(false);return;case FleetPage35.Result:ToDepot();return;default:if(Controls){ToggleControls();return;}Pause();return;}
             }
             if(Page!=FleetPage35.Driving)return;
-            if(Input.GetKey(KeyCode.W))Run.SetPower(Run.Power+Time.deltaTime);if(Input.GetKey(KeyCode.S))Run.SetPower(Run.Power-Time.deltaTime);
-            if(Input.GetKey(KeyCode.D))Run.SetBrake(Run.Brake+Time.deltaTime);if(Input.GetKey(KeyCode.A))Run.SetBrake(Run.Brake-Time.deltaTime);
-            if(Input.GetKeyDown(KeyCode.C))CameraNext();if(Input.GetKeyDown(KeyCode.R))Reverse();if(Input.GetKeyDown(KeyCode.Space))Run.ToggleEmergency();
+            if(Input.GetKeyDown(KeyCode.F4))SelectCamera(Flying?0:(int)FleetView35.Free39);
+            else if(Input.GetKeyDown(KeyCode.C))CameraNext();
+            if(Flying){
+                if(Input.GetKeyDown(KeyCode.Home))ReturnCamera();
+                cinema39.MouseLook(ref yaw,ref pitch);
+            }else if(cinema39.DrivingKeysReady()){
+                if(Input.GetKey(KeyCode.W))Run.SetPower(Run.Power+Time.deltaTime);if(Input.GetKey(KeyCode.S))Run.SetPower(Run.Power-Time.deltaTime);
+                if(Input.GetKey(KeyCode.D))Run.SetBrake(Run.Brake+Time.deltaTime);if(Input.GetKey(KeyCode.A))Run.SetBrake(Run.Brake-Time.deltaTime);
+            }
+            if(Input.GetKeyDown(KeyCode.R))Reverse();if(Input.GetKeyDown(KeyCode.Space))Run.ToggleEmergency();
             if(Input.GetKeyDown(KeyCode.Return))Operate();if(Input.GetKeyDown(KeyCode.H))Horn();if(Input.GetKeyDown(KeyCode.P))Run.TogglePantographA();
             if(Input.GetKeyDown(KeyCode.B))ToggleControls();
             if(IsFreight){if(Input.GetKeyDown(KeyCode.O))Run.TogglePantographB();if(Input.GetKeyDown(KeyCode.V))CabSwitch38();if(Input.GetKeyDown(KeyCode.F))Key38(VlKey38.Light);if(Input.GetKeyDown(KeyCode.J))Key38(VlKey38.Wiper);if(Input.GetKeyDown(KeyCode.L))Key38(VlKey38.Dome);}
@@ -246,13 +256,14 @@ namespace RailSim
             ui.CancelCaptures();
             if(IsFreight)Focus38=false;else ResetPassengerLookR4();
             View=n==0&&IsFreight&&Rear38?FleetView35.RearCab:(FleetView35)n;
-            yaw=pitch=0;
+            yaw=0;pitch=Flying?15:0;
             cinema39.Reset();
             Present(1);
             ui.Rebuild();
         }
         internal void Look(Vector2 delta){
             if(Page!=FleetPage35.Driving||Controls)return;
+            if(Flying){yaw=Mathf.DeltaAngle(0,yaw-ViewSettings39.X(delta.x)*.17f);pitch=Mathf.Clamp(pitch+ViewSettings39.Y(delta.y)*.15f,-89,89);return;}
             if(!IsFreight&&View==FleetView35.Cab){yaw=Mathf.Clamp(yaw-ViewSettings39.X(delta.x)*(FocusR4?.088f:.135f),-80,80);pitch=Mathf.Clamp(pitch+ViewSettings39.Y(delta.y)*(FocusR4?.080f:.105f),-30,36);return;}
             yaw-=ViewSettings39.X(delta.x)*.11f;pitch+=ViewSettings39.Y(delta.y)*.095f;bool cabin=View==FleetView35.Cab||View==FleetView35.RearCab;
             yaw=cabin?Mathf.Clamp(yaw,-80,80):Mathf.Repeat(yaw+180,360)-180;pitch=Mathf.Clamp(pitch,cabin?-30:-10,38);

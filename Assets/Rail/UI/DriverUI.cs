@@ -45,7 +45,10 @@ namespace RailSim
             switch (game.Page)
             {
                 case ScreenMode.Menu: Menu(page); break;
-                case ScreenMode.Running: Driving(page); PeopleBanner(page); break;
+                case ScreenMode.Running:
+                    if(game.Flying)FlightHud(page,game.Flight,game.ReturnCamera,()=>game.SelectCamera(0),game.TogglePause,game.Horn,Run.EmergencyButton);
+                    else Driving(page);
+                    PeopleBanner(page);break;
                 case ScreenMode.Paused: Pause(page); break;
                 case ScreenMode.Result: Result(page); break;
             }
@@ -396,6 +399,7 @@ namespace RailSim
 
         public void UpdateReadouts()
         {
+            if(game.Flying&&game.Page==ScreenMode.Running){FlightValues(game.Flight,Run.Kmh,Run.Limit);return;}
             if(liveFpsBadge34 && game.ShowLiveFPS)SetText(liveFpsBadge34,game.LiveFpsText34);
 
             if (game.Page != ScreenMode.Running || Time.unscaledTime < refresh) return;

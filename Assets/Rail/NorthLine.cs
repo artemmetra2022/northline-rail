@@ -35,6 +35,9 @@ namespace RailSim
         internal void ChangeRange39(){ViewSettings39.CycleRange();sky.Apply(Ultra,RenderPressure);if(enabled&&world&&Run!=null)world.UpdateView(Run.Position,Ultra,Run.Red);}
         internal bool PassengerView39=>view==View.Passenger39;
         internal bool Extended39=>(int)view>=5;
+        internal bool Flying=>view==View.Free39;
+        internal RailCamera39 Flight=>cinema39;
+        internal void ReturnCamera(){ui.CancelCaptures();cinema39.Recenter();yaw=0;pitch=15;}
         readonly RailCamera39 cinema39=new RailCamera39();
         internal void Pair39(Vector2 pan,float spread){if(Extended39 && Page==ScreenMode.Running)cinema39.Pair((Lens39)((int)view-5),pan,spread,yaw,pitch);}
         void Start()
@@ -102,7 +105,7 @@ namespace RailSim
             CabFocus=false;
             if (ui) ui.CancelCaptures();
             else cab.ClearDirectInput();
-            yaw = pitch = 0;
+            yaw=0;pitch=Flying?15:0;
             bool driver = view == View.Cab;
             cab.gameObject.SetActive(driver);
             consist.ShowLoco(!driver);
@@ -117,7 +120,9 @@ namespace RailSim
         internal void SelectCamera(int n)
         {
             if(Page!=ScreenMode.Running || !CanUseCamera(n))return;
+            bool wasFlying=Flying;
             SetView((View)n);
+            if(wasFlying!=Flying)ui.Rebuild();
             if(Extended39)Tell(CameraLabel(n));
             ui.RefreshDrivingView();
             ObservePracticeCamera31();
@@ -128,7 +133,7 @@ namespace RailSim
             do { n=(n+1)%13; } while(!CanUseCamera(n));
             SelectCamera(n);
         }
-        public void ToggleDoorCamera() {SetView(DoorCamera ? View.Cab : View.Doors);ui.RefreshDrivingView();ObservePracticeCamera31();}
+        public void ToggleDoorCamera() {bool flight=Flying;SetView(DoorCamera ? View.Cab : View.Doors);if(flight)ui.Rebuild();ui.RefreshDrivingView();ObservePracticeCamera31();}
         public void ToggleDeskView()
         {
             bool want = !CabFocus;
@@ -166,6 +171,7 @@ namespace RailSim
         public void Look(Vector2 delta)
         {
             if (Page != ScreenMode.Running) return;
+            if(Flying){yaw=Mathf.DeltaAngle(0,yaw-ViewSettings39.X(delta.x)*.17f);pitch=Mathf.Clamp(pitch+ViewSettings39.Y(delta.y)*.15f,-89,89);return;}
             yaw -= ViewSettings39.X(delta.x) * (CabFocus ? .088f : .135f);
             pitch += ViewSettings39.Y(delta.y) * (CabFocus ? .080f : .105f);
             if (view == View.Cab) yaw = Mathf.Clamp(yaw, -80, 80);
@@ -242,7 +248,8 @@ namespace RailSim
             if (Input.GetKeyDown(KeyCode.Escape) && !ui.TryCloseGraphics() && !ui.TryCloseEnvironment() && !ui.TryCloseDispatch() && !ui.TryClosePractice31() && !ui.TryCloseJourneyMenu()) TogglePause();
             if (Page != ScreenMode.Running) return;
             if(Input.GetKeyDown(KeyCode.M)&&Run.Meeting){ui.OpenDispatch();return;}
-            if (Input.GetKeyDown(KeyCode.C)) CycleCamera();
+            if(Input.GetKeyDown(KeyCode.F4))SelectCamera(Flying?0:(int)View.Free39);
+            else if (Input.GetKeyDown(KeyCode.C)) CycleCamera();
             if (Input.GetKeyDown(KeyCode.H)) Horn();
             if (Input.GetKeyDown(KeyCode.R)) Run.ToggleDirection();
             if (Input.GetKeyDown(KeyCode.Space)) Run.EmergencyButton();
@@ -252,8 +259,10 @@ namespace RailSim
             if(Input.GetKeyDown(KeyCode.I))ToggleCabLamp();
             if(Input.GetKeyDown(KeyCode.G))ToggleWeatherWipers();
             if (Input.GetKeyDown(KeyCode.B)) ToggleDeskView();
-            if(Input.GetKeyDown(KeyCode.Home))CenterView();
+            if(Input.GetKeyDown(KeyCode.Home)){if(Flying)ReturnCamera();else CenterView();}
             if (Input.GetKeyDown(KeyCode.V)) ToggleDoorCamera();
+            if(Flying){cinema39.MouseLook(ref yaw,ref pitch);ui.UpdateReadouts();return;}
+            if(!cinema39.DrivingKeysReady()){ui.UpdateReadouts();return;}
             if (Input.GetKey(KeyCode.W)) Run.SetPower(Run.Power + Time.deltaTime);
             if (Input.GetKey(KeyCode.S)) Run.SetPower(Run.Power - Time.deltaTime);
             if (Input.GetKey(KeyCode.D)) Run.SetBrake(Run.Brake + Time.deltaTime);
@@ -313,7 +322,7 @@ namespace RailSim
             atmosphere.Step(previewDt,Page==ScreenMode.Menu?previewDt:sceneDt,oldSweep,cab.WipersEnabled);
             world.StationTime37(Run.Elapsed,eye.transform.position,Ultra);world.PassengerBoard(Run,metres);world.DispatchView(Run);world.RoadState38(Run.VisibleCrossing38);
             PositionCamera(metres);world.UpdateEnvironment(metres,eye.transform.position,Ultra,RenderPressure,Page==ScreenMode.Running?Time.unscaledDeltaTime:0);
-            ui.UpdateCabGuides();
+            if(!Flying)ui.UpdateCabGuides();
             var conditions=atmosphere.Choice;var frame=atmosphere.Frame;
             sky.Weather(frame,conditions,metres);cab.SetLighting(conditions.CabOn,!conditions.HeadOff);consist.WeatherLights(!conditions.HeadOff,frame.Wet,Run.Return39);
             otherTrain.Present(Run,Run.Meeting?(Page==ScreenMode.Running?Mathf.Lerp(previousOppArc,Run.Traffic.Arc,t):Run.Traffic.Arc):0,eye.transform.position,Ultra,RenderPressure);

@@ -4,7 +4,72 @@ namespace RailSim {
     internal enum Lens39 { Platform,Trackside,Side,Roof,Passenger,Free,Locomotive,Collector }
     internal sealed class RailCamera39 {
         int last=-1,platform=-1;
-        float anchor,freeS,freeX,freeY,orbit,zoom;
+        float anchor,freeS,orbit,zoom;
+        Vector3 flightPoint,gesture;
+        float heading;
+        int speedMode=1,flightFrame=-1;
+        internal Vector2 Stick;
+        internal float Climb,Drop;
+        internal float Height {get;private set;}
+        internal float FlightSpeed=>speedMode==0?6:speedMode==1?28:100;
+        internal void CycleSpeed(){speedMode=(speedMode+1)%3;}
+        internal void StopFlightInput(){Stick=Vector2.zero;Climb=Drop=0;gesture=Vector3.zero;}
+        internal bool Minimal;
+        bool waitForKeys;
+        internal bool DrivingKeysReady(){
+            if(!waitForKeys)return true;
+            waitForKeys=Input.GetKey(KeyCode.W)||Input.GetKey(KeyCode.A)||Input.GetKey(KeyCode.S)||Input.GetKey(KeyCode.D);
+            return !waitForKeys;
+        }
+        internal float Fov=>zoom;
+        internal void ChangeLens(){zoom=zoom<40?55:zoom<70?80:30;}
+        internal void Recenter(){last=-1;dragging=false;StopFlightInput();}
+        Vector3 mouse;
+        bool dragging;
+        internal void MouseLook(ref float yaw,ref float pitch){
+            waitForKeys=true;
+            bool held=Input.GetMouseButton(1);
+            if(held&&dragging){
+                Vector3 d=Input.mousePosition-mouse;
+                yaw=Mathf.DeltaAngle(0,yaw+ViewSettings39.X(d.x)*.16f);
+                pitch=Mathf.Clamp(pitch-ViewSettings39.Y(d.y)*.16f,-89,89);
+            }
+            mouse=Input.mousePosition;dragging=held;
+        }
+        void Fly(RailRoute rail,float end,Quaternion aim,bool input){
+            if(input&&flightFrame!=Time.frameCount){
+                flightFrame=Time.frameCount;
+                float Axis(KeyCode positive,KeyCode negative)=>(Input.GetKey(positive)?1:0)-(Input.GetKey(negative)?1:0);
+                var axes=new Vector3(Stick.x+Axis(KeyCode.D,KeyCode.A)+Axis(KeyCode.RightArrow,KeyCode.LeftArrow),
+                    Climb-Drop+Axis(KeyCode.E,KeyCode.Q)+Axis(KeyCode.PageUp,KeyCode.PageDown),
+                    Stick.y+Axis(KeyCode.W,KeyCode.S)+Axis(KeyCode.UpArrow,KeyCode.DownArrow));
+                float rate=Input.GetKey(KeyCode.LeftShift)?140:Input.GetKey(KeyCode.LeftControl)?3:FlightSpeed;
+                Vector3 motion=Vector3.ClampMagnitude(axes,1)*rate*Mathf.Min(.08f,Time.unscaledDeltaTime)+gesture;
+                gesture=Vector3.zero;
+                flightPoint+=aim*new Vector3(motion.x,0,motion.z)+Vector3.up*motion.y;
+            }
+            // Only project onto the route to stream scenery and find the map boundary.
+            // Travel and heading stay in world space, including through bends.
+            for(int i=0;i<5;i++){
+                var near=rail.At(freeS);
+                Vector3 dir=near.Rotation*Vector3.forward;dir.y=0;
+                float ds=Vector3.Dot(flightPoint-near.Position,dir.normalized);
+                if(Mathf.Abs(ds)<.002f)break;
+                freeS=Mathf.Clamp(freeS+ds,-300,end+220);
+            }
+            var frame=rail.At(freeS);
+            Vector3 right=frame.Rotation*Vector3.right;
+            Vector3 forward=Vector3.Cross(right,Vector3.up);
+            var offset=flightPoint-frame.Position;
+            float x=Vector3.Dot(offset,right),side=Mathf.Clamp(x,-300,300);
+            flightPoint+=right*(side-x);
+            float beyond=Vector3.Dot(offset,forward);
+            if((freeS<=-300&&beyond<0)||(freeS>=end+220&&beyond>0))flightPoint-=forward*beyond;
+            float floor=Mathf.Max(frame.Position.y-1.6f,Countryside.Surface(rail,side,freeS).y);
+            if(Mathf.Abs(side)<2)floor=Mathf.Max(floor,frame.Position.y);
+            flightPoint.y=Mathf.Clamp(flightPoint.y,floor+.45f,frame.Position.y+350);
+            Height=flightPoint.y-floor;
+        }
         static readonly string[] Names={"Платформа","У путей","Сбоку","С крыши","Салон","Свободная","Локомотив","Контакт"};
         internal static string Name(Lens39 m)=>Names[(int)m];
         internal static int Nearest(float s,bool halt,bool cape){
@@ -13,43 +78,40 @@ namespace RailSim {
         }
         internal static bool Available(Lens39 m,bool passenger,float s,bool halt,bool cape)=>
             (m!=Lens39.Passenger||passenger)&&(m!=Lens39.Platform||Mathf.Abs(s-Nearest(s,halt,cape))<=240);
-        internal void Reset(){last=-1;}
+        internal void Reset(){last=-1;dragging=false;Minimal=false;StopFlightInput();}
         internal static float MenuX(float t)=>-10+.6f*Mathf.Sin(t*.225f); // 25% faster; unchanged path and amplitude.
         internal float StreamChain(float train,Lens39 m)=>last!=(int)m?train:m==Lens39.Free?freeS:m==Lens39.Platform||m==Lens39.Trackside?anchor:train;
         internal void Pair(Lens39 m,Vector2 pan,float spread,float yaw,float pitch){
             if(last!=(int)m)return;
             if(m==Lens39.Free){
-                // Local track coordinates keep world-space position fixed as train moves; pan traverses, pinch dollies.
-                float h=(-33+yaw)*Mathf.Deg2Rad,p=(11+pitch)*Mathf.Deg2Rad;
-                freeX+=Mathf.Cos(h)*pan.x*.065f+Mathf.Sin(h)*spread*.15f*Mathf.Cos(p);
-                freeS-=Mathf.Sin(h)*pan.x*.065f-Mathf.Cos(h)*spread*.15f*Mathf.Cos(p);
-                freeY+=pan.y*.05f-Mathf.Sin(p)*spread*.15f;
+                gesture+=new Vector3(pan.x*.055f,pan.y*.055f,spread*.14f);
             }else if(m==Lens39.Locomotive||m==Lens39.Side)orbit=Mathf.Clamp(orbit*Mathf.Exp(-spread*.008f),8,85);
             else zoom=Mathf.Clamp(zoom-spread*.09f,32,82);
         }
         internal void FreeKeyboard(Lens39 m,float yaw,float pitch,float dt){
-            if(last!=(int)m)return;
-            float scroll=Input.mouseScrollDelta.y; if(scroll!=0)Pair(m,Vector2.zero,scroll*8,yaw,pitch);
-            if(m!=Lens39.Free||dt<=0)return;float k=dt*(Input.GetKey(KeyCode.LeftShift)?65:24);
-            Pair(m,new Vector2(((Input.GetKey(KeyCode.RightArrow)?1:0)-(Input.GetKey(KeyCode.LeftArrow)?1:0))*k/.065f,
-                ((Input.GetKey(KeyCode.PageUp)?1:0)-(Input.GetKey(KeyCode.PageDown)?1:0))*k/.05f),
-                ((Input.GetKey(KeyCode.UpArrow)?1:0)-(Input.GetKey(KeyCode.DownArrow)?1:0))*k/.15f,yaw,pitch);
+            if(last!=(int)m||m==Lens39.Free&&flightFrame==Time.frameCount)return;
+            float scroll=Input.mouseScrollDelta.y; if(m==Lens39.Free)zoom=Mathf.Clamp(zoom-scroll*35,22,90);
+            else if(scroll!=0)Pair(m,Vector2.zero,scroll*8,yaw,pitch);
+            if(m==Lens39.Free&&Input.GetKeyDown(KeyCode.Tab))CycleSpeed();
         }
         internal void Place(Lens39 mode,Camera eye,RailRoute rail,float s,bool backward,float end,bool halt,bool cape,
             float locoLen, Transform coach,bool doubleDeck,float yaw,float pitch,bool input,
             Transform collector,float shoeZ){
             bool fresh=(int)mode!=last;var p=rail.At(s);float sign=backward?-1:1;
             if(fresh){last=(int)mode;orbit=mode==Lens39.Side?34:Mathf.Max(26,locoLen*.96f);zoom=55;
-                anchor=s+sign*48;platform=Nearest(s,halt,cape);freeS=s-14;freeX=9;freeY=6;}
+                anchor=s+sign*48;platform=Nearest(s,halt,cape);if(mode==Lens39.Free){
+                    freeS=s;
+                    flightPoint=collector.position+collector.rotation*new Vector3(10,8,-16*sign);
+                    heading=Quaternion.LookRotation(collector.position-flightPoint).eulerAngles.y;
+                }}
             if(input)FreeKeyboard(mode,yaw,pitch,Mathf.Min(.08f,Time.unscaledDeltaTime));
             Vector3 P(TrackPose frame,float x,float y,float z)=>frame.Position+frame.Rotation*new Vector3(x,y,z);
             Vector3 target=P(p,0,2.4f,0),point;Quaternion rot;
             switch(mode){
                 case Lens39.Free:
-                    freeS=Mathf.Clamp(freeS,-300,end+220); freeX=Mathf.Clamp(freeX,-60,60);freeY=Mathf.Clamp(freeY,1.3f,96);
-                    var f=rail.At(freeS);point=P(f,freeX,0,0);
-                    point.y=Mathf.Max(f.Position.y,Countryside.Surface(rail,freeX,freeS).y)+freeY;
-                    rot=f.Rotation*Quaternion.Euler(11+pitch,yaw-33,0); // Free axes must use same heading as camera.
+                    rot=Quaternion.Euler(pitch,heading+yaw,0);
+                    Fly(rail,end,rot,input);
+                    point=flightPoint;
                     break;
                 case Lens39.Platform:
                     anchor=platform-20;var st=rail.At(anchor);

@@ -12,7 +12,7 @@ namespace RailSim
         {
             public RectTransform Target;
             public Action<Vector2> Drag;
-            public Action Tap, Hold;
+            public Action Tap, Hold, Release;
             public float PressedAt;
             public int? Owner;
         }
@@ -205,6 +205,11 @@ namespace RailSim
             controls.Add(new Region { Target = target, Drag = moved });
         }
 
+        protected void Continuous(RectTransform pad,Action<Vector2> move,Action stop)
+        {
+            controls.Add(new Region{Target=pad,Drag=move,Release=stop});
+        }
+
         protected void OpaqueHUD(RectTransform target) => blockers.Add(target);
         bool ObscuresCab(Vector2 point)
         {
@@ -231,6 +236,14 @@ namespace RailSim
         public void ReadInput()
         {
             if (Screen.safeArea != screenArea) Rebuild();
+            // Recover continuous controls if the OS drops an Ended event.
+            foreach(var region in controls){
+                if(region.Release==null||!region.Owner.HasValue)continue;
+                int id=region.Owner.Value;
+                bool live=id<0&&Input.GetMouseButton(0);
+                for(int i=0;!live&&i<Input.touchCount;i++)live=Input.GetTouch(i).fingerId==id;
+                if(!live){region.Release();region.Owner=null;active.Remove(id);}
+            }
             if(PairEnabled39 && looking.Count>0){
                 // Mobile OS may drop a finger during interruption without sending Ended.
                 bool stale;do{stale=false;int missing=-1;foreach(var f in looking){
@@ -254,7 +267,7 @@ namespace RailSim
 
         void ClearTouches()
         {
-            foreach (var activeControl in active.Values) activeControl.Owner = null;
+            foreach (var activeControl in active.Values){activeControl.Owner=null;activeControl.Release?.Invoke();}
             CancelWorldInputs();
             active.Clear();
             looking.Clear();EndPair39();
@@ -307,7 +320,7 @@ namespace RailSim
                         RectTransformUtility.ScreenPointToLocalPointInRectangle(hit.Target,point,null,out Vector2 endPoint);
                         hit.Drag(new Vector2(endPoint.x,-endPoint.y));
                     }
-                    hit.Owner = null;
+                    hit.Release?.Invoke();hit.Owner = null;
                     active.Remove(id);
                     if (phase == TouchPhase.Ended && hit.Target.gameObject.activeInHierarchy &&
                         RectTransformUtility.RectangleContainsScreenPoint(hit.Target, point)) hit.Tap?.Invoke();
