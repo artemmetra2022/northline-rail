@@ -35,8 +35,8 @@ namespace RailSim
             raiseB=Freight;pantoB=Freight?PantographTicks:0;oppArc=MeetPlan.Arc(OpposingStart);brake=1;
         }
         bool Freight=>kind==FleetJourney35.Freight;
-        float[] Stops=>FreeTem||PassengerService?passengerStops:Built?directStops:freightStops;
-        string[] Names=>FreeTem||PassengerService?passengerNames:Built?directNames:freightNames;
+        float[] Stops=>Network?networkStops:FreeTem||PassengerService?passengerStops:Built?directStops:freightStops;
+        string[] Names=>Network?networkNames:FreeTem||PassengerService?passengerNames:Built?directNames:freightNames;
         public FleetJourney35 Kind=>kind;
         public FleetPhase35 Phase=>phase;
         public float Position=>(float)position;
@@ -90,11 +90,12 @@ namespace RailSim
             power=aux38=0;brake=1;dwell=doorTick=overspeed=overruns=0;
             return true;
         }
-        public void SetObserver39(bool on){if(!OneOff&&!Finished&&(!emergency||!on)){Observer39=on;if(on)power=0;}}
+        public void SetObserver39(bool on){if((!OneOff||Network)&&!Finished&&(!emergency||!on)){Observer39=on;if(on)power=0;}}
         void Pilot39(){
             if(!Observer39)return;driver39=true;
             try{
-                if(!raiseA)TogglePantographA();
+                if(Diesel&&!EngineRunning&&CanSwitchEngine)SwitchEngine();
+                if(!Diesel&&!raiseA)TogglePantographA();
                 if(Freight&&aux38!=0)SetAux38(0);
                 if(Serving){if(DoorCommandAvailable)ToggleDoor();if(CargoCommandAvailable)SetLoaded(!Loaded);return;}
                 float to=DistanceToTarget*CabSign39;bool correcting=to< -StopTolerance||direction==-CabSign39&&to<0;int desired=correcting?-CabSign39:CabSign39;
@@ -211,6 +212,7 @@ namespace RailSim
                 }
                 if(Duty!=Duty40.Regular){var hint=JobNotice();if(hint!=null)return hint;}
                 if(Failed)return "Граница маршрута пройдена. Рейс завершён.";
+                if(Complete&&Network)return "Рейс завершён • "+Terminus45;
                 if(Complete&&Built)return "Ваш состав прибыл на Северный Мыс.";
                 if(Complete&&Return39)return Freight?"Порожний состав вернулся на Сосновую.":"Обратный рейс завершён на Сосновой.";
                 if(Complete)return Freight?"Уголь доставлен и выгружен. Рейс завершён.":"Пассажирский рейс завершён.";
@@ -229,7 +231,7 @@ namespace RailSim
                     if(Stopped&&Math.Abs(DistanceToTarget)<=StopTolerance)return TargetName+" • свободная поездка";
                     return Kmh>MaxKmh+1?"Превышение скорости":"";
                 }
-                if(Built&&!PassengerService&&Math.Abs(DistanceToTarget)<150&&DistanceToTarget>=0)return "Остановитесь у метки • допуск 3 м";
+                if(Built&&!PassengerService&&Math.Abs(DistanceToTarget)<150&&DistanceToTarget*CabSign39>=0)return "Остановитесь у метки • допуск 3 м";
                 if(overshot&&DistanceToTarget*CabSign39 < -StopTolerance)return "Вернитесь к метке остановки";
                 if(SpeedKmh>MaxKmh+1)return "Превышение скорости";
                 return "";
@@ -355,7 +357,7 @@ namespace RailSim
             if(FreeTem){FreeStep();return;}
             if(Duty!=Duty40.Regular&&StepJob())return;
             if((position-Target)*CabSign39>StopTolerance&&!overshot){overshot=true;if(overruns<int.MaxValue)overruns++;}
-            if(position<-46||position>CapePlan.End+26)
+            if(position<-46||position>LineEnd+26)
             {failed=true;phase=FleetPhase35.Complete;speed=0;power=0;brake=1;contactA=contactB=false;return;}
             if(Stopped&&Math.Abs(position-Target)<=StopTolerance)
             {phase=stop==Stops.Length-1?FleetPhase35.Final:FleetPhase35.Stop;power=0;brake=1;dwell=0;cargoAction=false;if(Return39&&Freight||Built&&!PassengerService)Depart();}

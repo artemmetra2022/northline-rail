@@ -12,9 +12,9 @@ namespace RailSim
         internal bool Tram {get;set;}
         internal float ParkedFrom=float.NaN,ParkedTo,ParkedOffset;
         internal void Park(float from,float to,float offset=0){ParkedFrom=from;ParkedTo=to;ParkedOffset=offset;}
-        public FootPath44(float nose,float rear,float door,bool local,bool coastal,bool side){
+        public FootPath44(float nose,float rear,float door,bool local,bool coastal,bool side,float end=0){
             front=nose;tail=rear;entry=door;forest=local;coast=coastal;siding=side;
-            last=coast?CapePlan.End:Line.Terminus;
+            last=end>0?end:coast?CapePlan.End:Line.Terminus;
             S=door;X=Axis(S)+3.35f;
         }
         float Axis(float s)=>siding?MeetPlan.Offset(s):0;
@@ -24,6 +24,8 @@ namespace RailSim
         internal bool OnDeck=>X>=ServicePlan.InnerEdge&&(
             X<=9.98f&&(Deck(S,0)||Deck(S,Line.Terminus)) ||
             forest&&X<=ServicePlan.OuterEdge&&Deck(S,ServicePlan.Halt) ||
+            last==Junction45.Grove&&X<=8&&S>=last-249&&S<=last+99 ||
+            last==Junction45.Kamenka&&X<=9&&S>=last-195&&S<=last+25 ||
             coast&&X<=8.2f&&S>=CapePlan.End-186&&S<=CapePlan.End+21);
         internal float Surface{
             get{

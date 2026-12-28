@@ -18,7 +18,9 @@ namespace RailSim
     {
         // Integrate unit tangents at 1 m intervals so vehicle offsets use physical chainage.
         const int Origin = 600;
-        readonly TrackPose[] poses = new TrackPose[6901];
+        internal bool Branch45;
+        internal float WireEnd45=PantographGeometry35.CoastWireEnd;
+        readonly TrackPose[] poses = new TrackPose[9001];
 
         public RailRoute()
         {
@@ -52,7 +54,12 @@ namespace RailSim
             float sample = Mathf.Clamp(metres + Origin, 0, poses.Length - 1);
             int i = Mathf.Min((int)sample, poses.Length - 2);
             TrackPose a = poses[i], b = poses[i + 1];
-            return new TrackPose(Vector3.Lerp(a.Position, b.Position, sample - i),
+            var point=Vector3.Lerp(a.Position,b.Position,sample-i);
+            if(Branch45&&metres>Junction45.Toe){
+                Junction45.Offset(metres,out float x,out float dz,out float yaw);
+                return new TrackPose(point+new Vector3(x,0,dz),Quaternion.Euler(0,yaw*Mathf.Rad2Deg,0));
+            }
+            return new TrackPose(point,
                 Quaternion.Lerp(a.Rotation, b.Rotation, sample - i));
         }
     }
