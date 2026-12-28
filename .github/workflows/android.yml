@@ -2,7 +2,7 @@ name: Northline Android
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [build/four-seasons-2eb5048]
 permissions:
   contents: read
 concurrency:
