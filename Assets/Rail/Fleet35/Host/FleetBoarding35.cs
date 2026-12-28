@@ -7,15 +7,15 @@ namespace RailSim
     internal sealed class FleetBoarding35 : IDisposable
     {
         readonly DoubleDeckRig35[] cars;readonly RailRoute rail;readonly PassengerAssets[] skin;
-        readonly FleetSpacing35 spacing;readonly Transform root;readonly Material plateMaterial;readonly Rider[] people;readonly Bridge[] bridges;
+        readonly int[] slots;readonly FleetSpacing35 spacing;readonly Transform root;readonly Material plateMaterial;readonly Rider[] people;readonly Bridge[] bridges;
         static readonly int Fade=Shader.PropertyToID("_Fade"),Blend=Shader.PropertyToID("_Blend"),Gait=Shader.PropertyToID("_Gait");
         sealed class Rider {internal Transform point;internal MeshFilter filter;internal MeshRenderer rend;internal MaterialPropertyBlock block=new MaterialPropertyBlock();internal int frame=-1,level=-1;}
         sealed class Bridge {internal Transform root;internal Mesh mesh;internal Vector3[] p=new Vector3[8];internal Vector3 last=Vector3.one*999;internal float ext=-1;}
         static readonly int[] Faces={0,1,2,0,2,3,7,6,5,7,5,4,0,3,7,0,7,4,1,5,6,1,6,2,2,6,7,2,7,3,0,4,5,0,5,1};
         static readonly Vector3[] Up={Vector3.up,Vector3.up,Vector3.up,Vector3.up,Vector3.down,Vector3.down,Vector3.down,Vector3.down};
-        internal FleetBoarding35(Transform parent,RailRoute route,DoubleDeckRig35[] units,PassengerAssets[] skins,FleetSpacing35 arrangement)
+        internal FleetBoarding35(Transform parent,RailRoute route,DoubleDeckRig35[] units,PassengerAssets[] skins,FleetSpacing35 arrangement,int[] coachSlots=null)
         {
-            rail=route;cars=units;people=new Rider[cars.Length*2];bridges=new Bridge[cars.Length];skin=skins;spacing=arrangement;root=new GameObject("Обмен пассажиров 709").transform;root.SetParent(parent,false);
+            slots=coachSlots;rail=route;cars=units;people=new Rider[cars.Length*2];bridges=new Bridge[cars.Length];skin=skins;spacing=arrangement;root=new GameObject("Обмен пассажиров 709").transform;root.SetParent(parent,false);
             plateMaterial=new Material(Shader.Find("Universal Render Pipeline/Lit")){name="Трап двухэтажного • нескользящая плита",color=new Color(.44f,.47f,.44f)};plateMaterial.SetFloat("_Metallic",.13f);plateMaterial.SetFloat("_Smoothness",.24f);
             for(int i=0;i<bridges.Length;i++){
                 var go=new GameObject("Выдвижной мостик "+(i+1),typeof(MeshFilter),typeof(MeshRenderer));var b=new Bridge{root=go.transform,mesh=new Mesh{name="Порог двухэтажного "+i}};bridges[i]=b;
@@ -52,7 +52,7 @@ namespace RailSim
             bool serving=run.Phase==FleetPhase35.Start||run.Phase==FleetPhase35.Stop||run.Phase==FleetPhase35.Final;
             float ext=serving&&run.Stopped?Ease((door-.78f)/.22f):0f;
             for(int car=0;car<cars.Length;car++){
-                var v=cars[car];float offset=-spacing.DoorChain(0,car,v.DoorZ);
+                var v=cars[car];float offset=-spacing.DoorChain(0,slots==null?car:slots[car],v.DoorZ);
                 var stop=rail.At(run.Target-offset);var railAtDoor=rail.At(nose-offset);
                 var threshold=v.Body.TransformPoint(v.ThresholdLocal);
                 var dock=railAtDoor.Position+railAtDoor.Rotation*new Vector3(2.07f,PassengerFlow.Deck,0);

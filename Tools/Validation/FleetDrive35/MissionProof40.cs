@@ -44,6 +44,31 @@ static class MissionProof40
         if(job==Duty40.Late)Check(r.StopIndex==3&&r.DoorsLocked&&r.Elapsed<=FleetDrive35.LateBudget&&r.DelaySeconds<=0,"timetable");
         if(job==Duty40.Storm)Check(r.CargoHandled&&!r.Loaded,"night delivery");
     }
+    static void Builder(FleetSave35 saves)
+    {
+        foreach(var bad in new[]{null,"","D","VA","ETTTTTTTTTTTTT"})
+            Check(!Consist41.Valid(bad),"invalid saved layout");
+        var tooLong=new Consist41("VDDDDDDDD");
+        Check(tooLong.Outside>0,"platform edge");
+        try{FleetDrive35.FromConsist(tooLong);throw new Exception("platform clearance");}
+        catch(ArgumentException){}
+        Check(Math.Abs(new Consist41("EDDDDDD").Length-FleetProfile36.Length(false))<.001f,"standard coach pitch");
+        var mixed=new Consist41("VDCTG");
+        Check(mixed.CarMass(1)==96000&&mixed.CarMass(2)==86000&&mixed.CarMass(3)==26000,"ordered weights");
+        var empty=new Consist41("EG");var full=new Consist41("EC");
+        Check(full.Mass-empty.Mass==70000&&full.BrakeForce>empty.BrakeForce,"load physics");
+        foreach(string code in new[]{"E","V","EDDDDDD","VDTDC","VCTCTCTCTCTCT","EDTG","EG","VC","VDDDDDD","ETCCCCCCCCCCC"}){
+            var plan=new Consist41(code);
+            var r=FleetDrive35.FromConsist(plan);
+            Check(r.OneOff&&!saves.Save(r)&&r.MassKg==plan.Mass&&r.MaxKmh==Math.Min(plan.SpeedLimit,CapePlan.Limit(r.Position)),"formation physics");
+            Check(r.WagonCount40==code.Length-1&&Math.Abs(FleetProfile36.Front(plan.VL,0)-r.Tail-plan.Length)<.001f,"train bounds");
+            Check(!r.CargoCommandAvailable&&r.DoorCommandAvailable==code.Contains("D"),"departure controls");
+            Check(r.StopCount==(plan.Coaches==0?2:4),"station count");
+            for(int i=0;i<60000&&!r.Finished;i++)Tick(r);
+            Console.WriteLine($"Builder {code} {r.Elapsed:F1}s / {r.Position:F2} m / {r.Notice}");
+            Check(r.Complete&&r.DoorsLocked&&!saves.Save(r),"custom journey "+code);
+        }
+    }
     internal static void Run(string dir)
     {
         var view=new RunRecord{Trip=new Trip(false).Snapshot(),UtcTicks=638000000000000000L,
@@ -54,6 +79,7 @@ static class MissionProof40
         var saves=new FleetSave35(Path.Combine(dir,"mission-slots"));
         var ordinary=new FleetDrive35(FleetJourney35.Freight);
         Check(saves.Save(ordinary),"baseline slot");
+        Builder(saves);
         for(var job=Duty40.Assist;job<=Duty40.Late;job++)Drive(job,saves);
         Check(saves.TryLoad(ordinary.Kind,out var restored)&&!restored.OneOff&&restored.Position==0,"normal save preserved");
         var late=FleetDrive35.Mission(Duty40.Late);

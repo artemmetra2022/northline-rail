@@ -35,8 +35,8 @@ namespace RailSim
             raiseB=Freight;pantoB=Freight?PantographTicks:0;oppArc=MeetPlan.Arc(OpposingStart);brake=1;
         }
         bool Freight=>kind==FleetJourney35.Freight;
-        float[] Stops=>Freight?freightStops:passengerStops;
-        string[] Names=>Freight?freightNames:passengerNames;
+        float[] Stops=>PassengerService?passengerStops:Built?directStops:freightStops;
+        string[] Names=>PassengerService?passengerNames:Built?directNames:freightNames;
         public FleetJourney35 Kind=>kind;
         public FleetPhase35 Phase=>phase;
         public float Position=>(float)position;
@@ -60,11 +60,11 @@ namespace RailSim
         public bool DoorsLocked=>doors==FleetDoor35.Locked;
         public float DoorTravel=>doors==FleetDoor35.Open?1f:doors==FleetDoor35.Opening?doorTick/(float)OpenTicks:doors==FleetDoor35.Closing?1f-doorTick/(float)CloseTicks:0;
         bool Serving=>phase==FleetPhase35.Start||phase==FleetPhase35.Stop||phase==FleetPhase35.Final;
-        public bool DoorCommandAvailable=>!Freight&&Serving&&Stopped&&!emergency&&power==0&&(DoorsLocked||doors==FleetDoor35.Open&&dwell>=BoardTicks);
-        public bool CargoCommandAvailable=>Freight&&Serving&&Stopped&&!emergency&&power==0&&!cargoAction&&(phase==FleetPhase35.Stop?!loaded&& !cargoHandled:phase==FleetPhase35.Final&&loaded&&cargoHandled);
+        public bool DoorCommandAvailable=>PassengerService&&Serving&&Stopped&&!emergency&&power==0&&(DoorsLocked||doors==FleetDoor35.Open&&dwell>=BoardTicks);
+        public bool CargoCommandAvailable=>!Built&&Freight&&Serving&&Stopped&&!emergency&&power==0&&!cargoAction&&(phase==FleetPhase35.Stop?!loaded&& !cargoHandled:phase==FleetPhase35.Final&&loaded&&cargoHandled);
         public float DwellElapsed=>dwell*StepSeconds;
-        public float DwellRequired=>Freight?CargoTicks*StepSeconds:BoardTicks*StepSeconds;
-        public float ServiceProgress=>Serving?Math.Min(1f,(float)dwell/(Freight?CargoTicks:BoardTicks)):0f;
+        public float DwellRequired=>!PassengerService?CargoTicks*StepSeconds:BoardTicks*StepSeconds;
+        public float ServiceProgress=>Serving?Math.Min(1f,(float)dwell/(PassengerService?BoardTicks:CargoTicks)):0f;
         public bool PantographACommand=>raiseA;
         public bool PantographBCommand=>raiseB;
         public float PantographATravel=>pantoA/(float)PantographTicks;
@@ -207,18 +207,20 @@ namespace RailSim
                 }
                 if(Duty!=Duty40.Regular){var hint=JobNotice();if(hint!=null)return hint;}
                 if(Failed)return "Граница маршрута пройдена. Рейс завершён.";
+                if(Complete&&Built)return "Ваш состав прибыл на Северный Мыс.";
                 if(Complete&&Return39)return Freight?"Порожний состав вернулся на Сосновую.":"Обратный рейс завершён на Сосновой.";
                 if(Complete)return Freight?"Уголь доставлен и выгружен. Рейс завершён.":"Пассажирский рейс завершён.";
                 if(emergency)return "Экстренное торможение · сбросьте на остановке";
                 if(Serving)
                 {
-                    if(Freight)return cargoAction?"Идёт обслуживание груза":phase==FleetPhase35.Final?"Выгрузите уголь":"Загрузите уголь";
+                    if(!PassengerService)return cargoAction?"Идёт обслуживание груза":phase==FleetPhase35.Final?"Выгрузите уголь":"Загрузите уголь";
                     if(doors==FleetDoor35.Opening)return "Открываются двери";
                     if(doors==FleetDoor35.Closing)return "Закрываются двери";
                     if(doors==FleetDoor35.Open)return dwell<BoardTicks?"Посадка / высадка":"Закройте двери для отправления";
                     return "Откройте двери у платформы";
                 }
                 if(!ContactA&&!ContactB)return "Нет контакта · тяга отключена";
+                if(Built&&!PassengerService&&Math.Abs(DistanceToTarget)<150&&DistanceToTarget>=0)return "Остановитесь у метки • допуск 3 м";
                 if(overshot&&DistanceToTarget*CabSign39 < -StopTolerance)return "Вернитесь к метке остановки";
                 if(SpeedKmh>MaxKmh+1)return "Превышение скорости";
                 return "";
@@ -260,7 +262,7 @@ namespace RailSim
         {
             speed=0;acceleration=0;power=0;
             if(emergency)return;
-            if(Freight)
+            if(!PassengerService)
             {
                 if(cargoAction&&++dwell>=CargoTicks){loaded=phase==FleetPhase35.Stop;if(loaded)cargoHandled=true;Depart();}
                 return;
@@ -283,7 +285,7 @@ namespace RailSim
         }
         public Crossing38 CrossingState38;
         void RoadInputs38(out bool request,out bool occupy){
-            float lo=FleetProfile36.Tail(Freight,Position),hi=FleetProfile36.Front(Freight,Position);
+            float lo=Tail,hi=FleetProfile36.Front(Freight,Position);
             if(Rescue)lo=Position-FleetProfile36.FreightLead*.5f-(Coupled?34.2f:0);
             if(Duty==Duty40.Double)lo-=FleetProfile36.FreightLead;
             float ol=OpposingChain-FleetProfile36.FreightLead*.5f,oh=OpposingChain+FleetProfile36.FreightLead*.5f;
@@ -346,7 +348,7 @@ namespace RailSim
             if(position<-46||position>CapePlan.End+26)
             {failed=true;phase=FleetPhase35.Complete;speed=0;power=0;brake=1;contactA=contactB=false;return;}
             if(Stopped&&Math.Abs(position-Target)<=StopTolerance)
-            {phase=stop==Stops.Length-1?FleetPhase35.Final:FleetPhase35.Stop;power=0;brake=1;dwell=0;cargoAction=false;if(Return39&&Freight)Depart();}
+            {phase=stop==Stops.Length-1?FleetPhase35.Final:FleetPhase35.Stop;power=0;brake=1;dwell=0;cargoAction=false;if(Return39&&Freight||Built&&!PassengerService)Depart();}
         }
 
         // Snapshot payload has a fixed schema. FleetSave35 independently authenticates

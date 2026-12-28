@@ -10,8 +10,9 @@ namespace RailSim
         // 0.233..0.243 m on sampled curves. Distinct from wagon pitches, preserving all other couplings.
         internal static FleetSpacing35 Passenger(float lead,params float[] lengths)=>new FleetSpacing35(lead,FleetProfile36.PassengerGap,lengths);
         internal static FleetSpacing35 Tandem(float lead,float[] sizes)=>new FleetSpacing35(lead,lead,sizes);
+        internal static FleetSpacing35 Built(Consist41 plan,float[] sizes)=>new FleetSpacing35(FleetProfile36.Lead(plan.VL),plan.Gap,sizes);
         FleetSpacing35(float lead,float firstGap,float[] lengths){
-            if(!Valid(lead)||lengths==null||lengths.Length==0||lengths.Length>12)throw new ArgumentException("Fleet lead/pitches");
+            if(!Valid(lead)||lengths==null||lengths.Length>12)throw new ArgumentException("Fleet lead/pitches");
             LeadLength=lead;offsets=new float[lengths.Length];float end=lead*.5f+firstGap;
             for(int i=0;i<lengths.Length;i++){float pitch=lengths[i];if(!Valid(pitch))throw new ArgumentException("Fleet pitch");offsets[i]=end+pitch*.5f;end+=pitch;}
             Length=end+lead*.5f;

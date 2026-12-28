@@ -90,7 +90,7 @@ namespace RailSim
                 cargo[i].Present(path,spacing.Centre(at,i),roll,pos,ultra,Run.CargoFill01);
             }
         }
-        string Detail40=>Run!=null&&Run.Rescue?"Чижик":Run!=null&&Run.CustomJob?
+        string Detail40=>Run!=null&&Run.Built?BuiltDetail:Run!=null&&Run.Rescue?"Чижик":Run!=null&&Run.CustomJob?
             (Run.Duty==Duty40.Crossing?"Переезд":Run.Duty==Duty40.Double?"Второй ВЛ85":"Сцепка"):IsFreight?"Полувагон":"Тамбур";
     }
 }

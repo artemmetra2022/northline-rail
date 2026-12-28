@@ -9,7 +9,7 @@ namespace RailSim
     public sealed partial class FleetDrive35
     {
         public Duty40 Duty {get; private set;}
-        public bool OneOff => Rescue || Duty!=Duty40.Regular;
+        public bool OneOff => Built || Rescue || Duty!=Duty40.Regular;
         public bool CustomJob => Duty>=Duty40.Assist && Duty<=Duty40.Crossing;
         public const float RescuePoint=720, FirstPair=4230, SecondPair=4200;
         public const int LateBudget=9*60;
@@ -21,7 +21,7 @@ namespace RailSim
         string outcome;
         public int Stage40=>stage;
         public bool OnSiding=>Duty==Duty40.Shunt && stage>=2;
-        public int WagonCount40=>Duty==Duty40.Shunt?(stage==0?0:stage<3?2:4):FleetProfile36.FreightCount;
+        public int WagonCount40=>Built?Formation.Count:Duty==Duty40.Shunt?(stage==0?0:stage<3?2:4):FleetProfile36.FreightCount;
         public bool Hooked40=>Duty==Duty40.Assist && stage==1;
         public bool HelperOn=>Duty==Duty40.Double && stage==1;
         public bool HelperLive=>HelperOn && helperContact;
@@ -173,7 +173,7 @@ namespace RailSim
                     case Duty40.Shunt:return 20;
                     case Duty40.Crossing:return stage<2?30:45;
                     case Duty40.Storm:return 55;
-                    default:return Freight?85:100;
+                    default:return Built?Formation.SpeedLimit:Freight?85:100;
                 }
             }
         }
@@ -186,12 +186,13 @@ namespace RailSim
                     case Duty40.Assist:return FleetProfile36.VL85Mass+(Hooked40?FleetProfile36.EP20Mass+4*FleetProfile36.CoachMass:0);
                     case Duty40.Shunt:return FleetProfile36.VL85Mass+WagonCount40/2*(FleetProfile36.TankMass+FleetProfile36.GondolaTare);
                     case Duty40.Double:return FleetProfile36.Mass(true,true)+FleetProfile36.VL85Mass;
-                    default:return FleetProfile36.Mass(Freight,loaded);
+                    default:return Built?Formation.Mass:FleetProfile36.Mass(Freight,loaded);
                 }
             }
         }
         double JobGrade()
         {
+            if(Built)return Formation.Grade(Position);
             if(Rescue || Duty==Duty40.Shunt || Duty==Duty40.Assist)return Line.Grade(Position);
             if(Duty==Duty40.Double)return (FleetProfile36.VL85Mass*Line.Grade(Position)
                 +FleetProfile36.Mass(true,true)*FleetProfile36.Grade(true,true,Position-Lead))/MassKg;
@@ -199,6 +200,7 @@ namespace RailSim
         }
         double BrakeCapacity()
         {
+            if(Built)return Formation.BrakeForce;
             if(Rescue)return FleetProfile36.VL85Mass*.98f;
             if(Duty==Duty40.Shunt || Duty==Duty40.Assist)return FleetProfile36.VL85Mass*.98f+(MassKg-FleetProfile36.VL85Mass)*.74;
             return FleetProfile36.ServiceForce(Freight,loaded)*(Duty==Duty40.Storm?.78:1)
