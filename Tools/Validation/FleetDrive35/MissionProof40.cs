@@ -144,6 +144,37 @@ static class MissionProof40
         Check(t.Stopped && t.Position<240,"braking on flat section");
         return t.Position-start;
     }
+    static void Network()
+    {
+        int count=0;
+        foreach(string code in new[]{"EDDDDDD","VCTCTCTCTCTCT","M"})
+        for(int origin=0;origin<4;origin++)
+        foreach(bool spur in new[]{false,true})
+        foreach(bool back in new[]{false,true})
+        foreach(bool snow in new[]{false,true}){
+            var r=FleetDrive35.NetworkRun(new Consist41(code),origin,spur,back,true);
+            r.Climate=snow?Weather(Season.Winter,WeatherKind.Snow):Weather(Season.Summer,WeatherKind.Clear);
+            Check(r.Observer39&&r.OneOff&&r.Progress45==0,"network launch");
+            Check(r.Throw45()!=back,"approach locking");
+            if(!back)Check(r.Throw45()&&r.Diverging==spur,"route selection");
+            string trip=code+" "+origin+" "+spur+" "+back+" "+snow;
+            bool crossed=false;
+            for(int i=0;i<80000&&!r.Finished;i++){
+                if(r.Front>=Junction45.Toe-35)Check(!r.Throw45(),"switch occupied");
+                if(Math.Abs(r.Position-Junction45.Toe)<1)crossed=true;
+                r.Step(true,true);
+            }
+            Check(crossed&&r.Complete&&Math.Abs(r.DistanceToTarget)<=3&&r.DoorsLocked,
+                trip+" @"+r.Position+" "+r.Notice+" speed "+r.Kmh+" target "+r.Target);
+            count++;
+        }
+        foreach(bool spur in new[]{true,false}){
+            int end=spur?Junction45.Kamenka:Junction45.Grove;
+            for(int i=53500;i<=end*10;i++)
+                Check(PantographGeometry35.ContactAt(JourneyId.Meet707,i*.1f,1,end+150,spur).InContact,"wire "+i);
+        }
+        Console.WriteLine("North junction observer trips passed: "+count);
+    }
     static void Seasons()
     {
         Season[] calendar={Season.Winter,Season.Spring,Season.Summer,Season.Autumn};
@@ -206,6 +237,7 @@ static class MissionProof40
     internal static void Run(string dir)
     {
         Seasons();
+        Network();
         var view=new RunRecord{Trip=new Trip(false).Snapshot(),UtcTicks=638000000000000000L,
             View=new ViewSnapshot{ViewIndex=12,FrameCap=60}};
         Check(RunCodec.Decode(RunCodec.Encode(view,3,7),3,7,out var back,out _)==DecodeStatus.Good
