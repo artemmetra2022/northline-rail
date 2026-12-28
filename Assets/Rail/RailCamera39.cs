@@ -72,12 +72,12 @@ namespace RailSim {
         }
         static readonly string[] Names={"Платформа","У путей","Сбоку","С крыши","Салон","Свободная","Локомотив","Контакт"};
         internal static string Name(Lens39 m)=>Names[(int)m];
-        internal static int Nearest(float s,bool halt,bool cape){
+        internal static int Nearest(float s,bool halt,bool cape,float end=0){
             int best=0;void Maybe(int n){if(Mathf.Abs(s-n)<Mathf.Abs(s-best))best=n;}
-            if(halt)Maybe(ServicePlan.Halt);Maybe(Line.Terminus);if(cape)Maybe(CapePlan.End);return best;
+            if(halt)Maybe(ServicePlan.Halt);Maybe(Line.Terminus);if(cape)Maybe(CapePlan.End);if(end>CapePlan.End)Maybe((int)end);return best;
         }
-        internal static bool Available(Lens39 m,bool passenger,float s,bool halt,bool cape)=>
-            (m!=Lens39.Passenger||passenger)&&(m!=Lens39.Platform||Mathf.Abs(s-Nearest(s,halt,cape))<=240);
+        internal static bool Available(Lens39 m,bool passenger,float s,bool halt,bool cape,float end=0)=>
+            (m!=Lens39.Passenger||passenger)&&(m!=Lens39.Platform||Mathf.Abs(s-Nearest(s,halt,cape,end))<=240);
         internal void Reset(){last=-1;dragging=false;Minimal=false;StopFlightInput();}
         internal static float MenuX(float t)=>-10+.6f*Mathf.Sin(t*.225f); // 25% faster; unchanged path and amplitude.
         internal float StreamChain(float train,Lens39 m)=>last!=(int)m?train:m==Lens39.Free?freeS:m==Lens39.Platform||m==Lens39.Trackside?anchor:train;
@@ -99,7 +99,7 @@ namespace RailSim {
             Transform collector,float shoeZ){
             bool fresh=(int)mode!=last;var p=rail.At(s);float sign=backward?-1:1;
             if(fresh){last=(int)mode;orbit=mode==Lens39.Side?34:Mathf.Max(26,locoLen*.96f);zoom=55;
-                anchor=s+sign*48;platform=Nearest(s,halt,cape);if(mode==Lens39.Free){
+                anchor=s+sign*48;platform=Nearest(s,halt,cape,end);if(mode==Lens39.Free){
                     freeS=s;
                     flightPoint=collector.position+collector.rotation*new Vector3(10,8,-16*sign);
                     heading=Quaternion.LookRotation(collector.position-flightPoint).eulerAngles.y;
@@ -115,12 +115,12 @@ namespace RailSim {
                     break;
                 case Lens39.Platform:
                     anchor=platform-20;var st=rail.At(anchor);
-                    point=P(st,4.0f,2.67f,0);rot=Quaternion.LookRotation(target-point,Vector3.up)*Quaternion.Euler(pitch,yaw,0);break;
+                    point=P(st,rail.Yard45&&platform==Junction45.Grove?-4:4,2.67f,0);rot=Quaternion.LookRotation(target-point,Vector3.up)*Quaternion.Euler(pitch,yaw,0);break;
                 case Lens39.Trackside:
                     if(sign*(s-anchor)>35||Mathf.Abs(s-anchor)>180)anchor=s+sign*56;
                     anchor=Mathf.Clamp(anchor,-260,end+130);
                     // Watch from the non-platform side of the main line, beyond parallel traffic.
-                    point=Countryside.Surface(rail,-13,anchor)+Vector3.up*2.35f;
+                    point=anchor>5450?P(rail.At(anchor),-13,2.1f,0):Countryside.Surface(rail,-13,anchor)+Vector3.up*2.35f;
                     rot=Quaternion.LookRotation(target-point,Vector3.up)*Quaternion.Euler(pitch,yaw,0);break;
                 case Lens39.Collector:
                     // Frame the entire head and its travel, without following the

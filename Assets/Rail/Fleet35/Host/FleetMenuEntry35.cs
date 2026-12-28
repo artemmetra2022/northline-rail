@@ -5,7 +5,7 @@ namespace RailSim
     {
         partial void FleetMenuEntry35(RectTransform root,float x,float y,float width,float height)
         {
-            Key(root,"Депо",x,y,width,height,game.OpenFleet35,Slate,Frost,19);
+            Key(root,"Депо · 48",x,y,width,height,game.OpenFleet35,Slate,Sea,18);
         }
     }
 }

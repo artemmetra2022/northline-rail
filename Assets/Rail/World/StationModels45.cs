@@ -1,0 +1,93 @@
+using System.IO;
+using System.IO.Compression;
+using UnityEngine;
+using static RailSim.SceneryMesh;
+
+namespace RailSim
+{
+    public sealed partial class RailWorld
+    {
+        void Station45(SceneryMesh m,bool spur)
+        {
+            int stop=spur?Junction45.Kamenka:Junction45.Grove;
+            RailRoute line=spur?spur45:route;
+            string name=spur?Junction45.KamenkaName:Junction45.GroveName;
+            var group=Area(name,stop-90,205);
+            var pose=line.At(stop-(spur?80:96));
+            Model45(group,pose,spur?"Kamenka45":"Grove45");
+            if(spur)KamenkaPlatform45(m,line.At(stop));
+            var enamel=Paint(0x1C4663,Steel);
+            foreach(int z in new[]{-176,6}){
+                var frame=line.At(stop+z);m.Frame(frame);
+                m.Box(5.3f,2.1f,0,.108f,2.2f,.11f,enamel);
+                m.Box(5.3f,3.35f,0,5.25f,.77f,.12f,enamel);
+                Label(group,frame,5.3f,3.35f,-.069f,name.ToUpperInvariant(),.072f,Color.white);
+                Label(group,new TrackPose(frame.Position,frame.Rotation*Quaternion.Euler(0,180,0)),
+                    -5.3f,3.35f,-.069f,name.ToUpperInvariant(),.072f,Color.white);
+            }
+            void EndOfRoad(RailRoute path){
+                var board=path.At(stop+11);m.Frame(board);
+                m.Box(2.84f,1.52f,0,.08f,2.8f,.08f,enamel);
+                m.Box(2.84f,2.87f,0,.79f,.58f,.10f,enamel);
+                Label(group,board,2.84f,2.87f,-.055f,"ОП",.062f,Color.white);
+                CapeTerminal.Buffer(m,path.At(stop+45));
+            }
+            EndOfRoad(line);
+            if(!spur)EndOfRoad(west45);
+            m.Flush(group,"Платформа, освещение и указатели",corridor);
+            SignalOptics34.Build(m,group,line.At(stop+60),corridor,signalPalette,meshes,5.45f,4.25f,false,Aspect.Stop).Set(Aspect.Stop);
+        }
+
+        static void KamenkaPlatform45(SceneryMesh m,TrackPose frame){
+            m.Frame(frame);
+            var granite=Paint(0x9E9A91,Stone);var blue=Paint(0x315161,Steel);
+            var wood=Paint(0xA4724B);
+            const float edge=ServicePlan.InnerEdge;
+            m.Box((9+edge)/2,.145f,-85,9-edge,1.81f,220,granite);
+            m.Box(16.7f,.136f,-80,15.4f,1.80f,70,granite);
+            m.Box(edge+.10f,1.055f,-85,.19f,.01f,220,Paint(0xEDEEE9));
+            m.Box(edge+.69f,1.056f,-85,.24f,.012f,220,Paint(0xF5C637));
+            for(int z=-195;z<25;z+=5){
+                m.Box(5.6f,1.052f,z,6.8f,.005f,.023f,Paint(0x706A65));
+                if(z>=-115&&z< -45)continue;
+                m.Box(8.86f,1.58f,z,.09f,1.1f,.09f,blue);
+                m.Box(8.86f,2.11f,z+2.5f,.07f,.07f,5,blue);
+                m.Box(8.86f,1.63f,z+2.5f,.05f,.05f,5,blue);
+            }
+            for(int z=-188;z<25;z+=24){
+                m.Box(6.7f,3.49f,z,.139f,4.88f,.139f,blue);
+                m.Box(5.88f,5.87f,z,1.72f,.13f,.13f,blue);
+                m.Box(5.1f,5.74f,z,.57f,.14f,.38f,Paint(0xFFE7AE,Fixture));
+                if(z>=-120&&z< -44)continue;
+                m.Box(6.98f,1.52f,z+4,.56f,.095f,2.46f,wood);
+                m.Box(7.21f,1.86f,z+4,.09f,.43f,2.46f,wood);
+                for(int k=3;k<=5;k+=2)m.Box(7,1.26f,z+k,.41f,.47f,.10f,blue);
+            }
+        }
+
+        // Baked from the two supplied GLBs. Little endian gzip: vertex count,
+        // index count, packed XYZ (mm,mm,cm) and RGB+surface, then uint16 indices.
+        void Model45(Transform parent,TrackPose pose,string key){
+            var asset=Resources.Load<TextAsset>(key);
+            if(!asset)throw new FileNotFoundException(key);
+            using var input=new BinaryReader(new GZipStream(new MemoryStream(asset.bytes,false),CompressionMode.Decompress));
+            int n=input.ReadInt32(),count=input.ReadInt32();
+            if(n<=0||n>65535||count<=0||count>600000||count%3!=0)throw new InvalidDataException(key);
+            var points=new Vector3[n];var colors=new Color32[n];var triangles=new int[count];
+            for(int i=0;i<n;i++){
+                points[i]=new Vector3(input.ReadInt16()*.001f,input.ReadInt16()*.001f,input.ReadInt16()*.01f);
+                colors[i]=new Color32(input.ReadByte(),input.ReadByte(),input.ReadByte(),input.ReadByte());
+            }
+            for(int i=0;i<count;i+=3){
+                // The GLB to track-space mapping mirrors one axis.
+                triangles[i]=input.ReadUInt16();triangles[i+2]=input.ReadUInt16();triangles[i+1]=input.ReadUInt16();
+            }
+            var part=new GameObject(key,typeof(MeshFilter),typeof(MeshRenderer));
+            part.transform.SetParent(parent,false);part.transform.SetPositionAndRotation(pose.Position,pose.Rotation);
+            var mesh=new Mesh{name=key,vertices=points,colors32=colors,triangles=triangles};
+            meshes.Add(mesh);mesh.RecalculateNormals();mesh.RecalculateBounds();mesh.UploadMeshData(true);
+            part.GetComponent<MeshFilter>().sharedMesh=mesh;
+            part.GetComponent<MeshRenderer>().sharedMaterial=corridor;
+        }
+    }
+}

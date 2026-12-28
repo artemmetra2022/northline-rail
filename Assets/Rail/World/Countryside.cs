@@ -21,6 +21,8 @@ namespace RailSim
         {
             float radius = Mathf.Abs(x);
             if (radius <= 12) return -.72f;
+            if(d>=5750&&x>0&&x<=140)return -.72f;
+            if(d>=6650&&x<0&&x>=-20)return -.72f;
             if (originalLake && x >= 20 && x <= 104 && d > 2280 && d < 2790) return -3.2f;
             float wave = Mathf.PerlinNoise(500 + x * .014f,500 + d * .007f);
             float ridge = Mathf.Clamp01((radius - 35) / 230);
@@ -63,7 +65,7 @@ namespace RailSim
         sealed class LandRow{internal readonly Vector3[] P=new Vector3[Widths.Length];internal readonly Color32[] C=new Color32[Widths.Length];}
         sealed class Lattice
         {
-            readonly LandRow[] rows=new LandRow[691];
+            readonly LandRow[] rows=new LandRow[901];
             internal LandRow Get(RailRoute route,float d)
             {
                 int slot=System.Math.Max(0,System.Math.Min((int)(d/10)+60,rows.Length-1));
@@ -151,6 +153,12 @@ namespace RailSim
                 if(Mathf.Abs(d-Crossing38.Site)<11&&offset<100)continue;
                 if (Mathf.Abs(d - 128) < 20 && offset < 100) continue;
                 if (StationArea(d) && offset < 36) continue;
+                if(d>=5550&&side>0){
+                    Junction45.Offset(d,out float east,out _,out _);
+                    if(Mathf.Abs(offset-east)<13||Mathf.Abs(d-7020)<215&&offset<38||
+                       Mathf.Abs(d-7515)<145&&offset>east-15&&offset<east+34)continue;
+                }
+                if(d>=6500&&side<0&&offset<22)continue;
                 if(side>0 && d>=4790 && d<5950 && Elevation(offset,d)<-1.10f)continue;
                 if(side<0 && d>=3974 && d<=4001 && offset<24)continue;
                 if (side > 0 && d >= 2270 && d <= 2800 && offset > 10) continue;

@@ -82,8 +82,8 @@ namespace RailSim
     public sealed partial class RailWorld
     {
         string fleetMessage35;
-        internal void FleetSigns35(bool freight,float front,float tail,string status,bool back=false,bool transfer=false){
-            string heading=transfer?"ПЕРЕГОНКА  /  СЕВЕРНЫЙ МЫС":back?(freight?"ГРУЗОВОЙ / СОСНОВАЯ":"№709 / СОСНОВАЯ"):freight?"ГРУЗОВОЙ  /  БЕЗ ОСТАНОВКИ":"ДВУХЭТАЖНЫЙ  /  СЕВЕРНЫЙ МЫС";
+        internal void FleetSigns35(bool freight,float front,float tail,string status,bool back=false,bool transfer=false,string terminal=null){
+            string heading=terminal!=null?terminal.ToUpperInvariant():transfer?"ПЕРЕГОНКА  /  СЕВЕРНЫЙ МЫС":back?(freight?"ГРУЗОВОЙ / СОСНОВАЯ":"№709 / СОСНОВАЯ"):freight?"ГРУЗОВОЙ  /  БЕЗ ОСТАНОВКИ":"ДВУХЭТАЖНЫЙ  /  СЕВЕРНЫЙ МЫС";
             if(forestHeading&&forestHeading.text!=heading)forestHeading.text=heading;
             if(forestBoard&&(fleetMessage35!=status||forestBoard.text!=status)){fleetMessage35=status;forestBoard.text=status;}
             // The eastern switch follows the shunting route in FleetSignals39.

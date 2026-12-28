@@ -173,6 +173,7 @@ namespace RailSim
 
         static bool Clear(int d, int side, JourneyId journey)
         {
+            if(side>0&&d>5650)return false;
             if (d < -305 || d >= (CapePlan.Coastal(journey) ? 5940 : 3500)) return false;
             if (d < 155 || Mathf.Abs(d-Crossing38.Site)<18) return false;
             if ((d>2740 && d<3160) || (d>5180 && d<5470)) return false;

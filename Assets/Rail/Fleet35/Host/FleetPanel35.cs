@@ -26,7 +26,7 @@ namespace RailSim
                 graphicsPanel=weatherPanel=confirmRestart=confirmDiscard=false;
             }
             switch(host.Page){
-                case FleetPage35.Depot:if(temMenu)TemMenu(page);else if(builder41)Builder41(page);else if(missionMenu)MissionMenu(page);else Depot(page);break;case FleetPage35.Confirm:Confirm(page);break;
+                case FleetPage35.Depot:if(routes45)Routes45(page);else if(temMenu)TemMenu(page);else if(builder41)Builder41(page);else if(missionMenu)MissionMenu(page);else Depot(page);break;case FleetPage35.Confirm:Confirm(page);break;
                 case FleetPage35.Pause:Pause(page);break;case FleetPage35.Result:Result(page);break;
                 default:
                     if(host.Walk.Active){WalkHud(page,host.Walk,host.ToggleWalk,host.Pause);break;}
@@ -50,6 +50,7 @@ namespace RailSim
         void Depot(RectTransform p){
             Stage(p,"NORTHLINE    /    ПАРК","Служебное депо","Выберите рейс или соберите свой поезд в конструкторе.");
             float top=(Height-720)*.5f;float w=(Width-104)*.5f;
+            Key35(p,"Новые маршруты   /   48   ›",Width-392,top+48,350,77,()=>{routes45=true;Rebuild();},Sea,Ink,21);
             Card(p,42,top+201,w,FleetJourney35.Freight);Card(p,62+w,top+201,w,FleetJourney35.Passenger);
             Key35(p,"←   В меню",42,top+615,156,76,host.Leave,Slate,Light,19);
             Key35(p,"ВЛ85 + Чижик",210,top+615,209,76,host.StartRecovery,Slate,Light,20);
@@ -86,19 +87,25 @@ namespace RailSim
         void Pause(RectTransform page)
         {
             var r=host.Run;
-            string train=r.FreeTem?"ТЭМ18ДМ · Свободная поездка":r.Built?r.Formation.Engine+"  ·  "+r.Formation.Service:r.Diesel?"ТЭМ18ДМ · "+r.TemTitle:r.Duty!=Duty40.Regular?r.MissionTitle:r.Rescue?"ВЛ85 · Буксировка Чижика":host.IsFreight?"№801 · ВЛ85-079":"№709 · ЭП20-029";
+            string train=r.Network?r.Formation.Engine+"  ·  "+r.Terminus45:r.FreeTem?"ТЭМ18ДМ · Свободная поездка":r.Built?r.Formation.Engine+"  ·  "+r.Formation.Service:r.Diesel?"ТЭМ18ДМ · "+r.TemTitle:r.Duty!=Duty40.Regular?r.MissionTitle:r.Rescue?"ВЛ85 · Буксировка Чижика":host.IsFreight?"№801 · ВЛ85-079":"№709 · ЭП20-029";
             string detail=r.OneOff?(string.IsNullOrEmpty(r.Notice)?r.TargetName:r.Notice):host.IsFreight ? (r.Loaded?"Грузовой состав с грузом":"Порожний грузовой состав")
                 : "Двухэтажный состав  ·  "+r.TargetName;
             var p=PauseFrame(page,train,detail,r.Kmh,r.Position,r.Elapsed,host.Status,host.SaveProblem,
                 host.Pause,"В депо",()=>host.ToDepot(),out _);
             WalkKey(p,r.Stopped,host.Walk,host.ToggleWalk);
-            ServiceKeys(p,r.Observer39,r.OneOff||host.Walk.Active?null:(Action)host.ObserverToggle39,()=>{confirmRestart=true;Rebuild();});
+            ServiceKeys(p,r.Observer39,r.OneOff&&!r.Network||host.Walk.Active?null:(Action)host.ObserverToggle39,()=>{confirmRestart=true;Rebuild();});
+            if(r.Network){
+                string setting=r.Diverging?"вправо":"прямо";
+                if(r.CanThrow45&&!host.Walk.Active)Key(p,"Стрелка № 1  ·  "+setting+"  ›",335,444,290,72,host.Switch45,Slate,Amber,19);
+                else Label(p,"Стрелка № 1  ·  "+setting,335,444,290,72,18,Muted,false,C);
+            }
             if(host.SaveProblem)
                 Key(p,"Выйти без сохранения",335,444,290,72,()=>{confirmDiscard=true;Rebuild();},Slate,Coral,18);
         }
 
         internal bool ClosePausePanel()
         {
+            if(host.Page==FleetPage35.Depot&&routes45){routes45=false;Rebuild();return true;}
             if(host.Page==FleetPage35.Depot&&temMenu){if(freePicker)freePicker=false;else temMenu=false;Rebuild();return true;}
             if(host.Page==FleetPage35.Depot&&builder41){CloseBuilder41();return true;}
             if(host.Page==FleetPage35.Depot&&missionMenu){missionMenu=false;Rebuild();return true;}
@@ -124,7 +131,7 @@ namespace RailSim
             },confirmDiscard?Coral:Amber,Ink,22);
         }
         void Result(RectTransform p){
-            var r=host.Run;Stage(p,r.Built?"КОНСТРУКТОР   /   "+r.Formation.Engine:r.Diesel?"ТЭМ18ДМ   /   "+r.TemTitle:r.Duty==Duty40.Regular?"РЕЙС   /   ИТОГ":r.MissionTitle,r.Complete?"Рейс завершён":"Рейс остановлен",r.Notice);
+            var r=host.Run;Stage(p,r.Network?"МАРШРУТЫ   /   "+r.Formation.Engine:r.Built?"КОНСТРУКТОР   /   "+r.Formation.Engine:r.Diesel?"ТЭМ18ДМ   /   "+r.TemTitle:r.Duty==Duty40.Regular?"РЕЙС   /   ИТОГ":r.MissionTitle,r.Complete?"Рейс завершён":"Рейс остановлен",r.Notice);
             float y=(Height-720)*.5f;Label(p,r.Score+" / 100",68,y+208,450,98,68,Sea,true);
             Label(p,Clock35(r.Elapsed)+" в пути   ·   "+Fmt(r.Position)+"   ·   "+Mathf.RoundToInt(r.EnergyKwh)+" кВт·ч (игра)",68,y+318,Width-138,68,23,Light);
             Key35(p,"Вернуться в депо",68,y+460,350,88,()=>host.ToDepot(),Slate,Light,24);

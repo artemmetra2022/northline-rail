@@ -25,7 +25,7 @@ namespace RailSim {
  internal bool Touching{get;private set;}
  internal void Present(RailRoute route,float chainage,float travel,JourneyId journey=JourneyId.Clear){
  float along=chainage+PantographGeometry35.StripZ;
- bool wire=along>=PantographGeometry35.MinWire&&along<=(CapePlan.Coastal(journey)?PantographGeometry35.CoastWireEnd:PantographGeometry35.BaseWireEnd);
+ bool wire=along>=PantographGeometry35.MinWire&&along<=(CapePlan.Coastal(journey)?route.WireEnd45:PantographGeometry35.BaseWireEnd);
  float stroke=PantographGeometry35.Gap(travel);CurrentGap=wire?stroke:float.PositiveInfinity;
  Vector3 local=wire?WireBelow(route,body,chainage):Vector3.zero;
  ContactPoint=body.TransformPoint(local);

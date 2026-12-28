@@ -59,7 +59,8 @@ namespace RailSim
 
         public void Initialize(RailRoute alignment)
         {
-            route = alignment;passingReserve=new SceneryMesh(meshes,1400);
+            // Static scenery stays on the main alignment as the driver's path changes.
+            route = new RailRoute();passingReserve=new SceneryMesh(meshes,1400);
             grain = Resources.Load<Texture2D>("SurfaceGrain");
             corridor = new Material(Resources.Load<Shader>("Corridor"));
             corridor.SetTexture("_Grain",grain);
@@ -184,6 +185,8 @@ namespace RailSim
             extraBuilder=new SceneryMesh(meshes);var m=extraBuilder;buildParent=extensionRoot;
             var station=Area(CapePlan.Name,CapePlan.End-82,145);
             ExtStation39(station,CapePlan.End-77,7.37f,260);CapeTerminal.Build(m,route);StationFittings.Build(m,route,PlatformStop.Cape);m.Flush(station,"Maritime terminal, jetty and beacon",corridor);
+            CapeTerminal.Buffer(m,route.At(CapePlan.End));
+            capeBuffer45=m.Flush(station,"Cape stopping beam",corridor).gameObject;
             foreach(int z in new[]{-129,8})Label(station,route.At(CapePlan.End+z),5.6f,3.36f,-.126f,"СЕВЕРНЫЙ МЫС",.078f,Color.white);
             Label(station,route.At(CapePlan.End-74),8.06f,5.55f,-.63f,"СЕВЕРНЫЙ МЫС",.063f,Color.white);
             Board(m,CapePlan.Accel,"85",false);Board(m,CapePlan.Slow,"65",false);Board(m,CapePlan.Approach,"40",false);
@@ -255,7 +258,7 @@ namespace RailSim
 
         public void UpdateView(float metres, bool ultra, bool redSignal)
         {
-            int priorCount=extraChunks.Count;StreamExtra(metres,ultra);
+            int priorCount=extraChunks.Count;StreamExtra(metres,ultra);Stream45(metres,ultra);
             bool initial = float.IsNegativeInfinity(lastView);
             if (initial || lastRed != redSignal)
             {
@@ -354,7 +357,7 @@ namespace RailSim
         internal void FleetSignals39(FleetDrive35 r,float front,float tail){
             if(meeting&&loopRoot!=null)highPoints.Set(r.OnSiding?0:1);
             float clock=r.Elapsed;foreach(var lamp in controlled){
-                var a=GameBlock39.Head(lamp.at,1,true,Aspect.Clear,tail,front,true,false,0,0);
+                var a=r.Network&&lamp.at==CapePlan.Exit?r.Exit45:GameBlock39.Head(lamp.at,1,true,Aspect.Clear,tail,front,true,false,0,0);
                 lamp.head.Animate39(a,GameBlock39.Blink(a,lamp.at),clock);
             }
             foreach(var lamp in returning39){
@@ -366,8 +369,8 @@ namespace RailSim
         void Signal(SceneryMesh m, int d)
         {
             var root=Area("Signal "+d,d,0);
-            bool distant=d==Line.Distant||d==CapePlan.Distant;
-            Aspect? fixedAspect=d==CapePlan.Exit?Aspect.Stop:(Aspect?)null;
+            bool distant=d==Line.Distant||d==CapePlan.Distant||d==CapePlan.Exit;
+            Aspect? fixedAspect=null;
             var head=SignalOptics34.Build(m,root,route.At(d),corridor,signalPalette,meshes,5.45f,4.25f,distant,fixedAspect,pack37);
             if(pack37!=null)SignalFoundation37.Install(meshes,root,corridor,route,d,route.At(d),false);
             head.Set(SignalAspect34.Forward(d,coast,false));

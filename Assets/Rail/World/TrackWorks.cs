@@ -21,7 +21,7 @@ namespace RailSim
             m.Face(Offset(a,x0,y0), Offset(b,x0,y0), Offset(b,x1,y1), Offset(a,x1,y1), colour);
         }
 
-        internal static void Line(SceneryMesh m, RailRoute route, int start, bool crossing=false)
+        internal static void Line(SceneryMesh m, RailRoute route, int start, bool crossing=false,bool overhead=true)
         {
             TrackPose a = route.At(start);
             for (int d = 2; d <= 100; d += 2)
@@ -50,7 +50,7 @@ namespace RailSim
                 m.Frame(route.At(start + (i + .5f) * .625f));
                 m.Box(0,-.224f,0,2.71f,.108f,.25f, i % 7 == 0 ? Paint(0x8B8479, TrackScan35.Tie) : TrackScan35.Finish(Grey, TrackScan35.Tie));
             }
-            for (int d = start; d < start + 100; d += 50)
+            if(overhead)for (int d = start; d < start + 100; d += 50)
                 Catenary.Main(m, route, d);
         }
 

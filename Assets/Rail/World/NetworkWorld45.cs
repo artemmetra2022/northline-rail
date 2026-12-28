@@ -1,0 +1,177 @@
+using System.Collections.Generic;
+using UnityEngine;
+using static RailSim.SceneryMesh;
+
+namespace RailSim
+{
+    public sealed partial class RailWorld
+    {
+        Transform network45;
+        GameObject capeBuffer45;
+        RailRoute spur45,west45;
+        readonly HashSet<int> loaded45=new HashSet<int>();
+        readonly GameObject[,] blades45=new GameObject[2,2];
+        bool active45,branch45,yard45;
+        internal void SelectNetwork45(bool active,bool branch,bool yard=false)
+        {
+            active45=active;branch45=branch;yard45=yard;
+            if(capeBuffer45)capeBuffer45.SetActive(!active);
+            if(active&&!network45){
+                network45=new GameObject("Северный Мыс • развилка").transform;
+                network45.SetParent(transform,false);
+                spur45=new RailRoute{Branch45=true};
+                west45=new RailRoute{Yard45=true};
+            }
+            if(network45)network45.gameObject.SetActive(active);
+            AlignPoints45();lastView=float.NegativeInfinity;
+        }
+        void AlignPoints45(){
+            for(int i=0;i<2;i++)for(int j=0;j<2;j++)
+                if(blades45[i,j])blades45[i,j].SetActive((i==0?branch45:yard45)==(j==1));
+        }
+
+        // Permanent meshes are shared across restarts. Prioritise the whole
+        // formation on reverse starts, then stream one remote section per frame.
+        void Stream45(float s,bool ultra){
+            if(!active45)return;
+            float radius=(ultra?1460:895)*ViewSettings39.Scale,nearest=radius+120;
+            int next=0;
+            for(int d=CapePlan.Exit;d<8350;d+=100){
+                if(loaded45.Contains(d))continue;
+                if(d<=s+120&&d+100>=s-310){Add45(d);continue;}
+                float dist=Mathf.Abs(Focus39(s)-d-50);
+                if(dist<nearest){nearest=dist;next=d;}
+            }
+            if(next!=0)Add45(next);
+        }
+        void Add45(int d){
+            buildParent=network45;
+            try{
+                var m=extraBuilder;
+                var area=Area("Северная линия "+d,d+50,50);
+                if(d>=6050){
+                    Countryside.Section(m,route,d,dressed:surfaceReady);
+                    m.Flush(area,"Лес и насыпь",corridor);
+                }
+                if(d==Junction45.Toe||d==Junction45.Yard){
+                    var turn=Area("Стрелочный перевод "+d,d+100,104);
+                    Turnout45(m,turn,d,d==Junction45.Yard);
+                }
+                bool fork=d>=Junction45.Toe&&d<Junction45.Toe+200;
+                bool yard=d>=Junction45.Yard&&d<Junction45.Yard+200;
+                if(!fork&&!yard&&d<7250){
+                    TrackWorks.Line(m,route,d,false,d<Junction45.Yard);
+                    if(d>=6850){
+                        TrackWorks.Line(m,west45,d,false,false);
+                        for(int k=0;k<100;k+=50)Portal45(m,d+k,west45);
+                    }
+                    m.Flush(area,"Главный путь",corridor);
+                }
+                if(d>=5850&&d<7750){
+                    TrackWorks.Line(m,spur45,d);
+                    m.Flush(area,"Ветка на Каменку",corridor);
+                }
+                if(d==6950)Station45(m,false);
+                if(d==7450)Station45(m,true);
+                loaded45.Add(d);lastView=float.NegativeInfinity;
+            }finally{buildParent=null;}
+        }
+
+        static Vector3 Local45(TrackPose p,float x,float y)=>p.Position+p.Rotation*new Vector3(x,y,0);
+        static void Span45(SceneryMesh m,RailRoute path,int d){
+            float x=d%100==0?.21f:-.21f;
+            Catenary.Wires(m,Local45(path.At(d),x,6.1f),Local45(path.At(d+50),-x,6.1f));
+        }
+        void Portal45(SceneryMesh m,int d,RailRoute other){
+            var frame=route.At(d);
+            float dx=other.At(d).Position.x-frame.Position.x;
+            float left=Mathf.Min(-3.6f,dx-3.6f),right=Mathf.Max(3.6f,dx+3.6f);
+            if(d>=6850){left=-17;right=10;}
+            m.Frame(frame);
+            var zinc=Paint(0x899397,Steel);
+            foreach(float x in new[]{left,right}){
+                m.Box(x,3.83f,0,.24f,9.1f,.32f,zinc);
+                m.Box(x,-.33f,0,.65f,.82f,.72f,Paint(0x92908A,Stone));
+            }
+            m.Box((left+right)*.5f,8.26f,0,right-left,.24f,.32f,zinc);
+            foreach(float x in new[]{0f,dx}){
+                m.Box(x,7.77f,0,.07f,.88f,.08f,zinc);
+                m.Box(x,7.69f,0,.14f,.38f,.14f,Paint(0x5D4734));
+            }
+            Span45(m,route,d);Span45(m,other,d);
+        }
+        void Turnout45(SceneryMesh m,Transform group,int toe,bool yard){
+            int index=yard?1:0;
+            var other=yard?west45:spur45;
+            float sign=yard?-1:1,rail=.797f*sign;
+            var steel=Paint(0xB9BDB9,Steel);
+            for(int d=toe;d<toe+200;d+=50)Portal45(m,d,other);
+            for(int i=0;i<200;i++){
+                var a=route.At(toe+i);var b=route.At(toe+i+1);
+                var u=other.At(toe+i);var v=other.At(toe+i+1);
+                float mid=Mathf.Abs(u.Position.x-a.Position.x);
+                float gap=Mathf.Abs(v.Position.x-b.Position.x);
+                void Bed(float x,float y,float next,float high){
+                    var p=Local45(a,x,y);var q=Local45(b,x,high);
+                    var r=Local45(b,next,high);var t=Local45(a,next,y);
+                    m.Face(p,q,r,t,Paint(0x716C5B,TrackScan35.Bed));
+                }
+                if(mid<5.4f){
+                    float l=yard?-gap-1.74f:-1.74f,r=yard?1.74f:gap+1.74f;
+                    Bed(l,-.24f,r,-.24f);
+                    {
+                        m.Face(Local45(a,l-1,-.79f),Local45(b,l-1,-.79f),Local45(b,l,-.24f),Local45(a,l,-.24f),Paint(0x756D67,Gravel));
+                        m.Face(Local45(a,r,-.24f),Local45(b,r,-.24f),Local45(b,r+1,-.79f),Local45(a,r+1,-.79f),Paint(0x756D67,Gravel));
+                    }
+                }else {
+                    foreach(var line in new[]{route,other}){
+                        var pa=line.At(toe+i);var pb=line.At(toe+i+1);
+                        void Strip(float l,float ly,float r,float ry)=>m.Face(Local45(pa,l,ly),Local45(pb,l,ly),Local45(pb,r,ry),Local45(pa,r,ry),Paint(0x716C5B,TrackScan35.Bed));
+                        Strip(-2.65f,-.79f,-1.62f,-.24f);Strip(-1.62f,-.24f,1.62f,-.24f);Strip(1.62f,-.24f,2.65f,-.79f);
+                    }
+                }
+                PassingWay.StationRail37(m,a,b,-rail);
+                PassingWay.StationRail37(m,u,v,rail);
+                if(i>=16){
+                    PassingWay.StationRail37(m,a,b,rail);
+                    PassingWay.StationRail37(m,u,v,-rail);
+                }
+                if(Mathf.Abs(mid-1.594f)<.19f){
+                    PassingWay.StationRail37(m,a,b,-sign*.675f);
+                    PassingWay.StationRail37(m,u,v,sign*.675f);
+                }
+            }
+            for(int i=0;i<320;i++){
+                float s=toe+(i+.5f)*.625f;
+                var a=route.At(s);var b=other.At(s);
+                float dx=b.Position.x-a.Position.x;
+                var tie=Paint(0x938C80,TrackScan35.Tie);
+                m.Frame(a);
+                if(Mathf.Abs(dx)<3.15f)m.Box(dx*.5f,-.22f,0,2.8f+Mathf.Abs(dx),.11f,.26f,tie);
+                else {m.Box(0,-.22f,0,2.71f,.11f,.26f,tie);m.Frame(b);m.Box(0,-.22f,0,2.71f,.11f,.26f,tie);}
+            }
+            m.Frame(route.At(toe+2));m.Box(-sign*1.65f,.01f,0,.65f,.35f,1.08f,Paint(0x485453,Steel));
+            m.Box(0,-.09f,0,3.2f,.055f,.069f,steel);
+            PassingWay.Cabinet(m,route,toe+24);
+            m.Flush(group,"Рельсы, контррельсы, брусья и привод",corridor);
+            for(int j=0;j<2;j++){
+                for(int k=0;k<16;k++){
+                    Vector3 Blade(RailRoute path,float side,int d,bool open){
+                        float inset=(open?.16f:.038f)*(1-d/16f);
+                        return Local45(path.At(toe+d),side*(.797f-inset),-.033f);
+                    }
+                    float width=.015f+.059f*(k+.5f)/16;
+                    m.Beam(Blade(route,sign,k,j==1),Blade(route,sign,k+1,j==1),width,.065f,steel);
+                    m.Beam(Blade(other,-sign,k,j==0),Blade(other,-sign,k+1,j==0),width,.065f,steel);
+                }
+                var pose=route.At(toe-9);m.Frame(pose);
+                m.Box(3.3f,.69f,0,.095f,2.85f,.1f,steel);
+                m.Box(3.3f,2.1f,0,1.6f,.68f,.14f,Paint(0x183541));
+                var blade=m.Flush(group,"Остряки "+(index+1),corridor);
+                blades45[index,j]=blade.gameObject;
+                Label(blade.transform,pose,3.3f,2.1f,-.08f,(index+1)+(j==0?"  ↑":yard?"  ←":"  →"),.085f,Color.white);
+            }
+            AlignPoints45();
+        }
+    }
+}

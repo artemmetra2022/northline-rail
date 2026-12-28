@@ -63,6 +63,10 @@ namespace RailSim
                 m.Box(8.04f,1.50f,z,.07f,.88f,.07f,Blue);m.Box(8.04f,1.92f,z+2.5f,.055f,.065f,5f,Blue);
                 m.Box(8.04f,1.52f,z+2.5f,.045f,.055f,5f,MidBlue);
             }
+        }
+        internal static void Buffer(SceneryMesh m,TrackPose station)
+        {
+            m.Frame(station);
             // Wheel-level stopping beam is beyond both the mandatory mark (0)
             // and game's +35 m overrun boundary; track ends at +50 m.
             for(int side=-1;side<=1;side+=2)

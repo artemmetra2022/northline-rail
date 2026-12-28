@@ -140,8 +140,10 @@ namespace RailSim {
             lamp709=Box(trip,20,52,14,14,Sea709,ShapeType.Circle);
             aspect709=Label(trip,"",46,42,405,32,20,Muted709);
             Box(trip,20,80,434,3,Slate709,ShapeType.Plain);bar709=Box(trip,20,80,2,3,Sea709,ShapeType.Plain).rectTransform;
-            Box(trip,16+434f*ServicePlan.Halt/CapePlan.End,76,8,9,Amber709,ShapeType.Circle);
-            Box(trip,16+434f*Line.Terminus/CapePlan.End,76,8,9,Amber709,ShapeType.Circle);
+            for(int k=1;k<host.Run.StopCount-1;k++){
+                float mark=host.Run.Mark45(k);
+                Box(trip,16+434f*(host.Run.Return39?1-mark:mark),76,8,9,Amber709,ShapeType.Circle);
+            }
             stop709=Label(trip,"",20,89,434,29,17,Sea709);
             focus709=Key709(page,"Пульт",Width-350,20,93,68,host.FocusPassengerR4,Panel709,Sea709,16);
             var cameraKey=Key709(page,host.Extended39?host.ViewName:"Камера",Width-248,20,142,68,host.CameraNext,Panel709,Frost709);
@@ -176,9 +178,10 @@ namespace RailSim {
             Aspect a=host.NextSignalR4(out float range);
             lamp709.color=r.Direction*r.CabSign39<0?Muted709:a==Aspect.Clear?Sea709:a==Aspect.Caution?Amber709:Coral709;
             Set(aspect709,r.Direction*r.CabSign39<0?"Задний ход":(a==Aspect.Clear?"Зелёный":a==Aspect.Caution?"Жёлтый":"Красный")+"  ·  "+Fmt(range));
-            bar709.sizeDelta=new Vector2(434*Mathf.Clamp01(r.Return39?1-r.Position/CapePlan.End:r.Position/CapePlan.End),3);
+            bar709.sizeDelta=new Vector2(434*Mathf.Clamp01(r.Progress45),3);
             Set(stop709,"№709  ·  "+(r.StopIndex+1)+"/"+r.StopCount+"  ·  "+(r.DoorsLocked?"Двери заперты":"Посадка / высадка"));
             if(r.Built)Set(stop709,r.Formation.Engines+" лок.  ·  "+r.Formation.Wagons+" ваг.  ·  "+Mathf.RoundToInt(r.MassKg/1000f)+" т  ·  "+Mathf.RoundToInt(r.Formation.Length)+" м");
+            if(r.Network)Set(stop709,(r.Observer39?"Автоведение":"Машинист")+"  ·  "+(r.StopIndex+1)+"/"+r.StopCount+"  ·  "+(r.Diverging?"Стрелка вправо":"Стрелка прямо"));
             if(r.Duty==Duty40.Late){
                 if(r.Kmh>r.MaxKmh-2)v709.color=Amber709;
                 Set(timer709,"− "+Clock35(r.SecondsLeft));timer709.color=r.SecondsLeft<=60?Coral709:Amber709;
