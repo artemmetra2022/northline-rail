@@ -90,7 +90,7 @@ namespace RailSim
             power=aux38=0;brake=1;dwell=doorTick=overspeed=overruns=0;
             return true;
         }
-        public void SetObserver39(bool on){if((!OneOff||Network)&&!Finished&&(!emergency||!on)){Observer39=on;if(on)power=0;}}
+        public void SetObserver39(bool on){if((!OneOff||Network||Built&&PassengerService)&&!Finished&&(!emergency||!on)){Observer39=on;if(on)power=0;}}
         void Pilot39(){
             if(!Observer39)return;driver39=true;
             try{
@@ -106,7 +106,7 @@ namespace RailSim
                 else if(e>.15f){
                     // Allow enough torque to start a loaded train on the grade at the halt.
                     float minimum=.1f;
-                    if(Network&&Speed*desired<.9f){
+                    if((Network||Built&&PassengerService)&&Speed*desired<.9f){
                         double resistance=MassKg*9.81*(.0018+JobGrade()*desired);
                         minimum=Math.Max(minimum,(float)(resistance/(Diesel?290000:Freight?340000:214000))+.09f);
                     }

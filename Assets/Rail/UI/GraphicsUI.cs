@@ -43,17 +43,19 @@ namespace RailSim
         }
         partial void SoundLevelRow39(RectTransform p);
         void ViewSettingsDialog39(RectTransform root){
-            var p=Modal(root,552);Label(p,"Камера и видимость",12,16,536,58,32,Frost,true,Center);
+            var p=Modal(root,632);Label(p,"Камера и видимость",12,16,536,58,32,Frost,true,Center);
             Label(p,"Дальность обзора",26,92,235,58,21,Frost);
             Key(p,ViewSettings39.RangeLabel(game.Ultra),268,83,264,72,()=>{game.ChangeRange39();Rebuild();},Slate,Sea,22);
             Label(p,"Инверсия оси X",26,165,235,58,21,Frost);
             Key(p,ViewSettings39.Invert?"Включена":"Выключена",268,164,264,72,()=>{ViewSettings39.ToggleX();Rebuild();},Slate,Sea,22);
             Label(p,"Инверсия оси Y",26,244,235,58,21,Frost);
             Key(p,ViewSettings39.InvertY?"Включена":"Выключена",268,244,264,62,()=>{ViewSettings39.ToggleY();Rebuild();},Slate,Sea,22);
-            Label(p,"Внешний вид: один палец вращает; щипок меняет масштаб.",12,392,536,26,16,Muted,false,Center);
-            Label(p,"Свободный вид: два пальца смещают камеру, щипок двигает вперёд.",12,422,536,35,14,Muted,false,Center);
+            Label(p,"Внешний вид: один палец вращает; щипок меняет масштаб.",12,472,536,26,16,Muted,false,Center);
+            Label(p,"Свободный вид: два пальца смещают камеру, щипок двигает вперёд.",12,502,536,35,14,Muted,false,Center);
             SoundLevelRow39(p);
-            Key(p,directCamera?"Назад к паузе":"Назад к графике",52,466,456,72,()=>TryCloseGraphics(),Amber,Ink,22);
+            Label(p,"Качка кабины",26,395,235,62,21,Frost);
+            Key(p,RideMotion48.Name,268,395,264,64,()=>{RideMotion48.Cycle();Rebuild();},Slate,Sea,22);
+            Key(p,directCamera?"Назад к паузе":"Назад к графике",52,546,456,72,()=>TryCloseGraphics(),Amber,Ink,22);
         }
         void DeviceDialog34(RectTransform root)
         {

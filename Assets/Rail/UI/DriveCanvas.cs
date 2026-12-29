@@ -134,7 +134,7 @@ namespace RailSim
         // One safe-area layout for all services. The row at y=444 is route-specific.
         protected RectTransform PauseFrame(RectTransform page, string title, string detail,
             float kmh, float metres, float seconds, string note, bool warning,
-            Action resume, string destination, Action leave, out Text status)
+            Action resume, string destination, Action leave, out Text status,Action passenger=null)
         {
             Box(page,-150,-150,Width+300,Height+300,new Color(.01f,.04f,.07f,.65f),ShapeType.Plain);
             var p=Box(page,(Width-960)*.5f,(Height-660)*.5f,960,660,Ink).rectTransform;
@@ -145,7 +145,8 @@ namespace RailSim
             Label(p,$"{kmh:0} км/ч   ·   {metres/1000f:0.00} км   ·   {t/60:00}:{t%60:00}",
                 566,25,362,49,21,Frost,true,Right);
             Label(p,detail,32,108,896,48,18,Muted,false,Center);
-            Key(p,"Продолжить",32,168,896,86,resume,Amber,Ink,29);
+            Key(p,"Продолжить",32,168,passenger==null?896:432,86,resume,Amber,Ink,29);
+            if(passenger!=null)Key(p,"Пассажир  ·  Автоведение",476,168,452,86,passenger,Sea,Ink,23);
             void Change(Action change){change();Rebuild();}
             Key(p,"Графика",32,276,290,72,OpenGraphics,Slate,Frost,22);
             Key(p,"Настройки камеры",335,276,290,72,OpenPauseCamera,Slate,Frost,21);

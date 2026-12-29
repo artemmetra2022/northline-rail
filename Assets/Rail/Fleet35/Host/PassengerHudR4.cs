@@ -6,7 +6,7 @@ namespace RailSim {
     // EP20 HUD. Positions, shapes, palette, font and lever response from the existing DriverUI.
     // The screen reads and writes ONLY FleetDrive35; no legacy Trip is made or advanced.
     internal sealed partial class FleetPanel35 {
-        protected override bool WorldPointer(int id, Vector2 p, TouchPhase phase, float scale)=>host!=null&&(host.IsFreight?host.Pointer801(id,p,phase,scale):host.Pointer709(id,p,phase,scale));
+        protected override bool WorldPointer(int id, Vector2 p, TouchPhase phase, float scale)=>host!=null&&!host.Rider.Active&&(host.IsFreight?host.Pointer801(id,p,phase,scale):host.Pointer709(id,p,phase,scale));
         protected override void CancelWorldInputs(){if(host!=null){host.ClearPointer709();host.Release38();}}
         Text v709,limit709,timer709,target709,range709,aspect709,advice709,traction709,brake709,reverse709,urgent709,door709,doorView709,focus709,lights709,wipers709,collector709,fps709,stop709,station709,shunt709;
         Image lamp709,doorSurface709;
