@@ -36,7 +36,7 @@ namespace RailSim
             if(!active45)return;
             float radius=(ultra?1460:895)*ViewSettings39.Scale,nearest=radius+120;
             int next=0;
-            for(int d=CapePlan.Exit;d<8350;d+=100){
+            for(int d=CapePlan.Exit;d<VegPlan.NetworkEnd;d+=100){
                 if(loaded45.Contains(d))continue;
                 if(d<=s+120&&d+100>=s-310){Add45(d);continue;}
                 float dist=Mathf.Abs(Focus39(s)-d-50);
@@ -50,7 +50,7 @@ namespace RailSim
                 var m=extraBuilder;
                 var area=Area("Северная линия "+d,d+50,50);
                 if(d>=6050){
-                    Countryside.Section(m,route,d,dressed:surfaceReady);
+                    Countryside.Section(m,route,d,dressed:surfaceReady,replaceTrees:ReplacementForest);
                     m.Flush(area,"Лес и насыпь",corridor);
                 }
                 if(d==Junction45.Toe||d==Junction45.Yard){
@@ -70,6 +70,14 @@ namespace RailSim
                 if(d>=5850&&d<7750){
                     TrackWorks.Line(m,spur45,d);
                     m.Flush(area,"Ветка на Каменку",corridor);
+                }
+                // The low, dry ballast fringe uses the same ground triangles as the
+                // authored meadow. Keep these small details in the near culling group.
+                if(d>=6050&&d<7250)TrackVerge29.Section(m,route,d,null,null);
+                if(d>=5850&&d<7750)TrackVerge29.Section(m,route,d,null,null,true);
+                if(m.HasGeometry){
+                    var detail=m.Flush(area,"Трава у насыпи",corridor,false);
+                    areas.Add((detail.gameObject,d+50,-1));
                 }
                 if(d==6950)Station45(m,false);
                 if(d==7450)Station45(m,true);

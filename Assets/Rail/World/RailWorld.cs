@@ -48,8 +48,8 @@ namespace RailSim
             workers?.Present(metres,eye,selectedJourney,ultra,pressure,visualSeconds);
             shore?.Update(metres,ultra,pressure);
             UpdateChizhik(eye,metres);
-            grass.Update(Focus39(metres),eye,selectedJourney,ultra,pressure);
-            if(ReplacementForest)flora.Update(Focus39(metres),eye,selectedJourney,ultra,pressure);
+            grass.Update(Focus39(metres),eye,selectedJourney,ultra,pressure,active45?loaded45:null);
+            if(ReplacementForest)flora.Update(Focus39(metres),eye,selectedJourney,ultra,pressure,active45?loaded45:null);
         }
         Texture2D grain;
         float lastView = float.NegativeInfinity;

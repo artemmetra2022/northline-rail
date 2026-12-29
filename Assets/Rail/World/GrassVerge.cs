@@ -6,47 +6,45 @@ namespace RailSim
     // Reuse a short strip around the current camera, including free and trackside views.
     internal sealed class GrassVerge
     {
-        const int Radius = 22;
-        const int Slots = 2 * Radius + 1;
-        readonly Transform[] patches = new Transform[Slots * 2];
-        readonly Transform[] clumps = new Transform[Slots * 2];
-        readonly Transform[] fill = new Transform[Slots * 2];
-        readonly Transform[] dense = new Transform[Slots * 2];
-        readonly Transform[] baseGrass = new Transform[Slots * 2];
-        float tallRange=-1, farRange, denseRange, extraWeight, fieldReach;
-        static readonly int Ranges = Shader.PropertyToID("_NLGrassRanges");
-        static readonly int Window = Shader.PropertyToID("_NLFieldWindow");
+        // A 320 m half-window keeps entire patches outside the longest
+        // shader fade, including when a camera reverses direction.
+        const int Radius=32, Slots=2*Radius+1, Strips=4;
+        readonly Patch[] patches=new Patch[Slots*Strips];
+        readonly GameObject prefab;
         readonly RailRoute route;
-        int previous = int.MinValue;
+        float tallRange=-1,midXL,farXL,farRange,denseRange,extraWeight,fieldReach;
+        static readonly int Ranges=Shader.PropertyToID("_NLGrassRanges");
+        static readonly int Window=Shader.PropertyToID("_NLFieldWindow");
+        int previous=int.MinValue;
         JourneyId service;
+        bool previousNetwork;
 
-        internal GrassVerge(RailRoute alignment, Transform parent, Material terrain)
+        sealed class Patch
         {
-            route = alignment;
-            owner = parent;
-            blades = Resources.Load<Material>("GrassPack/Blades");
-            var ground = Resources.Load<Material>("GrassPack/Ground");
-            var prefab = Resources.Load<GameObject>("GrassPack/Verge");
-            if (!prefab || !ground || !blades)
-                throw new System.InvalidOperationException("GrassPack: run Northline/Prepare rendering");
-            terrain.SetTexture("_GrassGround", ground.GetTexture("_BaseMap"));
-            for (int i = 0; i < patches.Length; i++)
-            {
-                var patch = Object.Instantiate(prefab, parent, false);
-                patch.SetActive(false);
-                patches[i] = patch.transform;
-                clumps[i] = patch.transform.Find("Close grass");
-                // Reuse the near mesh and material. A half-turn keeps the footprint
-                // inside the verge while interleaving a second set of blades.
-                var near = patch.transform.Find("Meadow/Near");
-                dense[i] = near;
-                baseGrass[i] = patch.transform.Find("Meadow/Far");
-                var extra = Object.Instantiate(near.gameObject, patch.transform, false);
-                extra.name = "Ultra undergrowth";
-                extra.SetActive(false);
-                fill[i] = extra.transform;
-                fill[i].localRotation = Quaternion.Euler(0,180,0);
+            internal Transform root,near,fill,low,xl,mid,far;
+            internal bool valid;
+            internal int chunk;
+            internal Patch(GameObject prefab,Transform parent){
+                var obj=Object.Instantiate(prefab,parent,false);
+                obj.SetActive(false);root=obj.transform;
+                near=root.Find("Meadow/Near");low=root.Find("Meadow/Far");
+                xl=root.Find("Close grass/XL");mid=root.Find("Close grass/XLmid");
+                far=root.Find("Close grass/XLfar");
+                fill=Object.Instantiate(near.gameObject,root,false).transform;
+                fill.name="Ultra undergrowth";
+                fill.localRotation=Quaternion.Euler(0,180,0);
             }
+        }
+
+        internal GrassVerge(RailRoute alignment,Transform parent,Material terrain)
+        {
+            route=alignment;owner=parent;
+            blades=Resources.Load<Material>("GrassPack/Blades");
+            var ground=Resources.Load<Material>("GrassPack/Ground");
+            prefab=Resources.Load<GameObject>("GrassPack/Verge");
+            if(!prefab||!ground||!blades)
+                throw new System.InvalidOperationException("GrassPack: run Northline/Prepare rendering");
+            terrain.SetTexture("_GrassGround",ground.GetTexture("_BaseMap"));
         }
 
         // A rolling window of 25 m rows, rooted on the same triangles as the terrain.
@@ -66,29 +64,33 @@ namespace RailSim
         readonly Transform owner;
         readonly Material blades;
         JourneyId fieldJourney;
+        bool fieldNetwork;
 
-        void UpdateFields(float focus, JourneyId journey, bool ultra, int pressure)
+        void UpdateFields(float focus, JourneyId journey, bool ultra, int pressure,HashSet<int> loaded)
         {
             int centre = Mathf.FloorToInt(focus / Step);
-            float target = !ultra || pressure >= 2 ? 0 : pressure == 1 ? 135 : 375;
+            // Keep a low-cost field beyond the modelled verges on Standard.
+            float target = pressure>=2 ? 0 : ultra ? (pressure==1?185:375) : (pressure==1?95:180);
             fieldReach = Mathf.MoveTowards(fieldReach,target,Time.unscaledDeltaTime*250);
             int radius = Mathf.CeilToInt(Mathf.Max(target,fieldReach)/Step)+1;
             if (target==0 && fieldReach==0) radius=-1;
-            Shader.SetGlobalVector(Window,new Vector4(focus,fieldReach,0,0));
-            int end = CapePlan.Coastal(journey) ? VegPlan.CoastEnd : VegPlan.BaseEnd;
+            Shader.SetGlobalVector(Window,new Vector4(focus,fieldReach,midXL,farXL));
+            bool network=loaded!=null;
+            int end=VegPlan.End(journey,network);
             foreach (var f in fields)
             {
                 if (f == null) continue;
-                if (fieldJourney != journey) f.row = int.MinValue;
+                if (fieldJourney != journey || fieldNetwork!=network) f.row = int.MinValue;
                 bool active = f.row >= centre-radius && f.row <= centre+radius;
                 if (active != f.obj.activeSelf) f.obj.SetActive(active);
             }
-            fieldJourney = journey;
+            fieldJourney = journey;fieldNetwork=network;
             int budget = 2;
             for (int n=0; n<=2*radius && budget>0; n++)
             {
                 int row = centre + (n%2==0 ? n/2 : -(n+1)/2);
                 if (row*Step < VegPlan.Start || row*Step >= end) continue;
+                if(network&&row*Step>=VegPlan.CoastEnd&&!loaded.Contains(Chunk(row*Step)))continue;
                 int first = ((row%Rows+Rows)%Rows)*2;
                 for (int j=0; j<2 && budget>0; j++)
                 {
@@ -131,7 +133,7 @@ namespace RailSim
                     float x = side*(a+Next()*Mathf.Min(step,to-a));
                     float d = start+z+Next()*Mathf.Min(step,Step-z);
                     // Use the route's shrub clearances, extending the last dry band to 320 m.
-                    if (!VegPlan.Clear(d,x,true,journey,grass:true)) continue;
+                    if (!VegPlan.Clear(d,x,true,journey,grass:true,network:fieldNetwork)) continue;
                     Vector3 point = Countryside.Surface(route,x,d);
                     if (x>12 && ((d>=2280 && d<2790 && x<=140) || (d>=4790 && d<5950))
                         && point.y < Countryside.Waterline(route,x,d).y+.32f) continue;
@@ -171,69 +173,100 @@ namespace RailSim
             foreach (var f in fields) if (f != null) Object.Destroy(f.mesh);
         }
 
-        static bool Clear(int d, int side, JourneyId journey)
-        {
-            if(side>0&&d>5650)return false;
-            if (d < -305 || d >= (CapePlan.Coastal(journey) ? 5940 : 3500)) return false;
-            if (d < 155 || Mathf.Abs(d-Crossing38.Site)<18) return false;
-            if ((d>2740 && d<3160) || (d>5180 && d<5470)) return false;
-            if (side < 0) return d<540 || d>1010;
-            if (d>=ServicePlan.DeckStart-18 && d<=ServicePlan.DeckEnd+18) return false;
-            return journey!=JourneyId.Meet707 || d<MeetPlan.LowJoin-35 || d>MeetPlan.HighJoin+35;
-        }
+        static int Chunk(int d)=>VegPlan.Start+((d-VegPlan.Start)/VegPlan.Chunk)*VegPlan.Chunk;
 
-        internal void Update(float focus, Vector3 eye, JourneyId journey, bool ultra, int pressure)
+        // Each patch spans a little over 7 m across and 10 m along the rails.
+        // Leave the ballast clear and follow the two outer shoulders through
+        // the switches. Add the inner shoulders only once there is room.
+        static bool Location(int d,int strip,JourneyId journey,bool network,out float x,out float yaw)
         {
-            // The camera can be far behind the locomotive on long consists.
-            // Project onto the local track twice to account for bends.
-            for (int pass=0; pass<2; pass++)
-            {
-                var frame = route.At(focus);
-                focus = Mathf.Clamp(focus + Vector3.Dot(eye-frame.Position,frame.Rotation*Vector3.forward),
-                    VegPlan.Start,VegPlan.CoastEnd);
-            }
-            UpdateFields(focus, journey, ultra, pressure);
-            int centre = Mathf.FloorToInt(focus / 10f);
-            if (previous != centre || service != journey)
-            {
-                for (int row=centre-Radius; row<=centre+Radius; row++)
-                {
-                    if (service==journey && previous!=int.MinValue && Mathf.Abs(row-previous)<=Radius)
-                        continue;
-                    int first = ((row % Slots + Slots) % Slots) * 2;
-                    int d = row*10 + 5;
-                    for (int j=0; j<2; j++)
-                    {
-                        int side = j==0 ? -1 : 1;
-                        var patch = patches[first+j];
-                        bool visible = Clear(d,side,journey);
-                        patch.gameObject.SetActive(visible);
-                        if (!visible) continue;
-                        var pos = Countryside.Surface(route,side*8.05f,d);
-                        var rotation = route.At(d).Rotation;
-                        if ((row+j)%2==0) rotation *= Quaternion.Euler(0,180,0);
-                        patch.SetPositionAndRotation(pos-Vector3.up*.025f,rotation);
+            int side=(strip&1)==0?-1:1;
+            x=side*8.05f;yaw=0;
+            if(d<155||Mathf.Abs(d-Crossing38.Site)<18)return false;
+            if(network&&d>5450){
+                if(d<5470)return false;
+                float east=VegPlan.East(d);
+                if(strip>=2){
+                    if(d<Junction45.Toe||d>=7740)return false;
+                    if(side<0&&east<23.5f)return false;
+                    if(side>0&&d<5750&&east>3.5f)return false;
+                    x+=east;
+                    yaw=Mathf.Atan2(VegPlan.East(d+1)-VegPlan.East(d-1),2)*Mathf.Rad2Deg;
+                }else{
+                    if(d>=7240)return false;
+                    if(side>0&&d>=Junction45.Toe&&east<12.5f)return false;
+                    if(side<0&&d>Junction45.Yard-10){
+                        Junction45.Offset(d,out float west,out _,out float angle,true);
+                        x+=west;yaw=angle*Mathf.Rad2Deg;
                     }
                 }
-                previous=centre;
-                service=journey;
+                if(d>=6815&&d<=7195&&x> -23&&x<38)return false;
+                if(d>=7385&&d<=7645&&x>east-5&&x<east+32)return false;
+                return true;
             }
-            bool full = ultra && pressure == 0;
-            // Keep a margin beyond every shader fade, independently of zoom and FOV.
-            float dt = tallRange<0 ? 1f : Mathf.Min(.05f,Time.unscaledDeltaTime);
-            farRange=Mathf.MoveTowards(farRange,ultra ? 172 : 104,dt*200);
-            denseRange=Mathf.MoveTowards(denseRange,full ? 54 : 32,dt*80);
-            tallRange=Mathf.MoveTowards(tallRange,pressure>=2 ? 0 : ultra ? (full ? 96 : 44) : 20,dt*130);
-            extraWeight=Mathf.MoveTowards(extraWeight,full ? 1 : 0,dt*1.6f);
+            if(strip>=2||d>=(CapePlan.Coastal(journey)?5940:3500))return false;
+            if((d>2740&&d<3160)||(d>5180&&d<5470))return false;
+            if(side<0)return d<540||d>1010;
+            if(d>=ServicePlan.DeckStart-18&&d<=ServicePlan.DeckEnd+18)return false;
+            return journey!=JourneyId.Meet707||d<MeetPlan.LowJoin-35||d>MeetPlan.HighJoin+35;
+        }
+
+        void Place(int centre,JourneyId journey,bool network)
+        {
+            for(int row=centre-Radius;row<=centre+Radius;row++){
+                if(previous!=int.MinValue&&service==journey&&network==previousNetwork&&
+                    Mathf.Abs(row-previous)<=Radius)continue;
+                int first=((row%Slots+Slots)%Slots)*Strips,d=row*10+5;
+                for(int j=0;j<Strips;j++){
+                    var patch=patches[first+j];
+                    if(!Location(d,j,journey,network,out float x,out float yaw)){
+                        if(patch!=null)patch.valid=false;
+                        continue;
+                    }
+                    if(patch==null)patch=patches[first+j]=new Patch(prefab,owner);
+                    patch.valid=true;patch.chunk=Chunk(d);
+                    var pos=Countryside.Surface(route,x,d);
+                    var rotation=route.At(d).Rotation*Quaternion.Euler(0,yaw+(((row+j)&1)==0?180:0),0);
+                    patch.root.SetPositionAndRotation(pos-Vector3.up*.025f,rotation);
+                }
+            }
+            previous=centre;service=journey;previousNetwork=network;
+        }
+
+        internal void Update(float focus,Vector3 eye,JourneyId journey,bool ultra,int pressure,HashSet<int> loaded=null)
+        {
+            bool network=loaded!=null;
+            for(int pass=0;pass<2;pass++){
+                var frame=route.At(focus);
+                focus=Mathf.Clamp(focus+Vector3.Dot(eye-frame.Position,frame.Rotation*Vector3.forward),
+                    VegPlan.Start,VegPlan.End(journey,network));
+            }
+            int centre=Mathf.FloorToInt(focus/10f);
+            if(previous!=centre||service!=journey||network!=previousNetwork)Place(centre,journey,network);
+            bool full=ultra&&pressure==0;
+            float dt=tallRange<0?2f:Mathf.Min(.05f,Time.unscaledDeltaTime);
+            // Preserve a distant silhouette even under thermal pressure.
+            farRange=Mathf.MoveTowards(farRange,ultra?226:146,dt*180);
+            denseRange=Mathf.MoveTowards(denseRange,full?68:40,dt*80);
+            tallRange=Mathf.MoveTowards(tallRange,pressure>=2?32:ultra?(full?128:86):62,dt*100);
+            midXL=Mathf.MoveTowards(midXL,pressure>=2?82:ultra?(full?208:156):112,dt*125);
+            farXL=Mathf.MoveTowards(farXL,pressure>=2?128:ultra?(full?300:236):180,dt*165);
+            extraWeight=Mathf.MoveTowards(extraWeight,full?1:0,dt*1.6f);
+            UpdateFields(focus,journey,ultra,pressure,loaded);
             Shader.SetGlobalVector(Ranges,new Vector4(farRange,denseRange,tallRange,1+.22f*extraWeight));
-            for (int i=0; i<patches.Length; i++)
-            {
-                if (!patches[i].gameObject.activeSelf) continue;
-                float d = (patches[i].position - eye).magnitude;
-                SetLayer(baseGrass[i],d<farRange+10 ? 1 : 0);
-                SetLayer(dense[i],d<denseRange+10 ? 1 : 0);
-                SetLayer(clumps[i],tallRange>0 && d<tallRange+10 ? 1 : 0);
-                SetLayer(fill[i],.76f*extraWeight*Mathf.SmoothStep(0,1,(42f-d)/24f));
+            foreach(var p in patches){
+                if(p==null)continue;
+                float d=(p.root.position-eye).magnitude;
+                bool show=p.valid&&d<Mathf.Max(farRange,farXL)+12&&
+                    (!network||p.chunk<VegPlan.CoastEnd||loaded.Contains(p.chunk));
+                if(p.root.gameObject.activeSelf!=show)p.root.gameObject.SetActive(show);
+                if(!show)continue;
+                SetLayer(p.low,d<farRange+12?1:0);
+                SetLayer(p.near,d<denseRange+12?1:0);
+                SetLayer(p.xl,d<tallRange+12?1:0);
+                SetLayer(p.mid,d<midXL+12?1:0);
+                SetLayer(p.far,d<farXL+12?1:0);
+                SetLayer(p.fill,.76f*extraWeight*Mathf.SmoothStep(0,1,(42f-d)/24f));
             }
         }
 

@@ -5,7 +5,35 @@ namespace RailSim
 {
     internal static class VegPlan
     {
-        internal const int Start=-350,BaseEnd=3650,CoastEnd=6050,Chunk=100;
+        internal const int Start=-350,BaseEnd=3650,CoastEnd=6050,NetworkEnd=8350,Chunk=100;
+        internal static int End(JourneyId journey,bool network)=>
+            network?NetworkEnd:CapePlan.Coastal(journey)?CoastEnd:BaseEnd;
+
+        // Sample both alignments in the fixed terrain frame. d is the main
+        // line's Z, not distance travelled around the longer branch curve.
+        static readonly float[] east=EastRoad();
+        static float[] EastRoad(){
+            var x=new float[Junction45.Yard-Junction45.Toe+1];
+            for(int i=0;i<x.Length;i++){
+                float s=Junction45.Toe+i;
+                Junction45.Offset(s,out _,out float dz,out _);
+                Junction45.Offset(s-dz,out x[i],out _,out _);
+            }
+            return x;
+        }
+        internal static float East(float d){
+            float u=Mathf.Clamp(d-Junction45.Toe,0,east.Length-1);
+            int i=Mathf.Min((int)u,east.Length-2);
+            return Mathf.Lerp(east[i],east[i+1],u-i);
+        }
+        internal static bool OpenGround(float d,float x,float r){
+            if(d+r>=Junction45.Toe-10 && d-r<=7760 && Mathf.Abs(x-East(d))<3.6f+1.11f*r)return false;
+            if(d+r>=Junction45.Yard-10 && d-r<=7260 && x<0 && x> -7.9f-r)return false;
+            // Keep platforms, the two forecourts, footbridge and access stairs clear.
+            if(d+r>=6822 && d-r<=7190 && x> -19-r && x<34+r)return false;
+            if(d+r>=7392 && d-r<=7635 && x>East(d)-1-r && x<East(d)+28+r)return false;
+            return true;
+        }
         internal readonly struct Plant
         {
             internal readonly float D,X,Height,Yaw,Width;
@@ -14,12 +42,9 @@ namespace RailSim
             {D=d;X=x;Height=height;Yaw=yaw;Width=width;Species=species;}
             internal bool Shrub=>Species>=5;
         }
-        internal static bool Clear(float d,float x,bool shrub,JourneyId journey,bool grass=false)
+        internal static bool Clear(float d,float x,bool shrub,JourneyId journey,bool grass=false,bool network=false)
         {
-            if(d>5550&&x>0){
-                Junction45.Offset(d,out float east,out _,out _);
-                if(Mathf.Abs(x-east)<(grass?4:14))return false;
-            }
+            if(network && d>5550 && !OpenGround(d,x,grass?.65f:shrub?2f:8f))return false;
             if(Mathf.Abs(d-Crossing38.Site)<11&&Mathf.Abs(x)<100)return false;float a=Mathf.Abs(x);bool local=journey==JourneyId.Local703||CapePlan.Coastal(journey);
             if(a<(shrub?7.2f:13f)||a>(grass?320f:295f))return false;
             if(d>=BaseEnd&&!CapePlan.Coastal(journey))return false;
@@ -32,7 +57,7 @@ namespace RailSim
             if(local&&x>0&&d>=ServicePlan.DeckStart-12&&d<=ServicePlan.DeckEnd+13&&x<27)return false;
             if(journey==JourneyId.Meet707&&x>0&&d>=MeetPlan.LowJoin-30&&d<=MeetPlan.HighJoin+30&&x<MeetPlan.Offset(d)+10)return false;
             if(x>0&&d>4790&&d<5950&&x>14&&!shrub)return false; // only low shore scrub near the inlet
-            if((d>=3500&&d<3650&&!CapePlan.Coastal(journey)||d>=5950)&&a<145)return false;
+            if((d>=3500&&d<3650&&!CapePlan.Coastal(journey)||!network&&d>=5950)&&a<145)return false;
             return true;
         }
         // Seeded on integer chunk and grid; no density changes or random reseeding on LOD transitions.

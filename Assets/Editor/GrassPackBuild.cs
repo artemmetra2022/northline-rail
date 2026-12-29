@@ -59,7 +59,11 @@ namespace RailSim.Editor
                 GrassLevel(field, "TallGrass", "Far", 16, blades, seeds);
                 var clump = new GameObject("Close grass");
                 clump.transform.SetParent(patch.transform, false);
+                // Disjoint, persistent subsets of the same stems. Each UV height key
+                // keeps its blade and seed head in the same tier.
                 GrassLevel(clump, "TallGrass_XL", "XL", 3, blades, seeds);
+                GrassLevel(clump, "TallGrass_XL", "XLmid", 9, blades, seeds);
+                GrassLevel(clump, "TallGrass_XL", "XLfar", 27, blades, seeds);
                 // Near contains only additional blades. The far layer stays in place
                 // through the whole approach; the shader blends individual blades.
                 PrefabUtility.SaveAsPrefabAsset(patch, GrassOutput + "Verge.prefab");
@@ -99,6 +103,7 @@ namespace RailSim.Editor
                         uint hash = unchecked(key * 2654435761u);
                         if ((hash >> 12) % stride != 0) continue;
                         if (level == "Near" && (hash >> 12) % 16 == 0) continue;
+                        if (tall && stride < 27 && (hash >> 12) % (3*stride) == 0) continue;
                         for (int k = 0; k < 3; k++)
                         {
                             int index = triangles[t+k];
@@ -127,7 +132,7 @@ namespace RailSim.Editor
             output.indexFormat = points.Count > 65535 ? IndexFormat.UInt32 : IndexFormat.UInt16;
             output.SetVertices(points);
             output.SetUVs(0, coords);
-            var layer = new Vector2(tall ? 3 : level == "Near" ? 2 : 1, 0);
+            var layer = new Vector2(tall ? (stride==27?5:stride==9?4:3) : level == "Near" ? 2 : 1, 0);
             for (int i=0; i<coords.Count; i++) coords[i]=layer;
             output.SetUVs(1, coords);
             output.subMeshCount = tall ? 2 : 1;

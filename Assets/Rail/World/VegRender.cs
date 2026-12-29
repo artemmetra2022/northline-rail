@@ -33,11 +33,16 @@ namespace RailSim
             }
             catch(Exception e){Debug.LogWarning("Flora29 unavailable: "+e.Message);}
         }
+        JourneyId cachedService;
+        bool cachedNetwork;
         void Add(int chunk)
         {
             var src=VegPlan.Build(chunk);var dst=new List<PlantPose>(src.Count);var rays=VegPlan.SightRays(route,chunk);
             foreach(var p in src)
             {
+                if(!VegPlan.Clear(p.D,p.X,p.Shrub,cachedService,network:cachedNetwork)||
+                   !VegPlan.FootprintClear(p,cachedService))continue;
+                if(cachedNetwork&&p.D>=5550&&!VegPlan.OpenGround(p.D,p.X,VegPlan.Envelope(p,Vector3.zero).extents.x+1.75f))continue;
                 var root=Countryside.Surface(route,p.X,p.D);
                 if(!VegPlan.Dry(route,p))continue;
                 // Slight planting depth prevents floating roots on a sharply sloped triangle.
@@ -47,10 +52,14 @@ namespace RailSim
             }
             cache[chunk]=dst;
         }
-        internal void Update(float metres,Vector3 eye,JourneyId journey,bool ultra,int pressure=0)
+        internal void Update(float metres,Vector3 eye,JourneyId journey,bool ultra,int pressure=0,HashSet<int> networkChunks=null)
         {
             if(!Ready)return;
-            int end=CapePlan.Coastal(journey)?VegPlan.CoastEnd:VegPlan.BaseEnd;
+            bool network=networkChunks!=null;
+            if(cachedService!=journey||cachedNetwork!=network){
+                cache.Clear();cachedService=journey;cachedNetwork=network;
+            }
+            int end=VegPlan.End(journey,network);
             int centre=VegPlan.Start+Mathf.FloorToInt((metres-VegPlan.Start)/VegPlan.Chunk)*VegPlan.Chunk;
             int range=ultra?1000:700;if(pressure>1)range-=200;range=ViewSettings39.Vegetation(range); // preserve the 100 m cache lattice
             int lo=Mathf.Max(VegPlan.Start,centre-range),hi=Mathf.Min(end-VegPlan.Chunk,centre+range);
@@ -79,13 +88,23 @@ namespace RailSim
                 for(int i=0;i<VegAsset.Species;i++)for(int l=0;l<VegAsset.Levels;l++)draws[i,l].Clear();
                 for(int d=bucket;d<=Mathf.Min(bucket+VegPlan.Chunk,hi);d+=VegPlan.Chunk)
                 {
+                    if(network&&d>=VegPlan.CoastEnd&&!networkChunks.Contains(d))continue;
                     if(!cache.TryGetValue(d,out var list))continue;
                     foreach(var pose in list)
                     {
-                        var p=pose.Plant;if(!VegPlan.Clear(p.D,p.X,p.Shrub,journey)||!VegPlan.FootprintClear(p,journey))continue;
+                        var p=pose.Plant;
                         var sq=(pose.Root-eye).sqrMagnitude;
-                        if(sq>(range+140)*(range+140)||p.Shrub&&sq>(p.Species>=6?8100:20736))continue;
-                        int l=VegPlan.Lod(Mathf.Sqrt(sq)/lodScale,ultra,p.Shrub,pressure);
+                        if(sq>(range+140)*(range+140))continue;
+                        float distance=Mathf.Sqrt(sq);
+                        Matrix4x4 matrix=pose.Matrix;
+                        if(p.Shrub){
+                            // Fade small meadow clumps and ferns as well as the separate XL blades.
+                            float reach=p.Species>=6?(ultra?225:155):(ultra?260:185);
+                            if(distance>=reach)continue;
+                            float growth=Mathf.SmoothStep(0,1,(reach-distance)/(reach*.39f));
+                            matrix.m11*=growth;
+                        }
+                        int l=VegPlan.Lod(distance/lodScale,ultra,p.Shrub,pressure);
                         var batch=draws[p.Species,l];
                         // Conservative tight bound of rotated mesh's horizontal extent (including wind).
                         var e=assets.Extents[p.Species,l];
@@ -95,7 +114,7 @@ namespace RailSim
                         var group=drawBounds[p.Species,l];
                         if(batch.Count==0)group=new Bounds((low+high)*.5f,high-low);
                         else {group.Encapsulate(low);group.Encapsulate(high);}
-                        drawBounds[p.Species,l]=group;batch.Add(pose.Matrix);Instances++;
+                        drawBounds[p.Species,l]=group;batch.Add(matrix);Instances++;
                     }
                 }
                 for(int i=0;i<VegAsset.Species;i++)for(int l=0;l<VegAsset.Levels;l++)

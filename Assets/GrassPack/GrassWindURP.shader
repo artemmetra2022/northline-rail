@@ -19,6 +19,7 @@ Shader "Custom/GrassWindURP"
             #pragma vertex vert
             #pragma fragment frag
             #pragma multi_compile_fog
+            #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE
             #pragma multi_compile_instancing
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
@@ -28,7 +29,7 @@ Shader "Custom/GrassWindURP"
             float4 _NLGrassRanges, _NLFieldWindow, _NLSeason;
             float _NLSnowCover;
             struct A { float4 pos : POSITION; float2 uv : TEXCOORD0; float2 layer : TEXCOORD1; UNITY_VERTEX_INPUT_INSTANCE_ID };
-            struct V { float4 pos : SV_POSITION; float2 uv : TEXCOORD0; float fog : TEXCOORD1; };
+            struct V { float4 pos : SV_POSITION; float2 uv : TEXCOORD0; float fog : TEXCOORD1; float3 world : TEXCOORD2; };
 
             V vert(A i)
             {
@@ -47,9 +48,14 @@ Shader "Custom/GrassWindURP"
                 else
                 {
                     float reach = i.layer.x < 1.5 ? _NLGrassRanges.x :
-                        (i.layer.x < 2.5 ? _NLGrassRanges.y : _NLGrassRanges.z);
+                        i.layer.x < 2.5 ? _NLGrassRanges.y :
+                        i.layer.x < 3.5 ? _NLGrassRanges.z :
+                        i.layer.x < 4.5 ? _NLFieldWindow.z : _NLFieldWindow.w;
                     float d = distance(ws, _WorldSpaceCameraPos.xyz);
-                    fade = smoothstep(0.0, max(10.0, reach * (0.36 + variation * 0.24)), reach - d);
+                    // Vary the onset by stem, not per 10 m prefab row. The same
+                    // stem stays rooted in place as the other tiers fill in.
+                    float gap = reach * (1.0 - 0.12 * variation) - d;
+                    fade = smoothstep(0.0, max(14.0, reach * (0.39 + variation * 0.12)), gap);
                     float3 local = i.pos.xyz;
                     local.y *= _NLGrassRanges.w * fade;
                     ws = TransformObjectToWorld(local);
@@ -59,6 +65,7 @@ Shader "Custom/GrassWindURP"
                 ws.y -= i.uv.x*i.uv.y*fade*crush;
                 fade*=1-crush;
                 ws = ApplyWind(ws, float2(i.uv.x * fade, i.uv.y));
+                o.world = ws;
                 o.pos = TransformWorldToHClip(ws);
                 o.uv = i.uv;
                 o.fog = ComputeFogFactor(o.pos.z);
@@ -67,8 +74,8 @@ Shader "Custom/GrassWindURP"
 
             half4 frag(V i) : SV_Target
             {
-                Light l = GetMainLight();
-                half3 light = l.color * saturate(l.direction.y * 0.7 + 0.3) + SampleSH(float3(0, 1, 0));
+                Light l = GetMainLight(TransformWorldToShadowCoord(i.world));
+                half3 light = l.color * l.shadowAttenuation * saturate(l.direction.y * 0.7 + 0.3) + SampleSH(float3(0, 1, 0));
                 half3 blade=lerp(_RootColor.rgb,_TipColor.rgb,i.uv.y);
                 blade=lerp(blade,lerp(half3(.047,.11,.015),half3(.39,.61,.104),i.uv.y),_NLSeason.x*.72);
                 blade=lerp(blade,lerp(half3(.081,.037,.012),half3(.56,.30,.064),i.uv.y),_NLSeason.y*.91);
