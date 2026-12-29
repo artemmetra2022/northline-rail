@@ -144,7 +144,10 @@ namespace RailSim
             int t=(int)seconds;
             Label(p,$"{kmh:0} км/ч   ·   {metres/1000f:0.00} км   ·   {t/60:00}:{t%60:00}",
                 566,25,362,49,21,Frost,true,Right);
-            Label(p,detail,32,108,896,48,18,Muted,false,Center);
+            var routeDetail=Label(p,detail,32,108,595,48,18,Muted,false,Center);
+            routeDetail.resizeTextForBestFit=true;routeDetail.resizeTextMinSize=11;routeDetail.resizeTextMaxSize=18;
+            if(kmh==0)Key(p,KlubOn?"КЛУБ-У  ·  вкл":"КЛУБ-У  ·  выкл",638,101,290,56,ToggleKlub,Slate,KlubOn?Sea:Muted,19);
+            else Label(p,"КЛУБ-У  ·  смена на стоянке",638,101,290,56,16,Muted,false,Center);
             Key(p,"Продолжить",32,168,passenger==null?896:432,86,resume,Amber,Ink,29);
             if(passenger!=null)Key(p,"Пассажир  ·  Автоведение",476,168,452,86,passenger,Sea,Ink,23);
             void Change(Action change){change();Rebuild();}

@@ -50,6 +50,7 @@ namespace RailSim
                     if(game.Walk.Active){WalkHud(page,game.Walk,game.ToggleWalk,game.TogglePause);break;}
                     if(game.Flying)FlightHud(page,game.Flight,game.ReturnCamera,()=>game.SelectCamera(0),game.TogglePause,game.Horn,Run.EmergencyButton);
                     else Driving(page);
+                    if(game.PracticeMode!=PracticeMode31.Lesson)KlubHud(page,game.Safety);
                     PeopleBanner(page);break;
                 case ScreenMode.Paused: Pause(page); break;
                 case ScreenMode.Result: Result(page); break;
