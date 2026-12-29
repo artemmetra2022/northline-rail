@@ -33,7 +33,7 @@ namespace RailSim
                     if(host.Walk.Active){WalkHud(page,host.Walk,host.ToggleWalk,host.Pause);break;}
                     if(host.Flying)FlightHud(page,host.Flight,host.ReturnCamera,()=>host.SelectCamera(0),host.Pause,host.Horn,host.Run.ToggleEmergency);
                     else Driving(page);
-                    KlubHud(page,host.Safety);
+                    KlubHud(page,host.Safety,host.IsCab38&&!host.Run.Diesel);
                     PeopleBanner(page);break;
             }Refresh();
         }

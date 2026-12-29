@@ -16,8 +16,9 @@ namespace RailSim {
     static readonly Color[] colours={new Color(.14f,.91f,.29f),new Color(1f,.76f,.17f),new Color(1f,.53f,.12f),new Color(1f,.13f,.06f),new Color(.82f,.86f,1f)};
     readonly MaterialPropertyBlock block=new MaterialPropertyBlock();
     int lod=-1,lastAspect=-1;readonly WetPane39 pane39;
+    readonly Vl85Desk54 desk;
     internal Transform Root=>root;
-    internal Vector3 WorldAnchor38(string role,Vector3 localOffset)=>nodes[role].TransformPoint(localOffset);
+    internal Vector3 WorldAnchor38(string role,Vector3 localOffset)=>role=="RB"?root.TransformPoint(Vl85Desk54.RB):nodes[role].TransformPoint(localOffset);
     internal static bool Available=>Resources.Load<TextAsset>(Path+"Cab038Ready");
     static StockModel Model(int n){var model=n==0?high:low;if(!model){
         model=Resources.Load<StockModel>(Path+(n==0?"Desk":"DeskMobile"));
@@ -55,6 +56,7 @@ namespace RailSim {
         nodes["WipeL"].gameObject.SetActive(false);nodes["WipeR"].gameObject.SetActive(false);
         pane39=new WetPane39(root,1.407f,1.164f,.967f,1.325f,.783f,true);pane39.SelectEnd(rear);
         Extinguisher39.Put(root,new Vector3(-1.32f,.048f,-.58f),Quaternion.Euler(0,68,0),.64f);
+        desk=new Vl85Desk54(root);
         Detail(ultra);
     }
     internal void Mount(Transform owner,bool rear){root.SetParent(owner,false);root.localRotation=Quaternion.Euler(0,rear?180:0,0);root.localPosition=root.localRotation*Offset;pane39?.SelectEnd(rear);}
@@ -66,8 +68,9 @@ namespace RailSim {
             case 3:return r.Power;case 4:return Mathf.Max(r.BrakeCylinder,r.AuxCylinder38)*.58f;case 5:return r.Air*.54f;case 6:return Mathf.Max(0,(1-r.BrakeCylinder)*.50f);
             case 7:return (1-r.Brake)*.50f;default:return Mathf.Clamp01(r.Kmh/150f);}
     }
-    internal void Values(FleetDrive35 r,bool lamp,bool headlights,bool sweep,Aspect aspect,bool rear,float dt){
+    internal void Values(FleetDrive35 r,bool lamp,bool headlights,bool sweep,Aspect aspect,bool rear,float dt,Klub53 safety){
         if(!root.gameObject.activeSelf)return;
+        desk.Refresh(safety,r);
         // Front four electrical scales sweep 128°, circular gauges 250°. Simulated indications, not real equipment calibration.
         for(int i=0;i<9;i++){float angle=i<4?64.17f-128.34f*Needle(i,r):130.06f-260.12f*Needle(i,r);gauges[i].localRotation=Quaternion.Euler(0,0,angle);}
         Rotation("Wheel",0,250*r.Power,0);Rotation("Reverse",0,VlDirection38.LeverAngle(VlDirection38.Local(rear,r.Direction)),0);
@@ -82,6 +85,6 @@ namespace RailSim {
         if(dome.enabled!=lamp)dome.enabled=lamp;
     }
     internal void Film39(float dt,float wet,bool snow,bool sweep){pane39.Advance(dt,wet,snow,sweep);}
-    public void Dispose(){pane39.Dispose();if(root)UnityEngine.Object.Destroy(root.gameObject);}
+    public void Dispose(){desk.Dispose();pane39.Dispose();if(root)UnityEngine.Object.Destroy(root.gameObject);}
  }
 }

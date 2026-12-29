@@ -335,7 +335,7 @@ namespace RailSim
             bool cabin=View==FleetView35.Cab||View==FleetView35.RearCab;
             if(IsFreight){
                 if(r.Diesel)tem.Present(DrivePath,s,r,pos,cabin,!Owner.Conditions.HeadOff,Owner.Conditions.CabOn,Page==FleetPage35.Driving,Owner.Sound);
-                else {head.EastSiding=r.OnSiding;head.Present(DrivePath,s,s,pos,ultra,a,b);head.Headlights(!Owner.Conditions.HeadOff,r.RearDuty38);head.ShowCab38(cabin,View==FleetView35.RearCab,ultra,r,Owner.Conditions.CabOn,!Owner.Conditions.HeadOff,Owner.WipersActive,NextSignalR4(out _),Page==FleetPage35.Driving?Mathf.Min(.25f,Time.unscaledDeltaTime):0,Owner.CabPrecip39,Owner.CabSnow39);}
+                else {head.EastSiding=r.OnSiding;head.Present(DrivePath,s,s,pos,ultra,a,b);head.Headlights(!Owner.Conditions.HeadOff,r.RearDuty38);head.ShowCab38(cabin,View==FleetView35.RearCab,ultra,r,Owner.Conditions.CabOn,!Owner.Conditions.HeadOff,Owner.WipersActive,NextSignalR4(out _),Page==FleetPage35.Driving?Mathf.Min(.25f,Time.unscaledDeltaTime):0,Owner.CabPrecip39,Owner.CabSnow39,Safety);}
                 if(r.Rescue)PlaceRecovery(s);
                 if(!r.Built)PresentFreight40(s,pos,ultra,a,b);
             }else{
