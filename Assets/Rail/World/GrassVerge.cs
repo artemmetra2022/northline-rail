@@ -194,7 +194,8 @@ namespace RailSim
                     yaw=Mathf.Atan2(VegPlan.East(d+1)-VegPlan.East(d-1),2)*Mathf.Rad2Deg;
                 }else{
                     if(d>=7240)return false;
-                    if(side>0&&d>=Junction45.Toe&&east<12.5f)return false;
+                    // Include the half-width, wind and the 0.55 m approach over half a tile.
+                    if(side>0&&d>=Junction45.Toe&&east<16f)return false;
                     if(side<0&&d>Junction45.Yard-10){
                         Junction45.Offset(d,out float west,out _,out float angle,true);
                         x+=west;yaw=angle*Mathf.Rad2Deg;
