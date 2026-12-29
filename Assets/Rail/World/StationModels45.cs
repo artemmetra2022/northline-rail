@@ -87,6 +87,21 @@ namespace RailSim
                 // The GLB to track-space mapping mirrors one axis.
                 triangles[i]=input.ReadUInt16();triangles[i+2]=input.ReadUInt16();triangles[i+1]=input.ReadUInt16();
             }
+            // The two swept platform profiles in Grove45 have inward winding.
+            // Their faces span one angular interval, unlike the steps, building
+            // and furniture. Preserve the original curved vertex positions.
+            if(key=="Grove45"){
+                var angles=new float[n];
+                for(int i=0;i<n;i++)
+                    angles[i]=Mathf.Atan2(points[i].z,(float)Junction45.PlatformRadius+points[i].x);
+                for(int i=0;i<count;i+=3){
+                    int a=triangles[i],b=triangles[i+1],c=triangles[i+2];
+                    float span=Mathf.Max(angles[a],Mathf.Max(angles[b],angles[c]))
+                              -Mathf.Min(angles[a],Mathf.Min(angles[b],angles[c]));
+                    if(Mathf.Abs(span-.29f/87)>.000022f||points[a].y>1.07f)continue;
+                    triangles[i+1]=c;triangles[i+2]=b;
+                }
+            }
             // The input scan includes blurred street furniture and a raised apron.
             // Retain the surveyed hipped roofs, dormers and chimneys over the new walls.
             if(key=="Kamenka45"){

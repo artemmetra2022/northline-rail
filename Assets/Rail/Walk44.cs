@@ -30,7 +30,7 @@ namespace RailSim
         internal void Place(Camera eye,RailRoute route,bool live){
             if(live){
                 mouse.MouseLook(ref heading,ref tilt);
-                var input=Vector2.ClampMagnitude(Stick+new Vector2(Axis(KeyCode.D,KeyCode.A),Axis(KeyCode.W,KeyCode.S)),1);
+                var input=Vector2.ClampMagnitude(ViewSettings39.Axes(Stick)+new Vector2(Axis(KeyCode.D,KeyCode.A),Axis(KeyCode.W,KeyCode.S)),1);
                 float dt=Mathf.Min(.08f,Time.deltaTime);
                 float stride=dt*(Fast||Input.GetKey(KeyCode.LeftShift)?4.5f:1.75f);
                 float a=heading*Mathf.Deg2Rad,c=Mathf.Cos(a),s=Mathf.Sin(a);

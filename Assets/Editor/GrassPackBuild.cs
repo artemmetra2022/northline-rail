@@ -111,7 +111,12 @@ namespace RailSim.Editor
                             {
                                 mapped = points.Count;
                                 remap.Add(index, mapped);
-                                points.Add(filter.transform.TransformPoint(positions[index]));
+                                var point=filter.transform.TransformPoint(positions[index]);
+                                // XL roots cover only 5.4 m of a 10 m tile. Split complete
+                                // stems between two overlapping bands without scaling blades
+                                // or adding geometry. Keep the same choice at every LOD.
+                                if(tall)point.z+=(hash&0x80000000u)==0?-2.5f:2.5f;
+                                points.Add(point);
                                 coords.Add(uv[index]);
                             }
                             indices.Add(mapped);

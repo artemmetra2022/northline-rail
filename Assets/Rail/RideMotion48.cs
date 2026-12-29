@@ -13,6 +13,8 @@ namespace RailSim
             level=(Level+1)%4;PlayerPrefs.SetInt("CabMotion48",level);PlayerPrefs.Save();
         }
         float lastSpeed,lean,nod;
+        Vector3 filtered;
+        Vector2 angles;
         int previous=-2;
         static float Impact(float d){
             if(d<0||d>6)return 0;
@@ -21,10 +23,11 @@ namespace RailSim
         internal void Apply(Camera eye,RailRoute route,float s,float speed,bool rear,bool focus,
             bool live,bool network,bool yard,bool passing,bool inside=false)
         {
-            if(Level==0)return;
+            if(Level==0){filtered=Vector3.zero;angles=Vector2.zero;return;}
             float dt=Mathf.Min(.08f,Time.deltaTime);
-            if(previous<Time.frameCount-1){lastSpeed=speed;lean=nod=0;}
-            if(live&&previous!=Time.frameCount&&dt>0){
+            if(previous<Time.frameCount-1){lastSpeed=speed;lean=nod=0;filtered=Vector3.zero;angles=Vector2.zero;}
+            bool step=live&&previous!=Time.frameCount&&dt>0;
+            if(step){
                 var f=route.At(s+6).Rotation*Vector3.forward;
                 var b=route.At(s-6).Rotation*Vector3.forward;
                 float lateral=Vector3.Cross(b,f).y*speed*speed/12;
@@ -35,9 +38,9 @@ namespace RailSim
             }
             previous=Time.frameCount;
             float rate=Mathf.Abs(speed),direction=speed<0?-1:1;
-            float gain=(Level==1?.5f:Level==3?1.55f:1f)*(inside?.48f:focus?.27f:1f);
+            float gain=(Level==1?.5f:Level==3?1.55f:1f)*(inside?.48f:focus?.13f:.48f);
             float motion=gain*Mathf.SmoothStep(0,1,Mathf.Min(1,rate/2));
-            if(motion==0)return;
+
             float rough=Mathf.Min(1,rate/23);
             float joint=Impact(Mathf.Repeat(direction*s,25))+.55f*Impact(Mathf.Repeat(direction*s-2.6f,25));
             float Points(float toe)=>Impact((s-toe)*direction)+1.4f*Impact((s-toe-63)*direction);
@@ -47,12 +50,19 @@ namespace RailSim
             float bounce=rough*(.45f*Mathf.Sin(.68f*s)+.18f*Mathf.Sin(1.71f*s)+.55f*joint+kick);
             var axis=route.At(s).Rotation;
             var t=eye.transform;
-            t.position+=axis*new Vector3(.016f*sway-.013f*lean,.014f*bounce,-.016f*nod)*motion;
+            // Smooth offsets in carriage space so camera input remains immediate.
+            if(step){
+                float alpha=1-Mathf.Exp(-dt*7f);
+                var offset=new Vector3(.016f*sway-.013f*lean,.014f*bounce,-.016f*nod)*motion;
+                var rotation=new Vector2(.12f*bounce-.25f*nod,.34f*sway+.52f*lean)*motion;
+                filtered=Vector3.Lerp(filtered,offset,alpha);
+                angles=Vector2.Lerp(angles,rotation,alpha);
+            }
+            t.position+=axis*filtered;
             // Tilt in train axes even when looking sideways or through the rear cab.
             var basis=rear?axis*Quaternion.Euler(0,180,0):axis;
             float facing=rear?-1:1;
-            var tilt=Quaternion.Euler((.12f*bounce-.25f*nod)*motion*facing,0,
-                (.34f*sway+.52f*lean)*motion*facing);
+            var tilt=Quaternion.Euler(angles.x*facing,0,angles.y*facing);
             t.rotation=basis*tilt*Quaternion.Inverse(basis)*t.rotation;
         }
     }

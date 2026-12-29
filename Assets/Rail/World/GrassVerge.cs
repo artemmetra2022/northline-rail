@@ -234,7 +234,11 @@ namespace RailSim
                     if(patch==null)patch=patches[first+j]=new Patch(prefab,owner);
                     patch.valid=true;patch.chunk=Chunk(d);
                     var pos=Countryside.Surface(route,x,d);
-                    var rotation=route.At(d).Rotation*Quaternion.Euler(0,yaw+(((row+j)&1)==0?180:0),0);
+                    // On the branches the rows are spaced in projected chainage.
+                    // Compensate along the tangent only, never across the track.
+                    float stretch=network&&d>Junction45.Toe?1.035f/Mathf.Cos(yaw*Mathf.Deg2Rad):1f;
+                    patch.root.localScale=new Vector3(1,1,stretch);
+                    var rotation=route.At(d).Rotation*Quaternion.Euler(0,yaw,0);
                     patch.root.SetPositionAndRotation(pos-Vector3.up*.025f,rotation);
                 }
             }

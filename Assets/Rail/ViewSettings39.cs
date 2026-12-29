@@ -5,6 +5,7 @@ namespace RailSim{
         const string InvertYKey="Northline.Camera.InvertY.039";
         internal static bool InvertY {get; private set;}
         internal static float Y(float delta)=>InvertY?-delta:delta;
+        internal static Vector2 Axes(Vector2 input)=>new Vector2(X(input.x),Y(input.y));
         internal static void ToggleY()
         {
             InvertY=!InvertY;
