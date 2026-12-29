@@ -35,18 +35,56 @@ jobs:
           docker-images: true
           swap-storage: false
 
-      # Restore only within the same editor/platform/runner architecture.
-      - name: Restore Unity Android cache
-        id: unity-cache
+      - name: Identify Android build inputs
+        id: inputs
+        env:
+          GENERATED: ${{ hashFiles('Assets/Chizhik/**', 'Assets/Editor/**', 'Assets/GrassPack/**', 'Packages/**', 'ProjectSettings/**') }}
+          SOURCE: ${{ hashFiles('Assets/**', 'Packages/**', 'ProjectSettings/**') }}
+        run: |
+          test -n "$SOURCE" && test -n "$GENERATED"
+          echo "generated=$GENERATED" >> "$GITHUB_OUTPUT"
+          echo "source=$SOURCE" >> "$GITHUB_OUTPUT"
+      - name: Restore assets cache
+        id: assets
         uses: actions/cache/restore@v4
         continue-on-error: true
+        timeout-minutes: 6
         with:
           path: |
-            Library
-            ~/.cache/unity3d/bee
-          key: Northline-Android-6000.3.15f1-${{ runner.os }}-${{ runner.arch }}-v1-${{ hashFiles('Assets/**', 'Packages/**', 'ProjectSettings/**') }}
-          restore-keys: |
-            Northline-Android-6000.3.15f1-${{ runner.os }}-${{ runner.arch }}-v1-
+            Library/Artifacts
+            Library/ArtifactDB
+            Library/SourceAssetDB
+            Library/ShaderCache
+            Library/PackageCache
+            Assets/Generated
+            Assets/Generated.meta
+          key: Northline-6000.3.15f1-Android-arm64-${{ runner.os }}-${{ runner.arch }}-v2-assets-${{ steps.inputs.outputs.generated }}-${{ steps.inputs.outputs.source }}
+          restore-keys: Northline-6000.3.15f1-Android-arm64-${{ runner.os }}-${{ runner.arch }}-v2-assets-${{ steps.inputs.outputs.generated }}-
+      - name: Restore native cache
+        id: native
+        uses: actions/cache/restore@v4
+        continue-on-error: true
+        timeout-minutes: 6
+        with:
+          path: |
+            Library/Bee/artifacts
+            Library/Bee/*.dag*
+            Library/Bee/*.state*
+            Library/Il2cppBuildCache
+            Library/NorthlineBee
+          key: Northline-6000.3.15f1-Android-arm64-${{ runner.os }}-${{ runner.arch }}-v2-native-${{ steps.inputs.outputs.source }}
+          restore-keys: Northline-6000.3.15f1-Android-arm64-${{ runner.os }}-${{ runner.arch }}-v2-native-
+      - name: Restore gradle cache
+        id: gradle
+        uses: actions/cache/restore@v4
+        continue-on-error: true
+        timeout-minutes: 6
+        with:
+          path: |
+            Library/NorthlineGradle/caches/modules-2
+            Library/NorthlineGradle/wrapper/dists
+          key: Northline-6000.3.15f1-Android-arm64-${{ runner.os }}-${{ runner.arch }}-v2-gradle-${{ steps.inputs.outputs.source }}
+          restore-keys: Northline-6000.3.15f1-Android-arm64-${{ runner.os }}-${{ runner.arch }}-v2-gradle-
       - name: Report space before Unity
         run: df -h .
       - name: Build ARM64 APK
@@ -68,43 +106,74 @@ jobs:
           path: build/Android/Northline.apk
           if-no-files-found: error
 
-      # Avoid filling the hosted runner while writing the compressed cache.
-      # This runs only after the APK was successfully verified and uploaded.
-      - name: Assess cache size and free space
-        id: cache-budget
-        if: steps.unity-cache.outputs.cache-hit != 'true'
+      # Each save runs separately. A large Library must not veto smaller caches.
+      - name: Measure Android caches and check disk budget
+        id: budget
         continue-on-error: true
         shell: bash
         run: |
           set -euo pipefail
-          paths=(Library)
-          if [[ -d "$HOME/.cache/unity3d/bee" ]]; then
-            paths+=("$HOME/.cache/unity3d/bee")
-          fi
-          [[ -d Library ]] || { echo "save=false" >> "$GITHUB_OUTPUT"; exit 0; }
-          # GameCI's Linux image can create root-owned caches.
-          sudo chown -R "$(id -u):$(id -g)" "${paths[@]}"
-          size=$(du -smc "${paths[@]}" | tail -1 | cut -f1)
+          shopt -s nullglob
+          docker image rm unityci/editor:ubuntu-6000.3.15f1-android-4.0.0 || true
           free=$(df -Pm . | awk 'NR==2 {print $4}')
-          if (( free < size + 768 )); then
-            docker image rm unityci/editor:ubuntu-6000.3.15f1-android-4.0.0 || true
-            free=$(df -Pm . | awk 'NR==2 {print $4}')
-          fi
-          echo "Cache: ${size} MiB, free space: ${free} MiB" >> "$GITHUB_STEP_SUMMARY"
-          # Keep each cache under 5 GiB uncompressed; do not increase the account quota.
-          if (( size > 0 && size <= 5120 && free >= size + 768 )); then
-            echo "save=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "save=false" >> "$GITHUB_OUTPUT"
-            echo "Cache skipped: size or disk-space guard." >> "$GITHUB_STEP_SUMMARY"
-          fi
-      - name: Save reusable Unity Android cache
-        if: steps.unity-cache.outputs.cache-hit != 'true' && steps.unity-cache.outputs.cache-primary-key != '' && steps.cache-budget.outputs.save == 'true'
+          echo "Free space after build: $free MiB" | tee -a "$GITHUB_STEP_SUMMARY"
+          measure() {
+            local name=$1 hit=$2 size=0 save=false reason=empty
+            shift 2
+            local paths=()
+            for item in "$@"; do
+              if [[ -e "$item" ]]; then paths+=("$item"); fi
+            done
+            if (( ${#paths[@]} )); then
+              sudo chown -R "$(id -u):$(id -g)" "${paths[@]}"
+              size=$(du -smc "${paths[@]}" | tail -1 | cut -f1)
+              if [[ "$hit" == true ]]; then reason=exact-hit
+              elif (( size > 5120 )); then reason=over-5-GiB
+              elif (( free < size + 768 )); then reason=disk-space
+              elif (( size > 0 )); then save=true; reason=eligible
+              fi
+            fi
+            echo "$name=$save" >> "$GITHUB_OUTPUT"
+            echo "$name: $size MiB, $reason" | tee -a "$GITHUB_STEP_SUMMARY"
+          }
+          measure assets '${{ steps.assets.outputs.cache-hit }}' Library/Artifacts Library/ArtifactDB Library/SourceAssetDB Library/ShaderCache Library/PackageCache Assets/Generated Assets/Generated.meta
+          measure native '${{ steps.native.outputs.cache-hit }}' Library/Bee/artifacts Library/Bee/*.dag* Library/Bee/*.state* Library/Il2cppBuildCache Library/NorthlineBee
+          measure gradle '${{ steps.gradle.outputs.cache-hit }}' Library/NorthlineGradle/caches/modules-2 Library/NorthlineGradle/wrapper/dists
+      - name: Save assets cache
+        if: steps.assets.outputs.cache-hit != 'true' && steps.budget.outputs.assets == 'true'
         uses: actions/cache/save@v4
-        timeout-minutes: 6
         continue-on-error: true
+        timeout-minutes: 6
         with:
           path: |
-            Library
-            ~/.cache/unity3d/bee
-          key: ${{ steps.unity-cache.outputs.cache-primary-key }}
+            Library/Artifacts
+            Library/ArtifactDB
+            Library/SourceAssetDB
+            Library/ShaderCache
+            Library/PackageCache
+            Assets/Generated
+            Assets/Generated.meta
+          key: Northline-6000.3.15f1-Android-arm64-${{ runner.os }}-${{ runner.arch }}-v2-assets-${{ steps.inputs.outputs.generated }}-${{ steps.inputs.outputs.source }}
+      - name: Save native cache
+        if: steps.native.outputs.cache-hit != 'true' && steps.budget.outputs.native == 'true'
+        uses: actions/cache/save@v4
+        continue-on-error: true
+        timeout-minutes: 6
+        with:
+          path: |
+            Library/Bee/artifacts
+            Library/Bee/*.dag*
+            Library/Bee/*.state*
+            Library/Il2cppBuildCache
+            Library/NorthlineBee
+          key: Northline-6000.3.15f1-Android-arm64-${{ runner.os }}-${{ runner.arch }}-v2-native-${{ steps.inputs.outputs.source }}
+      - name: Save gradle cache
+        if: steps.gradle.outputs.cache-hit != 'true' && steps.budget.outputs.gradle == 'true'
+        uses: actions/cache/save@v4
+        continue-on-error: true
+        timeout-minutes: 6
+        with:
+          path: |
+            Library/NorthlineGradle/caches/modules-2
+            Library/NorthlineGradle/wrapper/dists
+          key: Northline-6000.3.15f1-Android-arm64-${{ runner.os }}-${{ runner.arch }}-v2-gradle-${{ steps.inputs.outputs.source }}

@@ -210,8 +210,17 @@ namespace RailSim.Editor
                 throw new BuildFailedException("Android Optimized Frame Pacing (Swappy) must be enabled.");
         }
 
+        internal static bool PreparedForBuild { get; private set; }
+
         public static void Build()
         {
+            // Keep tool caches inside the GameCI project mount. Never archive
+            // the Gradle home itself (credentials, properties and daemon logs).
+            if (Application.isBatchMode && Directory.Exists("/github/workspace"))
+            {
+                System.Environment.SetEnvironmentVariable("GRADLE_USER_HOME", Path.GetFullPath("Library/NorthlineGradle"));
+                System.Environment.SetEnvironmentVariable("BEE_CACHE_DIRECTORY", Path.GetFullPath("Library/NorthlineBee"));
+            }
             ValidateAndroidPacing34();
             PrepareRendering();
             ValidateAssets();
@@ -227,13 +236,19 @@ namespace RailSim.Editor
             PlayerSettings.allowedAutorotateToPortraitUpsideDown = false;
             EditorUserBuildSettings.buildAppBundle = false;
             Directory.CreateDirectory("build/Android");
-            var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
+            BuildReport report;
+            PreparedForBuild = true;
+            try
             {
-                scenes = new[] { "Assets/Scenes/North.unity" },
-                locationPathName = "build/Android/Northline.apk",
-                target = BuildTarget.Android,
-                options = BuildOptions.None
-            });
+                report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
+                {
+                    scenes = new[] { "Assets/Scenes/North.unity" },
+                    locationPathName = "build/Android/Northline.apk",
+                    target = BuildTarget.Android,
+                    options = BuildOptions.None
+                });
+            }
+            finally { PreparedForBuild = false; }
             if (report.summary.result != BuildResult.Succeeded)
                 throw new BuildFailedException($"Android build failed: {report.summary.totalErrors} errors");
             Debug.Log($"Northline APK built: {report.summary.totalSize} bytes.");
@@ -248,7 +263,7 @@ namespace RailSim.Editor
         {
             if (report.summary.platform != BuildTarget.Android) return;
             AndroidBuild.ValidateAndroidPacing34();
-            AndroidBuild.PrepareRendering();
+            if (!AndroidBuild.PreparedForBuild) AndroidBuild.PrepareRendering();
             AndroidBuild.ValidateAssets();
         }
     }
