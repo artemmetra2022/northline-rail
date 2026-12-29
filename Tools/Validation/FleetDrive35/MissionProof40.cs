@@ -168,8 +168,11 @@ static class MissionProof40
                     double dx=x-cx,shift=z-cz;
                     Check(Math.Abs(Math.Sqrt(dx*dx+shift*shift)-radius)<.003,"Grove platform radius");
                     double start=Junction45.GroveArc+(yard?Junction45.YardLoss:0);
-                    double curveStep=Math.Max(0,s-Math.Max(previousS,start));
-                    Check(Math.Abs(heading-prior+curveStep/radius)<.000003,"Grove tangent");
+                    double expected=-Junction45.Heading(Junction45.Yard)-Math.Max(0,s-start)/radius;
+                    Check(Math.Abs(heading-expected)<.000003,"Grove tangent at "+s+" road "+path);
+                    // The preceding sample at the join is on the returning turnout arc.
+                    if(yard&&s==Junction45.GroveArc)
+                        Check(Math.Abs(heading-prior-(s-previousS)/1372)<.000003,"yard exit tangent");
                 }
                 px=x;pz=z;prior=heading;previousS=s;
             }
