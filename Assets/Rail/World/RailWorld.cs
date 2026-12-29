@@ -81,7 +81,8 @@ namespace RailSim
             {
                 BuildChunk(m,reserve,d,false);
             }
-            pack37=SosnovayaPack37.Open();if(pack37!=null)NewStation37(m);else Station(m,0,"СОСНОВАЯ");
+            pack37=SosnovayaPack37.Open();grass.TwinPlatforms=pack37!=null;
+            if(pack37!=null)NewStation37(m);else Station(m,0,"СОСНОВАЯ");
             Station(m,Line.Terminus,"ОЗЁРНАЯ");
             BackSignal39(m,GameBlock39.WestEnd);
             Signal(m,Line.Departure);
