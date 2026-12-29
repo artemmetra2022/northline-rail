@@ -11,6 +11,7 @@ namespace RailSim
 
         internal static float East(float d)=>Junction45.East(d);
         internal static bool OpenGround(float d,float x,float r){
+            if(!Tunnel49.Clear(d,x,r))return false;
             float east=East(d),cs=Mathf.Cos(Junction45.Heading(d));
             float right=(x-east)*cs,left=(x+east)*cs;
             if(d+r>=Junction45.Toe-10&&d-r<=7760&&Mathf.Abs(right)<3.6f+1.05f*r)return false;

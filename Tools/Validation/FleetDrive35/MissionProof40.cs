@@ -218,6 +218,15 @@ static class MissionProof40
             foot.S=6836;Check(foot.OnDeck&&foot.Surface>-.1f&&foot.Surface<.3f,"Grove ramp");
             foot.S=6845;Check(foot.OnDeck&&foot.Surface==ServicePlan.DeckHeight,"level Grove deck");
         }
+        var tunnel=new FootPath44(7200,7030,6600,true,true,false,Junction45.Kamenka);
+        tunnel.Move(0,5);
+        Check(tunnel.X<3.73f&&tunnel.Surface>0,"tunnel walkway");
+        tunnel.Move(375,0);Check(tunnel.S>Junction45.TunnelEnd,"leave tunnel");
+        Check(Junction45.TunnelEnd-Junction45.TunnelStart==500,"tunnel chainage");
+        for(int d=Junction45.TunnelStart;d<=Junction45.TunnelEnd;d++){
+            Check(Junction45.East(d)>150,"ridge clear of Grove");
+            Check(PantographGeometry35.ContactAt(JourneyId.Meet707,d,1,7750,true).InContact,"tunnel collector");
+        }
         Check(2*Junction45.East(6150)>140&&2*Junction45.East(6650)>580,"diverging routes");
         Console.WriteLine("Track separation at 6.65 km: "+(2*Junction45.East(6650))+" m");
         int count=0;

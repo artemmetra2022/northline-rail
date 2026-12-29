@@ -6,6 +6,14 @@ float4 _NLAtmo,_NLWet;
 float4 _NLSeason; // spring, autumn, winter, wire frost
 float _NLSnowCover;
 float _NLFogDensity;
+float4 _NLTube49,_NLMouthA49,_NLMouthB49;
+float _NLTubeSide49;
+float NLBoreDepth49(float3 p){
+    if(_NLTube49.w==0 || p.y>_NLTube49.w)return -1;
+    float side=dot(p.xz,float2(_NLTube49.y,-_NLTube49.x))-_NLTubeSide49;
+    if(abs(side)>18)return -1;
+    return min(dot(p.xz,_NLMouthA49.xy)+_NLMouthA49.z,dot(p.xz,_NLMouthB49.xy)+_NLMouthB49.z);
+}
 float4 _NLHeadOrigin,_NLHeadDir,_NLOppOrigin,_NLOppDir;
 float4 _NLStationLamp0,_NLStationLamp1,_NLStationLamp2;
 half NLLamp(float3 p,half3 n,float4 light)

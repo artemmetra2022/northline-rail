@@ -99,6 +99,7 @@ namespace RailSim
                 foreach(float post in new[]{-15.15f,9.65f})
                     mesh.Box(post,-.72f,0,.72f,.72f,.72f,SceneryMesh.Paint(0x747470,SceneryMesh.Stone));
             }
+            else if(route.Branch45&&Tunnel49.Inside(d))Tunnel49.Support(mesh,a,x);
             else Support(mesh,a,-3.45f,x);
             const float height=PantographGeometry35.WireHeight;
             Wires(mesh,a.Position+a.Rotation*new Vector3(x,height,0),

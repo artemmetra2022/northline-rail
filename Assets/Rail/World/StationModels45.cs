@@ -15,7 +15,10 @@ namespace RailSim
             var group=Area(name,stop-90,205);
             var pose=line.At(spur?stop-80:Junction45.GroveCentre);
             Model45(group,pose,spur?"Kamenka45":"Grove45");
-            if(spur)KamenkaPlatform45(m,line.At(stop));
+            if(spur){
+                Hall49(m,group,pose);
+                KamenkaPlatform45(m,line.At(stop));
+            }
             var enamel=Paint(0x1C4663,Steel);
             foreach(int z in new[]{-176,6}){
                 var frame=line.At(stop+z);m.Frame(frame);
@@ -56,10 +59,10 @@ namespace RailSim
                 m.Box(8.86f,1.63f,z+2.5f,.05f,.05f,5,blue);
             }
             for(int z=-188;z<25;z+=24){
+                if(z>=-120&&z<= -44)continue;
                 m.Box(6.7f,3.49f,z,.139f,4.88f,.139f,blue);
                 m.Box(5.88f,5.87f,z,1.72f,.13f,.13f,blue);
                 m.Box(5.1f,5.74f,z,.57f,.14f,.38f,Paint(0xFFE7AE,Fixture));
-                if(z>=-120&&z< -44)continue;
                 m.Box(6.98f,1.52f,z+4,.56f,.095f,2.46f,wood);
                 m.Box(7.21f,1.86f,z+4,.09f,.43f,2.46f,wood);
                 for(int k=3;k<=5;k+=2)m.Box(7,1.26f,z+k,.41f,.47f,.10f,blue);
@@ -83,6 +86,16 @@ namespace RailSim
             for(int i=0;i<count;i+=3){
                 // The GLB to track-space mapping mirrors one axis.
                 triangles[i]=input.ReadUInt16();triangles[i+2]=input.ReadUInt16();triangles[i+1]=input.ReadUInt16();
+            }
+            // The input scan includes blurred street furniture and a raised apron.
+            // Retain the surveyed hipped roofs, dormers and chimneys over the new walls.
+            if(key=="Kamenka45"){
+                int kept=0;
+                for(int i=0;i<count;i+=3){
+                    if(Mathf.Max(points[triangles[i]].y,Mathf.Max(points[triangles[i+1]].y,points[triangles[i+2]].y))<7.57f)continue;
+                    for(int j=0;j<3;j++)triangles[kept++]=triangles[i+j];
+                }
+                System.Array.Resize(ref triangles,kept);
             }
             var part=new GameObject(key,typeof(MeshFilter),typeof(MeshRenderer));
             part.transform.SetParent(parent,false);part.transform.SetPositionAndRotation(pose.Position,pose.Rotation);

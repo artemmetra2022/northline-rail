@@ -8,6 +8,7 @@ namespace RailSim
     {
         internal const int Toe=5650, Yard=6650, Grove=7100, Kamenka=7600;
         internal const string GroveName="Берёзовая Роща", KamenkaName="Каменка";
+        internal const int TunnelStart=6450,TunnelEnd=6950;
         internal const int GroveArc=6800, GroveCentre=7004, GroveArcEnd=7250;
         internal const double PlatformRadius=602.14;
         const double YardRadius=1372;

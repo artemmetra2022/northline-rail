@@ -65,6 +65,13 @@ namespace RailSim {
             flightPoint+=right*(side-x);
             float beyond=Vector3.Dot(offset,forward);
             if((freeS<=-300&&beyond<0)||(freeS>=end+220&&beyond>0))flightPoint-=forward*beyond;
+            if(rail.Branch45&&Tunnel49.Inside(freeS)&&flightPoint.y<frame.Position.y+9){
+                float confined=Mathf.Clamp(side,-3.78f,3.78f);
+                flightPoint+=right*(confined-side);
+                float ceiling=Tunnel49.Spring+Mathf.Sqrt(Tunnel49.R*Tunnel49.R-confined*confined);
+                flightPoint.y=frame.Position.y+Mathf.Clamp(flightPoint.y-frame.Position.y,.58f,ceiling-.42f);
+                Height=flightPoint.y-frame.Position.y;return;
+            }
             float floor=Mathf.Max(frame.Position.y-1.6f,Countryside.Surface(rail,side,freeS).y);
             if(Mathf.Abs(side)<2)floor=Mathf.Max(floor,frame.Position.y);
             flightPoint.y=Mathf.Clamp(flightPoint.y,floor+.45f,frame.Position.y+350);

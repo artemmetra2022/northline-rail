@@ -35,6 +35,7 @@ namespace RailSim
         }
         JourneyId cachedService;
         bool cachedNetwork;
+        RailRoute ridge49;
         void Add(int chunk)
         {
             var src=VegPlan.Build(chunk,cachedNetwork);var dst=new List<PlantPose>(src.Count);var rays=VegPlan.SightRays(route,chunk);
@@ -49,6 +50,18 @@ namespace RailSim
                 root-=Vector3.up*(p.Shrub?.035f:.18f);
                 if(!VegPlan.SightSafe(p,root,rays))continue;
                 dst.Add(new PlantPose(p,root));
+            }
+            if(cachedNetwork&&chunk>=Tunnel49.Start&&chunk<Tunnel49.End){
+                if(ridge49==null)ridge49=new RailRoute{Branch45=true};
+                var rng=new System.Random(3901+chunk);
+                float Next()=>(float)rng.NextDouble();
+                for(int s=chunk;s<chunk+100;s+=10)
+                for(int col=-13;col<=13;col+=2){
+                    if(Next()>.27f+.62f*Mathf.PerlinNoise(s*.012f,34+col*.15f))continue;
+                    var root=Tunnel49.TreeRoot(ridge49,s,col,Next(),Next())-Vector3.up*.29f;
+                    var pine=new VegPlan.Plant(s,col*6,7+Next()*9,Next()*360,.83f+.24f*Next(),rng.Next(3));
+                    dst.Add(new PlantPose(pine,root));
+                }
             }
             cache[chunk]=dst;
         }

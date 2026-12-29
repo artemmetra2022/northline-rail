@@ -24,6 +24,7 @@ namespace RailSim
                 west45=new RailRoute{Yard45=true};
             }
             if(network45)network45.gameObject.SetActive(active);
+            Tunnel49.Shelter(active?spur45:null);
             AlignPoints45();lastView=float.NegativeInfinity;
         }
         void AlignPoints45(){
@@ -69,6 +70,20 @@ namespace RailSim
                     m.Flush(area,"Главный путь",corridor);
                 }
                 if(d>=5850&&d<7750){
+                    if(d>=Tunnel49.Start&&d<Tunnel49.End){
+                        Tunnel49.Hill(m,spur45,d);
+                        m.Flush(area,"Скальный массив",corridor);
+                        if(d==Tunnel49.Start||d+100==Tunnel49.End){
+                            int entrance=d==Tunnel49.Start?d:d+100;
+                            Tunnel49.Portal(m,spur45,entrance);
+                            var pose=spur45.At(entrance);
+                            if(entrance==Tunnel49.End)pose=new TrackPose(pose.Position,pose.Rotation*Quaternion.Euler(0,180,0));
+                            FitBoard39(Label(area,pose,0,9.78f,-.37f,"КАМЕНСКИЙ   •   500 м",.105f,Color.white),5.24f,.62f);
+                            m.Flush(area,"Портал Каменского тоннеля",corridor);
+                        }
+                        Tunnel49.Bore(m,spur45,d);
+                        m.Flush(area,"Свод, кабельные линии и освещение",corridor);
+                    }
                     TrackWorks.Line(m,spur45,d);
                     m.Flush(area,"Ветка на Каменку",corridor);
                 }

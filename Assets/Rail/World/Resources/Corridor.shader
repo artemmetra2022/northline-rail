@@ -246,8 +246,21 @@ Shader "RailSim/Corridor"
                 }
                 // World-locked drift edges remain stable across camera and chunk changes.
                 // Keep signs, lit windows, rail heads and vertical walls unobscured.
+                // Orthogonal masonry courses on the hall and the dressed stone portals.
+                if(tag==42.0h || tag==43.0h){
+                    float2 cell=tag==42.0h?float2(.286,.09):float2(.83,.41);
+                    float2 brick=float2(dot(p.world.xz,float2(-n.z,n.x)),p.world.y)/cell;
+                    float2 fw=max(fwidth(brick),.0001);
+                    brick.x+=frac(.5*floor(brick.y));
+                    float2 edge=abs(frac(brick)-.5);
+                    half joint=saturate(max((edge.x-.479)/fw.x,(edge.y-.45)/fw.y)+.5);
+                    half grain=frac(sin(dot(floor(brick),float2(12.37,7.83)))*73.7);
+                    base=lerp(base,lerp(base*(.76h+.43h*grain),half3(.34,.30,.24),joint*.76h),saturate(1-max(fw.x,fw.y)*1.8));
+                }
+                float depth49=NLBoreDepth49(p.world);
+                half shelter=smoothstep(0,12,depth49);
                 half cover=0, melt=0;
-                if(tag==149.0h){
+                if(tag==149.0h && depth49<=0){
                     base=lerp(base,half3(.66h,.78h,.86h),_NLSeason.w);
                     sparkle+=.28h*_NLSeason.w;
                 }
@@ -258,7 +271,7 @@ Shader "RailSim/Corridor"
                         base=lerp(base,half3(.62h,1.22h,.38h)*luma,_NLSeason.x*.66h);
                         base=lerp(base,half3(1.48h,.83h,.29h)*luma,_NLSeason.y*.83h);
                     }
-                    if(_NLSnowCover>.001h)
+                    if(_NLSnowCover>.001h && depth49<=0)
                     {
                         half2 pattern=SAMPLE_TEXTURE2D_GRAD(_Grain,sampler_Grain,uv*.034,wx.xz*.034,wy.xz*.034).rg;
                         half drift=pattern.r*.65h+pattern.g*.35h;
@@ -286,7 +299,7 @@ Shader "RailSim/Corridor"
                 half diffuse = saturate(dot(n,sun.direction));
                 half3 direct = sun.color * sun.shadowAttenuation;
                 half3 ambient=max(SampleSH(n),half3(.16,.18,.22)*(1-.52h*_NLAtmo.w-.92h*_NLAtmo.z));
-                half wet=max(_NLWet.x,melt)*(1-cover)*saturate((n.y-.12h)*1.3h)*smoothstep(.08h,.19h,kind)*(1-smoothstep(.78h,.94h,kind));
+                half wet=(1-shelter)*max(_NLWet.x,melt)*(1-cover)*saturate((n.y-.12h)*1.3h)*smoothstep(.08h,.19h,kind)*(1-smoothstep(.78h,.94h,kind));
                 base*=1-.26h*wet;sparkle=max(sparkle,.44h*wet);
                 half3 lit = base * (ambient + diffuse * direct + NLExtra(p.world,n));
                 if(kind>.886h && kind<.916h)lit+=half3(2.0h,1.43h,.70h)*_NLWet.y;
@@ -324,6 +337,15 @@ Shader "RailSim/Corridor"
                         lit = lerp(lit,horizonLight,gloss*grazing*grazing*.40h);
                     }
                 }
+                if(shelter>0){
+                    float chain=dot(p.world.xz,_NLTube49.xy)-_NLTube49.z;
+                    half pool=saturate(1-abs(frac(chain*.1+.5)-.5)*2);
+                    half3 lamps=half3(.082,.091,.115)+half3(.39,.31,.20)*pool*pool;
+                    half beam=NLCone(p.world,n,_NLHeadOrigin.xyz,_NLHeadDir.xyz,saturate(_NLWet.z*8));
+                    lit=lerp(lit,base*(lamps+half3(1,.87,.61)*beam*2.35h),shelter);
+                }
+                if(tag==231.0h)lit+=half3(2.2,1.94,1.53);
+                if(tag==232.0h)lit+=half3(.09,.79,.51);
                 half3 fogged=MixFog(lit,p.fog);
                 if(_NLFogDensity>.001h && _NLWet.z>0)
                 {
