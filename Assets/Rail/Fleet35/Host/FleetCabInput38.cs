@@ -10,7 +10,7 @@ namespace RailSim {
         internal static float LeverAngle(int local)=>local<0?-32f:local>0?0f:-16f;
         internal static string Name(int local)=>local<0?"НАЗАД":local>0?"ВПЕРЁД":"НЕЙТР.";
     }
-    internal enum VlKey38 { Wheel,Brake,Aux,Reverse,PantoA,PantoB,Horn,Light,Dome,Wiper,Emergency }
+    internal enum VlKey38 { Wheel,Brake,Aux,Reverse,PantoA,PantoB,Horn,Light,Dome,Wiper,Emergency,RB }
     internal sealed partial class FleetHost35 {
         internal bool Rear38{get;private set;} internal bool Focus38{get;private set;}
         internal bool IsCab38=>IsFreight&&(View==FleetView35.Cab||View==FleetView35.RearCab);
@@ -43,6 +43,7 @@ namespace RailSim {
             if(Page!=FleetPage35.Driving||!IsFreight)return;
             switch(k){
              case VlKey38.Horn:Horn();break;
+             case VlKey38.RB:if(!Run.Diesel&&Safety.Active)Safety.Confirm();break;
              case VlKey38.Reverse:SetLocalGear38(LocalGear38>0?-1:1);return;
              case VlKey38.PantoA:Run.TogglePantographA();break;case VlKey38.PantoB:Run.TogglePantographB();break;
              case VlKey38.Light:Owner.ToggleHeadlamps();break;case VlKey38.Dome:Owner.ToggleCabLamp();break;case VlKey38.Wiper:Owner.ToggleWeatherWipers();break;
@@ -51,10 +52,10 @@ namespace RailSim {
         }
         sealed class Finger38{internal VlKey38 Key;internal Vector2 Down;internal float Time,Scale,Initial;internal bool Horn,OldEmergency;}
         readonly Dictionary<int,Finger38> fingers38=new Dictionary<int,Finger38>();
-        static readonly string[] help38={"Штурвал: тяга ↑↓","Кран поезда: тормоз ↑↓","Кран локомотива: тормоз ↑↓","Реверс","Токоприёмник секции I","Токоприёмник секции II","Тифон: нажми или удерживай","Фары","Освещение кабины","Щётки","Экстренное торможение / сброс"};
-        static readonly string[] target38={"Wheel","Brake","Aux","Reverse","PantoA","PantoB","Horn","Light","Dome","Wiper","Emergency"};
+        static readonly string[] help38={"Штурвал: тяга ↑↓","Кран поезда: тормоз ↑↓","Кран локомотива: тормоз ↑↓","Реверс","Токоприёмник секции I","Токоприёмник секции II","Тифон: нажми или удерживай","Фары","Освещение кабины","Щётки","Экстренное торможение / сброс","РБ • подтверждение бдительности"};
+        static readonly string[] target38={"Wheel","Brake","Aux","Reverse","PantoA","PantoB","Horn","Light","Dome","Wiper","Emergency","RB"};
         internal bool Project38(VlKey38 key,out Vector2 p,out float radius){
-            p=default;radius=0;if(!IsCab38||Page!=FleetPage35.Driving)return false;
+            p=default;radius=0;if(key==VlKey38.RB&&!Safety.Active)return false;if(!IsCab38||Page!=FleetPage35.Driving)return false;
             if(Run.Diesel){if(key>VlKey38.Aux)return false;}
             else if(head==null||head.CabTransform38==null)return false;
             Vector3 local=Vector3.zero;
@@ -62,7 +63,7 @@ namespace RailSim {
               case VlKey38.Reverse:local+=new Vector3(-.072f,.096f,-.084f);break;case VlKey38.Wheel:local.y+=.012f;break;}
             Vector3 pos=Run.Diesel?tem.Lever(Rear38,(int)key):head.CabAnchor38(target38[(int)key],local);Vector3 sp=eye.WorldToScreenPoint(pos);
             if(sp.z<.07f||sp.x<0||sp.y<0||sp.x>Screen.width||sp.y>Screen.height)return false;
-            p=new Vector2(sp.x,sp.y);float physical=key==VlKey38.Wheel?.084f:key==VlKey38.Aux||key==VlKey38.Brake?.034f:.014f;
+            p=new Vector2(sp.x,sp.y);float physical=key==VlKey38.RB?.029f:key==VlKey38.Wheel?.084f:key==VlKey38.Aux||key==VlKey38.Brake?.034f:.014f;
             float focal=eye.pixelHeight/(2*Mathf.Tan(eye.fieldOfView*Mathf.Deg2Rad*.5f));radius=Mathf.Clamp(focal*physical/sp.z,22,Mathf.Max(28,eye.pixelHeight*.095f));return true;
         }
         internal bool Pointer801(int id,Vector2 point,TouchPhase phase,float scale){

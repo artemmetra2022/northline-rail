@@ -55,10 +55,10 @@ namespace RailSim
         static AudioClip whistle53;
         int next53;
         bool expanded53;
-        internal void KlubHud(RectTransform page,Klub53 state){
+        internal void KlubHud(RectTransform page,Klub53 state,bool vlDesk=false){
             unit=state;
             if(!KlubOn&&!unit.Holding)return;
-            var panel=Box(page,Width*.5f-238,Height-243,476,70,new Color32(9,24,30,242)).rectTransform;
+            var panel=Box(page,Width*.5f-238,Height-(vlDesk?168:243),476,70,new Color32(9,24,30,242)).rectTransform;
             lamp53=Box(panel,8,7,9,56,Sea,ShapeType.Plain);
             values53=Label(panel,"КЛУБ-У",24,2,340,33,18,Frost,true,Center);
             status53=Label(panel,"Самопроверка",21,34,347,31,16,Sea,false,Center);
