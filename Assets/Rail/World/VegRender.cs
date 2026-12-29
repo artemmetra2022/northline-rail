@@ -37,7 +37,7 @@ namespace RailSim
         bool cachedNetwork;
         void Add(int chunk)
         {
-            var src=VegPlan.Build(chunk);var dst=new List<PlantPose>(src.Count);var rays=VegPlan.SightRays(route,chunk);
+            var src=VegPlan.Build(chunk,cachedNetwork);var dst=new List<PlantPose>(src.Count);var rays=VegPlan.SightRays(route,chunk);
             foreach(var p in src)
             {
                 if(!VegPlan.Clear(p.D,p.X,p.Shrub,cachedService,network:cachedNetwork)||

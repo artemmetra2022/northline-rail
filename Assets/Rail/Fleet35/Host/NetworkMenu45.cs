@@ -47,7 +47,7 @@ namespace RailSim
             Label(p,back45?"КУДА":"ОТКУДА",54,y+276,w,32,16,Muted,true);
             for(int i=0;i<4;i++){int j=i;Choice(FleetDrive35.StationName(i),52+i*(b+12),311,b,i==origin45,()=>origin45=j);}
             Label(p,(back45?"ОТКУДА":"КУДА")+"    /    СТРЕЛКА № 1",54,y+398,w,33,16,Muted,true);
-            Choice("Прямо    ·    Берёзовая Роща    ·    "+(train45==0?"II":"I"),52,434,c,!via45,()=>via45=false);
+            Choice("Влево    ·    Берёзовая Роща    ·    "+(train45==0?"II":"I"),52,434,c,!via45,()=>via45=false);
             Choice("Отклонение вправо    ·    Каменка",64+c,434,c,via45,()=>via45=true);
             bool ok=host.CanBuild(plan);
             Label(p,!ok?"Нет модели выбранного состава":!string.IsNullOrEmpty(host.Status)?host.Status:

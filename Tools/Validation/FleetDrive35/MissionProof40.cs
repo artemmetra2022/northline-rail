@@ -146,17 +146,35 @@ static class MissionProof40
     }
     static void Network()
     {
-        foreach(bool yard in new[]{false,true}){
-            int toe=yard?Junction45.Yard:Junction45.Toe;
-            double px=0,pz=0;
-            for(int i=0;i<12000;i++){
-                Junction45.Offset(toe+i*.1f,out var x,out var dz,out var heading,yard);
-                double z=i*.1+dz;
-                if(i>0)Check(Math.Abs(Math.Sqrt((x-px)*(x-px)+(z-pz)*(z-pz))-.1)<.00015,"arc length");
-                px=x;pz=z;
+        foreach(int path in new[]{0,1,2}){
+            bool yard=path==1,branch=path==2;
+            double px=0,pz=0,previousS=Junction45.Toe;
+            float prior=0;
+            int last=branch?Junction45.Kamenka:Junction45.Grove;
+            const int centre=Junction45.GroveCentre;
+            double a=Junction45.Heading(centre);
+            double cx=-Junction45.East(centre)-602.14*Math.Cos(a);
+            double cz=centre-Junction45.Toe+Junction45.Loss(centre)-602.14*Math.Sin(a);
+            for(int i=0;i<=(last+150-Junction45.Toe)*10;i++){
+                float s=Junction45.Toe+i*.1f;
+                Junction45.Offset(s,out var x,out var dz,out var heading,yard,branch);
+                double z=(double)s-Junction45.Toe+dz;
+                if(i>0)Check(Math.Abs(Math.Sqrt((x-px)*(x-px)+(z-pz)*(z-pz))-(s-previousS))<.00025,"arc length");
+                Check(Math.Abs(heading-prior)<.00018,"turn continuity");
+                if(branch&&s>last-210)Check(Math.Abs(heading-prior)<.000001,"straight deck");
+                if(i>0)Check(branch?x>px:x<px,"roads converge");
+                if(!branch&&s>=Junction45.GroveArc&&s<=Junction45.GroveArcEnd){
+                    double radius=yard?598.04:602.14;
+                    double dx=x-cx,shift=z-cz;
+                    Check(Math.Abs(Math.Sqrt(dx*dx+shift*shift)-radius)<.003,"Grove platform radius");
+                    if(s>Junction45.GroveArc)
+                        Check(Math.Abs(heading-prior+.1/radius)<.000003,"Grove tangent");
+                }
+                px=x;pz=z;prior=heading;previousS=s;
             }
-            Check(yard?Math.Abs(px+4.1)<.01:px>87&&px<88,"lateral spacing");
         }
+        Check(2*Junction45.East(6150)>140&&2*Junction45.East(6650)>580,"diverging routes");
+        Console.WriteLine("Track separation at 6.65 km: "+(2*Junction45.East(6650))+" m");
         int count=0;
         foreach(string code in new[]{"EDDDDDD","VCTCTCTCTCTCT","M"})
         for(int origin=0;origin<4;origin++)

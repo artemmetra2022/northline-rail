@@ -60,7 +60,7 @@ namespace RailSim
         public void Initialize(RailRoute alignment)
         {
             // Static scenery stays on the main alignment as the driver's path changes.
-            route = new RailRoute();passingReserve=new SceneryMesh(meshes,1400);
+            route = new RailRoute{Terrain45=true};passingReserve=new SceneryMesh(meshes,1400);
             grain = Resources.Load<Texture2D>("SurfaceGrain");
             corridor = new Material(Resources.Load<Shader>("Corridor"));
             corridor.SetTexture("_Grain",grain);

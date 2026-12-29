@@ -95,7 +95,7 @@ namespace RailSim
             WalkKey(p,r.Stopped,host.Walk,host.ToggleWalk);
             ServiceKeys(p,r.Observer39,r.OneOff&&!r.Network||host.Walk.Active?null:(Action)host.ObserverToggle39,()=>{confirmRestart=true;Rebuild();});
             if(r.Network){
-                string setting=r.Diverging?"вправо":"прямо";
+                string setting=r.Diverging?"вправо":"влево";
                 if(r.CanThrow45&&!host.Walk.Active)Key(p,"Стрелка № 1  ·  "+setting+"  ›",335,444,290,72,host.Switch45,Slate,Amber,19);
                 else Label(p,"Стрелка № 1  ·  "+setting,335,444,290,72,18,Muted,false,C);
             }

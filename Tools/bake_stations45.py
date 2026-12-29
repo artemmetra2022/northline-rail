@@ -23,8 +23,9 @@ def glb(i):
 
 import gzip
 def write(name,q,c,i):
- # pack millimetres across platform length using 1 cm along track
- q=np.rint(q*[1000,1000,100])
+ # The inner edge of the original curved station reaches 38 m left
+ # of the central tangent. Use a 2 mm lateral grid for this resource.
+ q=np.rint(q*[500 if name=="Grove45" else 1000,1000,100])
  assert abs(q).max()<32768
  pairs=np.column_stack([np.ascontiguousarray(q.astype('<i2')).view('u1'),c.astype('u1')])
  ids,t=np.unique(i,return_inverse=True)
@@ -35,13 +36,14 @@ def write(name,q,c,i):
 a=[];b=[];e=[];l=0
 for n,q,i,col,m in glb(1):
  if n.startswith(('Track','Tree','Ground','Catenary','Signal','Ballast')):continue
- x,y,z=q.T;v=np.array([np.hypot(x,z+600)-602.1,y-.77,600*np.arctan2(x,z+600)]).T
+ # Rigid axis conversion only. Retain the supplied platform curvature.
+ x,y,z=q.T;v=np.array([z-2.14,y-.77,x]).T
  rgb={'paving':[181,175,164],'concrete':[158,155,148],'brick':[157,81,56],'asphalt':[92,95,96]}.get(m,(col**.4545*255).round().astype(int).tolist())
  tag={'lamp_light':230,'glass':210,'galvanized':150,'dark_metal':150,'concrete':50,'paving':50}.get(m,0)
  a.append(v);b.append(np.tile(rgb+[tag],(len(x),1)));e.append(i.astype(int)+l);l+=len(x)
 q=np.vstack(a);c=np.vstack(b);i=np.vstack(e)
 print(q.min(0),q.max(0))
-_,ids,inv=np.unique(np.column_stack([np.rint(q*[1000,1000,100]),c]),axis=0,return_index=True,return_inverse=True)
+_,ids,inv=np.unique(np.column_stack([np.rint(q*[500,1000,100]),c]),axis=0,return_index=True,return_inverse=True)
 write('Grove45',q[ids],c[ids],inv.flatten()[i])
 a=[];b=[];e=[];l=0
 for n,q,i,col,m in glb(0):

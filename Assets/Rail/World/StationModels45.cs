@@ -10,10 +10,10 @@ namespace RailSim
         void Station45(SceneryMesh m,bool spur)
         {
             int stop=spur?Junction45.Kamenka:Junction45.Grove;
-            RailRoute line=spur?spur45:route;
+            RailRoute line=spur?spur45:grove45;
             string name=spur?Junction45.KamenkaName:Junction45.GroveName;
             var group=Area(name,stop-90,205);
-            var pose=line.At(stop-(spur?80:96));
+            var pose=line.At(spur?stop-80:Junction45.GroveCentre);
             Model45(group,pose,spur?"Kamenka45":"Grove45");
             if(spur)KamenkaPlatform45(m,line.At(stop));
             var enamel=Paint(0x1C4663,Steel);
@@ -30,7 +30,8 @@ namespace RailSim
                 m.Box(2.84f,1.52f,0,.08f,2.8f,.08f,enamel);
                 m.Box(2.84f,2.87f,0,.79f,.58f,.10f,enamel);
                 Label(group,board,2.84f,2.87f,-.055f,"ОП",.062f,Color.white);
-                CapeTerminal.Buffer(m,path.At(stop+45));
+                var beam=path.At(stop+90.2f);
+                CapeTerminal.Buffer(m,new TrackPose(beam.Position-beam.Rotation*Vector3.forward*45.2f,beam.Rotation));
             }
             EndOfRoad(line);
             if(!spur)EndOfRoad(west45);
@@ -66,16 +67,17 @@ namespace RailSim
         }
 
         // Baked from the two supplied GLBs. Little endian gzip: vertex count,
-        // index count, packed XYZ (mm,mm,cm) and RGB+surface, then uint16 indices.
+        // index count, packed XYZ (1 or 2 mm,mm,cm) and RGB+surface, then uint16 indices.
         void Model45(Transform parent,TrackPose pose,string key){
             var asset=Resources.Load<TextAsset>(key);
             if(!asset)throw new FileNotFoundException(key);
             using var input=new BinaryReader(new GZipStream(new MemoryStream(asset.bytes,false),CompressionMode.Decompress));
             int n=input.ReadInt32(),count=input.ReadInt32();
             if(n<=0||n>65535||count<=0||count>600000||count%3!=0)throw new InvalidDataException(key);
+            float lateral=key=="Grove45"?.002f:.001f;
             var points=new Vector3[n];var colors=new Color32[n];var triangles=new int[count];
             for(int i=0;i<n;i++){
-                points[i]=new Vector3(input.ReadInt16()*.001f,input.ReadInt16()*.001f,input.ReadInt16()*.01f);
+                points[i]=new Vector3(input.ReadInt16()*lateral,input.ReadInt16()*.001f,input.ReadInt16()*.01f);
                 colors[i]=new Color32(input.ReadByte(),input.ReadByte(),input.ReadByte(),input.ReadByte());
             }
             for(int i=0;i<count;i+=3){

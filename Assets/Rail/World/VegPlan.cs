@@ -9,29 +9,18 @@ namespace RailSim
         internal static int End(JourneyId journey,bool network)=>
             network?NetworkEnd:CapePlan.Coastal(journey)?CoastEnd:BaseEnd;
 
-        // Sample both alignments in the fixed terrain frame. d is the main
-        // line's Z, not distance travelled around the longer branch curve.
-        static readonly float[] east=EastRoad();
-        static float[] EastRoad(){
-            var x=new float[Junction45.Yard-Junction45.Toe+1];
-            for(int i=0;i<x.Length;i++){
-                float s=Junction45.Toe+i;
-                Junction45.Offset(s,out _,out float dz,out _);
-                Junction45.Offset(s-dz,out x[i],out _,out _);
-            }
-            return x;
-        }
-        internal static float East(float d){
-            float u=Mathf.Clamp(d-Junction45.Toe,0,east.Length-1);
-            int i=Mathf.Min((int)u,east.Length-2);
-            return Mathf.Lerp(east[i],east[i+1],u-i);
-        }
+        internal static float East(float d)=>Junction45.East(d);
         internal static bool OpenGround(float d,float x,float r){
-            if(d+r>=Junction45.Toe-10 && d-r<=7760 && Mathf.Abs(x-East(d))<3.6f+1.11f*r)return false;
-            if(d+r>=Junction45.Yard-10 && d-r<=7260 && x<0 && x> -7.9f-r)return false;
-            // Keep platforms, the two forecourts, footbridge and access stairs clear.
-            if(d+r>=6822 && d-r<=7190 && x> -19-r && x<34+r)return false;
-            if(d+r>=7392 && d-r<=7635 && x>East(d)-1-r && x<East(d)+28+r)return false;
+            float east=East(d),cs=Mathf.Cos(Junction45.Heading(d));
+            float right=(x-east)*cs,left=(x+east)*cs;
+            if(d+r>=Junction45.Toe-10&&d-r<=7760&&Mathf.Abs(right)<3.6f+1.05f*r)return false;
+            if(d-r<=7260&&Mathf.Abs(left)<3.6f+1.05f*r)return false;
+            if(d+r>=Junction45.Yard-10&&d-r<=7260&&left<0&&left> -7.9f-r)return false;
+            // Rectangles are expressed in the tangent frame of each platform.
+            float grove=d-left*Mathf.Tan(Junction45.Heading(d));
+            float stone=d+right*Mathf.Tan(Junction45.Heading(d));
+            if(grove+r>=6822&&grove-r<=7190&&left> -19-r&&left<34+r)return false;
+            if(stone+r>=7392&&stone-r<=7635&&right> -1-r&&right<28+r)return false;
             return true;
         }
         internal readonly struct Plant
@@ -46,7 +35,10 @@ namespace RailSim
         {
             if(network && d>5550 && !OpenGround(d,x,grass?.65f:shrub?2f:8f))return false;
             if(Mathf.Abs(d-Crossing38.Site)<11&&Mathf.Abs(x)<100)return false;float a=Mathf.Abs(x);bool local=journey==JourneyId.Local703||CapePlan.Coastal(journey);
-            if(a<(shrub?7.2f:13f)||a>(grass?320f:295f))return false;
+            if(network&&d>Junction45.Toe){
+                float distance=Mathf.Abs(a-East(d))*Mathf.Cos(Junction45.Heading(d));
+                if(distance<(grass?4.6f:shrub?7.2f:13f))return false;
+            }else if(a<(shrub?7.2f:13f)||a>(grass?320f:295f))return false;
             if(d>=BaseEnd&&!CapePlan.Coastal(journey))return false;
             if(Mathf.Abs(d-128)<(shrub?22:29)&&a<113)return false;
             if(((d>=-230&&d<145)||(d>=2760&&d<3145)||(d>=5205&&d<5455))&&a<(shrub?37:46))return false;
@@ -61,10 +53,14 @@ namespace RailSim
             return true;
         }
         // Seeded on integer chunk and grid; no density changes or random reseeding on LOD transitions.
-        internal static List<Plant> Build(int start)
+        internal static List<Plant> Build(int start,bool network=false)
         {
             var list=new List<Plant>(180);var rng=new System.Random(unchecked(start*3917+842851));
             float Next()=>(float)rng.NextDouble();
+            bool split=network&&start>=Junction45.Toe;
+            // Repopulate both outer forest edges and the wooded median. Clip
+            // each inner strip at the centre so the two populations never overlap.
+            for(int pass=0;pass<(split?2:1);pass++)
             for(int side=-1;side<=1;side+=2)
             {
                 for(int band=0;band<3;band++)
@@ -83,7 +79,8 @@ namespace RailSim
                         float height=birch?8+9*Next():10+11*Next();
                         if(band==2)height*=1.08f;
                         float width=.78f+.37f*Next();
-                        list.Add(new Plant(d,a*side,height,Next()*360,width,species));
+                        float across=split?East(d)+(pass==0?a:-a):a;
+                        if(across>0)list.Add(new Plant(d,across*side,height,Next()*360,width,species));
                     }
                 }
                 for(int n=0;n<27;n++)
@@ -95,15 +92,22 @@ namespace RailSim
                     int variant=n%5==0||n%5==1?5:n%5==2||n%5==3?6:7;
                     if(variant==6)h=.28f+.24f*(h-.55f)/1.7f;
                     if(variant==7)h=.48f+.46f*(h-.55f)/1.7f;
-                    list.Add(new Plant(d,a*side,h,yaw,w,variant));
+                    float lateral=split?East(d)+(pass==0?a:-a):a;
+                    if(lateral>0)list.Add(new Plant(d,lateral*side,h,yaw,w,variant));
                 }
+            }
+            // Distant low-cost tree groups cover the ridge beyond the dense strips.
+            if(split&&East(start+Chunk)>295){
+                for(float s=start+4;s<start+Chunk;s+=17)
+                for(float x=295-East(s);x<East(s)-295;x+=19)
+                    list.Add(new Plant(s,x+Next()*9,10+Next()*10,Next()*360,.90f,rng.Next(5)));
             }
             return list;
         }
         internal static bool FootprintClear(Plant p,JourneyId journey)
         {
             float radius=Envelope(p,Vector3.zero).size.x*.5f;
-            if(Mathf.Abs(p.X)<radius+5.25f)return false;
+            if(p.D<Junction45.Toe&&Mathf.Abs(p.X)<radius+5.25f)return false;
             // Keep tool swing, worker body, and adjacent inspection strip free.
             foreach(var site in WorkerSites34.Sites)
                 if(Mathf.Abs(p.D-site.S)<radius+3.0f&&Mathf.Abs(p.X-site.X)<radius+2.5f)return false;
