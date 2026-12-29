@@ -97,8 +97,9 @@ namespace RailSim
         }
         internal void Present39(Atmosphere a,float metres,Vector3 eye,bool ultra,bool interior,float unscaled,int pressure,PlatformStop stop,HeadlightFrame39 beam)
         {
+            bool covered=rail.Branch45&&Tunnel49.Inside(metres);
             var f=a.Frame;float station=f.LampPower(a.Choice.Stations);
-            Shader.SetGlobalVector("_NLWet",new Vector4(f.Wet,station,a.Choice.HeadOff?0:.18f+1.23f*f.Darkness+.27f*f.Rain+.40f*daylight.Mist,a.RainTime));
+            Shader.SetGlobalVector("_NLWet",new Vector4(f.Wet,station,a.Choice.HeadOff?0:covered?1.3f:.18f+1.23f*f.Darkness+.27f*f.Rain+.40f*daylight.Mist,a.RainTime));
             lamps.Apply(rail,stop,eye,f,beam);
             bool shine=daylight.Mist>0 && !a.Choice.HeadOff;
             if(shine!=shaft.activeSelf)shaft.SetActive(shine);
@@ -111,9 +112,9 @@ namespace RailSim
             Shader.SetGlobalFloat("_NLSnow39",snow?1:0);glassMat.SetFloat("_GlassSnow39",snow?1:0);
             float wetDt=haveClock39?(a.RainTime>=clock39?a.RainTime-clock39:a.RainTime+4096-clock39):0;
             clock39=a.RainTime;haveClock39=true;
-            if(driver39&&driver39.NewCab39)driver39.Weather39(Mathf.Min(.25f,wetDt),f.Rain,snow,ultra&&pressure<2);
+            if(driver39&&driver39.NewCab39)driver39.Weather39(Mathf.Min(.25f,wetDt),covered?0:f.Rain,snow,ultra&&pressure<2);
             bool show=interior && cab.gameObject.activeInHierarchy && a.Glass.Visible && (!driver39||!driver39.NewCab39);
-            bool falling=a.Choice.Sky==WeatherKind.Snow && f.Rain>.018f;
+            bool falling=!covered&&a.Choice.Sky==WeatherKind.Snow && f.Rain>.018f;
             Shader.SetGlobalFloat("_SideSnow39",falling?f.Rain:0);
             sideWindows.Show(falling && interior && (!driver39||!driver39.NewCab39));
             if(panes.activeSelf!=show)panes.SetActive(show);

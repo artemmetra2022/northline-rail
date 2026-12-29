@@ -208,6 +208,7 @@ namespace RailSim
                 x=road*east+offset/cs;
                 yaw=road*angle*Mathf.Rad2Deg;
                 if(!branch&&d>=6805&&d<=7205)return false;
+                if(branch&&d>=Tunnel49.Start-20&&d<Tunnel49.End+20)return false;
                 if(branch&&side>0&&d>=7375&&d<=7655)return false;
                 return true;
             }

@@ -414,6 +414,17 @@ namespace RailSim
                 desk.SetInstruments(r.Kmh,r.Power,r.Brake,r.Direction*r.CabSign39,(int)r.MaxKmh,r.Emergency,r.DistanceToTarget*r.CabSign39,next,r.BrakeCylinder,phase,Owner.FleetDarkR4,distanceToTarget,targetLimit);
                 desk.DrawPanelR4(r.DoorsLocked,CanReverseR4,r.Direction*r.CabSign39,r.Emergency,r.Stopped,CollectorR4,r.DoorCommandAvailable&&r.DoorsLocked,r.DoorCommandAvailable&&r.Doors==FleetDoor35.Open);return;
             }
+            if(rail.Branch45&&!Flying&&View!=FleetView35.Passenger39&&View!=FleetView35.Roof39&&
+                s>=Tunnel49.Start-35&&(View==FleetView35.Train?Tail40(s):s)<=Tunnel49.End+35){
+                // Wide orbit cameras would end up inside rock. Follow from the
+                // service walkway, looking down the flank of the moving train.
+                float sign=r.Return39?-1:1;
+                var side=rail.At(s-sign*9);
+                var point49=side.Position+side.Rotation*new Vector3(3.41f,2.52f,0);
+                eye.nearClipPlane=.055f;eye.fieldOfView=67;
+                eye.transform.SetPositionAndRotation(point49,side.Rotation*Quaternion.Euler(
+                    Mathf.Clamp(pitch,-55,55),(r.Return39?180:0)-sign*9+yaw,0));return;
+            }
             if(Extended39){
                 if(View==FleetView35.Platform39&&!RailCamera39.Available(Lens39.Platform,Saloon41,s,true,true,r.LineEnd)){View=FleetView35.Trackside39;cinema39.Reset();}
                 bool rearShoe=IsFreight&&!r.PantographACommand&&r.PantographBCommand;

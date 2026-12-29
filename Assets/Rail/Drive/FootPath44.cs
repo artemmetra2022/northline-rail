@@ -48,12 +48,15 @@ namespace RailSim
                     }
                     return ServicePlan.DeckHeight;
                 }
+                if(last==Junction45.Kamenka&&S>=Junction45.TunnelStart&&S<=Junction45.TunnelEnd&&Math.Abs(X)>=2.82f)return .01f;
                 float offset=Math.Abs(X);
                 if(coast)offset=Math.Min(offset,Math.Abs(X-MeetPlan.Offset(S)));
                 return -.12f-.6f*Math.Min(1,Math.Max(0,(offset-1.6f)/2.4f));
             }
         }
         bool Clear(float s,float x){
+            if(last==Junction45.Kamenka&&s>=Junction45.TunnelStart-2&&s<=Junction45.TunnelEnd+2&&Math.Abs(x)>3.72f)return false;
+            if(last==Junction45.Kamenka&&Math.Abs(s-7520)<31&&x>7.5f)return false;
             if(x< -12||x>14||s< -335||s>last+38)return false;
             if(Math.Abs(x+4.64f)<2.06f&&(Math.Abs(s-YardEngine)<23||Tram&&Math.Abs(s-67)<17.6f))return false;
             if(s>=ParkedFrom&&s<=ParkedTo&&Math.Abs(x-ParkedOffset)<2.08f)return false;

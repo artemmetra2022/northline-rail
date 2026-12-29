@@ -68,7 +68,7 @@ Shader "Northline/FieldRain"
       // Other IDs remain available for rain during autumn showers.
     }
     if(_NLRainBudget.x>0)o.alpha*=saturate(_NLRainBudget.x-id);
-    if(UnderCover(centre))o.alpha=0;
+    if(NLBoreDepth49(centre)>0 || UnderCover(centre))o.alpha=0;
     o.light=saturate(NLHead(centre,float3(0,1,0)));return o;
    }
    half4 Frag(V i):SV_Target
