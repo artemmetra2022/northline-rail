@@ -31,8 +31,8 @@ namespace RailSim {
             bool held=Input.GetMouseButton(1);
             if(held&&dragging){
                 Vector3 d=Input.mousePosition-mouse;
-                yaw=Mathf.DeltaAngle(0,yaw+ViewSettings39.X(d.x)*.16f);
-                pitch=Mathf.Clamp(pitch-ViewSettings39.Y(d.y)*.16f,-89,89);
+                yaw=Mathf.DeltaAngle(0,yaw-ViewSettings39.X(d.x)*.16f);
+                pitch=Mathf.Clamp(pitch+ViewSettings39.Y(d.y)*.16f,-89,89);
             }
             mouse=Input.mousePosition;dragging=held;
         }
@@ -40,9 +40,10 @@ namespace RailSim {
             if(input&&flightFrame!=Time.frameCount){
                 flightFrame=Time.frameCount;
                 float Axis(KeyCode positive,KeyCode negative)=>(Input.GetKey(positive)?1:0)-(Input.GetKey(negative)?1:0);
-                var axes=new Vector3(Stick.x+Axis(KeyCode.D,KeyCode.A)+Axis(KeyCode.RightArrow,KeyCode.LeftArrow),
+                var stick=ViewSettings39.Axes(Stick);
+                var axes=new Vector3(stick.x+Axis(KeyCode.D,KeyCode.A)+Axis(KeyCode.RightArrow,KeyCode.LeftArrow),
                     Climb-Drop+Axis(KeyCode.E,KeyCode.Q)+Axis(KeyCode.PageUp,KeyCode.PageDown),
-                    Stick.y+Axis(KeyCode.W,KeyCode.S)+Axis(KeyCode.UpArrow,KeyCode.DownArrow));
+                    stick.y+Axis(KeyCode.W,KeyCode.S)+Axis(KeyCode.UpArrow,KeyCode.DownArrow));
                 float rate=Input.GetKey(KeyCode.LeftShift)?140:Input.GetKey(KeyCode.LeftControl)?3:FlightSpeed;
                 Vector3 motion=Vector3.ClampMagnitude(axes,1)*rate*Mathf.Min(.08f,Time.unscaledDeltaTime)+gesture;
                 gesture=Vector3.zero;
@@ -91,6 +92,7 @@ namespace RailSim {
         internal void Pair(Lens39 m,Vector2 pan,float spread,float yaw,float pitch){
             if(last!=(int)m)return;
             if(m==Lens39.Free){
+                pan=ViewSettings39.Axes(pan);
                 gesture+=new Vector3(pan.x*.055f,pan.y*.055f,spread*.14f);
             }else if(m==Lens39.Locomotive||m==Lens39.Side)orbit=Mathf.Clamp(orbit*Mathf.Exp(-spread*.008f),8,85);
             else zoom=Mathf.Clamp(zoom-spread*.09f,32,82);

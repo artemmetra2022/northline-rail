@@ -23,6 +23,26 @@ namespace RailSim
         {
             internal Transform root,near,fill,low,xl,mid,far;
             internal bool valid;
+            internal Vector3 position;
+            bool shown;
+            int mask=63; // all six children in the generated Verge prefab start enabled
+            float fillHeight=1;
+            internal void Show(bool value){
+                if(shown==value)return;
+                shown=value;root.gameObject.SetActive(value);
+            }
+            internal void Layers(int next,float height){
+                int changed=mask^next;
+                if((changed&1)!=0)low.gameObject.SetActive((next&1)!=0);
+                if((changed&2)!=0)near.gameObject.SetActive((next&2)!=0);
+                if((changed&4)!=0)xl.gameObject.SetActive((next&4)!=0);
+                if((changed&8)!=0)mid.gameObject.SetActive((next&8)!=0);
+                if((changed&16)!=0)far.gameObject.SetActive((next&16)!=0);
+                if((changed&32)!=0)fill.gameObject.SetActive((next&32)!=0);
+                mask=next;
+                if(height<=0||height==fillHeight)return;
+                var scale=fill.localScale;scale.y=fillHeight=height;fill.localScale=scale;
+            }
             internal int chunk;
             internal Patch(GameObject prefab,Transform parent){
                 var obj=Object.Instantiate(prefab,parent,false);
@@ -54,6 +74,7 @@ namespace RailSim
         {
             internal Mesh mesh;
             internal GameObject obj;
+            internal bool active;
             internal int row = int.MinValue;
         }
         readonly Field[] fields = new Field[Rows * 2];
@@ -65,24 +86,39 @@ namespace RailSim
         readonly Material blades;
         JourneyId fieldJourney;
         bool fieldNetwork;
+        int settledCentre=int.MinValue,settledRadius,settledChunks;
 
         void UpdateFields(float focus, JourneyId journey, bool ultra, int pressure,HashSet<int> loaded)
         {
             int centre = Mathf.FloorToInt(focus / Step);
             // Keep a low-cost field beyond the modelled verges on Standard.
             float target = pressure>=2 ? 0 : ultra ? (pressure==1?185:375) : (pressure==1?95:180);
+            // Retain a short platform verge even on the lowest frame budget.
+            if(pressure>=2){
+                for(int n=-4;n<=4;n++){
+                    int start=(centre+n)*Step;
+                    if(Nearby(start,-1,journey,loaded!=null)!=Stop.None||
+                       Nearby(start,1,journey,loaded!=null)!=Stop.None){target=95;break;}
+                }
+            }
             fieldReach = Mathf.MoveTowards(fieldReach,target,Time.unscaledDeltaTime*250);
             int radius = Mathf.CeilToInt(Mathf.Max(target,fieldReach)/Step)+1;
             if (target==0 && fieldReach==0) radius=-1;
             Shader.SetGlobalVector(Window,new Vector4(focus,fieldReach,midXL,farXL));
             bool network=loaded!=null;
+            // The network only adds chunks during a run. Keep updating wind and
+            // fade uniforms above even when the rolling mesh window is complete.
+            int chunks=network?loaded.Count:0;
+            if(centre==settledCentre&&radius==settledRadius&&chunks==settledChunks&&
+               journey==fieldJourney&&network==fieldNetwork)return;
+            settledCentre=int.MinValue;
             int end=VegPlan.End(journey,network);
             foreach (var f in fields)
             {
                 if (f == null) continue;
                 if (fieldJourney != journey || fieldNetwork!=network) f.row = int.MinValue;
                 bool active = f.row >= centre-radius && f.row <= centre+radius;
-                if (active != f.obj.activeSelf) f.obj.SetActive(active);
+                if (active != f.active){f.active=active;f.obj.SetActive(active);}
             }
             fieldJourney = journey;fieldNetwork=network;
             int budget = 2;
@@ -111,9 +147,72 @@ namespace RailSim
                     if (f.row == row) continue;
                     BuildField(f.mesh, row*Step, j==0 ? -1 : 1, journey);
                     f.row = row;
-                    f.obj.SetActive(true);
+                    if(!f.active){f.active=true;f.obj.SetActive(true);}
                     budget--;
                 }
+            }
+            if(budget>0){settledCentre=centre;settledRadius=radius;settledChunks=chunks;}
+        }
+
+        // A field sample is in the terrain grid. Test the actual world position
+        // in each station's local frame, including the two concentric platforms.
+        enum Stop { None, Sosnovaya, Forest, Lake, Cape, Grove, Kamenka }
+        internal bool TwinPlatforms;
+        static Stop Nearby(int row,int side,JourneyId journey,bool network)
+        {
+            if(row>=-325 && row<150)return Stop.Sosnovaya;
+            if(row>=1275 && row<1575 && (journey==JourneyId.Local703||CapePlan.Coastal(journey)))return Stop.Forest;
+            if(row>=2725 && row<3175)return Stop.Lake;
+            if(row>=5150 && row<5500 && CapePlan.Coastal(journey))return Stop.Cape;
+            if(network && side<0 && row>=6750 && row<7250)return Stop.Grove;
+            if(network && side>0 && row>=7325 && row<7700)return Stop.Kamenka;
+            return Stop.None;
+        }
+
+        TrackPose PlatformFrame(Stop stop)
+        {
+            if(stop==Stop.Grove||stop==Stop.Kamenka){
+                bool spur=stop==Stop.Kamenka;
+                float s=spur?Junction45.Kamenka-80:Junction45.GroveCentre;
+                var origin=route.At(s).Position;
+                float side=spur?1:-1;
+                return new TrackPose(origin+Vector3.right*(side*Junction45.East(s)),
+                    Quaternion.Euler(0,side*Junction45.Heading(s)*Mathf.Rad2Deg,0));
+            }
+            return route.At(stop==Stop.Cape?CapePlan.End:stop==Stop.Lake?Line.Terminus:0);
+        }
+
+        bool Meadow(Stop stop,float d,float x,Vector3 local)
+        {
+            float a=local.x,z=local.z;
+            switch(stop){
+                case Stop.Sosnovaya:
+                    if(TwinPlatforms){
+                        if(d<100 && x<0 && x>RailWorld.Side37-2.95f)return false;
+                        if(z>=-255 && z<=45 && a>=-13.055f && a<=8.41f)return false;
+                        return true;
+                    }
+                    goto case Stop.Lake;
+                case Stop.Lake:
+                    return !(z>=-186 && z<=18 && a>0 && a<=9.98f)
+                        && !(z>=-90 && z<=-42 && a>9 && a<=21.7f);
+                case Stop.Forest:
+                    return d<ServicePlan.DeckStart||d>ServicePlan.DeckEnd||x<0||x>ServicePlan.OuterEdge;
+                case Stop.Cape:
+                    if(z>=-186&&z<=21&&a>0&&a<=8.2f)return false;
+                    if(z>=-108&&z<=-40&&a>8&&a<=18.7f)return false;
+                    return !(z>=-44.9f&&z<=-33.1f&&a>8&&a<=32);
+                case Stop.Grove:
+                    const float radius=(float)Junction45.PlatformRadius;
+                    float r=Mathf.Sqrt((radius+a)*(radius+a)+z*z)-radius;
+                    if(r>-7.05f&&r<2.95f)return false;
+                    if(Mathf.Abs(Mathf.Atan2(z,radius+a))<=.29f && r>=-12.11f && r<=7.83f)return false;
+                    return !(Mathf.Abs(z)<=21.1f&&a>=3.83f&&a<=30.63f);
+                case Stop.Kamenka:
+                    if(Mathf.Abs(a)<2.95f)return false;
+                    if(z>=-115&&z<=105&&a>0&&a<=9)return false;
+                    return !(Mathf.Abs(z)<=35&&a>8&&a<=24.4f);
+                default:return false;
             }
         }
 
@@ -123,12 +222,18 @@ namespace RailSim
             var rng = new System.Random(unchecked(start*3917 + side*8317 + 177));
             float Next() => (float)rng.NextDouble();
             bool split=fieldNetwork&&start>=Junction45.Toe;
+            var stop=Nearby(start,side,journey,fieldNetwork);
+            bool station=stop!=Stop.None;
+            var frame=station?PlatformFrame(stop):default;
+            var inverse=station?Quaternion.Inverse(frame.Rotation):Quaternion.identity;
+            bool firstRow=station&&Nearby(start-Step,side,journey,fieldNetwork)!=stop;
+            bool lastRow=station&&Nearby(start+Step,side,journey,fieldNetwork)!=stop;
             for(int pass=0;pass<(split?2:1);pass++)
-            for (int band=0; band<3; band++)
+            for (int band=station?-1:0; band<3; band++)
             {
-                float from = band==0 ? 11.5f : band==1 ? 36 : 100;
-                float to = band==0 ? 36 : band==1 ? 100 : 320;
-                float step = band==0 ? .7f : band==1 ? 1.5f : 2.8f;
+                float from = band<0 ? (split?2.45f:2.95f) : band==0 ? 11.5f : band==1 ? 36 : 100;
+                float to = band<0 ? 11.5f : band==0 ? 36 : band==1 ? 100 : 320;
+                float step = band<0 ? .46f : band==0 ? .7f : band==1 ? 1.5f : 2.8f;
                 for (float a=from; a<to; a+=step)
                 for (float z=0; z<Step; z+=step)
                 {
@@ -139,22 +244,61 @@ namespace RailSim
                         if(across<=0)continue;
                         x=side*across;
                     }
-                    // Use the route's shrub clearances, extending the last dry band to 320 m.
-                    if (!VegPlan.Clear(d,x,true,journey,grass:true,network:fieldNetwork)) continue;
+                    bool verge=station&&band<=1;
+                    if (!verge&&!VegPlan.Clear(d,x,true,journey,grass:true,network:fieldNetwork)) continue;
                     Vector3 point = Countryside.Surface(route,x,d);
+                    if(verge&&!Meadow(stop,d,x,inverse*(point-frame.Position)))continue;
                     if (x>12 && ((d>=2280 && d<2790 && x<=140) || (d>=4790 && d<5950))
                         && point.y < Countryside.Waterline(route,x,d).y+.32f) continue;
                     point.y -= .065f;
                     float h = .88f + Next()*.88f;
+                    if(verge){
+                        // Low mixed grasses at the wall, blending into the long meadow.
+                        float lateral=split?Mathf.Abs(Mathf.Abs(x)-VegPlan.East(d)):Mathf.Abs(x);
+                        float blend=Mathf.SmoothStep(0,1,(lateral-5)/14);
+                        h*=Mathf.Lerp(.4f+.32f*Mathf.PerlinNoise(x*.21f,d*.16f),1,blend);
+                    }
+                    if(band<0&&(firstRow||lastRow)){
+                        float depth=firstRow?d-start:start+Step-d;
+                        h*=Mathf.SmoothStep(0,1,depth/(8+Next()*16));
+                    }
                     float angle = Next()*6.283185f;
                     Vector3 axis = new Vector3(Mathf.Cos(angle),0,Mathf.Sin(angle));
                     Vector3 cross = new Vector3(-axis.z,0,axis.x);
-                    float spread = band==0 ? .19f : band==1 ? .35f : .52f;
+                    float spread = band<0 ? .145f : band==0 ? .19f : band==1 ? .35f : .52f;
                     int firstVertex=roots.Count;
                     Blade(point,axis*spread,cross*(spread*.55f),h);
                     Blade(point,cross*spread,-axis*spread,h*.82f);
-                    if (band==0) Blade(point,(axis+cross)*(.6f*spread),axis*spread,h*.68f);
+                    if (band<=0) Blade(point,(axis+cross)*(.6f*spread),axis*spread,h*.68f);
                     for (int v=firstVertex; v<roots.Count; v++) fieldCoords.Add(new Vector2(0,d));
+                }
+            }
+            // Trace the wall between the rail clearance and open ground.
+            // A narrow broken fringe hides the coarse meadow grid at the slab.
+            if(station){
+                for(int pass=0;pass<(split?2:1);pass++){
+                    float sign=pass==0?side:-side;
+                    for(float z=.06f;z<Step;z+=.15f+Next()*.14f){
+                        float d=start+z,centre=split?side*VegPlan.East(d):0;
+                        Vector3 Point(float offset)=>Countryside.Surface(route,centre+sign*offset,d);
+                        bool Open(float offset)=>Meadow(stop,d,centre+sign*offset,inverse*(Point(offset)-frame.Position));
+                        float lo=split?6f:3.1f,hi=split?34:16;
+                        if(stop==Stop.Grove&&sign<0)lo=8.5f/Mathf.Cos(Junction45.Heading(d));
+                        if(stop==Stop.Sosnovaya&&TwinPlatforms&&sign<0)lo=8;
+                        if(Open(lo)||!Open(hi))continue;
+                        for(int k=0;k<9;k++){
+                            float mid=(lo+hi)*.5f;
+                            if(Open(mid))hi=mid;else lo=mid;
+                        }
+                        float edge=hi+.035f+Next()*.095f;
+                        if(edge>13&&d>4790&&d<5950)continue;
+                        var root=Point(edge)-Vector3.up*.04f;
+                        float h=.24f+.39f*Next();
+                        int before=roots.Count;
+                        Blade(root,Vector3.forward*.14f,Vector3.right*(.09f*sign),h);
+                        Blade(root,Vector3.right*.13f,Vector3.forward*(Next()*.19f-.095f),h*.8f);
+                        for(int i=before;i<roots.Count;i++)fieldCoords.Add(new Vector2(0,d));
+                    }
                 }
             }
             mesh.Clear();
@@ -234,8 +378,13 @@ namespace RailSim
                     if(patch==null)patch=patches[first+j]=new Patch(prefab,owner);
                     patch.valid=true;patch.chunk=Chunk(d);
                     var pos=Countryside.Surface(route,x,d);
-                    var rotation=route.At(d).Rotation*Quaternion.Euler(0,yaw+(((row+j)&1)==0?180:0),0);
-                    patch.root.SetPositionAndRotation(pos-Vector3.up*.025f,rotation);
+                    // On the branches the rows are spaced in projected chainage.
+                    // Compensate along the tangent only, never across the track.
+                    float stretch=network&&d>Junction45.Toe?1.035f/Mathf.Cos(yaw*Mathf.Deg2Rad):1f;
+                    patch.root.localScale=new Vector3(1,1,stretch);
+                    var rotation=route.At(d).Rotation*Quaternion.Euler(0,yaw,0);
+                    patch.position=pos-Vector3.up*.025f;
+                    patch.root.SetPositionAndRotation(patch.position,rotation);
                 }
             }
             previous=centre;service=journey;previousNetwork=network;
@@ -263,31 +412,19 @@ namespace RailSim
             extraWeight=Mathf.MoveTowards(extraWeight,full?1:0,dt*1.6f);
             UpdateFields(focus,journey,ultra,pressure,loaded);
             Shader.SetGlobalVector(Ranges,new Vector4(farRange,denseRange,tallRange,1+.22f*extraWeight));
+            float reach=Mathf.Max(farRange,farXL)+12;
             foreach(var p in patches){
                 if(p==null)continue;
-                float d=(p.root.position-eye).magnitude;
-                bool show=p.valid&&d<Mathf.Max(farRange,farXL)+12&&
-                    (!network||p.chunk<VegPlan.CoastEnd||loaded.Contains(p.chunk));
-                if(p.root.gameObject.activeSelf!=show)p.root.gameObject.SetActive(show);
-                if(!show)continue;
-                SetLayer(p.low,d<farRange+12?1:0);
-                SetLayer(p.near,d<denseRange+12?1:0);
-                SetLayer(p.xl,d<tallRange+12?1:0);
-                SetLayer(p.mid,d<midXL+12?1:0);
-                SetLayer(p.far,d<farXL+12?1:0);
-                SetLayer(p.fill,.76f*extraWeight*Mathf.SmoothStep(0,1,(42f-d)/24f));
-            }
-        }
-
-        static void SetLayer(Transform layer, float height)
-        {
-            bool show = height > 0f;
-            if (layer.gameObject.activeSelf != show) layer.gameObject.SetActive(show);
-            if (show && layer.localScale.y != height)
-            {
-                var scale = layer.localScale;
-                scale.y = height;
-                layer.localScale = scale;
+                if(!p.valid||(network&&p.chunk>=VegPlan.CoastEnd&&!loaded.Contains(p.chunk))){
+                    p.Show(false);continue;
+                }
+                float d=(p.position-eye).magnitude;
+                p.Show(d<reach);
+                if(d>=reach)continue;
+                float fill=.76f*extraWeight*Mathf.SmoothStep(0,1,(42f-d)/24f);
+                int mask=(d<farRange+12?1:0)|(d<denseRange+12?2:0)|(d<tallRange+12?4:0)
+                    |(d<midXL+12?8:0)|(d<farXL+12?16:0)|(fill>0?32:0);
+                p.Layers(mask,fill);
             }
         }
     }

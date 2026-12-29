@@ -7,7 +7,43 @@ namespace RailSim
     internal sealed class VegRender : IDisposable
     {
         readonly RailRoute route;readonly Transform parent;readonly VegAsset assets;
-        readonly Dictionary<int,List<PlantPose>> cache=new Dictionary<int,List<PlantPose>>();
+        readonly Dictionary<int,Stand> cache=new Dictionary<int,Stand>();
+        sealed class Stand
+        {
+            internal readonly List<PlantPose> plants;
+            internal readonly Bounds bounds;
+            internal Stand(List<PlantPose> plants,VegAsset assets){
+                this.plants=plants;
+                if(plants.Count==0)return;
+                var box=new Bounds(plants[0].Root,Vector3.zero);
+                foreach(var pose in plants){
+                    var p=pose.Plant;
+                    for(int i=0;i<VegAsset.Levels;i++){
+                        var e=assets.Extents[p.Species,i];
+                        float r=e.x*p.Height*p.Width;
+                        box.Encapsulate(pose.Root+new Vector3(-r,e.y*p.Height,-r));
+                        box.Encapsulate(pose.Root+new Vector3(r,e.z*p.Height,r));
+                    }
+                }
+                box.Expand(4f);
+                bounds=box;
+            }
+        }
+        int readyLo=-1,readyHi=-1;
+        // Cull only for a single active camera. Preserve off-screen shadow
+        // casters, and fall back to Unity's batch culling for other views.
+        readonly Plane[] planes=new Plane[6];
+        Camera view;
+        bool Outside(Vector3 root,float radius,float bottom,float top){
+            for(int i=0;i<planes.Length;i++){
+                var plane=planes[i];
+                var n=plane.normal;
+                float farthest=plane.GetDistanceToPoint(root)+radius*(Mathf.Abs(n.x)+Mathf.Abs(n.z))
+                    +n.y*(n.y>=0?top:bottom);
+                if(farthest< -2f)return true;
+            }
+            return false;
+        }
         readonly List<int> stale=new List<int>();
         // One set of reusable instance arrays per spatial bucket. No per-tree GameObjects.
         readonly Bounds[,] drawBounds=new Bounds[VegAsset.Species,VegAsset.Levels];
@@ -63,35 +99,44 @@ namespace RailSim
                     dst.Add(new PlantPose(pine,root));
                 }
             }
-            cache[chunk]=dst;
+            cache[chunk]=new Stand(dst,assets);
         }
         internal void Update(float metres,Vector3 eye,JourneyId journey,bool ultra,int pressure=0,HashSet<int> networkChunks=null)
         {
             if(!Ready)return;
             bool network=networkChunks!=null;
             if(cachedService!=journey||cachedNetwork!=network){
-                cache.Clear();cachedService=journey;cachedNetwork=network;
+                cache.Clear();readyLo=readyHi=-1;cachedService=journey;cachedNetwork=network;
             }
             int end=VegPlan.End(journey,network);
             int centre=VegPlan.Start+Mathf.FloorToInt((metres-VegPlan.Start)/VegPlan.Chunk)*VegPlan.Chunk;
             int range=ultra?1000:700;if(pressure>1)range-=200;range=ViewSettings39.Vegetation(range); // preserve the 100 m cache lattice
             int lo=Mathf.Max(VegPlan.Start,centre-range),hi=Mathf.Min(end-VegPlan.Chunk,centre+range);
-            // Warm-start current and immediately visible corridor after restore; two surrounding chunks per frame.
-            if(!cache.ContainsKey(centre))
-            {
-                for(int d=Mathf.Max(lo,centre-300);d<=Mathf.Min(hi,centre+300);d+=VegPlan.Chunk)
-                    if(!cache.ContainsKey(d))Add(d);
+            if(lo!=readyLo||hi!=readyHi){
+                readyLo=readyHi=-1;
+                // Warm-start current and immediately visible corridor after restore; two surrounding chunks per frame.
+                if(!cache.ContainsKey(centre))
+                {
+                    for(int d=Mathf.Max(lo,centre-300);d<=Mathf.Min(hi,centre+300);d+=VegPlan.Chunk)
+                        if(!cache.ContainsKey(d))Add(d);
+                }
+                int budget=2;
+                for(int r=0;r<=range&&budget>0;r+=VegPlan.Chunk)
+                {
+                    int a=centre-r,b=centre+r;
+                    if(a>=lo&&a<=hi&&!cache.ContainsKey(a)){Add(a);budget--;}
+                    if(budget>0&&b!=a&&b>=lo&&b<=hi&&!cache.ContainsKey(b)){Add(b);budget--;}
+                }
+                stale.Clear();foreach(var k in cache.Keys)if(k<lo-200||k>hi+200||k>=end)stale.Add(k);
+                foreach(int k in stale)cache.Remove(k);
+                if(budget>0){readyLo=lo;readyHi=hi;}
             }
-            int budget=2;
-            for(int r=0;r<=range&&budget>0;r+=VegPlan.Chunk)
-            {
-                int a=centre-r,b=centre+r;
-                if(a>=lo&&a<=hi&&!cache.ContainsKey(a)){Add(a);budget--;}
-                if(budget>0&&b!=a&&b>=lo&&b<=hi&&!cache.ContainsKey(b)){Add(b);budget--;}
-            }
-            stale.Clear();foreach(var k in cache.Keys)if(k<lo-200||k>hi+200||k>=end)stale.Add(k);
-            foreach(int k in stale)cache.Remove(k);
             DrawCalls=0;Instances=0;
+            if(!view||!view.isActiveAndEnabled)view=Camera.main;
+            bool cull=view&&Camera.allCamerasCount==1&&!view.stereoEnabled;
+            if(cull)GeometryUtility.CalculateFrustumPlanes(view,planes);
+            int renderLayer=parent.gameObject.layer;
+            bool shadows=ultra&&pressure<2;
             // Beyond 2x, extend the forest using the cheapest distant meshes.
             float lodScale = Mathf.Min(2f, ViewSettings39.Scale);
             // Group by 200 m longitudinal regions and species/LOD. Engine instancing culls
@@ -102,28 +147,34 @@ namespace RailSim
                 for(int d=bucket;d<=Mathf.Min(bucket+VegPlan.Chunk,hi);d+=VegPlan.Chunk)
                 {
                     if(network&&d>=VegPlan.CoastEnd&&!networkChunks.Contains(d))continue;
-                    if(!cache.TryGetValue(d,out var list))continue;
-                    foreach(var pose in list)
+                    if(!cache.TryGetValue(d,out var stand)||stand.plants.Count==0)continue;
+                    // 72 m is the largest near-tree LOD threshold before distance scaling.
+                    if(cull&&!GeometryUtility.TestPlanesAABB(planes,stand.bounds)&&
+                       (!shadows||stand.bounds.SqrDistance(eye)>72f*72f*lodScale*lodScale))continue;
+                    foreach(var pose in stand.plants)
                     {
                         var p=pose.Plant;
                         var sq=(pose.Root-eye).sqrMagnitude;
                         if(sq>(range+140)*(range+140))continue;
                         float distance=Mathf.Sqrt(sq);
-                        Matrix4x4 matrix=pose.Matrix;
+                        float growth=1;
                         if(p.Shrub){
                             // Fade small meadow clumps and ferns as well as the separate XL blades.
                             float reach=p.Species>=6?(ultra?225:155):(ultra?260:185);
                             if(distance>=reach)continue;
-                            float growth=Mathf.SmoothStep(0,1,(reach-distance)/(reach*.39f));
-                            matrix.m11*=growth;
+                            growth=Mathf.SmoothStep(0,1,(reach-distance)/(reach*.39f));
                         }
                         int l=VegPlan.Lod(distance/lodScale,ultra,p.Shrub,pressure);
                         var batch=draws[p.Species,l];
                         // Conservative tight bound of rotated mesh's horizontal extent (including wind).
                         var e=assets.Extents[p.Species,l];
                         float radius=e.x*p.Height*p.Width;
-                        var low=pose.Root+new Vector3(-radius,e.y*p.Height,-radius);
-                        var high=pose.Root+new Vector3(radius,e.z*p.Height,radius);
+                        float bottom=e.y*p.Height,top=e.z*p.Height;
+                        if(cull&&!(shadows&&p.Species<5&&l==0)&&Outside(pose.Root,radius,bottom,top))continue;
+                        Matrix4x4 matrix=pose.Matrix;
+                        if(p.Shrub)matrix.m11*=growth;
+                        var low=pose.Root+new Vector3(-radius,bottom,-radius);
+                        var high=pose.Root+new Vector3(radius,top,radius);
                         var group=drawBounds[p.Species,l];
                         if(batch.Count==0)group=new Bounds((low+high)*.5f,high-low);
                         else {group.Encapsulate(low);group.Encapsulate(high);}
@@ -135,7 +186,7 @@ namespace RailSim
                     var batch=draws[i,l];
                     if(batch.Count==0)continue;
                     // Upper bound from two 100m chunks is well below Unity's 1023-instance cap.
-                    var rp=new RenderParams(assets.Material){worldBounds=drawBounds[i,l],layer=parent.gameObject.layer,shadowCastingMode=i<5&&l==0&&ultra&&pressure<2?ShadowCastingMode.On:ShadowCastingMode.Off,receiveShadows=true,lightProbeUsage=LightProbeUsage.Off};
+                    var rp=new RenderParams(assets.Material){worldBounds=drawBounds[i,l],layer=renderLayer,shadowCastingMode=i<5&&l==0&&shadows?ShadowCastingMode.On:ShadowCastingMode.Off,receiveShadows=true,lightProbeUsage=LightProbeUsage.Off};
                     Graphics.RenderMeshInstanced(rp,assets.Meshes[i,l],0,batch);
                     DrawCalls++;
                 }
