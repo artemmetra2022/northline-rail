@@ -2,7 +2,7 @@ name: Northline Android
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [build/grass-6b7e74a]
 permissions:
   contents: read
 concurrency:
@@ -16,6 +16,8 @@ jobs:
       - name: Check both journeys
         shell: pwsh
         run: ./Checks/Drive.ps1
+      - name: Test junction routes and seasonal driving
+        run: python3 Tools/Validation/FleetDrive35/run.py --base . --dotnet "$(which dotnet)"
   apk:
     needs: checks
     runs-on: ubuntu-latest
