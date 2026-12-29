@@ -167,11 +167,18 @@ static class MissionProof40
                     double radius=yard?598.04:602.14;
                     double dx=x-cx,shift=z-cz;
                     Check(Math.Abs(Math.Sqrt(dx*dx+shift*shift)-radius)<.003,"Grove platform radius");
-                    if(s>Junction45.GroveArc)
-                        Check(Math.Abs(heading-prior+.1/radius)<.000003,"Grove tangent");
+                    double start=Junction45.GroveArc+(yard?Junction45.YardLoss:0);
+                    double curveStep=Math.Max(0,s-Math.Max(previousS,start));
+                    Check(Math.Abs(heading-prior+curveStep/radius)<.000003,"Grove tangent");
                 }
                 px=x;pz=z;prior=heading;previousS=s;
             }
+        }
+        foreach(bool inner in new[]{true,false}){
+            var foot=new FootPath44(7100,6900,7100,true,true,false,Junction45.Grove,inner);
+            foot.S=6828;Check(!foot.OnDeck,"before Grove ramp");
+            foot.S=6836;Check(foot.OnDeck&&foot.Surface>-.1f&&foot.Surface<.3f,"Grove ramp");
+            foot.S=6845;Check(foot.OnDeck&&foot.Surface==ServicePlan.DeckHeight,"level Grove deck");
         }
         Check(2*Junction45.East(6150)>140&&2*Junction45.East(6650)>580,"diverging routes");
         Console.WriteLine("Track separation at 6.65 km: "+(2*Junction45.East(6650))+" m");
