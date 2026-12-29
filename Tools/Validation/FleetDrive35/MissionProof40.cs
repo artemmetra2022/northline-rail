@@ -323,8 +323,33 @@ static class MissionProof40
             if(job==Duty40.Late)Check(r.Elapsed<FleetDrive35.LateBudget-5,"winter timetable margin");
         }
     }
+    static void TestKlub(){
+        var k=new Klub53();var run=new object();
+        void Tick(float speed=50,Aspect aspect=Aspect.Clear,float signal=800,bool auto=false,bool shunt=false,bool emergency=false){
+            k.Step(run,true,auto,shunt,1,100,speed,80,900,60,aspect,signal,1,false,emergency,speed==0);
+        }
+        Tick();Check(k.Prompt==300,"KLUB departure");
+        k.Confirm();Tick();Check(k.Prompt==0,"KLUB acknowledge");
+        Tick(45,Aspect.Caution);Check(k.Prompt==300,"KLUB code change");
+        for(int i=0;i<300;i++)Tick(45,Aspect.Caution);
+        Check(k.TripReason==Klub53.Fault.Vigilance,"KLUB vigilance timeout");
+        Tick(0,emergency:true);Check(k.Holding,"KLUB latched");
+        Tick(0);Check(!k.Holding,"KLUB reset");
+        for(int i=0;i<150;i++){Tick(90);k.Confirm();}
+        Check(k.TripReason==Klub53.Fault.Speed,"KLUB overspeed despite RB");
+        Tick(0);Tick(30,Aspect.Stop,50);int near=k.Allowed;
+        Tick(30,Aspect.Stop,250);Check(k.Allowed>near&&k.Allowed<80,"KLUB braking curve");
+        Tick(0);Tick(2,Aspect.Stop,2);Tick(2);
+        Check(k.TripReason==Klub53.Fault.Signal,"KLUB red overrun");
+        Tick(0);
+        for(int i=0;i<3200;i++)Tick(auto:true);
+        Check(!k.Holding&&k.Prompt==0,"KLUB observer");
+        Tick(15,shunt:true);Check(!k.HasSignal&&k.Allowed==25,"KLUB shunt");
+        Console.WriteLine("KLUB supervision checks passed");
+    }
     internal static void Run(string dir)
     {
+        TestKlub();
         Seasons();
         CoachWalk();
         Network();

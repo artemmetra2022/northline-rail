@@ -317,6 +317,7 @@ namespace RailSim
                 StepWalker(Run,Run.CabSign39,Run.Return39?Run.Position-MeetPlan.PlayerTail:Run.Front,
                     Run.Coastal,Run.Observer39);
             Run.Climate=CurrentClimate;
+            if(PracticeMode!=PracticeMode31.Lesson)CheckKlub();
             if(InPractice31){StepPractice31();return;}
             Run.Step();
             if (!Run.Finished)

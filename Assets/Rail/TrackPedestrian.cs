@@ -154,6 +154,7 @@ namespace RailSim
         protected void LateUpdate()
         {
             if(!hazardPanel || !game)return;
+            ShowKlub();
             string message=game.PeopleNotice;
             if(hazardPanel.activeSelf!=(message.Length>0))hazardPanel.SetActive(message.Length>0);
             if(hazardText.text!=message)hazardText.text=message;
