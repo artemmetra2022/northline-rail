@@ -202,7 +202,7 @@ namespace RailSim
         }
         void StreamExtra(float metres,bool ultra)
         {
-            if(!coast || Mathf.Max(metres,Focus39(metres))<3650-(ultra?1460:895)*ViewSettings39.Scale-100)return;
+            if(!coast || extraChunks.Count>=(6050-3650)/100 || Mathf.Max(metres,Focus39(metres))<3650-(ultra?1460:895)*ViewSettings39.Scale-100)return;
             // Under a restored train and its tail there must be track immediately.
             // Further terrain is filled near-first, at most one new chunk per frame.
             int nearest=-1;float min=99999;float radius=(ultra?1460:895)*ViewSettings39.Scale;float cameraS=Focus39(metres);

@@ -23,6 +23,26 @@ namespace RailSim
         {
             internal Transform root,near,fill,low,xl,mid,far;
             internal bool valid;
+            internal Vector3 position;
+            bool shown;
+            int mask=63; // all six children in the generated Verge prefab start enabled
+            float fillHeight=1;
+            internal void Show(bool value){
+                if(shown==value)return;
+                shown=value;root.gameObject.SetActive(value);
+            }
+            internal void Layers(int next,float height){
+                int changed=mask^next;
+                if((changed&1)!=0)low.gameObject.SetActive((next&1)!=0);
+                if((changed&2)!=0)near.gameObject.SetActive((next&2)!=0);
+                if((changed&4)!=0)xl.gameObject.SetActive((next&4)!=0);
+                if((changed&8)!=0)mid.gameObject.SetActive((next&8)!=0);
+                if((changed&16)!=0)far.gameObject.SetActive((next&16)!=0);
+                if((changed&32)!=0)fill.gameObject.SetActive((next&32)!=0);
+                mask=next;
+                if(height<=0||height==fillHeight)return;
+                var scale=fill.localScale;scale.y=fillHeight=height;fill.localScale=scale;
+            }
             internal int chunk;
             internal Patch(GameObject prefab,Transform parent){
                 var obj=Object.Instantiate(prefab,parent,false);
@@ -54,6 +74,7 @@ namespace RailSim
         {
             internal Mesh mesh;
             internal GameObject obj;
+            internal bool active;
             internal int row = int.MinValue;
         }
         readonly Field[] fields = new Field[Rows * 2];
@@ -65,6 +86,7 @@ namespace RailSim
         readonly Material blades;
         JourneyId fieldJourney;
         bool fieldNetwork;
+        int settledCentre=int.MinValue,settledRadius,settledChunks;
 
         void UpdateFields(float focus, JourneyId journey, bool ultra, int pressure,HashSet<int> loaded)
         {
@@ -84,13 +106,19 @@ namespace RailSim
             if (target==0 && fieldReach==0) radius=-1;
             Shader.SetGlobalVector(Window,new Vector4(focus,fieldReach,midXL,farXL));
             bool network=loaded!=null;
+            // The network only adds chunks during a run. Keep updating wind and
+            // fade uniforms above even when the rolling mesh window is complete.
+            int chunks=network?loaded.Count:0;
+            if(centre==settledCentre&&radius==settledRadius&&chunks==settledChunks&&
+               journey==fieldJourney&&network==fieldNetwork)return;
+            settledCentre=int.MinValue;
             int end=VegPlan.End(journey,network);
             foreach (var f in fields)
             {
                 if (f == null) continue;
                 if (fieldJourney != journey || fieldNetwork!=network) f.row = int.MinValue;
                 bool active = f.row >= centre-radius && f.row <= centre+radius;
-                if (active != f.obj.activeSelf) f.obj.SetActive(active);
+                if (active != f.active){f.active=active;f.obj.SetActive(active);}
             }
             fieldJourney = journey;fieldNetwork=network;
             int budget = 2;
@@ -119,10 +147,11 @@ namespace RailSim
                     if (f.row == row) continue;
                     BuildField(f.mesh, row*Step, j==0 ? -1 : 1, journey);
                     f.row = row;
-                    f.obj.SetActive(true);
+                    if(!f.active){f.active=true;f.obj.SetActive(true);}
                     budget--;
                 }
             }
+            if(budget>0){settledCentre=centre;settledRadius=radius;settledChunks=chunks;}
         }
 
         // A field sample is in the terrain grid. Test the actual world position
@@ -354,7 +383,8 @@ namespace RailSim
                     float stretch=network&&d>Junction45.Toe?1.035f/Mathf.Cos(yaw*Mathf.Deg2Rad):1f;
                     patch.root.localScale=new Vector3(1,1,stretch);
                     var rotation=route.At(d).Rotation*Quaternion.Euler(0,yaw,0);
-                    patch.root.SetPositionAndRotation(pos-Vector3.up*.025f,rotation);
+                    patch.position=pos-Vector3.up*.025f;
+                    patch.root.SetPositionAndRotation(patch.position,rotation);
                 }
             }
             previous=centre;service=journey;previousNetwork=network;
@@ -382,31 +412,19 @@ namespace RailSim
             extraWeight=Mathf.MoveTowards(extraWeight,full?1:0,dt*1.6f);
             UpdateFields(focus,journey,ultra,pressure,loaded);
             Shader.SetGlobalVector(Ranges,new Vector4(farRange,denseRange,tallRange,1+.22f*extraWeight));
+            float reach=Mathf.Max(farRange,farXL)+12;
             foreach(var p in patches){
                 if(p==null)continue;
-                float d=(p.root.position-eye).magnitude;
-                bool show=p.valid&&d<Mathf.Max(farRange,farXL)+12&&
-                    (!network||p.chunk<VegPlan.CoastEnd||loaded.Contains(p.chunk));
-                if(p.root.gameObject.activeSelf!=show)p.root.gameObject.SetActive(show);
-                if(!show)continue;
-                SetLayer(p.low,d<farRange+12?1:0);
-                SetLayer(p.near,d<denseRange+12?1:0);
-                SetLayer(p.xl,d<tallRange+12?1:0);
-                SetLayer(p.mid,d<midXL+12?1:0);
-                SetLayer(p.far,d<farXL+12?1:0);
-                SetLayer(p.fill,.76f*extraWeight*Mathf.SmoothStep(0,1,(42f-d)/24f));
-            }
-        }
-
-        static void SetLayer(Transform layer, float height)
-        {
-            bool show = height > 0f;
-            if (layer.gameObject.activeSelf != show) layer.gameObject.SetActive(show);
-            if (show && layer.localScale.y != height)
-            {
-                var scale = layer.localScale;
-                scale.y = height;
-                layer.localScale = scale;
+                if(!p.valid||(network&&p.chunk>=VegPlan.CoastEnd&&!loaded.Contains(p.chunk))){
+                    p.Show(false);continue;
+                }
+                float d=(p.position-eye).magnitude;
+                p.Show(d<reach);
+                if(d>=reach)continue;
+                float fill=.76f*extraWeight*Mathf.SmoothStep(0,1,(42f-d)/24f);
+                int mask=(d<farRange+12?1:0)|(d<denseRange+12?2:0)|(d<tallRange+12?4:0)
+                    |(d<midXL+12?8:0)|(d<farXL+12?16:0)|(fill>0?32:0);
+                p.Layers(mask,fill);
             }
         }
     }

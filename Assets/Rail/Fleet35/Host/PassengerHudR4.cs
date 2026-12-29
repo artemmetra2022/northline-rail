@@ -172,26 +172,27 @@ namespace RailSim {
             if(!v709 || !v709.gameObject.activeInHierarchy)return;
             var r=host.Run;bool cab=host.CabR4,focus=host.FocusR4;
             int kmh=Mathf.RoundToInt(r.Kmh),lim=Mathf.RoundToInt(r.MaxKmh);
-            Set(v709,kmh.ToString());v709.color=kmh>lim?Coral709:Frost709;Set(limit709,lim.ToString());
+            Set(v709,Number52(kmh));v709.color=kmh>lim?Coral709:Frost709;Set(limit709,Number52(lim));
             Show709(fps709.gameObject,host.Owner.ShowLiveFPS);if(host.Owner.ShowLiveFPS)Set(fps709,host.Owner.LiveFpsText34);
-            Set(target709,r.TargetName);Set(timer709,Clock35(r.Elapsed));Set(range709,Fmt(r.DistanceToTarget*r.CabSign39));
+            Set(target709,r.TargetName);if(r.Duty!=Duty40.Late)Set(timer709,Clock35(r.Elapsed));Set(range709,Fmt(r.DistanceToTarget*r.CabSign39));
             Aspect a=host.NextSignalR4(out float range);
             lamp709.color=r.Direction*r.CabSign39<0?Muted709:a==Aspect.Clear?Sea709:a==Aspect.Caution?Amber709:Coral709;
-            Set(aspect709,r.Direction*r.CabSign39<0?"Задний ход":(a==Aspect.Clear?"Зелёный":a==Aspect.Caution?"Жёлтый":"Красный")+"  ·  "+Fmt(range));
+            string aspectText=r.Direction*r.CabSign39<0?"Задний ход":(a==Aspect.Clear?"Зелёный":a==Aspect.Caution?"Жёлтый":"Красный")+"  ·  "+Fmt(range);
             bar709.sizeDelta=new Vector2(434*Mathf.Clamp01(r.Progress45),3);
-            Set(stop709,"№709  ·  "+(r.StopIndex+1)+"/"+r.StopCount+"  ·  "+(r.DoorsLocked?"Двери заперты":"Посадка / высадка"));
-            if(r.Built)Set(stop709,r.Formation.Engines+" лок.  ·  "+r.Formation.Wagons+" ваг.  ·  "+Mathf.RoundToInt(r.MassKg/1000f)+" т  ·  "+Mathf.RoundToInt(r.Formation.Length)+" м");
-            if(r.Network)Set(stop709,(r.Observer39?"Автоведение":"Машинист")+"  ·  "+(r.StopIndex+1)+"/"+r.StopCount+"  ·  "+(r.Diverging?"Стрелка вправо":"Стрелка влево"));
+            if(!r.Built&&!r.Network&&r.Duty!=Duty40.Late)Set(stop709,"№709  ·  "+(r.StopIndex+1)+"/"+r.StopCount+"  ·  "+(r.DoorsLocked?"Двери заперты":"Посадка / высадка"));
+            if(r.Built&&!r.Network&&r.Duty!=Duty40.Late)Set(stop709,r.Formation.Engines+" лок.  ·  "+r.Formation.Wagons+" ваг.  ·  "+Mathf.RoundToInt(r.MassKg/1000f)+" т  ·  "+Mathf.RoundToInt(r.Formation.Length)+" м");
+            if(r.Network&&r.Duty!=Duty40.Late)Set(stop709,(r.Observer39?"Автоведение":"Машинист")+"  ·  "+(r.StopIndex+1)+"/"+r.StopCount+"  ·  "+(r.Diverging?"Стрелка вправо":"Стрелка влево"));
             if(r.Duty==Duty40.Late){
                 if(r.Kmh>r.MaxKmh-2)v709.color=Amber709;
                 Set(timer709,"− "+Clock35(r.SecondsLeft));timer709.color=r.SecondsLeft<=60?Coral709:Amber709;
                 int delay=r.DelaySeconds;
                 Set(stop709,(delay>0?"Опоздание ":"Запас ")+Mathf.Abs(delay)+" с   ·   "+(r.StopIndex+1)+"/"+r.StopCount+"   ·   без превышений");
-                if(r.Phase==FleetPhase35.Running)Set(aspect709,aspect709.text+"  ·  цель "+Mathf.FloorToInt(r.AdvisoryKmh)+" км/ч");
+                if(r.Phase==FleetPhase35.Running)aspectText+="  ·  цель "+Mathf.FloorToInt(r.AdvisoryKmh)+" км/ч";
             }
+            Set(aspect709,aspectText);
             powerHandle709.anchoredPosition=new Vector2(15,-286+r.Power*212);
             brakeHandle709.anchoredPosition=new Vector2(15,-286+r.Brake*212);
-            Set(traction709,Mathf.RoundToInt(100*r.Power)+"%");Set(brake709,Mathf.RoundToInt(100*r.Brake)+"%");
+            Set(traction709,Percent52(Mathf.RoundToInt(100*r.Power)));Set(brake709,Percent52(Mathf.RoundToInt(100*r.Brake)));
             Set(reverse709,r.Direction*r.CabSign39<0?"Назад":"Вперёд");reverse709.color=host.CanReverseR4?Frost709:Muted709;
             Set(urgent709,r.Emergency&&r.Stopped?"Сброс":"Экстренный");Set(focus709,focus?"Обзор":"Пульт");
             Show709(powerHandle709.parent.gameObject,!focus);Show709(brakeHandle709.parent.gameObject,!focus);

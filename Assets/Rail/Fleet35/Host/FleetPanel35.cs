@@ -82,7 +82,18 @@ namespace RailSim
             Key35(p,"Начать новый рейс",455,top+380,360,87,()=>host.Confirm(true),Orange,Ink);
         }
         static string Fmt(float m){return Mathf.Abs(m)>=1000?(m/1000f).ToString("0.0")+" км":Mathf.RoundToInt(m)+" м";}
-        static string Clock35(float s){int i=(int)s;return (i/60).ToString("00")+":"+(i%60).ToString("00");}
+        static readonly string[] numbers52=new string[401],percent52=new string[101];
+        static string Number52(int i)=>i<0||i>=numbers52.Length?i.ToString():(numbers52[i]??(numbers52[i]=i.ToString()));
+        static string Percent52(int i)=>i<0||i>100?i+"%":(percent52[i]??(percent52[i]=Number52(i)+"%"));
+        static int clockSecond52=int.MinValue;
+        static string clockText52;
+        static string Clock35(float s){
+            int i=(int)s;
+            if(clockText52==null||clockSecond52!=i){
+                clockSecond52=i;clockText52=(i/60).ToString("00")+":"+(i%60).ToString("00");
+            }
+            return clockText52;
+        }
         bool confirmRestart, confirmDiscard;
 
         void Pause(RectTransform page)

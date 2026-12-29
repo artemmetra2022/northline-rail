@@ -14,6 +14,9 @@ namespace RailSim
         readonly Mesh glassMesh;readonly Mesh[] rainMeshes;static readonly int[] MeshSizes={48,64,88,136,192};readonly Texture2D wipe;readonly Color32[] pixels=new Color32[WindGlass.Cells];
         readonly Material glassMat,rainMat;readonly GameObject panes,field;readonly MeshFilter fieldFilter;
         readonly DriverCab driver39;float clock39;bool haveClock39,lastSnow39;
+        PlatformStop rainStation;
+        bool stationReady,stationBranch,stationYard;
+        int shaftSteps=-1;
         bool quality,weatherReady;float density,lastRainTime,submittedDensity=float.NaN;int meshSize=88,revision=-1;float lastUpload=-999;
         internal WeatherEffects(Transform owner,Transform cab,RailRoute route,Daylight light)
         {
@@ -106,7 +109,8 @@ namespace RailSim
             if(shine)
             {
                 shaft.transform.SetPositionAndRotation(beam.Origin,Quaternion.LookRotation(beam.Direction));
-                shaftMaterial.SetFloat("_Steps",ultra && pressure<2 ? 16 : 8);
+                int steps=ultra&&pressure<2?16:8;
+                if(steps!=shaftSteps){shaftMaterial.SetFloat("_Steps",steps);shaftSteps=steps;}
             }
             if(a.Choice.Sky==WeatherKind.Snow)lastSnow39=true;else if(a.Choice.Sky==WeatherKind.Rain)lastSnow39=false;bool snow=lastSnow39;
             Shader.SetGlobalFloat("_NLSnow39",snow?1:0);glassMat.SetFloat("_GlassSnow39",snow?1:0);
@@ -145,6 +149,8 @@ namespace RailSim
             var car=rail.At(metres);var forward=car.Rotation*Vector3.forward;var right=car.Rotation*Vector3.right;var up=car.Rotation*Vector3.up;
             Shader.SetGlobalVector("_NLRainEye",new Vector4(eye.x,eye.y,eye.z,a.RainTime));
             rainMat.SetVector("_Car",car.Position);rainMat.SetVector("_Forward",forward);rainMat.SetVector("_Right",right);rainMat.SetVector("_Up",up);
+            if(stationReady&&rainStation==stop&&stationBranch==rail.Branch45&&stationYard==rail.Yard45)return;
+            stationReady=true;rainStation=stop;stationBranch=rail.Branch45;stationYard=rail.Yard45;
             var st=rail.At(CapePlan.MarkOf(stop));
             rainMat.SetVector("_Station",new Vector4(st.Position.x,st.Position.y,st.Position.z,(int)stop));
             rainMat.SetVector("_StationRight",st.Rotation*Vector3.right);rainMat.SetVector("_StationDir",st.Rotation*Vector3.forward);rainMat.SetVector("_StationUp",st.Rotation*Vector3.up);

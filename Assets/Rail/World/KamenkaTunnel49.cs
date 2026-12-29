@@ -92,7 +92,7 @@ namespace RailSim
                 }
                 m.Frame(a);
                 Vector3 P(TrackPose p,float x,float y)=>p.Position+p.Rotation*new Vector3(x,y,0);
-                foreach(int side in new[]{-1,1}){
+                for(int side=-1;side<=1;side+=2){
                     float x=side*R;
                     var lo=P(a,x,-.92f);var hi=P(a,x,Spring);
                     var lo2=P(b,x,-.92f);var hi2=P(b,x,Spring);

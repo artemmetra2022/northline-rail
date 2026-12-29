@@ -35,7 +35,7 @@ namespace RailSim
         // Permanent meshes are shared across restarts. Prioritise the whole
         // formation on reverse starts, then stream one remote section per frame.
         void Stream45(float s,bool ultra){
-            if(!active45)return;
+            if(!active45||loaded45.Count>=(VegPlan.NetworkEnd-CapePlan.Exit)/100)return;
             float radius=(ultra?1460:895)*ViewSettings39.Scale,nearest=radius+120;
             int next=0;
             for(int d=CapePlan.Exit;d<VegPlan.NetworkEnd;d+=100){
