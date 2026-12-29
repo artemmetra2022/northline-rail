@@ -6,6 +6,14 @@ namespace RailSim
     internal static class Countryside
     {
         static readonly float[] Widths = { -320,-205,-140,-104,-80,-60,-43,-30,-20,-12,-6,-2,2,6,12,20,30,43,60,80,104,140,205,320 };
+        // Separate lattice beyond the junction. The old terrain retains its
+        // exact sample points. Both roads share rows at equal chainage.
+        static readonly float[] North=NorthWidths();
+        static float[] NorthWidths(){
+            var widths=new System.Collections.Generic.SortedSet<float>(Widths);
+            for(int i=-2004;i<=2004;i+=12)widths.Add(i);
+            var result=new float[widths.Count];widths.CopyTo(result);return result;
+        }
         static readonly int[] Pines = { 0x254839, 0x34523A, 0x45613E, 0x315042, 0x3D5C49 };
         static readonly int[] Birch = { 0x6C8339, 0x91A44A, 0x829944, 0x6E913B, 0xB1AA42 };
         static readonly int[] Houses = { 0xDFC59D, 0xE8DABB, 0x899BA1, 0xA37652 };
@@ -20,9 +28,19 @@ namespace RailSim
         static float Elevation(float x, float d,bool originalLake=true)
         {
             float radius = Mathf.Abs(x);
+            if(d>Junction45.Toe){
+                float shift=Junction45.East(d);
+                // Keep both rights of way flat. Between them a wooded ridge
+                // rises gradually, masking the other line well before the stations.
+                float lateral=Mathf.Abs(radius-shift)*Mathf.Cos(Junction45.Heading(d));
+                float shoulder=(d>6750&&d<7700)?48:27;
+                float relief=Ease((lateral-shoulder)/175);
+                float rise=relief*(14+49*Mathf.PerlinNoise(384+x*.009f,222+d*.006f));
+                float blend=Ease((d-Junction45.Toe)/95);
+                if(blend>=1)return -.72f+rise;
+                return Mathf.Lerp(Elevation(x,Junction45.Toe),-.72f+rise,blend);
+            }
             if (radius <= 12) return -.72f;
-            if(d>=5750&&x>0&&x<=140)return -.72f;
-            if(d>=6650&&x<0&&x>=-20)return -.72f;
             if (originalLake && x >= 20 && x <= 104 && d > 2280 && d < 2790) return -3.2f;
             float wave = Mathf.PerlinNoise(500 + x * .014f,500 + d * .007f);
             float ridge = Mathf.Clamp01((radius - 35) / 230);
@@ -62,16 +80,34 @@ namespace RailSim
 
         // A 10 m row is generated once per route, not once per scattered prop.
         // Weak ownership lets test worlds/editor play sessions release their own grids.
-        sealed class LandRow{internal readonly Vector3[] P=new Vector3[Widths.Length];internal readonly Color32[] C=new Color32[Widths.Length];}
+        sealed class LandRow{
+            internal readonly Vector3[] P;
+            internal readonly Color32[] C;
+            internal LandRow(int count){P=new Vector3[count];C=new Color32[count];}
+        }
         sealed class Lattice
         {
-            readonly LandRow[] rows=new LandRow[901];
-            internal LandRow Get(RailRoute route,float d)
+            readonly LandRow[] rows=new LandRow[902];
+            internal LandRow Get(RailRoute route,float d,bool wide)
             {
                 int slot=System.Math.Max(0,System.Math.Min((int)(d/10)+60,rows.Length-1));
-                var row=rows[slot];if(row!=null)return row;row=rows[slot]=new LandRow();
-                float s=(slot-60)*10;var frame=route.At(s);
-                for(int k=0;k<Widths.Length;k++){row.P[k]=frame.Position+frame.Rotation*Vector3.right*Widths[k]+Vector3.up*LandHeight(Widths[k],s);row.C[k]=Biome(Widths[k],s);}
+                float s=(slot-60)*10;
+                if(wide&&s==Junction45.Toe)slot=rows.Length-1;
+                var row=rows[slot];if(row!=null)return row;
+                var lanes=wide?North:Widths;
+                row=rows[slot]=new LandRow(lanes.Length);
+                var frame=route.At(s);
+                for(int k=0;k<lanes.Length;k++){
+                    float x=lanes[k],height=LandHeight(x,s);
+                    if(wide&&s==Junction45.Toe&&Mathf.Abs(x)<320){
+                        // Interpolate the exact last legacy edge to avoid cracks.
+                        int j=0;while(Widths[j+1]<x)j++;
+                        height=Mathf.Lerp(LandHeight(Widths[j],s),LandHeight(Widths[j+1],s),
+                            (x-Widths[j])/(Widths[j+1]-Widths[j]));
+                    }
+                    row.P[k]=frame.Position+frame.Rotation*Vector3.right*x+Vector3.up*height;
+                    row.C[k]=Biome(x,s);
+                }
                 return row;
             }
         }
@@ -85,11 +121,13 @@ namespace RailSim
         // is interpolated along each lane; the returned Vector3 is world space.
         internal static Vector3 Surface(RailRoute route,float x,float d)
         {
-            x=Mathf.Clamp(x,Widths[0],Widths[Widths.Length-1]);
-            int k=0;while(k<Widths.Length-2 && x>Widths[k+1])k++;
-            float x0=Widths[k],x1=Widths[k+1],d0=Mathf.Floor(d/10)*10;
+            bool wide=d>=Junction45.Toe;var lanes=wide?North:Widths;
+            x=Mathf.Clamp(x,lanes[0],lanes[lanes.Length-1]);
+            int k=System.Array.BinarySearch(lanes,x);
+            k=k<0?~k-1:Mathf.Min(k,lanes.Length-2);
+            float x0=lanes[k],x1=lanes[k+1],d0=Mathf.Floor(d/10)*10;
             float u=(x-x0)/(x1-x0),v=(d-d0)/10;
-            var grid=grids.GetValue(route,createGrid);var a=grid.Get(route,d0);var b=grid.Get(route,d0+10);var lo=a.P[k];var hi=b.P[k+1];
+            var grid=grids.GetValue(route,createGrid);var a=grid.Get(route,d0,wide);var b=grid.Get(route,d0+10,wide);var lo=a.P[k];var hi=b.P[k+1];
             if(u<=v)return lo*(1-v)+b.P[k]*(v-u)+hi*u;
             return lo*(1-u)+hi*v+a.P[k+1]*(u-v);
         }
@@ -109,7 +147,7 @@ namespace RailSim
         {
             // Patch size is in metres. Shared vertices obtain identical colours,
             // so neighbouring 100-m landscape chunks do not form coloured stripes.
-            float radius=Mathf.Abs(x),n=Mathf.PerlinNoise(74+x*.012f,204+s*.011f);
+            float radius=Mathf.Abs(Mathf.Abs(x)-Junction45.East(s)),n=Mathf.PerlinNoise(74+x*.012f,204+s*.011f);
             float small=Mathf.PerlinNoise(619+x*.061f,791+s*.037f);
             var soil=Tint(Moss,Meadow,n*.8f+small*.35f);
             soil=Tint(soil,NearSoil,Mathf.Clamp01((8+n*4-radius)/6)*.9f);
@@ -126,10 +164,11 @@ namespace RailSim
             for (int d = start; d < start + 100; d += 10)
             {
                 TrackPose a = route.At(d), b = route.At(d+10);
-                var landA=lattice?.Get(route,d);var landB=lattice?.Get(route,d+10);
-                for (int i = 0; i < Widths.Length-1; i++)
+                bool wide=d>=Junction45.Toe;var lanes=wide?North:Widths;
+                var landA=lattice?.Get(route,d,wide);var landB=lattice?.Get(route,d+10,wide);
+                for (int i = 0; i < lanes.Length-1; i++)
                 {
-                    float x = Widths[i], next = Widths[i+1];
+                    float x = lanes[i], next = lanes[i+1];
                     float radius = Mathf.Abs((x + next) / 2);
                     int colour = radius > 115 ? 0x486658 : radius > 28 ? 0x657947 : 0x899052;
                     if (radius < 5) colour = 0x958565;
@@ -153,12 +192,10 @@ namespace RailSim
                 if(Mathf.Abs(d-Crossing38.Site)<11&&offset<100)continue;
                 if (Mathf.Abs(d - 128) < 20 && offset < 100) continue;
                 if (StationArea(d) && offset < 36) continue;
-                if(d>=5550&&side>0){
-                    Junction45.Offset(d,out float east,out _,out _);
-                    if(Mathf.Abs(offset-east)<13||Mathf.Abs(d-7020)<215&&offset<38||
-                       Mathf.Abs(d-7515)<145&&offset>east-15&&offset<east+34)continue;
+                if(d>=Junction45.Toe){
+                    offset+=Junction45.East(d);
+                    if(!VegPlan.OpenGround(d,side*offset,12))continue;
                 }
-                if(d>=6500&&side<0&&offset<22)continue;
                 if(side>0 && d>=4790 && d<5950 && Elevation(offset,d)<-1.10f)continue;
                 if(side<0 && d>=3974 && d<=4001 && offset<24)continue;
                 if (side > 0 && d >= 2270 && d <= 2800 && offset > 10) continue;

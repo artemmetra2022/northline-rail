@@ -16,15 +16,22 @@ namespace RailSim
             yard=yardTrack;
             front=nose;tail=rear;entry=door;forest=local;coast=coastal;siding=side;
             last=end>0?end:coast?CapePlan.End:Line.Terminus;
-            S=door;X=Axis(S)+(yard&&S>=last-269?-3.35f:3.35f);
+            S=door;X=Axis(S)+(yard&&S>=last-270?-3.35f:3.35f);
         }
         float Axis(float s)=>siding?MeetPlan.Offset(s):0;
         internal float Distance=> (float)Math.Sqrt((S-entry)*(S-entry)+(X-Axis(entry))*(X-Axis(entry)));
         internal bool CanBoard=>Distance<4.8f;
         static bool Deck(float s,float mark)=>s>=mark-186&&s<=mark+18;
-        internal bool OnDeck=>last==Junction45.Grove&&S>=last-269&&S<=last+77?
-            (X+(yard?-4.1f:0)>=ServicePlan.InnerEdge&&X+(yard?-4.1f:0)<=8||
-             X+(yard?-4.1f:0)<=-6.07f&&X+(yard?-4.1f:0)>=-12.07f):X>=ServicePlan.InnerEdge&&(
+        bool GroveDeck(){
+            // The same radial cut at each end intersects the two roads at
+            // different distances. Account for the shorter inside arc.
+            double angle=(S-Junction45.GroveArc-(yard?.0747:0))/(yard?598.04:602.14)
+                -(Junction45.GroveCentre-Junction45.GroveArc)/Junction45.PlatformRadius;
+            float lateral=X-(yard?4.1f:0);
+            return Math.Abs(angle)<=.29&&(lateral>=1.83f&&lateral<=7.83f||
+                lateral<=-6.11f&&lateral>=-12.11f);
+        }
+        internal bool OnDeck=>last==Junction45.Grove&&S>=Junction45.GroveArc?GroveDeck():X>=ServicePlan.InnerEdge&&(
             X<=9.98f&&(Deck(S,0)||Deck(S,Line.Terminus)) ||
             forest&&X<=ServicePlan.OuterEdge&&Deck(S,ServicePlan.Halt) ||
             last==Junction45.Kamenka&&X<=9&&S>=last-195&&S<=last+25 ||

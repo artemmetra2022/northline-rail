@@ -8,7 +8,7 @@ namespace RailSim
     {
         Transform network45;
         GameObject capeBuffer45;
-        RailRoute spur45,west45;
+        RailRoute grove45,spur45,west45;
         readonly HashSet<int> loaded45=new HashSet<int>();
         readonly GameObject[,] blades45=new GameObject[2,2];
         bool active45,branch45,yard45;
@@ -19,6 +19,7 @@ namespace RailSim
             if(active&&!network45){
                 network45=new GameObject("Северный Мыс • развилка").transform;
                 network45.SetParent(transform,false);
+                grove45=new RailRoute();
                 spur45=new RailRoute{Branch45=true};
                 west45=new RailRoute{Yard45=true};
             }
@@ -60,7 +61,7 @@ namespace RailSim
                 bool fork=d>=Junction45.Toe&&d<Junction45.Toe+200;
                 bool yard=d>=Junction45.Yard&&d<Junction45.Yard+200;
                 if(!fork&&!yard&&d<7250){
-                    TrackWorks.Line(m,route,d,false,d<Junction45.Yard);
+                    TrackWorks.Line(m,grove45,d,false,d<Junction45.Yard);
                     if(d>=6850){
                         TrackWorks.Line(m,west45,d,false,false);
                         for(int k=0;k<100;k+=50)Portal45(m,d+k,west45);
@@ -91,10 +92,12 @@ namespace RailSim
             Catenary.Wires(m,Local45(path.At(d),x,6.1f),Local45(path.At(d+50),-x,6.1f));
         }
         void Portal45(SceneryMesh m,int d,RailRoute other){
-            var frame=route.At(d);
-            float dx=other.At(d).Position.x-frame.Position.x;
+            var a=grove45.At(d);var b=other.At(d);
+            // The first gantry spans both roads perpendicular to the bisector.
+            var frame=other==spur45?new TrackPose(a.Position,Quaternion.identity):a;
+            float dx=Vector3.Dot(b.Position-frame.Position,frame.Rotation*Vector3.right);
             float left=Mathf.Min(-3.6f,dx-3.6f),right=Mathf.Max(3.6f,dx+3.6f);
-            if(d>=6850){left=-17;right=10;}
+            if(d>=6850){left=-17;right=11.8f;}
             m.Frame(frame);
             var zinc=Paint(0x899397,Steel);
             foreach(float x in new[]{left,right}){
@@ -102,11 +105,21 @@ namespace RailSim
                 m.Box(x,-.33f,0,.65f,.82f,.72f,Paint(0x92908A,Stone));
             }
             m.Box((left+right)*.5f,8.26f,0,right-left,.24f,.32f,zinc);
-            foreach(float x in new[]{0f,dx}){
-                m.Box(x,7.77f,0,.07f,.88f,.08f,zinc);
-                m.Box(x,7.69f,0,.14f,.38f,.14f,Paint(0x5D4734));
+            // On the inside of a curve the same chainage falls farther
+            // around the arc. Brace each hanger over its actual wire node.
+            float stagger=d%100==0?.21f:-.21f;
+            void Hanger(TrackPose road,float x){
+                var top=Local45(road,stagger,8.26f);
+                var basePoint=Local45(road,stagger,7.23f);
+                var crossbar=m.Point(x+stagger,8.26f,0);
+                if((top-crossbar).sqrMagnitude>.0001f)
+                    m.Beam(crossbar,top,.14f,.15f,zinc);
+                m.Beam(top,basePoint,.07f,.08f,zinc);
+                m.Beam(top-Vector3.up*.39f,top-Vector3.up*.77f,.14f,.14f,Paint(0x5D4734));
             }
-            Span45(m,route,d);Span45(m,other,d);
+            Hanger(a,0);
+            if(Mathf.Abs(dx)>.01f)Hanger(b,dx);
+            Span45(m,grove45,d);Span45(m,other,d);
         }
         void Turnout45(SceneryMesh m,Transform group,int toe,bool yard){
             int index=yard?1:0;
@@ -115,10 +128,10 @@ namespace RailSim
             var steel=Paint(0xB9BDB9,Steel);
             for(int d=toe;d<toe+200;d+=50)Portal45(m,d,other);
             for(int i=0;i<200;i++){
-                var a=route.At(toe+i);var b=route.At(toe+i+1);
+                var a=grove45.At(toe+i);var b=grove45.At(toe+i+1);
                 var u=other.At(toe+i);var v=other.At(toe+i+1);
-                float mid=Mathf.Abs(u.Position.x-a.Position.x);
-                float gap=Mathf.Abs(v.Position.x-b.Position.x);
+                float mid=(u.Position-a.Position).magnitude;
+                float gap=(v.Position-b.Position).magnitude;
                 void Bed(float x,float y,float next,float high){
                     var p=Local45(a,x,y);var q=Local45(b,x,high);
                     var r=Local45(b,next,high);var t=Local45(a,next,y);
@@ -132,7 +145,7 @@ namespace RailSim
                         m.Face(Local45(a,r,-.24f),Local45(b,r,-.24f),Local45(b,r+1,-.79f),Local45(a,r+1,-.79f),Paint(0x756D67,Gravel));
                     }
                 }else {
-                    foreach(var line in new[]{route,other}){
+                    foreach(var line in new[]{grove45,other}){
                         var pa=line.At(toe+i);var pb=line.At(toe+i+1);
                         void Strip(float l,float ly,float r,float ry)=>m.Face(Local45(pa,l,ly),Local45(pb,l,ly),Local45(pb,r,ry),Local45(pa,r,ry),Paint(0x716C5B,TrackScan35.Bed));
                         Strip(-2.65f,-.79f,-1.62f,-.24f);Strip(-1.62f,-.24f,1.62f,-.24f);Strip(1.62f,-.24f,2.65f,-.79f);
@@ -151,16 +164,16 @@ namespace RailSim
             }
             for(int i=0;i<320;i++){
                 float s=toe+(i+.5f)*.625f;
-                var a=route.At(s);var b=other.At(s);
-                float dx=b.Position.x-a.Position.x;
+                var a=grove45.At(s);var b=other.At(s);
+                float dx=Vector3.Dot(b.Position-a.Position,a.Rotation*Vector3.right);
                 var tie=Paint(0x938C80,TrackScan35.Tie);
                 m.Frame(a);
                 if(Mathf.Abs(dx)<3.15f)m.Box(dx*.5f,-.22f,0,2.8f+Mathf.Abs(dx),.11f,.26f,tie);
                 else {m.Box(0,-.22f,0,2.71f,.11f,.26f,tie);m.Frame(b);m.Box(0,-.22f,0,2.71f,.11f,.26f,tie);}
             }
-            m.Frame(route.At(toe+2));m.Box(-sign*1.65f,.01f,0,.65f,.35f,1.08f,Paint(0x485453,Steel));
+            m.Frame(grove45.At(toe+2));m.Box(-sign*1.65f,.01f,0,.65f,.35f,1.08f,Paint(0x485453,Steel));
             m.Box(0,-.09f,0,3.2f,.055f,.069f,steel);
-            PassingWay.Cabinet(m,route,toe+24);
+            PassingWay.Cabinet(m,grove45,toe+24);
             m.Flush(group,"Рельсы, контррельсы, брусья и привод",corridor);
             for(int j=0;j<2;j++){
                 for(int k=0;k<16;k++){
@@ -169,15 +182,15 @@ namespace RailSim
                         return Local45(path.At(toe+d),side*(.797f-inset),-.033f);
                     }
                     float width=.015f+.059f*(k+.5f)/16;
-                    m.Beam(Blade(route,sign,k,j==1),Blade(route,sign,k+1,j==1),width,.065f,steel);
+                    m.Beam(Blade(grove45,sign,k,j==1),Blade(grove45,sign,k+1,j==1),width,.065f,steel);
                     m.Beam(Blade(other,-sign,k,j==0),Blade(other,-sign,k+1,j==0),width,.065f,steel);
                 }
-                var pose=route.At(toe-9);m.Frame(pose);
+                var pose=grove45.At(toe-9);m.Frame(pose);
                 m.Box(3.3f,.69f,0,.095f,2.85f,.1f,steel);
                 m.Box(3.3f,2.1f,0,1.6f,.68f,.14f,Paint(0x183541));
                 var blade=m.Flush(group,"Остряки "+(index+1),corridor);
                 blades45[index,j]=blade.gameObject;
-                Label(blade.transform,pose,3.3f,2.1f,-.08f,(index+1)+(j==0?"  ↑":yard?"  ←":"  →"),.085f,Color.white);
+                Label(blade.transform,pose,3.3f,2.1f,-.08f,(index+1)+(j==0?(yard?"  ↑":"  ←"):yard?"  ←":"  →"),.085f,Color.white);
             }
             AlignPoints45();
         }

@@ -181,7 +181,7 @@ namespace RailSim {
             bar709.sizeDelta=new Vector2(434*Mathf.Clamp01(r.Progress45),3);
             Set(stop709,"№709  ·  "+(r.StopIndex+1)+"/"+r.StopCount+"  ·  "+(r.DoorsLocked?"Двери заперты":"Посадка / высадка"));
             if(r.Built)Set(stop709,r.Formation.Engines+" лок.  ·  "+r.Formation.Wagons+" ваг.  ·  "+Mathf.RoundToInt(r.MassKg/1000f)+" т  ·  "+Mathf.RoundToInt(r.Formation.Length)+" м");
-            if(r.Network)Set(stop709,(r.Observer39?"Автоведение":"Машинист")+"  ·  "+(r.StopIndex+1)+"/"+r.StopCount+"  ·  "+(r.Diverging?"Стрелка вправо":"Стрелка прямо"));
+            if(r.Network)Set(stop709,(r.Observer39?"Автоведение":"Машинист")+"  ·  "+(r.StopIndex+1)+"/"+r.StopCount+"  ·  "+(r.Diverging?"Стрелка вправо":"Стрелка влево"));
             if(r.Duty==Duty40.Late){
                 if(r.Kmh>r.MaxKmh-2)v709.color=Amber709;
                 Set(timer709,"− "+Clock35(r.SecondsLeft));timer709.color=r.SecondsLeft<=60?Coral709:Amber709;

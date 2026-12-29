@@ -22,15 +22,15 @@ namespace RailSim {
  return new ContactSample(Vector3.Dot(found,right),Vector3.Dot(found,up),gap,best<.0002f);
  }
  static Vector3 Wire(float s,float x,bool branch){
- if(branch&&s>Junction45.Toe){
- Junction45.Offset(s,out _,out _,out float yaw);
- return At(s,true)+new Vector3((float)Math.Cos(yaw)*x,WireHeight,-(float)Math.Sin(yaw)*x);
+ if(s>Junction45.Toe){
+ Junction45.Offset(s,out _,out _,out float yaw,false,branch);
+ return At(s,branch)+new Vector3((float)Math.Cos(yaw)*x,WireHeight,-(float)Math.Sin(yaw)*x);
  }
  return At(s)+Right(s)*x+Up(s)*WireHeight;
  }
  static Vector3 At(float s,bool branch=false){
  if(s>Junction45.Toe){
- float x=0,dz=0;if(branch)Junction45.Offset(s,out x,out dz,out _);
+ Junction45.Offset(s,out float x,out float dz,out _,false,branch);
  return Points[Origin+Junction45.Toe]+new Vector3(x,0,s-Junction45.Toe+dz);
  }
  float t=Math.Min(Points.Length-1,Math.Max(0,s+Origin));int i=Math.Min((int)t,Points.Length-2);return Vector3.Lerp(Points[i],Points[i+1],t-i);}

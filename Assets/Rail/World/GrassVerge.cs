@@ -6,9 +6,9 @@ namespace RailSim
     // Reuse a short strip around the current camera, including free and trackside views.
     internal sealed class GrassVerge
     {
-        // A 320 m half-window keeps entire patches outside the longest
+        // A 380 m half-window keeps entire patches outside the longest
         // shader fade, including when a camera reverses direction.
-        const int Radius=32, Slots=2*Radius+1, Strips=4;
+        const int Radius=38, Slots=2*Radius+1, Strips=4;
         readonly Patch[] patches=new Patch[Slots*Strips];
         readonly GameObject prefab;
         readonly RailRoute route;
@@ -122,6 +122,8 @@ namespace RailSim
             roots.Clear(); uv.Clear(); indices.Clear(); fieldCoords.Clear();
             var rng = new System.Random(unchecked(start*3917 + side*8317 + 177));
             float Next() => (float)rng.NextDouble();
+            bool split=fieldNetwork&&start>=Junction45.Toe;
+            for(int pass=0;pass<(split?2:1);pass++)
             for (int band=0; band<3; band++)
             {
                 float from = band==0 ? 11.5f : band==1 ? 36 : 100;
@@ -132,6 +134,11 @@ namespace RailSim
                 {
                     float x = side*(a+Next()*Mathf.Min(step,to-a));
                     float d = start+z+Next()*Mathf.Min(step,Step-z);
+                    if(split){
+                        float across=VegPlan.East(d)+(pass==0?x*side:-x*side);
+                        if(across<=0)continue;
+                        x=side*across;
+                    }
                     // Use the route's shrub clearances, extending the last dry band to 320 m.
                     if (!VegPlan.Clear(d,x,true,journey,grass:true,network:fieldNetwork)) continue;
                     Vector3 point = Countryside.Surface(route,x,d);
@@ -185,24 +192,23 @@ namespace RailSim
             if(d<155||Mathf.Abs(d-Crossing38.Site)<18)return false;
             if(network&&d>5450){
                 if(d<5470)return false;
-                float east=VegPlan.East(d);
-                if(strip>=2){
-                    if(d<Junction45.Toe||d>=7740)return false;
-                    if(side<0&&east<23.5f)return false;
-                    if(side>0&&d<5750&&east>3.5f)return false;
-                    x+=east;
-                    yaw=Mathf.Atan2(VegPlan.East(d+1)-VegPlan.East(d-1),2)*Mathf.Rad2Deg;
-                }else{
-                    if(d>=7240)return false;
-                    // Include the half-width, wind and the 0.55 m approach over half a tile.
-                    if(side>0&&d>=Junction45.Toe&&east<16f)return false;
-                    if(side<0&&d>Junction45.Yard-10){
-                        Junction45.Offset(d,out float west,out _,out float angle,true);
-                        x+=west;yaw=angle*Mathf.Rad2Deg;
-                    }
+                if(d<Junction45.Toe)return strip<2;
+                float east=VegPlan.East(d),angle=Junction45.Heading(d),cs=Mathf.Cos(angle);
+                bool branch=strip>=2;
+                if(d>=(branch?7740:7240))return false;
+                int road=branch?1:-1;
+                // Stagger the two inner edges until a full second strip fits.
+                if(side!=road&&2*east*cs<(branch?24:16))return false;
+                float offset=side*8.05f;
+                if(!branch&&side<0&&d>Junction45.Yard-10){
+                    Junction45.Offset(d,out float west,out float loss,out float turn,true);
+                    offset+=(west+east)*cs+(loss-Junction45.Loss(d))*Mathf.Sin(angle);
+                    angle=-turn;
                 }
-                if(d>=6815&&d<=7195&&x> -23&&x<38)return false;
-                if(d>=7385&&d<=7645&&x>east-5&&x<east+32)return false;
+                x=road*east+offset/cs;
+                yaw=road*angle*Mathf.Rad2Deg;
+                if(!branch&&d>=6805&&d<=7205)return false;
+                if(branch&&side>0&&d>=7375&&d<=7655)return false;
                 return true;
             }
             if(strip>=2||d>=(CapePlan.Coastal(journey)?5940:3500))return false;
@@ -239,7 +245,8 @@ namespace RailSim
             bool network=loaded!=null;
             for(int pass=0;pass<2;pass++){
                 var frame=route.At(focus);
-                focus=Mathf.Clamp(focus+Vector3.Dot(eye-frame.Position,frame.Rotation*Vector3.forward),
+                float scale=network?Mathf.Cos(Junction45.Heading(focus)):1;
+                focus=Mathf.Clamp(focus+Vector3.Dot(eye-frame.Position,frame.Rotation*Vector3.forward)/scale,
                     VegPlan.Start,VegPlan.End(journey,network));
             }
             int centre=Mathf.FloorToInt(focus/10f);
