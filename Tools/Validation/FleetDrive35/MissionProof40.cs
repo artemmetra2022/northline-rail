@@ -144,6 +144,41 @@ static class MissionProof40
         Check(t.Stopped && t.Position<240,"braking on flat section");
         return t.Position-start;
     }
+    static void CoachWalk(){
+        foreach(bool two in new[]{true,false}){
+            int count=two?6:4;
+            var p=new CoachPath48(two,count);
+            Check(!p.AtDoor&&!p.Transfer(false)&&!p.Transfer(true),"no transfers in the aisle");
+            for(int direction=-1;direction<=1;direction+=2){
+                for(int i=0;i<count;i++){
+                    int car=direction<0?i:count-i-1;
+                    Check(p.Car==car&&p.Slot==car,"car ordering");
+                    p.Move(5,direction*30);
+                    Check(p.Z==direction*p.End&&p.AtDoor,"closed end door");
+                    if(two){
+                        Check(p.Lateral<-.75f&&p.Eye>2.6f,"lower landing");
+                        Check(p.Transfer(true)&&p.Upper&&p.Lateral>.76f&&p.Eye>4,"upper corridor");
+                        p.Move(-10,-p.Z);
+                        Check(!p.Transfer(true)&&!p.Transfer(false),"stay upstairs");
+                        p.Move(-5,30*direction);
+                        Check(p.Transfer(true)&&!p.Upper,"return downstairs");
+                    }else Check(!p.Transfer(true)&&Math.Abs(p.Lateral)<.15f,"single aisle");
+                    Check(p.Transfer(false)==(i<count-1),"bounded gangway");
+                    if(i<count-1)Check(Math.Sign(p.Z)==-direction,"arrival by opposite end");
+                }
+            }
+        }
+        var separated=new CoachPath48(true,3,new[]{0,1,3});
+        separated.Move(0,-50);Check(separated.Transfer(false),"coupled coaches");
+        separated.Move(0,-50);Check(!separated.Transfer(false),"no passage through freight");
+        foreach(string code in new[]{"EDDDDDD","VDD","MDD","EDTD"}){
+            var r=FleetDrive35.FromConsist(new Consist41(code));
+            r.SetObserver39(true);Check(r.Observer39,"driver takes over "+code);
+            for(int tick=0;tick<80000&&!r.Finished;tick++)r.Step(true,true);
+            Check(r.Complete,"passenger pilot "+code+" at "+r.Position);
+        }
+        Console.WriteLine("Passenger walks, landings, gangways and 4 built services passed");
+    }
     static void Network()
     {
         foreach(int path in new[]{0,1,2}){
@@ -282,6 +317,7 @@ static class MissionProof40
     internal static void Run(string dir)
     {
         Seasons();
+        CoachWalk();
         Network();
         var view=new RunRecord{Trip=new Trip(false).Snapshot(),UtcTicks=638000000000000000L,
             View=new ViewSnapshot{ViewIndex=12,FrameCap=60}};

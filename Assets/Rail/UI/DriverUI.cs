@@ -23,7 +23,7 @@ namespace RailSim
             Setup();
         }
 
-        protected override bool PairEnabled39=>game!=null&&game.Extended39&&game.Page==ScreenMode.Running;
+        protected override bool PairEnabled39=>game!=null&&!game.Rider.Active&&game.Extended39&&game.Page==ScreenMode.Running;
         protected override void Pair39(Vector2 delta,float spread)=>game.Pair39(delta,spread);
         protected override void Pan(Vector2 delta) => game.Look(delta);
         protected override bool WorldPointer(int id,Vector2 point,TouchPhase phase,float scale) =>
@@ -46,6 +46,7 @@ namespace RailSim
             {
                 case ScreenMode.Menu: Menu(page); break;
                 case ScreenMode.Running:
+                    if(game.Rider.Active){PassengerHud48(page,game.Rider,game.Return48,game.TogglePause);break;}
                     if(game.Walk.Active){WalkHud(page,game.Walk,game.ToggleWalk,game.TogglePause);break;}
                     if(game.Flying)FlightHud(page,game.Flight,game.ReturnCamera,()=>game.SelectCamera(0),game.TogglePause,game.Horn,Run.EmergencyButton);
                     else Driving(page);
@@ -255,9 +256,10 @@ namespace RailSim
             string detail = Run.Meeting?$"№707  ·  №706 отправится +{Clock(MeetPlan.Depart)}  ·  Мыс +{Clock(MeetPlan.ArrivalDue)}":Run.Coastal ? $"№705  ·  Озёрная +{Clock(CapePlan.LakeDeparture)}  ·  Мыс +{Clock(CapePlan.EndDue)}":Run.Local ? $"№703  ·  Поляна +{Clock(ServicePlan.MidArrivalDue)}  ·  Озёрная +{Clock(ServicePlan.FinalDue)}" :
                 "Для разгона отпустите тормоз.";
             var p=PauseFrame(page,MenuJourneyName(Run.Journey),detail,Run.Kmh,Run.Position,Run.Elapsed,
-                game.SaveMessage,game.SaveProblem,game.TogglePause,"В меню",game.Menu,out saveStatus);
-            WalkKey(p,Run.Stopped,game.Walk,game.ToggleWalk);
-            ServiceKeys(p,Run.Observer39,game.Walk.Active?null:game.ObserverToggle39,()=>game.StartTrip(Run.Journey));
+                game.SaveMessage,game.SaveProblem,game.TogglePause,"В меню",game.Menu,out saveStatus,game.CanRide48&&!game.Rider.Active?(Action)game.Ride48:null);
+            if(game.Rider.Active)Key(p,"В кабину",244,9,295,60,game.Return48,Slate,Sea,20);
+            else WalkKey(p,Run.Stopped,game.Walk,game.ToggleWalk);
+            ServiceKeys(p,Run.Observer39,game.Rider.Active||game.Walk.Active?null:game.ObserverToggle39,()=>game.StartTrip(Run.Journey));
             if(Run.Meeting)Key(p,"Диспетчер",335,444,290,72,OpenDispatch,Slate,Sea,21);
         }
 
@@ -405,7 +407,7 @@ namespace RailSim
 
         public void UpdateReadouts()
         {
-            if(game.Walk.Active)return;
+            if(game.Rider.Active||game.Walk.Active)return;
             if(game.Flying&&game.Page==ScreenMode.Running){FlightValues(game.Flight,Run.Kmh,Run.Limit);return;}
             if(liveFpsBadge34 && game.ShowLiveFPS)SetText(liveFpsBadge34,game.LiveFpsText34);
 

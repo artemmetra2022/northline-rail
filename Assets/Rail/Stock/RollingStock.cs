@@ -8,7 +8,7 @@ namespace RailSim
     {
         public const float LocoLength = Line.LocoLength;
         private const float CoachPitch = 27.1f;
-        private const int CoachCount = 4;
+        internal const int CoachCount = 4;
         public const float TrainLength = LocoLength + CoachPitch * CoachCount;
 
         private const string ModelPath = "RollingStock/";
@@ -24,6 +24,7 @@ namespace RailSim
         Material platformLamp,frontLamps,rearLamps39,locoPaint,locoSteel;bool rearLast39;float lastWet=-1;bool lampSet,headState;
         int lampState=-1;
         static readonly int LampEmission=Shader.PropertyToID("_EmissionColor");
+        internal float CoachCentre48(float s,int i)=>s-vehicles[i].DistanceBehind;
         internal Transform CoachBody(int i)=>vehicles[i].Body;
         Material trafficFace;
         internal Material TrafficFinish(string key,bool locus)
