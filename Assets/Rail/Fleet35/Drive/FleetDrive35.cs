@@ -314,6 +314,7 @@ namespace RailSim
         public void Step(bool hasContactA,bool hasContactB)
         {
             if(Finished)return;
+            if(Ed)hasContactA=CheckEdContact();
             Pilot39();RoadInputs38(out bool roadRequest,out bool roadOccupied);CrossingState38.Step(roadRequest,roadOccupied);
             if(ticks<int.MaxValue)ticks++;
             pantoA=Math.Max(0,Math.Min(PantographTicks,pantoA+(raiseA?1:-1)));
@@ -330,13 +331,15 @@ namespace RailSim
             if(Hold40){speed=power=acceleration=0;brake=1;StepJob();return;}
             double mass=MassKg,velocity=speed;
             double grade=JobGrade();
-            double engine=(Diesel?290000:Freight?340000:214000)*Climate.Tractive(Diesel,EffectiveTraction);
-            engine=Math.Min(engine,(Diesel?900000:Freight?8.3e6:4.8e6)*EffectiveTraction/Math.Max(1,Math.Abs(velocity)));
+            double engine=(Ed?EdForce:Diesel?290000:Freight?340000:214000)*Climate.Tractive(Diesel,Ed?EdDemand:EffectiveTraction);
+            engine=Math.Min(engine,(Ed?LiveMotors*940000:Diesel?900000:Freight?8.3e6:4.8e6)*(Ed?EdDemand:EffectiveTraction)/Math.Max(1,Math.Abs(velocity)));
             if(HelperLive)engine*=2;
             if(Duty==Duty40.Storm)engine*=.8;
             double drive=engine*direction-mass*9.81*grade;
             double drag=mass*9.81*.0018+Math.Abs(velocity)*Math.Abs(velocity)*50;
-            double brakeForce=BrakeCapacity()*(emergency?1.45:1)*cylinder*(.45+.55*air);
+            double request=BrakeCapacity()*(emergency?1.45:1)*cylinder;
+            double electric=Ed?Math.Min(request*ElectricalFraction,LiveMotors*780000/Math.Max(1,Math.Abs(velocity))):0;
+            double brakeForce=electric+(request-electric)*(.45+.55*air);
             // Independent locomotive brake adds only the remaining available force on the locomotive axles.
             if(Freight&&auxCylinder38>cylinder)brakeForce+=LeadMass*.98f*(auxCylinder38-cylinder)*(.45+.55*air);
             double resistance=drag+brakeForce*Climate.Brake;
@@ -349,6 +352,7 @@ namespace RailSim
             acceleration=(float)((next-velocity)/StepSeconds);speed=next;
             position+=(velocity+next)*.5*StepSeconds;
             energy+=Math.Max(0,engine*direction*(velocity+next)*.5)*StepSeconds/3600000;
+            if(electric>0)energy=Math.Max(0,energy-.58*electric*Math.Abs(velocity+next)*.5*StepSeconds/3600000);
             if(SpeedKmh>MaxKmh+1&&overspeed<int.MaxValue)overspeed++;
             if(Rescue)
             {
@@ -385,7 +389,10 @@ namespace RailSim
                 if(aux38>0||auxCylinder38>0||rearDuty38){w.Write(shuntAt37);w.Write((byte)38);w.Write(aux38);w.Write(auxCylinder38);w.Write(rearDuty38);}
                 else if(shuntAt37>=0)w.Write(shuntAt37);
                 if(CrossingState38.Started){w.Write((byte)93);CrossingState38.Write(w);}
-                if(Return39||Observer39){w.Write((byte)0x39);w.Write((byte)1);w.Write((byte)((Return39?1:0)|(Observer39?2:0)));}
+                if(Return39||Observer39||EdRearCab){
+                    w.Write((byte)0x39);w.Write((byte)1);
+                    w.Write((byte)((Return39?1:0)|(Observer39?2:0)|(EdRearCab?4:0)));
+                }
                 w.Flush();return outp.ToArray();
             }
         }
@@ -431,7 +438,7 @@ namespace RailSim
             }
             return true;
         }
-        internal static bool Restore(byte[] payload,FleetJourney35 expected,out FleetDrive35 drive)
+        internal static bool Restore(byte[] payload,FleetJourney35 expected,out FleetDrive35 drive, Consist41 unit=null)
         {
             drive=null;
             try {
@@ -443,6 +450,7 @@ namespace RailSim
                         power=r.ReadSingle(),brake=r.ReadSingle(),air=r.ReadSingle(),cylinder=r.ReadSingle(),acceleration=r.ReadSingle(),oppSpeed=r.ReadSingle(),
                         direction=r.ReadInt32(),ticks=r.ReadInt32(),stop=r.ReadInt32(),doorTick=r.ReadInt32(),dwell=r.ReadInt32(),pantoA=r.ReadInt32(),pantoB=r.ReadInt32(),overspeed=r.ReadInt32(),overruns=r.ReadInt32(),
                         emergency=r.ReadBoolean(),loaded=r.ReadBoolean(),cargoHandled=r.ReadBoolean(),cargoAction=r.ReadBoolean(),raiseA=r.ReadBoolean(),raiseB=r.ReadBoolean(),contactA=r.ReadBoolean(),contactB=r.ReadBoolean(),opposingStarted=r.ReadBoolean(),failed=r.ReadBoolean(),overshot=r.ReadBoolean()};
+                    x.Formation=unit;
                     long tail=r.BaseStream.Length-r.BaseStream.Position;
                     bool duty=tail==3||tail==7||tail==17||tail==Crossing38.Bytes+4||tail==Crossing38.Bytes+8||tail==Crossing38.Bytes+18;
                     if(duty)tail-=3;bool cross=tail>=Crossing38.Bytes+1;if(cross)tail-=Crossing38.Bytes+1;
@@ -452,7 +460,12 @@ namespace RailSim
                         if(!Range(x.aux38,0,1)||!Range(x.auxCylinder38,0,1))return false;
                     }else if(tail==4){x.shuntAt37=r.ReadInt32();if(x.shuntAt37<0||x.shuntAt37>x.ticks)return false;}
                     bool previousRoad=false;if(cross){byte tag=r.ReadByte();previousRoad=tag==92;if(!previousRoad&&tag!=93)return false;x.CrossingState38=Crossing38.Read(r);if(!x.CrossingState38.Started)return false;}
-                    if(duty){if(r.ReadByte()!=0x39||r.ReadByte()!=1)return false;byte f=r.ReadByte();if(f<1||f>3)return false;x.Return39=(f&1)!=0;x.Observer39=(f&2)!=0;}
+                    if(duty){
+                        if(r.ReadByte()!=0x39||r.ReadByte()!=1)return false;
+                        byte f=r.ReadByte();
+                        if(f<1||f>(x.Ed?7:3))return false;
+                        x.Return39=(f&1)!=0;x.Observer39=(f&2)!=0;x.EdRearCab=(f&4)!=0;
+                    }
                     if(r.BaseStream.Position!=r.BaseStream.Length||!x.Valid())return false;
                     // Reject all noncanonical encodings, including bool bytes >1.
                     var exact=x.Capture();if(exact.Length!=payload.Length)return false;

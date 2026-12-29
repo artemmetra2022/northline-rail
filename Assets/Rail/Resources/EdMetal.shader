@@ -1,0 +1,77 @@
+Shader "RailSim/EdMetal301"
+{
+    Properties {
+        _Sky301("Linear horizon HDR", Cube) = "" {}
+        _Relief301("Brushed steel normal", 2D) = "gray" {}
+        _Glow("Emission", Float) = 0
+    }
+    SubShader {
+        Tags { "RenderPipeline"="UniversalPipeline" "RenderType"="Opaque" "Queue"="Geometry" }
+        Cull Off
+        Pass {
+            Tags { "LightMode"="UniversalForwardOnly" }
+
+            HLSLPROGRAM
+            #pragma target 3.0
+            #pragma vertex VS
+            #pragma fragment PS
+            #pragma multi_compile_instancing
+            #pragma multi_compile_fog
+            #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE
+            #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+            #include "Packages/com.unity.render-pipelines.core/ShaderLibrary/Color.hlsl"
+            #include "../World/Resources/NorthAtmosphere.hlsl"
+            TEXTURECUBE(_Sky301); SAMPLER(sampler_Sky301);
+            TEXTURE2D(_Relief301); SAMPLER(sampler_Relief301);
+            CBUFFER_START(UnityPerMaterial)
+            float _Glow;
+            float4 _CabLight301;
+            CBUFFER_END
+            struct V {float3 p:POSITION; half3 n:NORMAL; half4 c:COLOR; UNITY_VERTEX_INPUT_INSTANCE_ID};
+            struct I {float4 clip:SV_POSITION; float3 w:TEXCOORD0; half3 n:TEXCOORD1; float3 loc:TEXCOORD2; half4 paint:COLOR; half fog:TEXCOORD3;};
+            I VS(V v){
+                UNITY_SETUP_INSTANCE_ID(v);
+                I o;o.w=TransformObjectToWorld(v.p);o.clip=TransformWorldToHClip(o.w);
+                o.n=TransformObjectToWorldNormal(v.n);o.paint=v.c;o.loc=v.p;
+                o.fog=ComputeFogFactor(o.clip.z);return o;
+            }
+            half4 PS(I i):SV_Target {
+                half3 n=normalize(i.n),eye=GetWorldSpaceNormalizeViewDir(i.w);
+                n*=dot(eye,n)<0?-1:1;
+                Light sun=GetMainLight(TransformWorldToShadowCoord(i.w));
+                half3 direct=sun.color*sun.shadowAttenuation;
+                half day=(1-.94h*_NLAtmo.z-.55h*_NLAtmo.w)*(1-.37h*_NLAtmo.x);
+                half3 env=SAMPLE_TEXTURECUBE(_Sky301,sampler_Sky301,reflect(-eye,n)).rgb*day;
+                half f=pow(1-saturate(dot(n,eye)),4);
+                half3 tint=i.paint.rgb;
+                #ifndef UNITY_COLORSPACE_GAMMA
+                tint=SRGBToLinear(tint);
+                #endif
+
+                float2 uv=i.loc.xz+float2(i.loc.y*.83,i.loc.y*.04);
+                half3 m=SAMPLE_TEXTURE2D(_Relief301,sampler_Relief301,uv*2.3).rgb;
+                half3 tangent=SafeNormalize(cross(n,abs(n.y)>.97?half3(0,0,1):half3(0,1,0)));
+                n=normalize(n+(.22h*(m.x-.5h))*tangent+(.22h*(m.y-.5h))*cross(n,tangent));
+                half grime=(1-smoothstep(.22h,1.84h,i.loc.y))*.21h;
+                half grimeMask=saturate((m.z-.28)*1.6);
+                tint*=1-grime*grimeMask;
+                half rough=clamp(.34h+.22h*m.b+grime-.16h*_NLWet.x,.18h,.86h);
+                half nh=saturate(dot(n,SafeNormalize(eye+sun.direction)));
+                half3 ambient=max(SampleSH(n),half3(.11,.13,.15)*day+.036h);
+                float3 localLight=i.w-_CabLight301.xyz;
+                half bulb=_CabLight301.w*saturate((dot(localLight,localLight)-59)*.035)*saturate((123-dot(localLight,localLight))*.06);
+                ambient+=half3(.34,.31,.24)*bulb;
+                half panelLamp=step(.98h,i.paint.r)*step(.94h,i.paint.g)*step(.74h,i.paint.b);
+                ambient+=panelLamp*half3(.73,.72,.62);
+                half3 lit=tint*i.paint.a*(ambient+direct*saturate(dot(n,sun.direction))+NLExtra(i.w,n)+_Glow);
+                lit+=direct*pow(nh,exp2(10-7*rough))*(1-rough)*.43h;
+                lit+=env*(.024h+.19h*f)*(1-rough);
+                return half4(MixFog(lit,i.fog),1);
+
+            }
+            ENDHLSL
+        }
+        UsePass "Universal Render Pipeline/Lit/ShadowCaster"
+    }
+}

@@ -98,6 +98,18 @@ namespace RailSim.Editor
                 seed.SetTexture("_MainTex", atlas);
                 EditorUtility.SetDirty(seed);
             }
+            foreach (string model in new[]{"EdMetal","EdGlass"})
+            {
+                string path301=Generated+"/Resources/"+model+"Instancing.mat";
+                var material301=AssetDatabase.LoadAssetAtPath<Material>(path301);
+                var shader301=Need<Shader>("Assets/Rail/Resources/"+model+".shader");
+                if(!material301){
+                    material301=new Material(shader301){enableInstancing=true};
+                    AssetDatabase.CreateAsset(material301,path301);
+                }else if(!material301.enableInstancing||material301.shader!=shader301){
+                    material301.shader=shader301;material301.enableInstancing=true;EditorUtility.SetDirty(material301);
+                }
+            }
             PrepareGrass();
             ChizhikBuilder.Prepare();
             AssetDatabase.SaveAssets();

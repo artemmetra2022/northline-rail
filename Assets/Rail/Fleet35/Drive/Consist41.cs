@@ -3,7 +3,7 @@ using System;
 namespace RailSim
 {
     // Immutable formation shared by the depot preview, rolling stock and physics.
-    // First symbol is powered. All following vehicles, including engines, are hauled.
+    // Except for fixed electric units, the first symbol is powered. All following vehicles, including engines, are hauled.
     public sealed class Consist41
     {
         public const int Limit=12;
@@ -11,7 +11,8 @@ namespace RailSim
         public readonly float Length,Mass,BrakeForce;
         public readonly int Coaches,Outside,Hauled;
         public int Wagons=>Count-Hauled;
-        public int Engines=>1+Hauled;
+        public bool Ed=>Code[0]=='H';
+        public int Engines=>Ed?0:1+Hauled;
         public bool HasVL=>Code.IndexOf('V')>=0;
         // The rails begin at -350 m and the driver can back up 46 m from the start mark.
         public bool TooLong=>Length-LeadLength*.5f>300f;
@@ -20,18 +21,19 @@ namespace RailSim
         internal float Offset(int i)=>offsets[i];
         public int Count=>Code.Length-1;
         public bool Tem=>Code[0]=='M';
-        public float LeadLength=>Tem?FleetDrive35.TemLength:FleetProfile36.Lead(VL);
+        public float LeadLength=>Ed?Ed301.Head:Tem?FleetDrive35.TemLength:FleetProfile36.Lead(VL);
         public bool VL=>Code[0]=='V';
         public bool Cargo=>Wagons>Coaches;
         public int SpeedLimit=>Tem?60:HasVL||Cargo?85:100;
-        public string Engine=>Tem?"ТЭМ18ДМ":VL?"ВЛ85":"ЭП20";
-        public string Service=>Hauled>0&&Wagons==0?"Перегонка локомотивов":Coaches==0?(Count==0?"Одиночный локомотив":"Грузовой"):Cargo?"Смешанный":"Пассажирский";
+        public string Engine=>Ed?"ЭД4М":Tem?"ТЭМ18ДМ":VL?"ВЛ85":"ЭП20";
+        public string Service=>Ed?"Пригородный № 6201":Hauled>0&&Wagons==0?"Перегонка локомотивов":Coaches==0?(Count==0?"Одиночный локомотив":"Грузовой"):Cargo?"Смешанный":"Пассажирский";
         public char Car(int index)=>Code[index+1];
         internal float CarMass(int index)=>weights[index];
         readonly float[] offsets,weights;
 
         public static bool Valid(string code)
         {
+            if(Ed301.Valid(code))return true;
             if(string.IsNullOrEmpty(code)||code.Length>Limit+1||(code[0]!='V'&&code[0]!='E'&&code[0]!='M'))return false;
             for(int i=1;i<code.Length;i++)if("DTGCEV".IndexOf(code[i])<0)return false;
             return true;
@@ -43,6 +45,17 @@ namespace RailSim
             Code=code;offsets=new float[Count];weights=new float[Count];
             float lead=LeadLength;
             Length=lead;
+            if(Ed){
+                Mass=Ed301.Mass('H'); Coaches=Count;
+                for(int i=0;i<Count;i++){
+                    float length=Car(i)=='H'?lead:Ed301.Car;
+                    offsets[i]=Length+(length-lead)*.5f;
+                    Length+=length;
+                    Mass+=weights[i]=Ed301.Mass(Car(i));
+                }
+                BrakeForce=Mass*.99f;
+                return;
+            }
             Mass=Tem?FleetDrive35.TemMass:VL?FleetProfile36.VL85Mass:FleetProfile36.EP20Mass;
             BrakeForce=Mass*(Tem||VL?.98f:1.04f);
             for(int i=0;i<Count;i++){
@@ -78,7 +91,7 @@ namespace RailSim
         internal double Grade(float s)
         {
             double total=VL?FleetProfile36.VL85Mass*.5*(Line.Grade(s+11.3662f)+Line.Grade(s-11.3662f)):
-                (Tem?FleetDrive35.TemMass:FleetProfile36.EP20Mass)*Line.Grade(s);
+                (Ed?Ed301.Mass('H'):Tem?FleetDrive35.TemMass:FleetProfile36.EP20Mass)*Line.Grade(s);
             for(int i=0;i<Count;i++){
                 float centre=s-offsets[i];
                 total+=weights[i]*(Car(i)=='V'?.5*(Line.Grade(centre+11.3662f)+Line.Grade(centre-11.3662f)):Line.Grade(centre));

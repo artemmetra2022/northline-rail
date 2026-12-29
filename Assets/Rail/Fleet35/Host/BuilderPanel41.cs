@@ -24,7 +24,7 @@ namespace RailSim
         }
         void Save41(){
             PlayerPrefs.SetString(LayoutKey41+slot41,draft41.Code);
-            PlayerPrefs.SetInt(LayoutKey41+"active",slot41);
+            if(slot41<Defaults41.Length)PlayerPrefs.SetInt(LayoutKey41+"active",slot41);
             PlayerPrefs.Save();
         }
         void CloseBuilder41(){Save41();builder41=false;Rebuild();}
@@ -53,13 +53,17 @@ namespace RailSim
             }
             Button(card,()=>{selected41=i;Rebuild();});
             char car=draft41.Car(i);
-            string title=car=='E'?"ЭП20":car=='V'?"ВЛ85":car=='D'?"Двухэтажный":car=='T'?"Цистерна":car=='C'?"Уголь":"Порожний";
+            string title=draft41.Ed?(car=='R'?"Моторный":car=='H'?"Головной":"Прицепной"):car=='E'?"ЭП20":car=='V'?"ВЛ85":car=='D'?"Двухэтажный":car=='T'?"Цистерна":car=='C'?"Уголь":"Порожний";
             Label(card,(i+1).ToString("00"),8,4,30,30,17,focus?Ink:Muted,true,C);
             Label(card,title,0,51,176,31,18,ink,true,C);
             Color shell=car=='D'?(focus?Light:Sea):Orange;
             Box(card,39,39,106,5,ink,ShapeType.Plain);
             for(int j=0;j<4;j++)Box(card,45+12*j+(j>=2?47:0),42,10,10,ink,ShapeType.Circle);
-            if(Consist41.IsEngine(car)){
+            if(draft41.Ed){
+                Box(card,39,14,106,25,focus?Light:Sea,ShapeType.Plain);
+                for(int j=0;j<6;j++)Box(card,45+16*j,19,11,10,Ink,ShapeType.Plain);
+                if(car=='R')Box(card,60,7,27,5,ink,ShapeType.Plain);
+            }else if(Consist41.IsEngine(car)){
                 bool vl=car=='V';
                 Color paint=focus?Light:vl?new Color32(145,195,247,255):new Color32(255,154,134,255);
                 Box(card,39,14,106,25,paint,ShapeType.Plain);
@@ -102,12 +106,14 @@ namespace RailSim
             void Choice(string name,int x,int w,bool on,Action tap){
                 Key35(p,name,x,84,w,72,on?null:tap,on?Sea:Slate,on?Ink:Light,20);
             }
-            Choice("ЭП20",0,120,!plan.VL&&!plan.Tem,()=>Edit41("E"+plan.Code.Substring(1),k));
-            Choice("ВЛ85",130,120,plan.VL,()=>Edit41("V"+plan.Code.Substring(1),k));
-            Choice("ТЭМ18ДМ",260,152,plan.Tem,()=>Edit41("M"+plan.Code.Substring(1),k));
+            string tail=plan.Ed?"DDD":plan.Code.Substring(1);
+            Choice("ЭП20",0,100,!plan.Ed&&!plan.VL&&!plan.Tem,()=>Edit41("E"+tail,plan.Ed?2:k));
+            Choice("ВЛ85",108,96,plan.VL,()=>Edit41("V"+tail,plan.Ed?2:k));
+            Choice("ТЭМ18ДМ",212,128,plan.Tem,()=>Edit41("M"+tail,plan.Ed?2:k));
+            Choice("ЭД4М",348,112,plan.Ed,()=>Edit41(Ed301.Local,4));
             for(int i=0;i<Defaults41.Length;i++){
                 int slot=i;
-                Choice("Схема "+(slot+1),426+136*i,126,i==slot41,()=>Load41(slot));
+                Choice("Схема "+(slot+1),468+126*i,118,i==slot41,()=>Load41(slot));
             }
             for(int i=0;i<Consist41.Limit;i++)Wagon41(p,i);
             void Add(int i,string title,char type){
@@ -115,6 +121,11 @@ namespace RailSim
                 Key35(p,"+ "+title,i*184,356,176,72,ok?()=>Edit41(plan.Code+type,n):null,ok?Slate:Panel,
                     ok?(Consist41.IsEngine(type)?Orange:Sea):Muted,18);
             }
+            if(plan.Ed){
+                Key35(p,"4 вагона   ·   Г М М Г",0,356,515,72,()=>Edit41(Ed301.Short,2),n==3?Sea:Slate,n==3?Ink:Light,22);
+                Key35(p,"6 вагонов   ·   Г М П М М Г",532,356,564,72,()=>Edit41(Ed301.Local,4),n==5?Sea:Slate,n==5?Ink:Light,22);
+                Label(p,"Сосновая   00:12     /     Лесная   02:46     /     Озёрная   05:24     /     Северный Мыс   08:30",0,440,1096,72,20,Light,true,C);
+            }else{
             Add(0,"ЭП20",'E');Add(1,"ВЛ85",'V');Add(2,"Двухэтажный",'D');
             Add(3,"Цистерна",'T');Add(4,"Порожний",'G');Add(5,"С углём",'C');
             void Tool(int i,string title,bool ok,Action tap,Color fg){
@@ -125,18 +136,20 @@ namespace RailSim
             Tool(2,"Отцепить",n>0,()=>Edit41(plan.Code.Remove(k+1,1),k),Red);
             Tool(3,"Убрать все",n>0,()=>Edit41(plan.Code.Substring(0,1),-1),Red);
             Tool(4,"Отменить",previous41!=null,()=>{draft41=previous41;previous41=null;selected41=draft41.Count-1;Save41();Rebuild();},Light);
+            }
             bool ready=host.CanBuild(plan);
-            string hint=plan.TooLong?"Состав не помещается на пути в Сосновой. Отцепите часть состава или замените ВЛ85 на ЭП20.":
+            string hint=plan.Ed?"ЭД4М   /   3 кВ   ·   "+(n==3?"2":"3")+" моторных вагона   ·   фиксированные секции":plan.TooLong?"Состав не помещается на пути в Сосновой. Отцепите часть состава или замените ВЛ85 на ЭП20.":
                 plan.Outside>0?"Двери вагона №"+plan.Outside+" за краем платформы. Переставьте вагон ближе к голове состава или отцепите его.":
                 !ready?"Для этой схемы не хватает моделей поезда.":n==0?"Для перегонки добавьте локомотивы кнопками «+ ЭП20» и «+ ВЛ85».":
                 Consist41.IsEngine(plan.Car(k))?(plan.Car(k)=='V'?"ВЛ85":"ЭП20")+"   /   "+Mathf.RoundToInt(plan.CarMass(k)/1000f)+" т     ·     Тягу даёт ведущий "+plan.Engine+". У остальных локомотивов токоприёмники опущены.":
                 "Вагон №"+(k+1)+"   /   "+Mathf.RoundToInt(plan.CarMass(k)/1000f)+" т     ·     Выберите вагон на схеме и перемещайте его на одно место за нажатие.";
             Label(p,hint,0,519,1096,37,18,ready?Light:Red);
             Label(p,"Сосновая — Северный Мыс   /   "+(plan.Coaches>0?"С посадкой и высадкой":"Без промежуточных остановок"),0,559,760,40,20,Sea,true);
-            Label(p,"Локомотивов "+plan.Engines+"   /   Вагонов "+plan.Wagons,758,559,338,40,19,Light,true,TextAnchor.MiddleRight);
+            Label(p,plan.Ed?"Вагонов "+(plan.Count+1):"Локомотивов "+plan.Engines+"   /   Вагонов "+plan.Wagons,758,559,338,40,19,Light,true,TextAnchor.MiddleRight);
             Key35(p,"В депо",0,616,211,79,CloseBuilder41,Slate,Light,23);
-            Label(p,"Схемы сохраняются автоматически.\nПрогресс рейса не сохраняется.",220,616,510,79,19,Muted,false,C);
-            Key35(p,"Отправиться в рейс",737,616,359,79,ready?()=>{Save41();builder41=false;host.DriveBuilt(plan);}:null,
+            if(plan.Ed){if(host.EdSlot(plan)!=null)Key35(p,"Продолжить №6201",230,616,480,79,()=>{Save41();builder41=false;host.ResumeEd(plan);},Sea,Ink,22);else Label(p,"Отдельное автосохранение",220,616,510,79,19,Muted,false,C);}
+            else Label(p,"Схемы сохраняются автоматически.\nПрогресс рейса не сохраняется.",220,616,510,79,19,Muted,false,C);
+            Key35(p,plan.Ed?"Новый рейс №6201":"Отправиться в рейс",737,616,359,79,ready?()=>{Save41();builder41=false;host.DriveBuilt(plan);}:null,
                 ready?Orange:Slate,ready?Ink:Muted,24);
         }
     }

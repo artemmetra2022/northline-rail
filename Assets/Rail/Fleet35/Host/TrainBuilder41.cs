@@ -23,7 +23,7 @@ namespace RailSim
             hauledVL=null;hauledEP=null;coachSlots41=cargoSlots41=null;
         }
         internal bool CanBuild(Consist41 plan)=>
-            plan.Fits&&(!plan.Tem||TemRig42.Available)&&(!plan.HasVL||Vl85Rig35.Available)&&(!plan.VL||Vl85Cab38.Available)&&
+            plan.Ed?EdRig301.Available:plan.Fits&&(!plan.Tem||TemRig42.Available)&&(!plan.HasVL||Vl85Rig35.Available)&&(!plan.VL||Vl85Cab38.Available)&&
             (!plan.Cargo||FreightRig35.Available)&&(plan.Coaches==0||PassengerOK);
         internal void DriveBuilt(Consist41 plan){
             if(Page==FleetPage35.Depot&&CanBuild(plan))Begin(FleetDrive35.FromConsist(plan));
@@ -31,6 +31,11 @@ namespace RailSim
         void Build41()
         {
             var plan=Run.Formation;
+            if(plan.Ed){
+                spacing=new FleetSpacing35(plan);ConsistLength=plan.Length;
+                unit301=new EdRig301(scene,Run);
+                return;
+            }
             hauledVL=new Vl85Rig35[plan.Count];hauledEP=new RollingStock[plan.Count];
             coaches=new DoubleDeckRig35[plan.Coaches];cargo=new FreightRig35[plan.Wagons-plan.Coaches];
             coachSlots41=new int[coaches.Length];cargoSlots41=new int[cargo.Length];
@@ -68,6 +73,6 @@ namespace RailSim
             }
         }
         bool Saloon41=>Run!=null&&Run.PassengerService;
-        internal string BuiltDetail=>Saloon41?"Тамбур":Run.Formation.Hauled>0?"Перегонка":Run.Formation.Count==0?"Локомотив":"Вагон";
+        internal string BuiltDetail=>Run.Ed?"Двери":Saloon41?"Тамбур":Run.Formation.Hauled>0?"Перегонка":Run.Formation.Count==0?"Локомотив":"Вагон";
     }
 }

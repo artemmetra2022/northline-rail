@@ -24,7 +24,7 @@ Shader "RailSim/Corridor"
             #pragma fragment Frag
             #pragma multi_compile_fog
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE
-            #pragma multi_compile_fragment _ _SHADOWS_SOFT
+            #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             #include "Packages/com.unity.render-pipelines.core/ShaderLibrary/Color.hlsl"
             #include "NorthAtmosphere.hlsl"
@@ -76,6 +76,16 @@ Shader "RailSim/Corridor"
 
                 o.paint = half4(SRGBToLinear(v.paint.rgb), v.paint.a);
                 return o;
+            }
+            float trackHash301(float2 p) {
+                float3 q=frac(p.xyx*float3(.1031,.1030,.0973));
+                q+=dot(q,q.yzx+33.33);
+                return frac((q.x+q.y)*q.z);
+            }
+            float trackNoise301(float2 p) {
+                float2 a=floor(p),b=frac(p);b=b*b*(3-2*b);
+                return lerp(lerp(trackHash301(a),trackHash301(a+float2(1,0)),b.x),
+                    lerp(trackHash301(a+float2(0,1)),trackHash301(a+1),b.x),b.y);
             }
             half4 Frag(Pixel p) : SV_Target
             {
@@ -244,6 +254,14 @@ Shader "RailSim/Corridor"
                         if(tclip)sparkle=lerp(sparkle,.22h*(1.0h-rr.b),scanFade*scanDetail);
                     }
                 }
+                if(tbed||ttie||tweb||ballast){
+                    half patches=trackNoise301(p.world.xz*float2(.37,.14));
+                    half stain=trackNoise301(p.world.zx*float2(.79,2.2));
+                    base*=lerp(.89h,1.13h,patches);
+                    half oil=smoothstep(.63h,.86h,patches*.67h+stain*.33h);
+                    base=lerp(base,base*(tweb?half3(1.15,.65,.41):half3(.42,.39,.37)),oil*.76h);
+                    if(tweb)sparkle=.015h;
+                }
                 // World-locked drift edges remain stable across camera and chunk changes.
                 // Keep signs, lit windows, rail heads and vertical walls unobscured.
                 // Orthogonal masonry courses on the hall and the dressed stone portals.
@@ -309,7 +327,8 @@ Shader "RailSim/Corridor"
                 {
                     half3 h = SafeNormalize(sun.direction + view);
                     half nh=saturate(dot(n,h));
-                    if(kind>.96h)
+                    if(tag==152.0h){lit+=direct*(.33h*pow(nh,52)+1.49h*pow(nh,285));}
+                    else if(kind>.96h)
                     {
                         half glint=.32h*pow(nh,48.0h)+1.62h*pow(nh,384.0h);
                         lit+=direct*glint*(1-.72h*_NLAtmo.x)*(1-.9h*_NLSeason.z);

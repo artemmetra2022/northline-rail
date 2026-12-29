@@ -52,6 +52,7 @@ namespace RailSim
         void Depot(RectTransform p){
             Stage(p,"NORTHLINE    /    ПАРК","Служебное депо","Выберите рейс или соберите свой поезд в конструкторе.");
             float top=(Height-720)*.5f;float w=(Width-104)*.5f;
+            Key35(p,"ЭД4М   /   6201",Width-632,top+48,226,77,()=>{builder41=true;slot41=5;selected41=4;previous41=null;var code=PlayerPrefs.GetString(LayoutKey41+5,Ed301.Local);draft41=new Consist41(Ed301.Valid(code)?code:Ed301.Local);selected41=draft41.Count-1;Rebuild();},Orange,Ink,21);
             Key35(p,"Новые маршруты   /   48   ›",Width-392,top+48,350,77,()=>{routes45=true;Rebuild();},Sea,Ink,21);
             Card(p,42,top+201,w,FleetJourney35.Freight);Card(p,62+w,top+201,w,FleetJourney35.Passenger);
             Key35(p,"←   В меню",42,top+615,156,76,host.Leave,Slate,Light,19);
@@ -107,7 +108,7 @@ namespace RailSim
                 host.Pause,"В депо",()=>host.ToDepot(),out _,host.CanRide48&&!host.Rider.Active?(Action)host.Ride48:null);
             if(host.Rider.Active)Key(p,"В кабину",244,9,295,60,host.Return48,Slate,Sea,20);
             else WalkKey(p,r.Stopped,host.Walk,host.ToggleWalk);
-            ServiceKeys(p,r.Observer39,r.OneOff&&!r.Network||host.Rider.Active||host.Walk.Active?null:(Action)host.ObserverToggle39,()=>{confirmRestart=true;Rebuild();});
+            ServiceKeys(p,r.Observer39,r.OneOff&&!r.Network&&!r.Ed||host.Rider.Active||host.Walk.Active?null:(Action)host.ObserverToggle39,()=>{confirmRestart=true;Rebuild();});
             if(r.Network){
                 string setting=r.Diverging?"вправо":"влево";
                 if(r.CanThrow45&&!host.Walk.Active)Key(p,"Стрелка № 1  ·  "+setting+"  ›",335,444,290,72,host.Switch45,Slate,Amber,19);

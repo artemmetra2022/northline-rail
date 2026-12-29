@@ -11,6 +11,11 @@ namespace RailSim
         const uint Magic=0x35464C4E; // NLF5
         const int Version=2, MaxBytes=512;
         readonly string directory;
+        readonly Consist41 unit;
+        internal FleetSave35(string folder,Consist41 ed):this(Path.Combine(folder,ed.Code)){
+            if(!ed.Ed)throw new ArgumentException(nameof(ed));
+            unit=ed;
+        }
         readonly object gate=new object();
         sealed class Record { internal long Generation; internal FleetDrive35 Drive; internal bool Tombstone; internal string Path; }
         public FleetSave35(string directory)
@@ -55,7 +60,7 @@ namespace RailSim
                     long gen=read.ReadInt64();byte tomb=read.ReadByte();int n=read.ReadInt32();
                     if(gen<=0||tomb>1||n<0||n>250||read.BaseStream.Length-read.BaseStream.Position!=n||tomb==1&&n!=0||tomb==0&&n==0)return null;
                     var record=new Record{Generation=gen,Tombstone=tomb==1,Path=path};
-                    if(!record.Tombstone&&!FleetDrive35.Restore(read.ReadBytes(n),kind,out record.Drive))return null;
+                    if(!record.Tombstone&&!FleetDrive35.Restore(read.ReadBytes(n),kind,out record.Drive,unit))return null;
                     return record;
                 }
             }catch(IOException){return null;}catch(UnauthorizedAccessException){return null;}catch(ArgumentException){return null;}
@@ -96,9 +101,9 @@ namespace RailSim
         }
         public bool Save(FleetDrive35 drive)
         {
-            if(drive==null||drive.OneOff)return false;
+            if(drive==null||drive.Network||drive.Formation?.Code!=unit?.Code||drive.OneOff&&unit==null)return false;
             byte[] payload=drive.Capture();
-            if(!FleetDrive35.Restore(payload,drive.Kind,out _))return false;
+            if(!FleetDrive35.Restore(payload,drive.Kind,out _,unit))return false;
             return Write(drive.Kind,payload,false);
         }
         public bool TryClear(FleetJourney35 kind)=>ValidKind(kind)&&Write(kind,Array.Empty<byte>(),true);

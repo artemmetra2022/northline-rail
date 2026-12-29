@@ -37,7 +37,7 @@ namespace RailSim
             sky.SeasonLight(ActiveSeason,CurrentClimate,preview);
             var options=atmosphere.Choice;sky.Weather(atmosphere.Frame,options,metres);StormFrame40(elapsed,running);
             cab.SetLighting(options.CabOn,!options.HeadOff);
-            if(!fleet35.IsFreight)consist.WeatherLights(!options.HeadOff,atmosphere.Frame.Wet,fleet35.Run.Return39);
+            if(!fleet35.IsFreight&&!fleet35.Run.Ed)consist.WeatherLights(!options.HeadOff,atmosphere.Frame.Wet,fleet35.Run.Return39);
             // Real rain and station lamps still render. The shared windshield overlay is attached to the EP20 only.
             var beam=fleet35.BeamFrame39();
             weatherFx.Present39(atmosphere,metres,position,Ultra,cabVisible,Time.unscaledTime,RenderPressure,
@@ -54,6 +54,11 @@ namespace RailSim
     internal sealed partial class FleetHost35
     {
         internal HeadlightFrame39 BeamFrame39(){
+            if(Run.Ed){
+                var face=unit301.LitEnd(Run.Reverse);
+                return new HeadlightFrame39(face.TransformPoint(new Vector3(0,3.96f,10.68f)),
+                    face.TransformDirection(new Vector3(0,-.046f,1).normalized));
+            }
             if(Run.Diesel){
                 float sign=Run.Reverse?-1:1;
                 return new HeadlightFrame39(tem.Body.TransformPoint(new Vector3(0,3.349f,7.611f*sign)),

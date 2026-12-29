@@ -12,13 +12,13 @@ namespace RailSim {
  }
  static bool Finite(float a)=>!float.IsNaN(a)&&!float.IsInfinity(a);
  public static bool HasContact(JourneyId j,float position,float travel)=>ContactAt(j,position,travel).InContact;
- public static ContactSample ContactAt(JourneyId j,float position,float travel,float extension=0,bool branch=false){
- float gap=Gap(travel),s=position+StripZ;float last=extension>0?extension:j==JourneyId.Coast705||j==JourneyId.Meet707?CoastWireEnd:BaseWireEnd;
+ public static ContactSample ContactAt(JourneyId j,float position,float travel,float extension=0,bool branch=false,float halfBase=HalfBase,float strip=StripZ){
+ float gap=Gap(travel),s=position+strip;float last=extension>0?extension:j==JourneyId.Coast705||j==JourneyId.Meet707?CoastWireEnd:BaseWireEnd;
  if(!ServicePlan.Valid(j)||!Finite(position)||!Finite(travel)||s<MinWire||s>last)return new ContactSample(0,0,gap,false);
- var front=At(position+HalfBase,branch);var rear=At(position-HalfBase,branch);var basis=Vector3.Normalize(front-rear);
- var right=Vector3.Normalize(Vector3.Cross(Up(position+HalfBase)+Up(position-HalfBase),basis));var up=Vector3.Cross(basis,right);var center=(front+rear)*.5f;
+ var front=At(position+halfBase,branch);var rear=At(position-halfBase,branch);var basis=Vector3.Normalize(front-rear);
+ var right=Vector3.Normalize(Vector3.Cross(Up(position+halfBase)+Up(position-halfBase),basis));var up=Vector3.Cross(basis,right);var center=(front+rear)*.5f;
  int span=(int)Math.Floor(s/50)*50;float best=float.PositiveInfinity;var found=Vector3.Zero;
- for(int d=span-50;d<=span+50;d+=50){if(d<MinWire||d+50>last)continue;float x=d%100==0?.21f:-.21f;var p=Wire(d,x,branch);var q=Wire(d+50,-x,branch);var axis=q-p;var cross=Vector3.Normalize(Vector3.Cross(Vector3.UnitY,axis));var down=-Vector3.Normalize(Vector3.Cross(axis,cross))*WireHalfThickness;p+=down-center;q+=down-center;float z0=Vector3.Dot(p,basis),z1=Vector3.Dot(q,basis);float t=(StripZ-z0)/(z1-z0),clamped=Math.Min(1,Math.Max(0,t)),e=Math.Abs(t-clamped);if(e<best){best=e;found=Vector3.Lerp(p,q,clamped);}}
+ for(int d=span-50;d<=span+50;d+=50){if(d<MinWire||d+50>last)continue;float x=d%100==0?.21f:-.21f;var p=Wire(d,x,branch);var q=Wire(d+50,-x,branch);var axis=q-p;var cross=Vector3.Normalize(Vector3.Cross(Vector3.UnitY,axis));var down=-Vector3.Normalize(Vector3.Cross(axis,cross))*WireHalfThickness;p+=down-center;q+=down-center;float z0=Vector3.Dot(p,basis),z1=Vector3.Dot(q,basis);float t=(strip-z0)/(z1-z0),clamped=Math.Min(1,Math.Max(0,t)),e=Math.Abs(t-clamped);if(e<best){best=e;found=Vector3.Lerp(p,q,clamped);}}
  return new ContactSample(Vector3.Dot(found,right),Vector3.Dot(found,up),gap,best<.0002f);
  }
  static Vector3 Wire(float s,float x,bool branch){

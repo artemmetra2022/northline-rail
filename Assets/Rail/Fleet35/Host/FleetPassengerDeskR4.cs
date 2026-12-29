@@ -35,16 +35,16 @@ namespace RailSim {
                 case CabControl.Wipers:Owner.ToggleWeatherWipers();break;
             }ui.Refresh();
         }
-        internal bool Pointer709(int id,Vector2 p,TouchPhase phase,float scale)=>FacingR4&&desk&&desk.DirectR4(this,eye,id,p,phase,scale);
-        internal void ClearPointer709(){if(desk)desk.ClearDirectInput();}
+        internal bool Pointer709(int id,Vector2 p,TouchPhase phase,float scale)=>FacingR4&&(Run.Ed?unit301.Pointer(this,eye,id,p,phase):desk&&desk.DirectR4(this,eye,id,p,phase,scale));
+        internal void ClearPointer709(){unit301?.Cancel();if(desk)desk.ClearDirectInput();}
         void ResetPassengerLookR4(){if(Run!=null&&!IsFreight){ui.CancelCaptures();FocusR4=ZoomR4=false;}}
-        internal void FocusPassengerR4(){if(!Driving709)return;bool want=!FocusR4||!CabR4;ui.CancelCaptures();View=FleetView35.Cab;FocusR4=want;ZoomR4=false;yaw=want?NorthLine.DeskYaw30:0;pitch=0;PositionCam(Run.Position);ui.Rebuild();}
-        internal void CenterR4(){if(!Driving709)return;ui.CancelCaptures();ZoomR4=false;yaw=FocusR4?NorthLine.DeskYaw30:0;pitch=0;PositionCam(Run.Position);ui.Refresh();}
+        internal void FocusPassengerR4(){if(!Driving709)return;bool want=!FocusR4||!CabR4;ui.CancelCaptures();View=FleetView35.Cab;FocusR4=want;ZoomR4=false;yaw=want&&!Run.Ed?NorthLine.DeskYaw30:0;pitch=0;PositionCam(Run.Position);ui.Rebuild();}
+        internal void CenterR4(){if(!Driving709)return;ui.CancelCaptures();ZoomR4=false;yaw=FocusR4&&!Run.Ed?NorthLine.DeskYaw30:0;pitch=0;PositionCam(Run.Position);ui.Refresh();}
         internal void InstrumentsR4(){if(!FacingR4||!FocusR4)return;ui.CancelCaptures();if(ZoomR4){yaw=priorYawR4;pitch=priorPitchR4;}else{priorYawR4=yaw;priorPitchR4=pitch;yaw=-7;pitch=0;}ZoomR4=!ZoomR4;PositionCam(Run.Position);ui.Refresh();}
         internal void ToggleGuideR4(){if(!FacingR4||!FocusR4)return;Owner.FleetToggleGuideR4();ui.Rebuild();}
         internal void DoorCameraR4(){if(!Driving709)return;ResetPassengerLookR4();View=DoorCamR4?FleetView35.Cab:FleetView35.Detail;yaw=pitch=0;PositionCam(Run.Position);ui.Rebuild();}
         internal bool Target709(int i,float scale,out DeskPatch30 patch,out CabControl kind){
-            patch=default;kind=CabControl.None;return FacingR4&&FocusR4&&desk.ProjectDeskTarget(i,eye,scale,out kind,out patch);
+            patch=default;kind=CabControl.None;return FacingR4&&!Run.Ed&&FocusR4&&desk.ProjectDeskTarget(i,eye,scale,out kind,out patch);
         }
         // Do NOT mix a station braking target or a future speed limit with the distance to the next signal.
         internal void NextTargetR4(out float distance,out int limit){

@@ -63,10 +63,10 @@ namespace RailSim {
             guideRoots=null;corners=null;guideLegend=null;nextGuide=0;visibleLast=minLast=-1;
             Key709(page,"Центр",Width-350,98,93,48,host.CenterR4,Panel709,Frost709,17);
             guideToggle=Key709(page,"Метки",164,123,110,49,host.ToggleGuideR4,Panel709,host.GuideR4?Sea709:Muted709,17);
-            guideToggle.transform.parent.gameObject.SetActive(host.FocusR4);
+            guideToggle.transform.parent.gameObject.SetActive(host.FocusR4&&!host.Run.Ed);
             zoomButton=Key709(page,host.ZoomR4?"Весь пульт":"Приборы",20,123,136,49,host.InstrumentsR4,Panel709,Frost709,18);
             zoomButton.transform.parent.gameObject.SetActive(host.FocusR4);
-            if(!host.FocusR4 || !host.GuideR4)return;
+            if(host.Run.Ed||!host.FocusR4 || !host.GuideR4)return;
             // Pure overlay, no registered touch owners and no one-object-per-frame rebuilding.
             guideRoots=new RectTransform[GuideSlots30];corners=new RectTransform[GuideSlots30,8];previousGuide=new DeskPatch30[GuideSlots30];
             for(int i=0;i<GuideSlots30;i++)
@@ -85,13 +85,13 @@ namespace RailSim {
         {
             if(!host.Driving709)return;
             if(guideToggle && guideToggle.transform.parent.gameObject.activeSelf!=host.FocusR4)
-                guideToggle.transform.parent.gameObject.SetActive(host.FocusR4);
+                guideToggle.transform.parent.gameObject.SetActive(host.FocusR4&&!host.Run.Ed);
             if(zoomButton){
                 if(zoomButton.transform.parent.gameObject.activeSelf!=host.FocusR4)zoomButton.transform.parent.gameObject.SetActive(host.FocusR4);
                 string caption=host.ZoomR4?"Весь пульт":"Приборы";if(zoomButton.text!=caption)zoomButton.text=caption;
             }
             if(guideRoots==null)return;
-            bool available=host.FocusR4&&host.GuideR4&&host.CabR4;
+            bool available=host.FocusR4&&!host.Run.Ed&&host.GuideR4&&host.CabR4;
             if(guideLegend && guideLegend.transform.parent.gameObject.activeSelf!=available)guideLegend.transform.parent.gameObject.SetActive(available);
             if(!available){for(int j=0;j<guideRoots.Length;j++)if(guideRoots[j].gameObject.activeSelf)guideRoots[j].gameObject.SetActive(false);return;}
             if(Time.unscaledTime<nextGuide)return;nextGuide=Time.unscaledTime+.05f;
@@ -180,7 +180,8 @@ namespace RailSim {
             string aspectText=r.Direction*r.CabSign39<0?"Задний ход":(a==Aspect.Clear?"Зелёный":a==Aspect.Caution?"Жёлтый":"Красный")+"  ·  "+Fmt(range);
             bar709.sizeDelta=new Vector2(434*Mathf.Clamp01(r.Progress45),3);
             if(!r.Built&&!r.Network&&r.Duty!=Duty40.Late)Set(stop709,"№709  ·  "+(r.StopIndex+1)+"/"+r.StopCount+"  ·  "+(r.DoorsLocked?"Двери заперты":"Посадка / высадка"));
-            if(r.Built&&!r.Network&&r.Duty!=Duty40.Late)Set(stop709,r.Formation.Engines+" лок.  ·  "+r.Formation.Wagons+" ваг.  ·  "+Mathf.RoundToInt(r.MassKg/1000f)+" т  ·  "+Mathf.RoundToInt(r.Formation.Length)+" м");
+            if(r.Ed)Set(stop709,"ЭД4М  ·  №6201   "+(r.StopIndex+1)+"/4   ·   график "+Clock35(r.EdDue));
+            else if(r.Built&&!r.Network&&r.Duty!=Duty40.Late)Set(stop709,r.Formation.Engines+" лок.  ·  "+r.Formation.Wagons+" ваг.  ·  "+Mathf.RoundToInt(r.MassKg/1000f)+" т  ·  "+Mathf.RoundToInt(r.Formation.Length)+" м");
             if(r.Network&&r.Duty!=Duty40.Late)Set(stop709,(r.Observer39?"Автоведение":"Машинист")+"  ·  "+(r.StopIndex+1)+"/"+r.StopCount+"  ·  "+(r.Diverging?"Стрелка вправо":"Стрелка влево"));
             if(r.Duty==Duty40.Late){
                 if(r.Kmh>r.MaxKmh-2)v709.color=Amber709;
@@ -192,8 +193,8 @@ namespace RailSim {
             Set(aspect709,aspectText);
             powerHandle709.anchoredPosition=new Vector2(15,-286+r.Power*212);
             brakeHandle709.anchoredPosition=new Vector2(15,-286+r.Brake*212);
-            Set(traction709,Percent52(Mathf.RoundToInt(100*r.Power)));Set(brake709,Percent52(Mathf.RoundToInt(100*r.Brake)));
-            Set(reverse709,r.Direction*r.CabSign39<0?"Назад":"Вперёд");reverse709.color=host.CanReverseR4?Frost709:Muted709;
+            Set(traction709,r.Ed?Ed301.Position(r.Power):Percent52(Mathf.RoundToInt(100*r.Power)));Set(brake709,Percent52(Mathf.RoundToInt(100*r.Brake)));
+            Set(reverse709,r.Direction==0?"Нейтр.":r.Direction*r.CabSign39<0?"Назад":"Вперёд");reverse709.color=host.CanReverseR4?Frost709:Muted709;
             Set(urgent709,r.Emergency&&r.Stopped?"Сброс":"Экстренный");Set(focus709,focus?"Обзор":"Пульт");
             Show709(powerHandle709.parent.gameObject,!focus);Show709(brakeHandle709.parent.gameObject,!focus);
             bool at=r.Phase==FleetPhase35.Start||r.Phase==FleetPhase35.Stop||r.Phase==FleetPhase35.Final;

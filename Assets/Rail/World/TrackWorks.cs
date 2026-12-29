@@ -6,7 +6,7 @@ namespace RailSim
     internal static class TrackWorks
     {
         static readonly Color32 Rust = Paint(0x754F39, TrackScan35.Upright);
-        static readonly Color32 Chrome = Paint(0xB2B4B1, Steel);
+        static readonly Color32 Chrome = Paint(0xB2B4B1, 152);
         static readonly Color32 Wire = Paint(0x3B3730, Steel);
         static readonly Color32 Grey = Paint(0xA6A39C, Stone);
 
@@ -62,6 +62,13 @@ namespace RailSim
                 for (int side = -1; side <= 1; side += 2)
                 {
                     float rail = side * .797f;
+                    // Short-range contact occlusion, painted into the existing close-detail batch.
+                    for(int edge=-1;edge<=1;edge+=2){
+                        float a=rail+edge*.163f,b=rail+edge*.225f;
+                        var lo=Paint(0x494846,Stone);var hi=Paint(0x999892,Stone);
+                        m.FacePaint(m.Point(a,-.168f,-.094f*edge),m.Point(a,-.168f,.094f*edge),
+                            m.Point(b,-.168f,.094f*edge),m.Point(b,-.168f,-.094f*edge),lo,lo,hi,hi);
+                    }
                     m.Box(rail,-.165f,0,.34f,.018f,.18f,TrackScan35.Finish(Wire,TrackScan35.Clip));
                     for (int clip = -1; clip <= 1; clip += 2)
                     {

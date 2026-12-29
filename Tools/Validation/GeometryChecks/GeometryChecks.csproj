@@ -6,7 +6,7 @@
     <NoWarn>$(NoWarn);0414</NoWarn><UseSharedCompilation>false</UseSharedCompilation><NuGetAudit>false</NuGetAudit>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="../../../Assets/Rail/Drive/*.cs" /><Compile Include="../../../Assets/Rail/Fleet35/Drive/FleetDrive35.cs" /><Compile Include="../../../Assets/Rail/Fleet35/Drive/FleetProfile36.cs" /><Compile Include="../../../Assets/Rail/Stock/Ep20Catalog39.cs" />
+    <Compile Include="../../../Assets/Rail/Drive/*.cs" /><Compile Include="../../../Assets/Rail/Fleet35/Drive/*.cs" /><Compile Include="../../../Assets/Rail/Stock/Ep20Catalog39.cs" />
     <Compile Include="../../../Assets/Rail/World/*.cs" /><Compile Include="../../../Assets/Rail/ViewSettings39.cs" /><Compile Include="../../../Assets/Rail/Daylight.cs" />
     <Compile Include="../../../Assets/Rail/Cab/*.cs" /><Compile Include="../../../Assets/Rail/Stock/Editor/Collector*.cs" /><!-- Optional fleet rigs use the dedicated fleet and Unity API harnesses. -->
     <Compile Include="../../../Assets/Rail/Stock/StockModel.cs" /><Compile Include="../../../Assets/Rail/Stock/RollingStock.cs" /><Compile Include="../../../Assets/Rail/Stock/Ep20Collector35.cs" /><Compile Include="*.cs" />

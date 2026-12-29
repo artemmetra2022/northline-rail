@@ -100,7 +100,7 @@ namespace RailSim
             pipeline.mainLightShadowmapResolution = ultra ? 2048 : 1024;
             pipeline.shadowDistance = shadowTarget;
             pipeline.shadowCascadeCount = ultra ? 2 : 1;
-            sun.shadows = ultra ? LightShadows.Soft : LightShadows.Hard;
+            sun.shadows = ultra || pressure < 2 ? LightShadows.Soft : LightShadows.Hard;
             
             Shader.SetGlobalFloat(UltraLighting,ultra ? 1f : 0f);
             view.allowHDR = ultra;

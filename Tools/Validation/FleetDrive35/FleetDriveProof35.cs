@@ -257,6 +257,7 @@ internal static class FleetDriveProof35
     public static int Main(string[] args)
     {
         MissionProof40.Run(args[0]);
+        EdProof301.Run(args[0]);
         string dir=Path.Combine(args[0],"fleet-proof-"+Guid.NewGuid().ToString("N"));Directory.CreateDirectory(dir);
         Console.WriteLine("FleetDrive35 actual C# deterministic route proof (managed, not Unity Player).");
         Profiles();Probe(dir);float empty=EmptyAcceleration();Trip(dir,FleetJourney35.Freight,empty);Trip(dir,FleetJourney35.Passenger,empty);Journal(dir);
