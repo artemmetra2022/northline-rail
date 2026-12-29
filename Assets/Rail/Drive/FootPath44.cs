@@ -22,13 +22,15 @@ namespace RailSim
         internal float Distance=> (float)Math.Sqrt((S-entry)*(S-entry)+(X-Axis(entry))*(X-Axis(entry)));
         internal bool CanBoard=>Distance<4.8f;
         static bool Deck(float s,float mark)=>s>=mark-186&&s<=mark+18;
-        bool GroveDeck(){
+        double GroveAngle(){
             // The same radial cut at each end intersects the two roads at
             // different distances. Account for the shorter inside arc.
-            double angle=(S-Junction45.GroveArc-(yard?.0747:0))/(yard?598.04:602.14)
+            return (S-Junction45.GroveArc-(yard?Junction45.YardLoss:0))/(yard?Junction45.InnerRadius:Junction45.PlatformRadius)
                 -(Junction45.GroveCentre-Junction45.GroveArc)/Junction45.PlatformRadius;
+        }
+        bool GroveDeck(){
             float lateral=X-(yard?4.1f:0);
-            return Math.Abs(angle)<=.29&&(lateral>=1.83f&&lateral<=7.83f||
+            return Math.Abs(GroveAngle())<=.29&&(lateral>=1.83f&&lateral<=7.83f||
                 lateral<=-6.11f&&lateral>=-12.11f);
         }
         internal bool OnDeck=>last==Junction45.Grove&&S>=Junction45.GroveArc?GroveDeck():X>=ServicePlan.InnerEdge&&(
@@ -38,7 +40,14 @@ namespace RailSim
             coast&&X<=8.2f&&S>=CapePlan.End-186&&S<=CapePlan.End+21);
         internal float Surface{
             get{
-                if(OnDeck)return ServicePlan.DeckHeight;
+                if(OnDeck){
+                    if(last==Junction45.Grove&&S>=Junction45.GroveArc){
+                        // The outermost 7 of the model's 87 intervals per half are ramps.
+                        float rise=(float)Math.Min(1,(.29-Math.Abs(GroveAngle()))*87/(.29*7));
+                        return -.72f+rise*(ServicePlan.DeckHeight+.72f);
+                    }
+                    return ServicePlan.DeckHeight;
+                }
                 float offset=Math.Abs(X);
                 if(coast)offset=Math.Min(offset,Math.Abs(X-MeetPlan.Offset(S)));
                 return -.12f-.6f*Math.Min(1,Math.Max(0,(offset-1.6f)/2.4f));

@@ -8,8 +8,11 @@ namespace RailSim
     {
         internal const int Toe=5650, Yard=6650, Grove=7100, Kamenka=7600;
         internal const string GroveName="Берёзовая Роща", KamenkaName="Каменка";
-        internal const int GroveArc=6800, GroveCentre=7004, GroveArcEnd=7185;
+        internal const int GroveArc=6800, GroveCentre=7004, GroveArcEnd=7250;
         internal const double PlatformRadius=602.14;
+        const double YardRadius=1372;
+        internal static readonly double YardLoss=150-2*YardRadius*Math.Sin(75/YardRadius);
+        internal static readonly double InnerRadius=PlatformRadius-2*YardRadius*(1-Math.Cos(75/YardRadius));
         const int Samples=2801;
         static readonly float[] east=new float[Samples],loss=new float[Samples],angle=new float[Samples];
 
@@ -26,7 +29,7 @@ namespace RailSim
                 // 602.14 m. Its complete deck fits inside the constant arc.
                 if(u>=GroveArc-Toe&&u<GroveArcEnd-Toe)k=1/PlatformRadius;
                 // Unwind the right road before the tangent at Kamenka.
-                if(u>=GroveArcEnd-Toe)k=-(Ramp(u,1535,1555)-Ramp(u,1685,1730))/1075;
+                if(u>=GroveArcEnd-Toe)k=-(Ramp(u,1600,1620)-Ramp(u,1685,1730))/680;
                 x+=Math.Sin(a+k*.5);dz+=Math.Cos(a+k*.5)-1;a+=k;
                 east[i]=(float)x;loss[i]=(float)dz;angle[i]=(float)a;
             }
@@ -45,7 +48,7 @@ namespace RailSim
             x=sign*East(s);dz=Loss(s);yaw=sign*Heading(s);
             if(!yard||s<=Yard)return;
             // Shift 4.10 m left in the local frame of the Grove tangent.
-            const double r=1372;
+            const double r=YardRadius;
             double t=Math.Min(150,s-Yard),turn=Math.Min(t,150-t)/r;
             double side=r*(1-Math.Cos(turn)),along=r*Math.Sin(turn)-turn*r;
             if(t>75){side=2*r*(1-Math.Cos(75/r))-side;along=2*(r*Math.Sin(75/r)-75)-along;}
@@ -54,9 +57,10 @@ namespace RailSim
                 // Concentric roads have different arc lengths. Keep physical
                 // distance on the inner road, including the turnout's small loss.
                 double run=s-GroveArc, radius=PlatformRadius-side;
-                turn=(run+along)/radius;
+                // Finish the remaining 75 mm of tangent before entering the arc.
+                turn=Math.Max(0,run-YardLoss)/radius;
                 side+=radius*(1-Math.Cos(turn));
-                along=radius*Math.Sin(turn);
+                along=run<YardLoss?run-YardLoss:radius*Math.Sin(turn);
                 x=-East(GroveArc);
                 dz=Loss(GroveArc)-(float)run;
                 yaw=(float)-a;
