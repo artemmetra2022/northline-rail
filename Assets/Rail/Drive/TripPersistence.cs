@@ -152,7 +152,7 @@ namespace RailSim
         public float Yaw, Pitch, Sweep;
         public bool Valid =>
             Weather.Valid && ViewIndex>=0 && ViewIndex<=12 && (!CabFocus || ViewIndex==0) &&
-            (FrameCap==30 || FrameCap==60 || FrameCap==120) &&
+            (RenderBudget.ValidRate(FrameCap)==FrameCap) &&
             Trip.Between(Yaw,ViewIndex==0?-80:ViewIndex==4?-54:-180,ViewIndex==0?80:ViewIndex==4?54:180) &&
             Trip.Between(Pitch,ViewIndex==10?-89:ViewIndex==0?-30:-10,ViewIndex==10?89:36) && Trip.Between(Sweep,0,1) && Sweep<1;
     }
