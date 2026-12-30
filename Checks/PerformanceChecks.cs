@@ -42,13 +42,21 @@ namespace RailSim
             foreach(int cap in new[]{30,60,120})
             {
                 var g=new LoadGovernor();g.Configure(false,cap,120);for(int i=0;i<12000;i++)C(!g.Frame(.1),"manual changed");C(g.Pressure==0,"manual pressure");
+                C(Math.Abs(LoadGovernor.SceneScale59(true,g.Pressure)-1)<1e-5 &&
+                    Math.Abs(LoadGovernor.SceneScale59(false,g.Pressure)-.76*1)<1e-5,"scene scale / manual pressure");
                 g.Configure(true,cap,120);for(int i=0;i<cap*30;i++)g.Frame(i%211==0?.48:1d/cap);C(g.Changes==0,"isolated stalls or noise");
                 for(int i=0;i<cap*35;i++)g.Frame(1.65/cap);C(g.Pressure==2&&g.Changes==2,"sustained overload");
+                C(Math.Abs(LoadGovernor.SceneScale59(true,g.Pressure)-.8)<1e-5 &&
+                    Math.Abs(LoadGovernor.SceneScale59(false,g.Pressure)-.76*.8)<1e-5,"scene scale / sustained overload");
                 g.BreakEvidence();for(int i=0;i<cap*29;i++)g.Frame(1d/cap);C(g.Pressure==2,"premature upgrade");
                 for(int i=0;i<cap*8;i++)g.Frame(1d/cap);C(g.Pressure==1,"no trial recovery");
+                C(Math.Abs(LoadGovernor.SceneScale59(true,g.Pressure)-.9)<1e-5 &&
+                    Math.Abs(LoadGovernor.SceneScale59(false,g.Pressure)-.76*.9)<1e-5,"scene scale / no trial recovery");
                 for(int i=0;i<cap*9;i++)g.Frame(1.5/cap);C(g.Pressure==2,"failed trial did not retract");
                 int prev=g.Changes;for(int i=0;i<cap*55;i++)g.Frame(1d/cap);C(g.Changes==prev,"failed trial repeats too soon");
-                for(int i=0;i<cap*130;i++)g.Frame(1d/cap);C(g.Pressure==0,"stable quality never restored");g.Configure(false,cap,120);C(!g.Enabled&&g.Pressure==0,"opt out");
+                for(int i=0;i<cap*130;i++)g.Frame(1d/cap);C(g.Pressure==0,"stable quality never restored");
+                C(Math.Abs(LoadGovernor.SceneScale59(true,g.Pressure)-1)<1e-5 &&
+                    Math.Abs(LoadGovernor.SceneScale59(false,g.Pressure)-.76*1)<1e-5,"scene scale / stable quality never restored");g.Configure(false,cap,120);C(!g.Enabled&&g.Pressure==0,"opt out");
             }
             var mobile=new LoadGovernor();mobile.Configure(true,120,60);for(int n=0;n<12000;n++)mobile.Frame(1d/60);C(mobile.Pressure==0,"60 Hz panel chased impossible 120");
         }

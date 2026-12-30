@@ -87,9 +87,10 @@ namespace RailSim
             probe.transform.position = new Vector3(-4, 4, 24);
         }
 
+        internal float BaseScale59 {get; private set;}=1f;
         internal void Probe57(int effect){
             cameraData.renderShadows=effect!=3;
-            pipeline.renderScale=(lastQuality?1f:.76f)*(effect==4?.7f:1f);
+            pipeline.renderScale=BaseScale59*(effect==4?.7f:1f);
             view.farClipPlane=(lastQuality?1430:810)*ViewSettings39.Scale*(effect==5?.5f:1f);
         }
         public void Apply(bool ultra,int pressure=0)
@@ -98,14 +99,15 @@ namespace RailSim
             view.farClipPlane=(ultra?1430:810)*ViewSettings39.Scale;
             if(rangeRevision39!=ViewSettings39.Revision){rangeRevision39=ViewSettings39.Revision;weatherSet=false;}
             bloom.highQualityFiltering.Override(pressure < 2);
+            BaseScale59=LoadGovernor.SceneScale59(ultra,pressure);
+            pipeline.renderScale=BaseScale59;
+            sun.shadows=pressure>=2?LightShadows.Hard:LightShadows.Soft;
             if(budgetReady && lastQuality==ultra)return;
             budgetReady=true;shadowTime=Time.unscaledTime;lastQuality=ultra;weatherSet=false;probeDirty=true;
-            pipeline.renderScale = ultra ? 1f : .76f;
             pipeline.msaaSampleCount = ultra ? 4 : 2;
             pipeline.mainLightShadowmapResolution = ultra ? 2048 : 1024;
             pipeline.shadowDistance = shadowTarget;
             pipeline.shadowCascadeCount = ultra ? 2 : 1;
-            sun.shadows = ultra || pressure < 2 ? LightShadows.Soft : LightShadows.Hard;
             
             Shader.SetGlobalFloat(UltraLighting,ultra ? 1f : 0f);
             view.allowHDR = ultra;

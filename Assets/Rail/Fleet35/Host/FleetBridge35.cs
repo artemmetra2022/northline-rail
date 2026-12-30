@@ -44,11 +44,13 @@ namespace RailSim
                 PassengerFlow.Nearest39(metres,true,true),beam);
         }
         internal void FleetDisplay35(bool active){
-            screenRequest34.Poll();if(!active)return;
-            double dt=meter.Frame(Time.realtimeSinceStartupAsDouble);SampleLive34(dt);
+            screenRequest34.Poll();if(!active||unfocused||suspended)return;
+            double now=Time.realtimeSinceStartupAsDouble;
+            CheckCadence59(now);
+            double dt=meter.Frame(now);SampleLive34(dt);
             Measure57(dt,fleet35.Run.Position);
         }
-        internal void FleetBoundary35(){StopPerformance(true);}
+        internal void FleetBoundary35(){StopPerformance(fleet35.Page!=FleetPage35.Pause);}
     }
 
     internal sealed partial class FleetHost35

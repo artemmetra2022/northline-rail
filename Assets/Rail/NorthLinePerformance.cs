@@ -86,16 +86,19 @@ namespace RailSim
             sky.Apply(Ultra,0);
         }
         void StopPerformance(bool clear=false){SuspendTest57();ClearLive34();meter.Boundary(clear);governor.BreakEvidence();}
+        void CheckCadence59(double now){
+            if(now>=nextDisplayPoll)
+            {
+                nextDisplayPoll=now+3;double hz=ReportedCadence34();
+                if(Math.Abs(hz-displayHz)>.25){ResetPerformance();ApplyTest57(0);}
+            }
+        }
         void PollPerformance()
         {
             screenRequest34.Poll();
             if(Page!=ScreenMode.Running || unfocused || suspended)return;
             double now=Time.realtimeSinceStartupAsDouble;
-            if(now>=nextDisplayPoll)
-            {
-                nextDisplayPoll=now+3;double hz=ReportedCadence34();
-                if(Math.Abs(hz-displayHz)>.25){ResetPerformance();return;}
-            }
+            CheckCadence59(now);
             double dt=meter.Frame(now);SampleLive34(dt);
             Measure57(dt,Run.Position);
         }
@@ -161,6 +164,56 @@ namespace RailSim
             measureScripts57=false;ApplyTest57(0);settle57=.8;labelSecond57=-1;
         }
         internal void FinishTest57(){SuspendTest57();mode57=0;}
+        // Fixed-length session log. No strings or Android calls in the sampling loop.
+        struct Interval59 {
+            public Sample57 sample;
+            public double seconds,hz;
+            public float position,scale;
+            public int thermal,cap,pressure;
+            public bool? saving;
+            public string Describe(){
+                string heat=thermal<0?"—":thermal.ToString();
+                string power=saving.HasValue?(saving.Value?"вкл":"выкл"):"—";
+                string rate=hz>1?hz.ToString("0.#"):"—";
+                return $"{(int)seconds/60:D2}:{(int)seconds%60:D2}   {position:0} м   {sample.Fps:0.0} FPS   {sample.Times}\n"+
+                    $"{rate} Гц   цель {cap}   3D {scale*100:0}%   нагрев {heat}   экономия {power}";
+            }
+        }
+        readonly Interval59[] history59=new Interval59[180];
+        Interval59 first59,low59;
+        Sample57 bucket59=new Sample57();
+        int windows59;
+        double active59;
+        void Record59(double dt,double cpu,double gpu,float at){
+            if(dt<=0)return;
+            bucket59.Add(dt,cpu,gpu);
+            active59+=dt;
+            if(bucket59.wall<10)return;
+            var state=screenRequest34.State;
+            var v=new Interval59{sample=bucket59,seconds=active59,hz=ReportedCadence34(),
+                position=at,scale=sky.BaseScale59,thermal=state.ThermalStatus,
+                cap=FrameCap,pressure=RenderPressure,saving=state.PowerSave};
+            if(windows59==0)first59=v;
+            if(windows59==0||bucket59.Fps<low59.sample.Fps)low59=v;
+            history59[windows59++%history59.Length]=v;
+            bucket59=new Sample57();
+        }
+        internal string History59(bool full){
+            if(windows59==0)return "Идите в рейс на 10 секунд для первого замера.";
+            var b=new System.Text.StringBuilder();
+            if(full)b.AppendLine(SystemInfo.deviceModel);
+            b.AppendLine("Начало сеанса").AppendLine(first59.Describe()).AppendLine();
+            b.AppendLine("Последний замер").AppendLine(history59[(windows59-1)%history59.Length].Describe()).AppendLine();
+            b.AppendLine("Самые медленные 10 секунд").AppendLine(low59.Describe());
+            if(full){
+                b.AppendLine("Журнал за последние 30 минут. Статус нагрева Android от 0 до 6.");
+                for(int i=Math.Max(0,windows59-history59.Length);i<windows59;i++){
+                    var row=history59[i%history59.Length];
+                    b.AppendLine(row.Describe()).AppendLine($"Ступень {row.pressure}   пик {row.sample.worst:0.0} мс   >33 мс {row.sample.slow}/{row.sample.frames}");
+                }
+            }
+            return b.ToString();
+        }
         void Measure57(double dt,float at){
             double cpu=0,gpu=0;
             if(FrameTimingManager.IsFeatureEnabled()){
@@ -172,6 +225,7 @@ namespace RailSim
                 }
                 FrameTimingManager.CaptureFrameTimings();
             }
+            if(mode57!=1)Record59(dt,cpu,gpu,at);
             if(mode57!=1&&governor.Frame(dt))sky.Apply(Ultra,governor.Pressure);
             if(!Testing57)return;
             measureScripts57=true;ApplyTest57(Effect57);

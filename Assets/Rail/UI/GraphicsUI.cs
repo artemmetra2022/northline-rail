@@ -4,11 +4,11 @@ namespace RailSim
 {
     public abstract partial class DriveCanvas
     {
-        bool testPanel57;protected bool graphicsPanel;bool screenDetails34,viewSettings39,directCamera;float nextDisplayText34;
+        bool testPanel57,historyPanel59;protected bool graphicsPanel;bool screenDetails34,viewSettings39,directCamera;float nextDisplayText34;
         Text pacingLabel34;Text[] displayLines34;
         void OpenPauseCamera(){graphicsPanel=true;directCamera=true;viewSettings39=true;screenDetails34=false;Rebuild();}
-        protected void OpenGraphics(){testPanel57=false;directCamera=false;graphicsPanel=true;screenDetails34=false;viewSettings39=false;Rebuild();}
-        public bool TryCloseGraphics(){if(!graphicsPanel)return false;if(testPanel57)testPanel57=false;else if(directCamera){directCamera=false;viewSettings39=false;graphicsPanel=false;}else if(viewSettings39)viewSettings39=false;else if(screenDetails34)screenDetails34=false;else graphicsPanel=false;Rebuild();return true;}
+        protected void OpenGraphics(){historyPanel59=testPanel57=false;directCamera=false;graphicsPanel=true;screenDetails34=false;viewSettings39=false;Rebuild();}
+        public bool TryCloseGraphics(){if(!graphicsPanel)return false;if(historyPanel59)historyPanel59=false;else if(testPanel57)testPanel57=false;else if(directCamera){directCamera=false;viewSettings39=false;graphicsPanel=false;}else if(viewSettings39)viewSettings39=false;else if(screenDetails34)screenDetails34=false;else graphicsPanel=false;Rebuild();return true;}
         public void RefreshDisplay34()
         {
             if(!graphicsPanel || Time.unscaledTime<nextDisplayText34)return;nextDisplayText34=Time.unscaledTime+1;
@@ -18,6 +18,7 @@ namespace RailSim
         protected void GraphicsDialog(RectTransform root)
         {
             pacingLabel34=null;displayLines34=null;nextDisplayText34=0;
+            if(historyPanel59){HistoryDialog59(root);return;}
             if(testPanel57){TestDialog57(root);return;}
             if(viewSettings39){ViewSettingsDialog39(root);return;}if(screenDetails34){DeviceDialog34(root);return;}
             var p=Modal(root,688);Label(p,"Графика и кадры",15,5,530,48,35,Frost,true,Center);
@@ -39,13 +40,25 @@ namespace RailSim
             Label(p,game.NativeTimes(true),224,521,310,27,16,Frost,false,Right);
             Label(p,"GPU · кадр",24,551,200,27,16,Frost);
             Label(p,game.NativeTimes(false),224,551,310,27,16,Frost,false,Right);
-            Label(p,"Окно до 12 с. Для p95 нужно 20 кадров, для p99 — 100.",12,590,536,25,15,Muted,false,Center);
+            Key(p,"Долгий рейс  ·  журнал FPS  ›",22,579,515,37,()=>{historyPanel59=true;Rebuild();},Slate,Sea,18);
             Key(p,"Назад",22,622,176,56,()=>TryCloseGraphics(),Slate,Frost,20);
             Key(p,game.Testing57?"Ход теста  ›":"Стресс-тест  /  отчёт",211,622,326,56,()=>{testPanel57=true;Rebuild();},Amber,Ink,20);
         }
         protected void TestBadge57(RectTransform page){
             if(!game.Testing57)return;
             game.badge57=Label(page,"Замер…",Width*.5f-210,Height-145,420,32,18,Amber,true,Center);
+        }
+        void HistoryDialog59(RectTransform root){
+            var p=Modal(root,688);
+            Label(p,"Долгий рейс",12,5,536,52,32,Frost,true,Center);
+            Label(p,"Каждые 10 с с запуска игры, по всем рейсам.\nПаузы и сравнительный тест исключены.",12,60,536,55,17,Muted,false,Center);
+            Box(p,15,126,530,320,Ink);
+            var report=Label(p,game.History59(false),25,132,510,308,17,Frost);
+            report.lineSpacing=1.12f;
+            Label(p,"Нагрев Android от 0 до 6. Прочерк — нет данных.\nЧастота экрана и настройки указаны на конец интервала.\nВ отчёте — до 30 минут активной игры.",10,451,540,95,16,Muted,false,Center);
+            Key(p,"Назад",22,611,166,60,()=>TryCloseGraphics(),Slate,Frost,20);
+            var copied=Label(p,"",200,574,338,30,16,Sea,false,Center);
+            Key(p,"Копировать отчёт",200,611,338,60,()=>{GUIUtility.systemCopyBuffer=game.History59(true);copied.text="Скопировано";},Amber,Ink,20);
         }
         void TestDialog57(RectTransform root){
             var p=Modal(root,688);

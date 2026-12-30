@@ -74,6 +74,11 @@ namespace RailSim
         public int Cap{get;private set;}=60;
         public double Cadence{get;private set;}=60;
         double span,active,holdUntil,probeAt=-1000;int frames,late,bad,good,penalty;
+        public static float SceneScale59(bool ultra,int pressure)
+        {
+            float profile=ultra?1f:.76f;
+            return profile*(pressure>=2?.80f:pressure==1?.90f:1f);
+        }
         // Android derives achievable pacing from a divisor of the current native refresh.
         // Fractional modes such as 59.94 are nominally 60; don't divide them by two.
         public static double DisplayCadence(int cap,double hz)
