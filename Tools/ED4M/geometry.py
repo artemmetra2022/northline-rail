@@ -20,8 +20,13 @@ with gzip.open(root/'Ed301.bytes','rb') as f:
         assert sum(count for _,count in slots)==ni
         for mat,count in slots:
             assert 0<count and count%3==0 and 0<=mat<20
-            if mat<16:
+            if mat<15:
                 textures.add(mat)
+        materials={m for m,_ in slots}
+        if 'door' in name or name.endswith('trim'):
+            assert 16 in materials, name
+        if name=='room':
+            assert 15 in materials
         points=meshes[name]=[]
         for x,y,z,nx,ny,nz,col,u,v in struct.iter_unpack('<6fI2f',f.read(36*nv)):
             assert all(map(math.isfinite,(x,y,z,nx,ny,nz,u,v)))
@@ -32,6 +37,8 @@ with gzip.open(root/'Ed301.bytes','rb') as f:
         assert max(indices)<nv
         triangles[name]=ni//3
     assert not f.read(1)
+for name in ('wipeL','wipeR'):
+    assert max(y for x,y,z in meshes[name])<.18, name
 for mat in textures:
     image=root/'Ed431'/f't{mat}.png'
     assert image.read_bytes().startswith(b'\x89PNG\r\n\x1a\n')

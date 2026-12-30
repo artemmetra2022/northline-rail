@@ -35,7 +35,14 @@ static class EdProof301
         Require(FromSeat(.533f,.964f,.277f)==5&&FromSeat(.800f,.964f,.277f)==9,"LCD actions");
         Require(FromSeat(.141f,.979f,.227f)==6&&FromSeat(.807f,.886f,-.004f)==7,"vigilance and horn");
         Require(FromSeat(.183f,1.054f,.265f)==8&&FromSeat(.853f,.886f,-.009f)==14,"stop and whistle");
-        for(int j=0;j<6;j++)Require(FromSeat(.482f,.948f,.113f-j*.011f,j*.2f)==10,"controller "+j);
+        for(int j=0;j<6;j++){
+            float v=j*.2f,z=Ed301.GripZ(v);
+            Require(FromSeat(.482f,.948f,z,v)==10,"controller "+j);
+            if(j>0)Require(z>Ed301.GripZ(v-.2f),"power handle moves away");
+            double a=(Ed301.BrakeAngle(v)-13)*Math.PI/180;
+            Require(FromSeat(1.325f-.19f*(float)Math.Cos(a),.985f,-.103f+.19f*(float)Math.Sin(a),0,v)==11,"brake grip "+j);
+            if(j>0)Require(Math.Sin(a)>Math.Sin((Ed301.BrakeAngle(v-.2f)-13)*Math.PI/180),"brake handle moves away");
+        }
         Require(FromSeat(.3f,.9f,.066f)==12&&FromSeat(1.325f,.985f,-.103f)==11,"reverser and brake");
         Require(FromSeat(.75f,1.6f,.63f)==-1,"windscreen");
         Require(Ed301.Shoe==4.25f&&Ed301.Door(true,1)==5.604f,"0431 model anchors");

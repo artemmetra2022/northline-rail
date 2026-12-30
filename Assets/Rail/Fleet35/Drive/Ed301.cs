@@ -12,6 +12,13 @@ namespace RailSim
         internal static float Radius(bool motor)=>motor?.525f:.4785f;
         internal static float Axle(bool motor)=>motor?1.30f:1.20f;
         internal static float Door(bool head,int end)=>head?(end<0?-9.197f:5.604f):9.226f*end;
+        // +Z is away from the driver. Use the same angles for rendering and picking.
+        internal static float PowerAngle(float power)=>-26+8*Notch(power);
+        internal static float BrakeAngle(float brake)=>-28+100*brake;
+        internal static float GripZ(float power){
+            double angle=PowerAngle(power)*Math.PI/180;
+            return .075f+.081f*(float)Math.Sin(angle)+.017f*(float)Math.Cos(angle);
+        }
         // Each control has its own depth. Use the closest ray in units of its
         // touch radius instead of treating the slanted panels as a flat keyboard.
         internal static int Project(float x,float y,float z,float dx,float dy,float dz,float power,float brake=0){
@@ -44,8 +51,8 @@ namespace RailSim
             Target(14,.853f,.886f,-.009f,.027f);
             Target(8,.183f,1.054f,.265f,.029f);
             Target(9,.800f,.964f,.277f,.062f);
-            Target(10,.482f,.948f,.113f-Notch(power)*.011f,.071f);
-            double angle=(79*brake-19)*Math.PI/180;
+            Target(10,.482f,.948f,GripZ(power),.071f);
+            double angle=(BrakeAngle(brake)-13)*Math.PI/180;
             for(int i=0;i<4;i++){
                 float len=i*.063f;
                 Target(11,1.325f-len*(float)Math.Cos(angle),.985f,-.103f+len*(float)Math.Sin(angle),.066f);

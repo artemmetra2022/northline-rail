@@ -28,7 +28,7 @@ namespace RailSim {
                 case CabControl.DoorOpen:if(Run.DoorsLocked)Run.ToggleDoor();break;
                 case CabControl.DoorClose:if(Run.Doors==FleetDoor35.Open)Run.ToggleDoor();break;
                 case CabControl.Horn:Horn();break;
-                case CabControl.Whistle:CabWhistle39();break;
+                case CabControl.Whistle:if(Run.Ed){if(Owner.Sound)unit301.Signal(true);}else CabWhistle39();break;
                 case CabControl.Pantograph:Run.TogglePantographA();break;
                 case CabControl.Headlamps:Owner.ToggleHeadlamps();break;
                 case CabControl.CabLamp:Owner.ToggleCabLamp();break;

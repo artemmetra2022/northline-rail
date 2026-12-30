@@ -286,7 +286,7 @@ namespace RailSim
             else Run.SetLoaded(!Run.Loaded);
             ui.Refresh();}
         internal void Reverse(){if(Page!=FleetPage35.Driving||Run.Ed&&!CanReverseR4)return;if(IsFreight){Key38(VlKey38.Reverse);return;}Run.SetReverser(Run.Ed?(Run.Direction==1?0:Run.Direction==0?-1:1):Run.Direction<0?1:-1);ui.Refresh();}
-        internal void Horn(){if(Page==FleetPage35.Driving){Owner.SignalWalker();if(Owner.Sound)sound.Horn();}}
+        internal void Horn(){if(Page==FleetPage35.Driving){Owner.SignalWalker();if(Owner.Sound){if(Run.Ed)unit301.Signal(false);else sound.Horn();}}}
         internal void ToggleControls(){if(Page!=FleetPage35.Driving)return;if(!IsFreight){FocusPassengerR4();return;}Desk38();}
         internal int CameraIndex => View==FleetView35.RearCab?0:(int)View;
         internal string CameraLabel(int n)
@@ -354,7 +354,8 @@ namespace RailSim
                 if(r.Rescue)PlaceRecovery(s);
                 if(!r.Built)PresentFreight40(s,pos,ultra,a,b);
             }else if(r.Ed){
-                unit301.Present(rail,s,r,door,pos,ultra,cabin&&!Walk.Active&&!Rider.Active,Owner.Conditions.CabOn,!Owner.Conditions.HeadOff,Owner.WipersActive,Safety,Page==FleetPage35.Driving&&Owner.Sound);
+                unit301.TickCab(this,Page==FleetPage35.Driving?Mathf.Min(.1f,Time.unscaledDeltaTime):0);
+                unit301.Present(rail,s,r,door,pos,ultra,cabin&&!Walk.Active&&!Rider.Active,Owner.Conditions.CabOn,!Owner.Conditions.HeadOff,Safety,Page==FleetPage35.Driving&&Owner.Sound);
             }else{
                 old.Place(s,a,JourneyId.Meet707);old.ShowLoco(!cabin);old.UpdateDetail(pos,Owner.Ultra,Owner.RenderPressure);
                 if(!r.Built)for(int i=0;i<coaches.Length;i++)coaches[i].Present(mainPath,spacing.Centre(s,i),s,pos,ultra,door);

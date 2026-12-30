@@ -130,6 +130,21 @@ def add(group,i,cab=False,offset=None,local=False,only=None,grid=0,axle=False):
         if cab:
             if m in (12,27,28):
                 mat=GLASS
+            if m==27:
+                mat=15  # Weather film only on the cab windows, never on instruments.
+            if i in (73,78) and m!=8:
+                # Fold the arm and blade about separate hinges in the tilted pane.
+                side=1 if i==78 else -1
+                axis=np.array([0,.242,.970])
+                arm=Rotation.from_rotvec(axis*np.deg2rad(28*side)).as_matrix()
+                blade=Rotation.from_rotvec(axis*np.deg2rad(86*side)).as_matrix()
+                pivot=np.array([-.57*side,.39,-.075])
+                if m==6:
+                    v=v@arm.T
+                    n=n@arm.T
+                else:
+                    v=(v-pivot)@blade.T+pivot@arm.T
+                    n=n@blade.T
             if m==14:
                 mat=LIT
             if m==13 and i==11:
@@ -138,7 +153,7 @@ def add(group,i,cab=False,offset=None,local=False,only=None,grid=0,axle=False):
             if mat==SOLID and len(f)>400 and i not in (12,13,14,15,73,78):
                 grid=.002 if i in (11,16,24,27) or 34<=i<=65 else .004
         else:
-            if m in (2,3,11,21) or (i in (14,41,42) and m==14):
+            if m in (2,3,11,21,24) or (i in (14,41,42) and m==14):
                 mat=GLASS
                 color=np.array([.14,.29,.34])
             if i in (14,41,42) and m==13:
@@ -148,6 +163,9 @@ def add(group,i,cab=False,offset=None,local=False,only=None,grid=0,axle=False):
                 f=f[area<.075]
             if m in (9,20,33):
                 mat=LIT
+            # Each sliding window has two coplanar-looking panes. Draw one.
+            if m==3:
+                continue
             if i in range(8) or 26<=i<=33:
                 # Narrow the casing where it runs inside the side wall.
                 v[:,0]=np.sign(v[:,0])*(1.561+(np.abs(v[:,0])-1.555)*.42)

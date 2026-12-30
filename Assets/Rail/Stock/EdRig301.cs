@@ -23,7 +23,15 @@ namespace RailSim
         readonly Transform root;
         readonly Font font;
         readonly AudioSource motors;
-        float sweep;
+        float sweep,filmTime,wet,ice,rewet=2;
+        readonly AudioSource signal;
+        readonly AudioClip typhon,whistle;
+        internal void Signal(bool high){
+            signal.Stop();
+            signal.clip=high?whistle:typhon;
+            signal.volume=high?.49f:.72f;
+            signal.Play();
+        }
         bool cabWasLit;
         static readonly int CabLight=Shader.PropertyToID("_CabLight301");
         readonly FleetDrive35 drive;
@@ -48,6 +56,7 @@ namespace RailSim
         Material Paint(string shader)=>Own(new Material(Resources.Load<Shader>(shader)){enableInstancing=true});
         Material Finish(int id){
             if(finishes[id])return finishes[id];
+            if(id==15)return finishes[id]=Own(new Material(glass));
             if(id==16)return glass;
             if(id==17)return metal;
             if(id==18)return light;
@@ -122,6 +131,10 @@ namespace RailSim
                 print=Own(new Material(Resources.Load<Shader>("StationType")));
                 print.mainTexture=font.material.mainTexture;
                 for(int i=0;i<cars.Length;i++)cars[i]=Build(i);
+                typhon=Resources.Load<AudioClip>("Typhon431");
+                whistle=Resources.Load<AudioClip>("Whistle431");
+                signal=root.gameObject.AddComponent<AudioSource>();
+                signal.playOnAwake=false;signal.spatialBlend=0;
                 motors=Motor.gameObject.AddComponent<AudioSource>();
                 motors.playOnAwake=false;motors.spatialBlend=.45f;motors.minDistance=12;motors.maxDistance=100;
                 motors.loop=true;
@@ -237,7 +250,7 @@ namespace RailSim
                 c.link[2*j+1].localScale=new Vector3(1,1,scale);
             }
         }
-        internal void Present(RailRoute rail,float s,FleetDrive35 r,float door,Vector3 eye,bool ultra,bool cabin,bool dome,bool lamps,bool wipers,Klub53 safety,bool audible){
+        internal void Present(RailRoute rail,float s,FleetDrive35 r,float door,Vector3 eye,bool ultra,bool cabin,bool dome,bool lamps,Klub53 safety,bool audible){
             if(dome||cabWasLit){
                 var pos=Active.body.position;
                 var lighting=new Vector4(pos.x,pos.y,pos.z,dome?1:0);
@@ -245,7 +258,7 @@ namespace RailSim
                 foreach(var m in finishes)if(m)m.SetVector(CabLight,lighting);
             }
             cabWasLit=dome;
-            sweep=wipers?Mathf.Repeat(sweep+Time.deltaTime,1.35f):0;
+            if(!audible&&signal.isPlaying)signal.Stop();
             bool tailFirst=r.Direction<0;
             for(int i=0;i<cars.Length;i++){
                 var c=cars[i];float at=i==0?s:s-plan.Offset(i-1),sign=c.flip?-1:1;
@@ -296,10 +309,10 @@ namespace RailSim
             c.needle[1].localRotation=Quaternion.AngleAxis(123-126*(1-.38f*cylinder),axis);
             c.needle[2].localRotation=Quaternion.AngleAxis(120-126*(1-.38f*r.Brake),axis);
             c.needle[3].localRotation=Quaternion.AngleAxis(3-175*cylinder,axis);
-            c.power.localRotation=Quaternion.Euler(14-Ed301.Notch(r.Power)*8,0,0);
-            c.brake.localRotation=Quaternion.Euler(0,79*r.Brake-19,0);
+            c.power.localRotation=Quaternion.Euler(Ed301.PowerAngle(r.Power),0,0);
+            c.brake.localRotation=Quaternion.Euler(0,Ed301.BrakeAngle(r.Brake),0);
             c.reverse.localRotation=Quaternion.Euler(0,55*r.Direction*(c.flip?-1:1),0);
-            float angle=sweep==0?0:26*(1-Mathf.Cos(sweep*4.6542f));
+            float angle=25.5f*(1-Mathf.Cos(sweep*Mathf.PI*2));
             for(int i=0;i<2;i++)c.wipe[i].localRotation=Quaternion.AngleAxis(i==0?angle:-angle,new Vector3(0,.242f,.97f));
             if(c!=Active||Time.unscaledTime<nextText)return;
             nextText=Time.unscaledTime+.099f;
@@ -319,34 +332,134 @@ namespace RailSim
                 case FleetView35.Collector40:t=Motor;p=new Vector3(3.49f,6.82f,1.26f);yaw-=49;angle=18;eye.fieldOfView=55;break;
                 default:return false;
             }
+            if(view==FleetView35.Cab&&closeUp!=0){
+                Vector3 aim=panelAim;
+                bool low=aim.y<.94f;
+                Vector3 from=aim+(low?new Vector3(0,.405f,-.235f):new Vector3(0,.151f,-.353f));
+                eye.nearClipPlane=.016f;
+                eye.fieldOfView=low?42:46;
+                eye.transform.SetPositionAndRotation(t.TransformPoint(from),t.rotation*Quaternion.LookRotation(aim+Vector3.up*.034f-from));
+                return true;
+            }
             eye.nearClipPlane=.033f;
             eye.transform.SetPositionAndRotation(t.TransformPoint(p),t.rotation*Quaternion.Euler(angle+pitch,yaw,0));return true;
         }
         internal void Switch(FleetDrive35 r){
-            if(r.SwitchEdCab())nextText=0;
+            if(r.SwitchEdCab()){nextText=0;Cancel();}
         }
         internal bool Rear=>drive.EdRearCab;
-        internal void Cancel(){touch=-99;}
+        const float TapWindow=.29f;
+        int closeUp,zone,lastZone,pending=-1;
+        float expires,pressed;
+        bool dragged;
+        Vector2 down,lastTap,previous;
+        Vector3 panelAim,hitAim;
+        internal void Cancel(){
+            touch=-99;lastZone=closeUp=0;pending=-1;
+        }
+        internal void TickCab(FleetHost35 host,float dt){
+            bool driving=host.Page==FleetPage35.Driving;
+            if(!driving||!host.CabR4||host.Walk.Active||host.Rider.Active)Cancel();
+            else if(lastZone!=0&&Time.unscaledTime>expires){
+                Flush(host);
+            }
+            var owner=host.Owner;
+            filmTime+=dt;
+            wet=Mathf.MoveTowards(wet,Mathf.Clamp01(owner.CabPrecip39),dt*(owner.CabPrecip39>wet?.52f:.12f));
+            ice=Mathf.MoveTowards(ice,owner.CabSnow39?1:0,dt*1.6f);
+            if(dt>0&&(owner.WipersActive||sweep>0)){
+                sweep+=dt/1.35f;
+                if(sweep>=1){sweep=owner.WipersActive?sweep-1:0;rewet=0;}
+            }else rewet=Mathf.Min(1,rewet+dt*.56f);
+            finishes[15].SetVector("_Weather431",new Vector4(wet,ice,filmTime,sweep>0?sweep:1+rewet));
+        }
+        // Hit-test in desk coordinates, including blank areas between buttons.
+        static int Panel(Vector3 o,Vector3 d,int key,out Vector3 aim){
+            aim=Vector3.zero;
+            if(key==10||key==12){aim=new Vector3(.410f,.895f,.073f);return 1;}
+            if(key==11){aim=new Vector3(1.24f,.916f,-.06f);return 2;}
+            if(d.y<-.001f){
+                float t=(.886f-o.y)/d.y;
+                Vector3 h=o+d*t;
+                if(t>0&&h.z>-.23f&&h.z<.207f&&h.x>-.23f&&h.x<1.53f){
+                    if(h.x>.745f&&h.x<1.126f){aim=new Vector3(.946f,.886f,.078f);return 3;}
+                    if(h.x>=1.126f){aim=new Vector3(1.24f,.916f,-.06f);return 2;}
+                    if(h.x>.235f){aim=new Vector3(.410f,.895f,.073f);return 1;}
+                    aim=new Vector3(.03f,.886f,0);return 4;
+                }
+            }
+            if(d.z<=.001f)return 0;
+            float depth=(.293f-o.z)/d.z;
+            Vector3 p=o+d*depth;
+            if(depth<=0||p.y<.84f||p.y>1.19f||p.x< -1.5f||p.x>1.56f)return 0;
+            float x=p.x;
+            aim=new Vector3(x,1.025f,.293f);
+            if(x<-.36f){aim.x=Mathf.Clamp(x,-1.23f,-.56f);return 5;}
+            if(x<0){aim.x=-.13f;aim.z=.014f;return 6;}
+            if(x<.275f){aim.x=.146f;aim.z=.246f;return 7;}
+            if(x<.41f){aim.x=.343f;return 8;}
+            if(x<.665f){aim.x=.533f;return 9;}
+            if(x<.93f){aim.x=.800f;return 10;}
+            if(x<1.09f){aim.x=.993f;return 11;}
+            aim.x=1.285f;aim.z=.197f;return 12;
+        }
+        void Flush(FleetHost35 host){
+            int action=pending;
+            pending=-1;lastZone=0;
+            if(action>=0&&!host.Run.Observer39)Activate(host,action);
+        }
         internal bool Pointer(FleetHost35 host,Camera eye,int id,Vector2 p,TouchPhase phase){
             var r=host.Run;
             if(phase==TouchPhase.Began){
-                if(touch!=-99||r.Observer39||host.Walk.Active||host.Page!=FleetPage35.Driving)return false;
+                if(touch!=-99||host.Walk.Active||host.Page!=FleetPage35.Driving)return false;
                 var ray=eye.ScreenPointToRay(p);var t=Active.body;
                 var o=t.InverseTransformPoint(ray.origin);var d=t.InverseTransformDirection(ray.direction);
                 control=Ed301.Project(o.x,o.y,o.z,d.x,d.y,d.z,r.Power,r.Brake);
-                if(control<0)return false;
-                touch=id;start=p.y;value=control==10?r.Power:r.Brake;return true;
+                zone=Panel(o-Active.desk.localPosition,d,control,out hitAim);
+                if(closeUp!=0)zone=closeUp;
+                if(zone==0&&control<0)return false;
+                if(zone==0){
+                    zone=20+control;
+                    hitAim=o-Active.desk.localPosition+d*((Ed301.Floor+.90f-o.y)/Mathf.Min(-.01f,d.y));
+                }
+                // A second finger-down within the interval reserves the tap
+                // until release, even if the second tap ends a little later.
+                if(lastZone==zone&&Time.unscaledTime<=expires&&(p-lastTap).magnitude<Screen.height*.069f)
+                    expires=Time.unscaledTime+.26f;
+                touch=id;start=p.y;value=control==10?r.Power:r.Brake;
+                pressed=Time.unscaledTime;down=previous=p;dragged=false;
+                return true;
             }
             if(touch!=id||touch==-99)return false;
-            if(phase==TouchPhase.Canceled){Cancel();return true;}
+            if(phase==TouchPhase.Canceled){touch=-99;lastZone=0;pending=-1;return true;}
             float delta=(p.y-start)/Screen.height;
-            if(control==10||control==11){
-                float f=Mathf.Clamp01(value+delta*3.5f);
-                if(control==10)r.SetPower(Ed301.Notch(f)/5f);else r.SetBrake(f);
+            if((p-down).magnitude>Mathf.Max(8,Screen.height*.016f))dragged=true;
+            if(dragged){
+                pending=-1;lastZone=0;
+                if((control==10||control==11)&&!r.Observer39){
+                    float f=Mathf.Clamp01(value+delta*3.5f);
+                    if(control==10)r.SetPower(Ed301.Notch(f)/5f);else r.SetBrake(f);
+                }else if(closeUp==0)host.Look((p-previous)*(720f/Screen.height));
+                previous=p;
             }
-            if(phase==TouchPhase.Ended){
-                Cancel();
-                if(Mathf.Abs(delta)>.043f)return true;
+            if(phase!=TouchPhase.Ended)return true;
+            touch=-99;
+            if(dragged)return true;
+            float now=Time.unscaledTime;
+            if(lastZone==zone&&now<=expires&&(p-lastTap).magnitude<Screen.height*.069f){
+                pending=-1;lastZone=0;
+                if(closeUp!=0)closeUp=0;
+                else {closeUp=zone;panelAim=hitAim;}
+                return true;
+            }
+            Flush(host);
+            if(r.Observer39)control=-1;
+            if(now-pressed>.37f){Activate(host,control);return true;}
+            lastZone=zone;lastTap=p;expires=now+TapWindow;pending=control;
+            return true;
+        }
+        void Activate(FleetHost35 host,int control){
+                var r=host.Run;
                 switch(control){
                     case 0:if(r.DoorsLocked)r.ToggleDoor();break;
                     case 1:if(!r.DoorsLocked)r.ToggleDoor();break;
@@ -362,8 +475,6 @@ namespace RailSim
                     case 9:Switch(r);break;
                     case 12:host.Reverse();break;
                 }
-            }
-            return true;
         }
     }
 }
