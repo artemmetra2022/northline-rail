@@ -180,8 +180,21 @@ namespace RailSim
 
         static void PresentationPolicy()
         {
+            var rear61=new RearWindow61();
+            rear61.Follow(1500,200,false,false);
+            Require(rear61.Behind(800)==500,"rear starts at tail");
+            rear61.Follow(1490,200,false,false);
+            Require(rear61.Sign==1&&rear61.Reserve==0,"short station correction");
+            rear61.Follow(1400,200,false,false);
+            Require(rear61.Sign==1&&rear61.Reserve>0,"preload reverse");
+            rear61.Follow(1349,200,false,false);
+            Require(rear61.Sign==-1&&rear61.Behind(2000)>500,"reverse run");
+            rear61.Follow(1349,200,false,true);
+            Require(rear61.Behind(2000)==0,"free camera");
+            rear61.Reset();rear61.Follow(2000,200,false,false);rear61.Follow(2000,200,true,false);
+            Require(rear61.Sign==-1,"terminal swap");
             Require(RenderBudget.ValidRate(56)==60 && RenderBudget.NextRate(30)==60 &&
-                RenderBudget.NextRate(60)==120 && RenderBudget.NextRate(120)==30 &&
+                RenderBudget.NextRate(60)==90 && RenderBudget.NextRate(90)==120 && RenderBudget.ValidRate(90)==90 && RenderBudget.NextRate(120)==30 &&
                 Trip.StepSeconds==.02f,"Frame cap altered physics");
             foreach(bool ultra in new[] {true,false})
             {

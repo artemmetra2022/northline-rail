@@ -344,6 +344,7 @@ namespace RailSim
             float t = (Time.time - Time.fixedTime) / Time.fixedDeltaTime;
             float metres = Page == ScreenMode.Running ? Mathf.Lerp(previousPosition, Run.Position, t) : Run.Position;
             if(Rider.Active)Rider.Step(Page==ScreenMode.Running);
+            world.Follow61(metres,RollingStock.TrainLength,Run.Return39,!IsCab||Walk.Active||Rider.Active||Mathf.Abs(yaw)>70||Page==ScreenMode.Result);
             world.CameraFocus39=Rider.Active?consist.CoachCentre48(metres,Rider.Path.Car+1)+Rider.Path.Z:Walk.Active?Walk.Path.S:Extended39?cinema39.StreamChain(metres,(Lens39)((int)view-5)):metres;
             if (Page == ScreenMode.Running || Page == ScreenMode.Result || Page==ScreenMode.Paused)
             {

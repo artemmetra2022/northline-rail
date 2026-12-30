@@ -28,7 +28,7 @@ namespace RailSim
             Item(112,"Целевая частота",game.FrameCap+" FPS",game.CycleFrameCap);
             Item(165,"Автоподстройка",game.Adaptive?"Включена":"Выключена",game.ToggleAdaptive);
             Item(218,"Счётчик FPS",game.ShowLiveFPS?"На экране":"Скрыт",game.ToggleLiveFPS34);
-            Label(p,"Предел нагрузки: "+game.BudgetName+"  ·  физика: 50 Гц",14,271,532,26,17,Amber,false,Center);
+            Label(p,"Предел нагрузки: "+game.BudgetName+"  ·  пауза 30 FPS",14,271,532,26,17,Amber,false,Center);
             pacingLabel34=Label(p,game.PacingNote,12,297,536,23,16,Muted,false,Center);
             Key(p,"Камера и видимость",22,322,253,72,()=>{viewSettings39=true;Rebuild();},Panel,Sea,19);
             Key(p,"Экран и 120 Гц",285,322,250,72,()=>{screenDetails34=true;Rebuild();},Panel,Sea,20);
@@ -53,7 +53,7 @@ namespace RailSim
             Label(p,"Долгий рейс",12,5,536,52,32,Frost,true,Center);
             Label(p,"Каждые 10 с с запуска игры, по всем рейсам.\nПаузы и сравнительный тест исключены.",12,60,536,55,17,Muted,false,Center);
             Box(p,15,126,530,320,Ink);
-            var report=Label(p,game.History59(false),25,132,510,308,17,Frost);
+            var report=Label(p,game.History59(false),25,132,510,308,16,Frost);
             report.lineSpacing=1.12f;
             Label(p,"Нагрев Android от 0 до 6. Прочерк — нет данных.\nЧастота экрана и настройки указаны на конец интервала.\nВ отчёте — до 30 минут активной игры.",10,451,540,95,16,Muted,false,Center);
             Key(p,"Назад",22,611,166,60,()=>TryCloseGraphics(),Slate,Frost,20);

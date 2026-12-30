@@ -154,7 +154,7 @@ namespace RailSim {
                 a.localRotation=Quaternion.LookRotation(new Vector3(0,rise,sign*reach*(upper?-1:1)));
             }
         }
-        internal void Present(Func<float,TrackPose> track,float s,bool inCab,bool rear,bool lights,bool dome,
+        internal void Present(Func<float,TrackPose> track,float s,Vector3 eye61,bool inCab,bool rear,bool lights,bool dome,
             bool wipers,float dt,float rain,bool snow,float a,float b){
             for(int i=0;i<2;i++){
                 var u=sections[i];bool back=i!=0,inside=inCab&&rear==back;
@@ -169,6 +169,7 @@ namespace RailSim {
                 for(int j=0;j<2;j++){
                     int k=1+j*4;
                     Pose(u.part[k],track,centre+sign*(j==0?HalfBase:-HalfBase),1.4945f,back);
+                    if(inside||(u.body.position-eye61).sqrMagnitude>10000)continue;
                     var spin=Quaternion.AngleAxis(sign*s*Mathf.Rad2Deg/.625f,Vector3.right);
                     u.part[k+1].localRotation=u.part[k+2].localRotation=spin;
                 }
@@ -177,7 +178,7 @@ namespace RailSim {
                 u.live=h.InContact&&(back?run.PantographBCommand:run.PantographACommand);
                 u.contact=u.body.TransformPoint(new Vector3(sign*h.X,h.Y,Shoe));
                 Collector(u,Mathf.Lerp(5.035f,h.WirePresent?h.Y:6.089f,travel));
-                u.pane.Advance(dt,rain,snow,wipers&&back==rear);
+                if(inside)u.pane.Advance(dt,rain,snow,wipers&&back==rear);
                 if(inside)Desk(u,back,lights,dome,wipers);
             }
         }

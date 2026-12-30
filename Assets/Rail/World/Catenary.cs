@@ -76,6 +76,14 @@ namespace RailSim
             float distance=Mathf.Abs(post);
             float target=left ? -contact : contact;
             float source=target>=0 ? .30f : -.30f;
+            if(mesh.lowWire61){
+                mesh.Frame(frame);
+                var steel=SceneryMesh.Paint(0x696C69,SceneryMesh.Steel);
+                mesh.Box(post,3.8f,0,.25f,8.9f,.25f,SceneryMesh.Paint(0x858681,SceneryMesh.Stone));
+                mesh.Box((post+contact)*.5f,7.37f,0,Mathf.Abs(post-contact)+.22f,.095f,.095f,steel);
+                mesh.Box(contact,6.74f,0,.055f,1.28f,.055f,steel);
+                return;
+            }
             Pole.Place(mesh,Matrix4x4.TRS(frame.Position+axis*(distance-3.5f),rotation,Vector3.one));
             // Fit only the arm between the anchor and the wire, leaving the mast at its true width.
             float scale=(distance-target)/(3.5f-source);

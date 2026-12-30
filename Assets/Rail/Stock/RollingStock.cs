@@ -53,6 +53,7 @@ namespace RailSim
             public DetailPart[] Parts;
             public float HalfLength;
             public int Detail = -1;
+            public bool spin61=true;
             public Transform[] Leaf;
         }
 
@@ -117,6 +118,7 @@ namespace RailSim
                 var edge = new Vector3(Mathf.Max(0, Mathf.Abs(p.x) - 2f),
                     Mathf.Max(0, Mathf.Abs(p.y - 3f) - 3.2f),
                     Mathf.Max(0, Mathf.Abs(p.z) - v.HalfLength));
+                v.spin61=edge.sqrMagnitude<10000;
                 int next = VisualPlan.StockDetail(edge.magnitude, v.Detail, ultra,activePressure);
                 if (next == v.Detail) continue;
                 foreach (DetailPart part in v.Parts)
@@ -187,11 +189,13 @@ namespace RailSim
 
                 // Keep the frame on the chord while each bogie follows its own tangent.
                 // Distance drives rotation so pausing and reversing are frame-rate independent.
-                Quaternion spin = WheelSpin(metres, vehicle.WheelRadius);
+                bool animate61=vehicle.spin61&&vehicle.Root.gameObject.activeInHierarchy;
+                Quaternion spin = animate61?WheelSpin(metres, vehicle.WheelRadius):Quaternion.identity;
                 for (int i = 0; i < vehicle.Bogies.Length; i++)
                 {
                     TrackPose pivot = i == 0 ? front : i == vehicle.Bogies.Length - 1 ? rear : route.At(centre);
                     vehicle.Bogies[i].SetPositionAndRotation(pivot.Position, pivot.Rotation);
+                    if(!animate61)continue;
                     vehicle.Axles[i * 2].localRotation = spin;
                     vehicle.Axles[i * 2 + 1].localRotation = spin;
                 }

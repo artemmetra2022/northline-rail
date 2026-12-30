@@ -164,10 +164,10 @@ namespace RailSim
             if(current<=1&&current>=0)b+=24;else if(current==2)b-=24;
             return distance<=a?0:distance<=b?1:2;
         }
-        internal void Update(float metres,bool ultra,int pressure=0)
+        internal void Update(float metres,bool ultra,int pressure=0,RearWindow61 rear=null)
         {
             bool changed=!haveMode||lastUltra!=ultra||lastPressure!=pressure;
-            foreach(var batch in batches)Set(batch,Level(Mathf.Abs(metres-(batch.Start+50)),ultra,pressure,changed?-1:batch.Level));
+            foreach(var batch in batches)if(rear==null||rear.Behind(batch.Start+50)<550)Set(batch,Level(Mathf.Abs(metres-(batch.Start+50)),ultra,pressure,changed?-1:batch.Level));
             haveMode=true;lastUltra=ultra;lastPressure=pressure;
         }
         internal void Dispose(){batches.Clear();scan=null;}

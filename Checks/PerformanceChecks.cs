@@ -73,18 +73,18 @@ namespace RailSim
             {
                 var baseline=new Trip(j);int n=0;while(!baseline.Finished && n<38000){Pilot(baseline,n++);baseline.Step();}
                 var gold=baseline.Snapshot();C(baseline.State==RunState.Complete,"baseline did not complete");
-                foreach(int hz in new[]{30,60,120})foreach(bool stress in new[]{false,true})
+                foreach(int hz in new[]{30,60,90,120})foreach(bool stress in new[]{false,true})
                 {
-                    var t=new Trip(j);var gov=new LoadGovernor();gov.Configure(true,hz,120);int frames=0,step=0,tick600=0;
+                    var t=new Trip(j);var gov=new LoadGovernor();gov.Configure(true,hz,hz);int frames=0,step=0,tick1800=0;
                     var m=new PerformanceMeter();double wall=0;bool sawAdaptive=false;int reloadAt=900;
                     while(step<n)
                     {
-                        // Rational 600 Hz timeline; no render callback is allowed to perform a simulation Step.
-                        int dt600=(600/hz)*(stress && frames/(hz*28)%2==1?2:1);tick600+=dt600;
-                        wall+=dt600/600.0;double dt=m.Frame(wall);gov.Frame(dt);sawAdaptive|=gov.Pressure>0;
-                        while(tick600>=12&&step<n)
+                        // Rational 1800 Hz timeline; no render callback is allowed to perform a simulation Step.
+                        int dt1800=(1800/hz)*(stress && frames/(hz*28)%2==1?2:1);tick1800+=dt1800;
+                        wall+=dt1800/1800.0;double dt=m.Frame(wall);gov.Frame(dt);sawAdaptive|=gov.Pressure>0;
+                        while(tick1800>=36&&step<n)
                         {
-                            tick600-=12;Pilot(t,step++);t.Step();
+                            tick1800-=36;Pilot(t,step++);t.Step();
                             if(step==reloadAt && !t.Finished)
                             {
                                 var rec=new RunRecord{Trip=t.Snapshot(),View=new ViewSnapshot{Ultra=true,FrameCap=hz}};
@@ -101,7 +101,7 @@ namespace RailSim
                     steps+=step;runs++;
                 }
             }
-            Console.WriteLine($"PASS: {runs} full independent 30/60/120 × normal/stress × five journey replays, {steps} fixed 50 Hz steps, {reloads} codec reloads with 73 s simulated pause. Exact terminal snapshots/scores against continuous drives.");
+            Console.WriteLine($"PASS: {runs} full independent 30/60/90/120 × normal/stress × five journey replays, {steps} fixed 50 Hz steps, {reloads} codec reloads with 73 s simulated pause. Exact terminal snapshots/scores against continuous drives.");
         }
         internal static void Run(){Windows();Hysteresis();Replays();Console.WriteLine($"PASS: {count} performance/state assertions (prescribed pacing, NOT measured Android FPS).");}
     }

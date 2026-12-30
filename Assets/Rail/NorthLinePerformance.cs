@@ -28,7 +28,24 @@ namespace RailSim
         public bool Adaptive{get;private set;}
         public int RenderPressure=>governor.Pressure;
         readonly MobileDisplay screenRequest34=new MobileDisplay();
-        void ApplyDisplay34(){screenRequest34.Apply(FrameCap);}
+        int requested61=-1,heatLimit61=120;
+        float nextHeat61,coolSince61=-1;
+        int ActiveCap61=>Adaptive?Math.Min(FrameCap,heatLimit61):FrameCap;
+        void ApplyDisplay34(){requested61=ActiveCap61;screenRequest34.Apply(requested61);}
+        internal void Energy61(bool driving){
+            float now=Time.realtimeSinceStartup;
+            if(now>=nextHeat61){
+                nextHeat61=now+3;
+                int heat=screenRequest34.State.ThermalStatus;
+                int target=heat>=4?30:heat>=3?60:120;
+                if(target<=heatLimit61){heatLimit61=target;coolSince61=-1;}
+                else if(coolSince61<0)coolSince61=now;
+                else if(now-coolSince61>=45){heatLimit61=target;coolSince61=-1;}
+            }
+            if(requested61!=ActiveCap61){ApplyDisplay34();ResetPerformance();}
+            int fps=driving&&!unfocused&&!suspended?ActiveCap61:30;
+            if(Application.targetFrameRate!=fps)Application.targetFrameRate=fps;
+        }
         void DisplayForeground34(){screenRequest34.SetForeground(!unfocused&&!suspended);}
         static double UnityReportedHz34()
         {
@@ -82,7 +99,7 @@ namespace RailSim
         void ResetPerformance()
         {
             displayHz=ReportedCadence34();nextDisplayPoll=Time.realtimeSinceStartupAsDouble+3;
-            governor.Configure(Adaptive,FrameCap,displayHz);meter.Boundary(true);ClearLive34();
+            governor.Configure(Adaptive,ActiveCap61,displayHz);meter.Boundary(true);ClearLive34();
             sky.Apply(Ultra,0);
         }
         void StopPerformance(bool clear=false){SuspendTest57();ClearLive34();meter.Boundary(clear);governor.BreakEvidence();}
@@ -95,7 +112,7 @@ namespace RailSim
         }
         void PollPerformance()
         {
-            screenRequest34.Poll();
+            Energy61(Page==ScreenMode.Running);screenRequest34.Poll();
             if(Page!=ScreenMode.Running || unfocused || suspended)return;
             double now=Time.realtimeSinceStartupAsDouble;
             CheckCadence59(now);
@@ -168,7 +185,7 @@ namespace RailSim
         struct Interval59 {
             public Sample57 sample;
             public double seconds,hz;
-            public float position,scale;
+            public float position,scale,battery;
             public int thermal,cap,pressure;
             public bool? saving;
             public string Describe(){
@@ -192,7 +209,7 @@ namespace RailSim
             var state=screenRequest34.State;
             var v=new Interval59{sample=bucket59,seconds=active59,hz=ReportedCadence34(),
                 position=at,scale=sky.BaseScale59,thermal=state.ThermalStatus,
-                cap=FrameCap,pressure=RenderPressure,saving=state.PowerSave};
+                battery=SystemInfo.batteryLevel,cap=ActiveCap61,pressure=RenderPressure,saving=state.PowerSave};
             if(windows59==0)first59=v;
             if(windows59==0||bucket59.Fps<low59.sample.Fps)low59=v;
             history59[windows59++%history59.Length]=v;
@@ -202,6 +219,8 @@ namespace RailSim
             if(windows59==0)return "Идите в рейс на 10 секунд для первого замера.";
             var b=new System.Text.StringBuilder();
             if(full)b.AppendLine(SystemInfo.deviceModel);
+            var pct=history59[(windows59-1)%history59.Length].battery;
+            if(first59.battery>=0&&pct>=0)b.AppendLine($"Заряд {first59.battery*100:0}% → {pct*100:0}%   ·   расход {(first59.battery-pct)*100:0.#} п.п.");
             b.AppendLine("Начало сеанса").AppendLine(first59.Describe()).AppendLine();
             b.AppendLine("Последний замер").AppendLine(history59[(windows59-1)%history59.Length].Describe()).AppendLine();
             b.AppendLine("Самые медленные 10 секунд").AppendLine(low59.Describe());
@@ -209,7 +228,7 @@ namespace RailSim
                 b.AppendLine("Журнал за последние 30 минут. Статус нагрева Android от 0 до 6.");
                 for(int i=Math.Max(0,windows59-history59.Length);i<windows59;i++){
                     var row=history59[i%history59.Length];
-                    b.AppendLine(row.Describe()).AppendLine($"Ступень {row.pressure}   пик {row.sample.worst:0.0} мс   >33 мс {row.sample.slow}/{row.sample.frames}");
+                    b.AppendLine(row.Describe()).AppendLine((row.battery>=0?$"Заряд {row.battery*100:0}%   ":"")+$"Ступень {row.pressure}   пик {row.sample.worst:0.0} мс   >33 мс {row.sample.slow}/{row.sample.frames}");
                 }
             }
             return b.ToString();
@@ -298,7 +317,7 @@ namespace RailSim
         }
         public string ProfileName=>Ultra?"Ультра":"Стандарт";
         public string BudgetName=>RenderPressure==0?"Полный":RenderPressure==1?"Умеренный":"Бережный";
-        public string PacingNote{get{double h=ReportedCadence34();return h>1?$"ОС: {h:0.##} Гц  ·  расчётный ритм {LoadGovernor.DisplayCadence(FrameCap,h):0.##} FPS":"Ритм дисплея не определён";}}
+        public string PacingNote{get{double h=ReportedCadence34();return h>1?$"ОС: {h:0.##} Гц  ·  расчётный ритм {LoadGovernor.DisplayCadence(ActiveCap61,h):0.##} FPS":"Ритм дисплея не определён";}}
         static string Percent(TimingStats s,int p)=>s.Count<(p==95?20:100)?"—":(p==95?s.P95:s.P99).ToString("0.0");
         public string PerformanceSummary
         {

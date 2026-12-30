@@ -91,8 +91,8 @@ namespace RailSim {
  internal void Present(Func<float,TrackPose> track,float centre,float rollMetres,Vector3 eye,bool ultra,float pantoA,float pantoB){
   if(disposed)return;
   for(int i=0;i<2;i++){bool rear=i==1;var s=sections[i];float along=SectionChain(centre,rear);var pose=SectionPose(track,centre,rear);pose.Apply(s.Body);
-   var spin=RollingStock.WheelSpin(rollMetres,TreadRadius);
-   for(int k=0;k<3;k++){float d=k==0?TruckSpan:k==1?(rear?-.006975f:.006975f):-TruckSpan;Chord(track,along+d,WheelSpan).Apply(s.Trucks[k].Node);s.Wheels[2*k].Node.localRotation=spin;s.Wheels[2*k+1].Node.localRotation=spin;}
+   bool animate61=selectedCab!=i&&(pose.Centre-eye).sqrMagnitude<10000;var spin=animate61?RollingStock.WheelSpin(rollMetres,TreadRadius):Quaternion.identity;
+   for(int k=0;k<3;k++){float d=k==0?TruckSpan:k==1?(rear?-.006975f:.006975f):-TruckSpan;Chord(track,along+d,WheelSpan).Apply(s.Trucks[k].Node);if(!animate61)continue;s.Wheels[2*k].Node.localRotation=spin;s.Wheels[2*k+1].Node.localRotation=spin;}
    var sample=Sample(pose,track,along,rear,rear?pantoB:pantoA);s.Shoe.Node.localPosition=new Vector3(0,sample.Top,rear?-ShoeZ:ShoeZ);s.Lift.SetHeight(sample.Top);
    Vector3 point=pose.Centre+pose.Rotation*new Vector3(sample.X,sample.WireBelow,rear?-ShoeZ:ShoeZ);
    if(rear)PointB=point;else PointA=point;
@@ -101,7 +101,7 @@ namespace RailSim {
   }
   
  }
- static void SetLevel(Section s,int lod){if(lod==s.Level)return;s.Level=lod;var all=new[]{s.Hull,s.Base,s.Shoe,s.White,s.Red};var sh=lod<2?ShadowCastingMode.On:ShadowCastingMode.Off;foreach(var p in all){p.Detail(lod);p.Renderer.shadowCastingMode=sh;}foreach(var p in s.Trucks){p.Detail(lod);p.Renderer.shadowCastingMode=sh;}foreach(var p in s.Wheels){p.Detail(lod);p.Renderer.shadowCastingMode=sh;}}
+ static void SetLevel(Section s,int lod){if(lod==s.Level)return;s.Level=lod;var all=new[]{s.Hull,s.Base,s.Shoe,s.White,s.Red};var sh=lod<2?ShadowCastingMode.On:ShadowCastingMode.Off;foreach(var p in all){p.Detail(lod);p.Renderer.shadowCastingMode=sh;}foreach(var p in s.Trucks){p.Detail(lod);p.Renderer.shadowCastingMode=sh;}foreach(var p in s.Wheels){p.Detail(lod);p.Renderer.shadowCastingMode=lod==0?sh:ShadowCastingMode.Off;}}
  internal void ShowCab38(bool show,bool rear,bool ultra,FleetDrive35 run,bool lamp,bool headlights,bool sweep,Aspect aspect,float dt,float rain39,bool snow39,Klub53 safety){
   int target=show?(rear?1:0):-1;
   if(target!=selectedCab){
@@ -113,7 +113,7 @@ namespace RailSim {
       s.Hull.Renderer.enabled=false;cab38.Visible(true);
     }else if(cab38!=null)cab38.Visible(false);
   }
-  cab38?.Film39(dt,rain39,snow39,sweep);
+  if(target>=0)cab38?.Film39(dt,rain39,snow39,sweep);
   if(target>=0){cab38.Detail(ultra);cab38.Values(run,lamp,headlights,sweep,aspect,rear,dt,safety);}
  }
  public void Dispose(){if(disposed)return;disposed=true;cab38?.Dispose();foreach(var s in sections){s.Lift?.Dispose();}foreach(var m in white)if(m)UnityEngine.Object.Destroy(m);foreach(var m in red)if(m)UnityEngine.Object.Destroy(m);if(root)UnityEngine.Object.Destroy(root.gameObject);}

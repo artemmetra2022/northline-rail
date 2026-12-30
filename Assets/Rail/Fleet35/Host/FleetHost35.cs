@@ -229,7 +229,7 @@ namespace RailSim
         }
         void SnapPrevious(){if(Run==null)return;SnapshotTraffic56();prevS=Run.Position;prevDoor=Run.DoorTravel;prevA=Run.PantographATravel;prevB=Run.PantographBTravel;prevOpp=Run.OpposingChain;prevOppDist=Run.OpposingDistance;}
         void Update(){
-            if(!active)return;ui.ReadInput();
+            if(!active)return;Owner.Energy61(Page==FleetPage35.Driving);ui.ReadInput();
             if(Page==FleetPage35.Pause)ui.RefreshDisplay34();
             if(Input.GetKeyDown(KeyCode.Escape)){if(ui.ClosePausePanel())return;
                 switch(Page){case FleetPage35.Depot:Leave();return;case FleetPage35.Confirm:Confirm(false);return;case FleetPage35.Result:ToDepot();return;default:if(Controls){ToggleControls();return;}Pause();return;}
@@ -357,7 +357,7 @@ namespace RailSim
             bool cabin=View==FleetView35.Cab||View==FleetView35.RearCab;
             if(IsFreight){
                 if(r.Diesel)tem.Present(DrivePath,s,r,pos,cabin,!Owner.Conditions.HeadOff,Owner.Conditions.CabOn,Page==FleetPage35.Driving,Owner.Sound);
-                else if(r.VL10)ten58.Present(DrivePath,s,cabin&&!Walk.Active&&!Rider.Active,Rear38,!Owner.Conditions.HeadOff,Owner.Conditions.CabOn,
+                else if(r.VL10)ten58.Present(DrivePath,s,pos,cabin&&!Walk.Active&&!Rider.Active,Rear38,!Owner.Conditions.HeadOff,Owner.Conditions.CabOn,
                     Owner.WipersActive,Page==FleetPage35.Driving?Mathf.Min(.1f,Time.unscaledDeltaTime):0,Owner.CabPrecip39,Owner.CabSnow39,a,b);
                 else {head.EastSiding=r.OnSiding;head.Present(DrivePath,s,s,pos,ultra,a,b);head.Headlights(!Owner.Conditions.HeadOff,r.RearDuty38);head.ShowCab38(cabin,View==FleetView35.RearCab,ultra,r,Owner.Conditions.CabOn,!Owner.Conditions.HeadOff,Owner.WipersActive,NextSignalR4(out _),Page==FleetPage35.Driving?Mathf.Min(.25f,Time.unscaledDeltaTime):0,Owner.CabPrecip39,Owner.CabSnow39,Safety);}
                 if(r.Rescue)PlaceRecovery(s);
@@ -390,6 +390,7 @@ namespace RailSim
             PresentTraffic56(pos,ultra,t);
             double path57=NorthLine.Clock57;NorthLine.traffic57=path57-ai57;
             if(Rider.Active)Rider.Step(Page==FleetPage35.Driving);
+            world.Follow61(s,ConsistLength,r.Return39,!cabin||Walk.Active||Rider.Active||Mathf.Abs(yaw)>70||Rear38&&!r.Return39);
             world.CameraFocus39=Rider.Active?(r.Ed?(Rider.Path.Car==0?s:s-r.Formation.Offset(Rider.Path.Car-1)):spacing.Centre(s,Rider.Path.Slot))+Rider.Path.Z:Walk.Active?Walk.Path.S:Extended39?cinema39.StreamChain(s,(Lens39)((int)View-6)):s;world.UpdateView(s,Owner.Ultra,false);
             NorthLine.world57=NorthLine.Clock57-path57;
             bool doorOpen=!r.DoorsLocked;

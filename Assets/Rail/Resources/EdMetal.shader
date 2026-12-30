@@ -4,6 +4,7 @@ Shader "RailSim/EdMetal301"
         _Atlas431("ED4M albedo", 2D) = "white" {}
         _Sky301("Linear horizon HDR", Cube) = "" {}
         _Relief301("Brushed steel normal", 2D) = "gray" {}
+        _Interior61("Cab lighting", Float) = 0
         _Glow("Emission", Float) = 0
     }
     SubShader {
@@ -27,7 +28,7 @@ Shader "RailSim/EdMetal301"
             TEXTURECUBE(_Sky301); SAMPLER(sampler_Sky301);
             TEXTURE2D(_Relief301); SAMPLER(sampler_Relief301);
             CBUFFER_START(UnityPerMaterial)
-            float _Glow;
+            float _Glow, _Interior61;
             float4 _CabLight301;
             CBUFFER_END
             struct V {float3 p:POSITION; half3 n:NORMAL; half4 c:COLOR; float2 uv:TEXCOORD0; UNITY_VERTEX_INPUT_INSTANCE_ID};
@@ -42,9 +43,13 @@ Shader "RailSim/EdMetal301"
                 half3 n=normalize(i.n),eye=GetWorldSpaceNormalizeViewDir(i.w);
                 n*=dot(eye,n)<0?-1:1;
                 Light sun=GetMainLight(TransformWorldToShadowCoord(i.w));
-                half3 direct=sun.color*sun.shadowAttenuation;
+                // The outer shell is hidden in the driver's view. Give the interior
+                // stable diffuse daylight instead of sampling moving cascade tiles.
+                half3 direct=sun.color*lerp(sun.shadowAttenuation,0.28h,_Interior61);
                 half day=(1-.94h*_NLAtmo.z-.55h*_NLAtmo.w)*(1-.37h*_NLAtmo.x);
-                half3 env=SAMPLE_TEXTURECUBE(_Sky301,sampler_Sky301,reflect(-eye,n)).rgb*day;
+                half3 env=half3(.13,.16,.19)*day;
+                UNITY_BRANCH if(dot(_WorldSpaceCameraPos-i.w,_WorldSpaceCameraPos-i.w)<22500)
+                    env=SAMPLE_TEXTURECUBE(_Sky301,sampler_Sky301,reflect(-eye,n)).rgb*day;
                 half f=pow(1-saturate(dot(n,eye)),4);
                 half3 tint=i.paint.rgb;
                 #ifndef UNITY_COLORSPACE_GAMMA

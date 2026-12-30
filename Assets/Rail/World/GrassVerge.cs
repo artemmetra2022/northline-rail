@@ -43,7 +43,7 @@ namespace RailSim
                 if(height<=0||height==fillHeight)return;
                 var scale=fill.localScale;scale.y=fillHeight=height;fill.localScale=scale;
             }
-            internal int chunk;
+            internal int chunk,chain;
             internal Patch(GameObject prefab,Transform parent){
                 var obj=Object.Instantiate(prefab,parent,false);
                 obj.SetActive(false);root=obj.transform;
@@ -78,6 +78,7 @@ namespace RailSim
             internal Mesh mesh;
             internal GameObject obj;
             internal bool active;
+            internal int density61;
             internal int row = int.MinValue;
         }
         readonly Field[] fields = new Field[Rows * 2];
@@ -92,7 +93,8 @@ namespace RailSim
         bool fieldNetwork;
         int settledCentre=int.MinValue,settledRadius,settledChunks;
 
-        void UpdateFields(float focus, JourneyId journey, bool ultra, int pressure,HashSet<int> loaded)
+        int lastBack61;
+        void UpdateFields(RearWindow61 rear,float focus, JourneyId journey, bool ultra, int pressure,HashSet<int> loaded)
         {
             int centre = Mathf.FloorToInt(focus / Step);
             // Keep a low-cost field beyond the modelled verges on Standard.
@@ -113,15 +115,15 @@ namespace RailSim
             // The network only adds chunks during a run. Keep updating wind and
             // fade uniforms above even when the rolling mesh window is complete.
             int chunks=network?loaded.Count:0;
-            if(centre==settledCentre&&radius==settledRadius&&chunks==settledChunks&&
+            if(centre==settledCentre&&lastBack61==(int)(rear.Behind(0)/Step)&&radius==settledRadius&&chunks==settledChunks&&
                journey==fieldJourney&&network==fieldNetwork)return;
-            settledCentre=int.MinValue;
+            lastBack61=(int)(rear.Behind(0)/Step);settledCentre=int.MinValue;
             int end=VegPlan.End(journey,network);
             foreach (var f in fields)
             {
                 if (f == null) continue;
                 if (fieldJourney != journey || fieldNetwork!=network) f.row = int.MinValue;
-                bool active = f.row >= centre-radius && f.row <= centre+radius;
+                bool active = f.row >= centre-radius && f.row <= centre+radius&&rear.Behind(f.row*Step)<300;
                 if (active != f.active){f.active=active;f.obj.SetActive(active);}
             }
             fieldJourney = journey;fieldNetwork=network;
@@ -129,7 +131,7 @@ namespace RailSim
             for (int n=0; n<=2*radius && budget>0; n++)
             {
                 int row = centre + (n%2==0 ? n/2 : -(n+1)/2);
-                if (row*Step < VegPlan.Start || row*Step >= end) continue;
+                if (rear.Behind(row*Step)>=300||row*Step < VegPlan.Start || row*Step >= end) continue;
                 if(network&&row*Step>=VegPlan.CoastEnd&&!loaded.Contains(Chunk(row*Step)))continue;
                 int first = ((row%Rows+Rows)%Rows)*2;
                 for (int j=0; j<2 && budget>0; j++)
@@ -148,8 +150,11 @@ namespace RailSim
                         renderer.sharedMaterial = blades;
                         renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                     }
-                    if (f.row == row) continue;
-                    BuildField(f.mesh, row*Step, j==0 ? -1 : 1, journey);
+                    float behind=rear.Behind(row*Step+Step*.5f);
+                    int density=behind<100?100:behind<200?70:35;
+                    if (f.row == row&&f.density61==density) continue;
+                    f.density61=density;
+                    BuildField(f.mesh, row*Step, j==0 ? -1 : 1, journey,density);
                     f.row = row;
                     if(!f.active){f.active=true;f.obj.SetActive(true);}
                     budget--;
@@ -220,7 +225,7 @@ namespace RailSim
             }
         }
 
-        void BuildField(Mesh mesh, int start, int side, JourneyId journey)
+        void BuildField(Mesh mesh, int start, int side, JourneyId journey,int density)
         {
             roots.Clear(); uv.Clear(); indices.Clear(); fieldCoords.Clear();
             var rng = new System.Random(unchecked(start*3917 + side*8317 + 177));
@@ -267,6 +272,7 @@ namespace RailSim
                         h*=Mathf.SmoothStep(0,1,depth/(8+Next()*16));
                     }
                     float angle = Next()*6.283185f;
+                    if(density<100&&Mathf.Repeat(angle*111.40846f,100f)>=density)continue;
                     Vector3 axis = new Vector3(Mathf.Cos(angle),0,Mathf.Sin(angle));
                     Vector3 cross = new Vector3(-axis.z,0,axis.x);
                     float spread = band<0 ? .145f : band==0 ? .19f : band==1 ? .35f : .52f;
@@ -382,7 +388,7 @@ namespace RailSim
                         continue;
                     }
                     if(patch==null)patch=patches[first+j]=new Patch(prefab,owner);
-                    patch.valid=true;patch.chunk=Chunk(d);
+                    patch.chain=d;patch.valid=true;patch.chunk=Chunk(d);
                     var pos=Countryside.Surface(route,x,d);
                     // On the branches the rows are spaced in projected chainage.
                     // Compensate along the tangent only, never across the track.
@@ -396,7 +402,7 @@ namespace RailSim
             previous=centre;service=journey;previousNetwork=network;
         }
 
-        internal void Update(float focus,Vector3 eye,JourneyId journey,bool ultra,int pressure,HashSet<int> loaded=null)
+        internal void Update(RearWindow61 rear,float focus,Vector3 eye,JourneyId journey,bool ultra,int pressure,HashSet<int> loaded=null)
         {
             bool network=loaded!=null;
             for(int pass=0;pass<2;pass++){
@@ -416,7 +422,7 @@ namespace RailSim
             midXL=Mathf.MoveTowards(midXL,pressure>=2?82:ultra?(full?208:156):112,dt*125);
             farXL=Mathf.MoveTowards(farXL,pressure>=2?128:ultra?(full?300:236):180,dt*165);
             extraWeight=Mathf.MoveTowards(extraWeight,full?1:0,dt*1.6f);
-            UpdateFields(focus,journey,ultra,pressure,loaded);
+            UpdateFields(rear,focus,journey,ultra,pressure,loaded);
             Shader.SetGlobalVector(Ranges,new Vector4(farRange,denseRange,tallRange,1+.22f*extraWeight));
             float reach=Mathf.Max(farRange,farXL)+12;
             foreach(var p in patches){
@@ -424,7 +430,10 @@ namespace RailSim
                 if(!p.valid||(network&&p.chunk>=VegPlan.CoastEnd&&!loaded.Contains(p.chunk))){
                     p.Show(false);continue;
                 }
+                float back=rear.Behind(p.chain);
+                if(back>=300){p.Show(false);continue;}
                 float d=(p.position-eye).magnitude;
+                if(back>100)d+=Mathf.SmoothStep(0,1,(back-100)/200)*105;
                 p.Show(d<reach);
                 if(d>=reach)continue;
                 float fill=.76f*extraWeight*Mathf.SmoothStep(0,1,(42f-d)/24f);

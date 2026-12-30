@@ -16,6 +16,7 @@ namespace RailSim
         readonly List<Mesh> owned;
         Vector3 origin, right, up, forward;
 
+        internal bool lowWire61;
         internal bool HasGeometry => vertices.Count!=0;
 
         internal SceneryMesh(List<Mesh> ownedMeshes,int capacity=18000)
@@ -132,6 +133,14 @@ namespace RailSim
         {
             var part = new GameObject(name, typeof(MeshFilter), typeof(MeshRenderer));
             part.transform.SetParent(parent, false);
+            var mesh=Take61(name);
+            part.GetComponent<MeshFilter>().sharedMesh = mesh;
+            var renderer = part.GetComponent<MeshRenderer>();
+            renderer.sharedMaterial = material;
+            renderer.shadowCastingMode = shadows ? ShadowCastingMode.On : ShadowCastingMode.Off;
+            return renderer;
+        }
+        internal Mesh Take61(string name){
             var mesh = new Mesh { name = name };
             owned.Add(mesh);
             if (vertices.Count > 65535)
@@ -141,15 +150,11 @@ namespace RailSim
             mesh.SetColors(colours);
             mesh.SetTriangles(indices, 0);
             mesh.UploadMeshData(true);
-            part.GetComponent<MeshFilter>().sharedMesh = mesh;
-            var renderer = part.GetComponent<MeshRenderer>();
-            renderer.sharedMaterial = material;
-            renderer.shadowCastingMode = shadows ? ShadowCastingMode.On : ShadowCastingMode.Off;
             vertices.Clear();
             normals.Clear();
             colours.Clear();
             indices.Clear();
-            return renderer;
+            return mesh;
         }
     }
 }

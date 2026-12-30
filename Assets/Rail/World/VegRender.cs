@@ -101,7 +101,7 @@ namespace RailSim
             }
             cache[chunk]=new Stand(dst,assets);
         }
-        internal void Update(float metres,Vector3 eye,JourneyId journey,bool ultra,int pressure=0,HashSet<int> networkChunks=null)
+        internal void Update(RearWindow61 rear,float metres,Vector3 eye,JourneyId journey,bool ultra,int pressure=0,HashSet<int> networkChunks=null)
         {
             if(!Ready)return;
             bool network=networkChunks!=null;
@@ -112,6 +112,8 @@ namespace RailSim
             int centre=VegPlan.Start+Mathf.FloorToInt((metres-VegPlan.Start)/VegPlan.Chunk)*VegPlan.Chunk;
             int range=ultra?1000:700;if(pressure>1)range-=200;range=ViewSettings39.Vegetation(range); // preserve the 100 m cache lattice
             int lo=Mathf.Max(VegPlan.Start,centre-range),hi=Mathf.Min(end-VegPlan.Chunk,centre+range);
+            while(lo<centre&&rear.Behind(lo+50)>=450)lo+=VegPlan.Chunk;
+            while(hi>centre&&rear.Behind(hi+50)>=450)hi-=VegPlan.Chunk;
             if(lo!=readyLo||hi!=readyHi){
                 readyLo=readyHi=-1;
                 // Warm-start current and immediately visible corridor after restore; two surrounding chunks per frame.
@@ -127,7 +129,7 @@ namespace RailSim
                     if(a>=lo&&a<=hi&&!cache.ContainsKey(a)){Add(a);budget--;}
                     if(budget>0&&b!=a&&b>=lo&&b<=hi&&!cache.ContainsKey(b)){Add(b);budget--;}
                 }
-                stale.Clear();foreach(var k in cache.Keys)if(k<lo-200||k>hi+200||k>=end)stale.Add(k);
+                stale.Clear();foreach(var k in cache.Keys)if(rear.Behind(k+50)>=450||k<lo-200||k>hi+200||k>=end)stale.Add(k);
                 foreach(int k in stale)cache.Remove(k);
                 if(budget>0){readyLo=lo;readyHi=hi;}
             }
@@ -154,6 +156,8 @@ namespace RailSim
                     foreach(var pose in stand.plants)
                     {
                         var p=pose.Plant;
+                        float behind=rear.Behind(p.D);
+                        if(behind>=400)continue;
                         var sq=(pose.Root-eye).sqrMagnitude;
                         if(sq>(range+140)*(range+140))continue;
                         float distance=Mathf.Sqrt(sq);
@@ -165,6 +169,7 @@ namespace RailSim
                             growth=Mathf.SmoothStep(0,1,(reach-distance)/(reach*.39f));
                         }
                         int l=VegPlan.Lod(distance/lodScale,ultra,p.Shrub,pressure);
+                        if(behind>100)l=Mathf.Max(l,behind>200?2:1);
                         var batch=draws[p.Species,l];
                         // Conservative tight bound of rotated mesh's horizontal extent (including wind).
                         var e=assets.Extents[p.Species,l];
@@ -173,6 +178,7 @@ namespace RailSim
                         if(cull&&!(shadows&&p.Species<5&&l==0)&&Outside(pose.Root,radius,bottom,top))continue;
                         Matrix4x4 matrix=pose.Matrix;
                         if(p.Shrub)matrix.m11*=growth;
+                        if(behind>350)matrix.m11*=Mathf.SmoothStep(0,1,(400-behind)/50);
                         var low=pose.Root+new Vector3(-radius,bottom,-radius);
                         var high=pose.Root+new Vector3(radius,top,radius);
                         var group=drawBounds[p.Species,l];

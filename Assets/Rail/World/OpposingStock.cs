@@ -66,7 +66,13 @@ namespace RailSim
                 for(int g=0;g<c.Parts.Length;g++)
                 {
                     var src=model.Parts[g];var f=far.Parts[g];if(src.Mesh.name!=f.Mesh.name)throw new InvalidDataException("Traffic LOD mismatch");
-                    string n=src.Mesh.name;var o=Child(n=="Body"||n.StartsWith("Door",StringComparison.Ordinal)?bodyParts:c.Detail,n);nodes.Add(n,o);
+                    string n=src.Mesh.name;
+                    if(n.StartsWith("CabInterior",StringComparison.OrdinalIgnoreCase)||
+                       n.StartsWith("Interior",StringComparison.OrdinalIgnoreCase)||
+                       n.StartsWith("Seat",StringComparison.OrdinalIgnoreCase)||
+                       n.StartsWith("Saloon",StringComparison.OrdinalIgnoreCase)||
+                       n.StartsWith("Dashboard",StringComparison.OrdinalIgnoreCase))continue;
+                    var o=Child(n=="Body"||n.StartsWith("Door",StringComparison.Ordinal)?bodyParts:c.Detail,n);nodes.Add(n,o);
                     var mf=o.gameObject.AddComponent<MeshFilter>();mf.sharedMesh=src.Mesh;
                     var mats=new Material[src.Materials.Length];for(int k=0;k<mats.Length;k++)mats[k]=finishes.TrafficFinish(src.Materials[k],loco);
                     var renderer=o.gameObject.AddComponent<MeshRenderer>();renderer.sharedMaterials=mats;
@@ -108,12 +114,16 @@ namespace RailSim
                 bool swap=level!=c.Level;
                 if(swap)
                 {
-                    // Only the distant BODY is merged. Retain animated wheelsets at all levels.
+                    // Wheel geometry remains visible at distance; only nearby axles spin.
                     c.Proxy.gameObject.SetActive(level==2);
                     bodyOwners[i].gameObject.SetActive(level<2);
                     if(level<2&&c.Collector!=null)c.Collector.Filter.sharedMesh=level==0?c.Collector.Mid:c.Collector.Far;
                     foreach(var part in c.Parts)
                     {
+                        if(part==null)continue;
+                        part.Renderer.shadowCastingMode=level==2||part.Wheel&&level>0?
+                            UnityEngine.Rendering.ShadowCastingMode.Off:UnityEngine.Rendering.ShadowCastingMode.On;
+                        part.Renderer.reflectionProbeUsage=level==0?UnityEngine.Rendering.ReflectionProbeUsage.Simple:UnityEngine.Rendering.ReflectionProbeUsage.Off;
                         part.Renderer.enabled=level<2||part.Wheel;
                         if(level==2&&part.Wheel)
                         {
@@ -136,6 +146,7 @@ namespace RailSim
                 for(int k=0;k<c.Trucks.Length;k++)
                 {
                     var fp=k==0?front:k==c.Trucks.Length-1?rear:p;c.Trucks[k].SetPositionAndRotation(fp.Position,fp.Rotation);
+                    if(dist>100||level==2)continue;
                     var spin=RollingStock.WheelSpin(centreArc,c.Radius);
                     c.Wheels[2*k].localRotation=spin;c.Wheels[2*k+1].localRotation=spin;
                 }

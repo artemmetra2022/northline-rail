@@ -146,7 +146,7 @@ namespace RailSim
                 // Keep nearby shadow casters and the full tail, including the 7.2 m siding.
                 // Skip only trains well behind the camera. Dispatch continues in FixedUpdate.
                 float behind=Mathf.Abs(head-tail)*.5f+245f;
-                trafficWanted56[i]=offset.sqrMagnitude<reach*reach &&
+                trafficWanted56[i]=world.VisibleTraffic61(head,tail)&&offset.sqrMagnitude<reach*reach &&
                     (Camera.allCamerasCount!=1||Vector3.Dot(offset,this.eye.transform.forward)>-behind);
             }
             foreach (var visual in trafficVisuals56)

@@ -123,6 +123,12 @@ namespace RailSim
             var t=Node(parent,id,x,y,z);var f=t.gameObject.AddComponent<MeshFilter>();
             var r=t.gameObject.AddComponent<MeshRenderer>();f.sharedMesh=kit[id];
             r.sharedMaterials=slots[id];
+            if(id=="desk"||id=="room"||parent.name=="desk"){
+                var block=new MaterialPropertyBlock();
+                block.SetFloat("_Interior61",1);
+                r.SetPropertyBlock(block);
+                r.shadowCastingMode=ShadowCastingMode.Off;
+            }
             if(id=="beams"||id=="tail"||id.StartsWith("g",StringComparison.Ordinal))
                 r.shadowCastingMode=ShadowCastingMode.Off;
             return t;
@@ -285,7 +291,7 @@ namespace RailSim
                         var rot=p.Rotation*(c.flip?Quaternion.Euler(0,180,0):Quaternion.identity);
                         float lift=Ed301.Radius(c.motor)-.251f;
                         c.bogie[k].SetPositionAndRotation(p.Position+rot*Vector3.up*lift,rot);
-                        for(int j=0;j<2;j++)
+                        if(distance<98)for(int j=0;j<2;j++)
                             c.axle[2*k+j].localRotation=Quaternion.AngleAxis(sign*s*Mathf.Rad2Deg/Ed301.Radius(c.motor),Vector3.right);
                     }
                     float opening=Mathf.SmoothStep(0,1,door);
@@ -307,7 +313,7 @@ namespace RailSim
                     Visible(c.tail,!inside&&markers&&c.flip!=tailFirst);
                     bool showDesk=inside||distance<23;
                     Visible(c.desk,showDesk);Visible(c.room,inside);c.bulb.enabled=dome&&inside;
-                    if(showDesk)Instruments(c,r,safety,dome,lamps);
+                    if(inside)Instruments(c,r,safety,dome,lamps);
                 }
             }
             motors.pitch=.35f+r.Kmh*.024f;motors.volume=.18f*r.EffectiveTraction+.025f*Mathf.Clamp01(r.Kmh/20);
@@ -397,12 +403,12 @@ namespace RailSim
         }
         internal void TickCab(FleetHost35 host,float dt){
             bool driving=host.Page==FleetPage35.Driving;
-            if(!driving||!host.CabR4||host.Walk.Active||host.Rider.Active)Cancel();
+            if(!driving||!host.CabR4||host.Walk.Active||host.Rider.Active){Cancel();return;}
             else if(lastZone!=0&&Time.unscaledTime>expires){
                 Flush(host);
             }
             var owner=host.Owner;
-            foreach(var c in cars)if(c.head){
+            foreach(var c in cars)if(c.head&&c==Active){
                 float wet=owner.CabPrecip39;
                 if(c==Active){
                     if(blower)wet*=.78f;

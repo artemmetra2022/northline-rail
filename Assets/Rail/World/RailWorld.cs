@@ -46,14 +46,62 @@ namespace RailSim
             }
             crossingVis?.Update(eye,ultra,pressure);pack37?.Update(eye,ultra,pressure);
             workers?.Present(metres,eye,selectedJourney,ultra,pressure,visualSeconds);
-            shore?.Update(metres,ultra,pressure);
+            shore?.Update(Focus39(metres),ultra,pressure,rear61);
             UpdateChizhik(eye,metres);
             double start57=NorthLine.Clock57;
-            if(probe57!=1)grass.Update(Focus39(metres),eye,selectedJourney,ultra,pressure,active45?loaded45:null);
+            if(probe57!=1)grass.Update(rear61,Focus39(metres),eye,selectedJourney,ultra,pressure,active45?loaded45:null);
             double next57=NorthLine.Clock57;
             NorthLine.grass57=next57-start57;
-            if(ReplacementForest&&probe57!=2)flora.Update(Focus39(metres),eye,selectedJourney,ultra,pressure,active45?loaded45:null);
+            if(ReplacementForest&&probe57!=2)flora.Update(rear61,Focus39(metres),eye,selectedJourney,ultra,pressure,active45?loaded45:null);
             NorthLine.trees57=NorthLine.Clock57-next57;
+        }
+        // Keep only a rebuild recipe and the original transform for an evicted mesh.
+        sealed class Strip61 {
+            internal MeshFilter filter;
+            internal bool coarse,wire,absent;
+            internal float centre;
+            internal System.Action<SceneryMesh> build;
+        }
+        readonly List<Strip61> strips61=new List<Strip61>();
+        SceneryMesh scratch61;
+        void Remember61(MeshRenderer r,int d,bool wire,System.Action<SceneryMesh> build){
+            strips61.Add(new Strip61{filter=r.GetComponent<MeshFilter>(),centre=d+50,wire=wire,build=build});
+        }
+        void Stream61(float focus){
+            int budget=1;
+            foreach(var strip in strips61){
+                var filter=strip.filter;
+                float back=rear61.Behind(strip.centre),dist=Mathf.Abs(strip.centre-focus);
+                if(back>550&&strip.absent)continue;
+                if(back>550){
+                    if(budget>0){
+                        var old61=filter.sharedMesh;strip.absent=true;budget--;filter.sharedMesh=null;meshes.Remove(old61);Destroy(old61);
+                    }
+                    continue;
+                }
+                bool coarse=strip.wire&&dist>(strip.coarse?240:320);
+                if(!strip.absent&&coarse==strip.coarse)continue;
+                if(dist>240&&budget<=0)continue;
+                var old=filter.sharedMesh;
+                if(old&&!filter.gameObject.activeInHierarchy)continue;
+                if(!old&&dist>220&&!filter.gameObject.activeInHierarchy)continue;
+                if(scratch61==null)scratch61=new SceneryMesh(meshes);
+                budget--;
+                scratch61.lowWire61=coarse;
+                strip.build(scratch61);
+                var fresh=scratch61.Take61(filter.name);
+                filter.sharedMesh=fresh;strip.coarse=coarse;strip.absent=false;
+                if(old){meshes.Remove(old);Destroy(old);}
+            }
+        }
+        readonly RearWindow61 rear61=new RearWindow61();
+        internal bool VisibleTraffic61(float a,float b)=>Mathf.Min(rear61.Behind(a),rear61.Behind(b))<500;
+        bool free61;
+        internal void Follow61(float s,float length,bool reverse,bool outside){
+            int before=rear61.Sign;
+            rear61.Follow(s,length,reverse,outside);
+            if(before!=rear61.Sign||free61!=outside)lastCamera39=float.NegativeInfinity;
+            free61=outside;
         }
         int probe57;
         internal void Probe57(int effect){
@@ -122,10 +170,13 @@ namespace RailSim
                 if(passingReserve.HasGeometry)Cover(passingReserve.Flush(part,"Passing reserve trees",corridor).gameObject);
                 if(d==3550){oldPortal=reserve.Flush(part,"Legacy end portal",corridor).gameObject;}
                 if(reserve!=null && reserve.HasGeometry)legacyVegetation.Add(reserve.Flush(part,"Optional forest edge",corridor).gameObject);
-                m.Flush(part,"Land and forest",corridor);shore.Build(part,route,d);
+                var ground61=m.Flush(part,"Land and forest",corridor);
+                if(!site&&!siding&&d!=3550)Remember61(ground61,d,false,x=>Countryside.Section(x,route,d,dressed:surfaceReady,replaceTrees:ReplacementForest));
+                shore.Build(part,route,d);
                 if(!extra || d<CapePlan.Exit)
                 {
                     TrackWorks.Line(m,route,d);var normal=m.Flush(part,"Permanent way",corridor);
+                    if(!PassingAlignment.HasFrog(d))Remember61(normal,d,true,x=>TrackWorks.Line(x,route,d));
                     if(PassingAlignment.HasFrog(d)){var pair=new FrogPair{d=d,parent=part,normal=normal.gameObject};frogs.Add(pair);if(meeting)SelectFrog(pair,true);}
                     TrackWorks.CloseDetails(m,route,d);TrackVerge29.Shoulder(m,route,d);
                 }
@@ -133,6 +184,11 @@ namespace RailSim
                 var detail = m.Flush(part,"Clips and grasses",corridor,false);
                 if(reserve!=null && reserve.HasGeometry)legacyVegetation.Add(reserve.Flush(detail.transform,"Optional verge",corridor,false).gameObject);
                 if(passingReserve.HasGeometry)Cover(passingReserve.Flush(detail.transform,"Passing reserve verge",corridor,false).gameObject);
+                bool rail61=!extra||d<CapePlan.Exit;
+                if(!site&&!siding)Remember61(detail,d,false,x=>{
+                    if(rail61){TrackWorks.CloseDetails(x,route,d);TrackVerge29.Shoulder(x,route,d);}
+                    TrackVerge29.Section(x,route,d,null,null);
+                });
                 areas.Add((detail.gameObject,d+50,-1));
         }
         void Cover(GameObject g){defaultCover.Add(g);g.SetActive(!meeting);}
@@ -216,7 +272,7 @@ namespace RailSim
             int nearest=-1;float min=99999;float radius=(ultra?1460:895)*ViewSettings39.Scale;float cameraS=Focus39(metres);
             for(int d=3650;d<6050;d+=100)
             {
-                if(extraChunks.Contains(d))continue;
+                if(rear61.Behind(d+50)>550||extraChunks.Contains(d))continue;
                 if(d<=metres+20 && d+100>=metres-205){AddExtra(d);continue;}
                 float dist=Mathf.Abs(d+50-cameraS);
                 if(dist<min && dist<=radius){nearest=d;min=dist;}
@@ -230,7 +286,7 @@ namespace RailSim
         }
         public void SelectService(JourneyId service)
         {
-            CameraFocus39=float.NaN;StationMessage37("СОСНОВАЯ  /  ПУТЬ I",false);selectedJourney=service;bool changed=coast!=CapePlan.Coastal(service) || meeting!=(service==JourneyId.Meet707);coast=CapePlan.Coastal(service);meeting=service==JourneyId.Meet707;
+            rear61.Reset();lastCamera39=float.NegativeInfinity;CameraFocus39=float.NaN;StationMessage37("СОСНОВАЯ  /  ПУТЬ I",false);selectedJourney=service;bool changed=coast!=CapePlan.Coastal(service) || meeting!=(service==JourneyId.Meet707);coast=CapePlan.Coastal(service);meeting=service==JourneyId.Meet707;
             if(coast)EnsureExtension();if(meeting)EnsureLoop();if(loopRoot!=null)loopRoot.gameObject.SetActive(meeting);
             foreach(var o in defaultCover)if(o.activeSelf==meeting)o.SetActive(!meeting);foreach(var p in frogs)SelectFrog(p,meeting);
             bool local=service==JourneyId.Local703 || coast;
@@ -277,7 +333,7 @@ namespace RailSim
                 }
                 lastRed = redSignal;
             }
-            float cs=Focus39(metres);if(priorCount==extraChunks.Count&&Mathf.Abs(lastView-metres)<10&&Mathf.Abs(lastCamera39-cs)<10&&drawRev39==ViewSettings39.Revision&&ultra==lastUltra)return;
+            float cs=Focus39(metres);Stream61(cs);if(priorCount==extraChunks.Count&&Mathf.Abs(lastView-metres)<10&&Mathf.Abs(lastCamera39-cs)<10&&drawRev39==ViewSettings39.Revision&&ultra==lastUltra)return;
             lastCamera39=cs;drawRev39=ViewSettings39.Revision;
             lastView = metres;
             lastUltra = ultra;
@@ -285,6 +341,8 @@ namespace RailSim
             {
                 float radius = area.range < 0 ? (ultra ? 240 : 135)*Mathf.Min(2f, ViewSettings39.Scale) : area.range + (ultra ? 1300 : 730)*ViewSettings39.Scale;
                 bool visible = Mathf.Abs(cs-area.centre)<=radius || Mathf.Abs(metres-area.centre)<=Mathf.Min(radius,210f+Mathf.Max(0,area.range));
+                float back=rear61.Behind(area.centre);
+                if(back>500+Mathf.Max(0,area.range)||area.range<0&&back>300)visible=false;
                 if (area.group.activeSelf != visible) area.group.SetActive(visible);
             }
         }

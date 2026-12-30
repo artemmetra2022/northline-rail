@@ -39,7 +39,7 @@ namespace RailSim
             float radius=(ultra?1460:895)*ViewSettings39.Scale,nearest=radius+120;
             int next=0;
             for(int d=CapePlan.Exit;d<VegPlan.NetworkEnd;d+=100){
-                if(loaded45.Contains(d))continue;
+                if(rear61.Behind(d+50)>550||loaded45.Contains(d))continue;
                 if(d<=s+120&&d+100>=s-310){Add45(d);continue;}
                 float dist=Mathf.Abs(Focus39(s)-d-50);
                 if(dist<nearest){nearest=dist;next=d;}
@@ -53,7 +53,7 @@ namespace RailSim
                 var area=Area("Северная линия "+d,d+50,50);
                 if(d>=6050){
                     Countryside.Section(m,route,d,dressed:surfaceReady,replaceTrees:ReplacementForest);
-                    m.Flush(area,"Лес и насыпь",corridor);
+                    Remember61(m.Flush(area,"Лес и насыпь",corridor),d,false,x=>Countryside.Section(x,route,d,dressed:surfaceReady,replaceTrees:ReplacementForest));
                 }
                 if(d==Junction45.Toe||d==Junction45.Yard){
                     var turn=Area("Стрелочный перевод "+d,d+100,104);
@@ -67,7 +67,13 @@ namespace RailSim
                         TrackWorks.Line(m,west45,d,false,false);
                         for(int k=0;k<100;k+=50)Portal45(m,d+k,west45);
                     }
-                    m.Flush(area,"Главный путь",corridor);
+                    Remember61(m.Flush(area,"Главный путь",corridor),d,true,x=>{
+                        TrackWorks.Line(x,grove45,d,false,d<Junction45.Yard);
+                        if(d>=6850){
+                            TrackWorks.Line(x,west45,d,false,false);
+                            for(int k=0;k<100;k+=50)Portal45(x,d+k,west45);
+                        }
+                    });
                 }
                 if(d>=5850&&d<7750){
                     if(d>=Tunnel49.Start&&d<Tunnel49.End){
@@ -85,7 +91,7 @@ namespace RailSim
                         m.Flush(area,"Свод, кабельные линии и освещение",corridor);
                     }
                     TrackWorks.Line(m,spur45,d);
-                    m.Flush(area,"Ветка на Каменку",corridor);
+                    Remember61(m.Flush(area,"Ветка на Каменку",corridor),d,true,x=>TrackWorks.Line(x,spur45,d));
                 }
                 // The low, dry ballast fringe uses the same ground triangles as the
                 // authored meadow. Keep these small details in the near culling group.
@@ -95,6 +101,7 @@ namespace RailSim
                     TrackVerge29.Section(m,route,d,null,null,side==1);
                     if(!m.HasGeometry)continue;
                     var detail=m.Flush(area,"Трава у насыпи",corridor,false);
+                    bool branch61=side==1;Remember61(detail,d,false,x=>TrackVerge29.Section(x,route,d,null,null,branch61));
                     areas.Add((detail.gameObject,d+50,-1));
                 }
                 if(d==6950)Station45(m,false);

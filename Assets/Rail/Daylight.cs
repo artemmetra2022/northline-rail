@@ -245,7 +245,7 @@ namespace RailSim
             int key=(int)seasonTarget*16+(int)choice.Sky*3+(int)choice.Hour;var target=Atmosphere.Target(choice);
             if(lastQuality && seasonSettled && Mathf.Abs(metres)<160 && (probeDirty||key!=probeKey) && Time.unscaledTime>=nextProbe &&
                Mathf.Abs(target.Cloud-a.Cloud)+Mathf.Abs(target.Dusk-a.Dusk)+Mathf.Abs(target.Night-a.Night)<.04f)
-            {probe.RenderProbe();probeDirty=false;probeKey=key;nextProbe=Time.unscaledTime+12f;}
+            {probe.RenderProbe();probeDirty=false;probeKey=key;nextProbe=Time.unscaledTime+((view.transform.position-probe.transform.position).sqrMagnitude>6400?48f:12f);}
         }
 
         internal void Lightning40(float pulse)
