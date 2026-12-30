@@ -78,7 +78,7 @@ namespace RailSim
         {
             if(InPractice31)LeavePractice31();else BeforeMenu();
             if(SelectedSeason==Season.Auto)RefreshCalendar();
-            Page = ScreenMode.Menu;
+            FinishTest57();Page = ScreenMode.Menu;
             Run = new Trip(false);
             ResetScene(View.Front);
         }
@@ -328,7 +328,7 @@ namespace RailSim
 
             ClearWalker();
             Rider.End();Walk.End();RetireCurrent();
-            Page = ScreenMode.Result;
+            FinishTest57();Page = ScreenMode.Result;
             if (Run.State == RunState.Complete && !Run.Assisted39 && !Run.Return39)
             {
                 string key = ServicePlan.RecordKey(Run.Journey);
@@ -347,8 +347,11 @@ namespace RailSim
             world.CameraFocus39=Rider.Active?consist.CoachCentre48(metres,Rider.Path.Car+1)+Rider.Path.Z:Walk.Active?Walk.Path.S:Extended39?cinema39.StreamChain(metres,(Lens39)((int)view-5)):metres;
             if (Page == ScreenMode.Running || Page == ScreenMode.Result || Page==ScreenMode.Paused)
             {
+                double start57=Clock57;
                 if(Page!=ScreenMode.Paused)consist.Place(metres,Page==ScreenMode.Running?Mathf.Lerp(previousPanto35,Run.PantographTravel,t):Run.PantographTravel,Run.Journey);
+                double track57=Clock57;stock57=track57-start57;
                 world.UpdateView(metres, Ultra, Run.Red);
+                world57=Clock57-track57;
             }
             consist.GrassWind.Present(Page==ScreenMode.Running ? Run.Kmh : 0f);
             // Snap the fully locked pose before traction can be restored.
@@ -370,11 +373,15 @@ namespace RailSim
             var conditions=atmosphere.Choice;var frame=atmosphere.Frame;
             sky.SeasonLight(ActiveSeason,CurrentClimate,previewDt);
             sky.Weather(frame,conditions,metres);cab.SetLighting(conditions.CabOn,!conditions.HeadOff);consist.WeatherLights(!conditions.HeadOff,frame.Wet,Run.Return39);
+            double ai57=Clock57;
             otherTrain.Present(Run,Run.Meeting?(Page==ScreenMode.Running?Mathf.Lerp(previousOppArc,Run.Traffic.Arc,t):Run.Traffic.Arc):0,eye.transform.position,Ultra,RenderPressure);
+            traffic57=Clock57-ai57;
             weatherFx.Present(atmosphere,Run,metres,eye.transform.position,Ultra,view==View.Cab && Page!=ScreenMode.Menu,Time.unscaledTime,RenderPressure,consist.CoachBody(0));
             float doors=Page==ScreenMode.Running && !Run.DoorsLocked?Mathf.Lerp(previousDoor,Run.DoorTravel,t):Run.DoorTravel;
             crowd.Present(Run,metres,doors,Page==ScreenMode.Running?Mathf.Clamp01(t):0f,eye.transform.position,Ultra,Page==ScreenMode.Running || Page==ScreenMode.Menu?Time.unscaledDeltaTime:0,RenderPressure);
+            double detail57=Clock57;
             consist.UpdateDetail(eye.transform.position, Ultra,RenderPressure);
+            stock57+=Clock57-detail57;
             var fx=StartArcs40(Page==ScreenMode.Running);
             if(fx!=null){fx.Passenger(consist,Run.Speed,Run.PantographTravel,Run.PantographInContact&&Run.PantographRaisedCommand);fx.End();}
             bool mixed39=false;SourceMix39(metres,ref mixed39);if(!mixed39)railAudio.Mix(Run, Sound && Page == ScreenMode.Running, view == View.Cab);

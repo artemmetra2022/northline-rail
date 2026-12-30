@@ -46,7 +46,7 @@ namespace RailSim
         internal void FleetDisplay35(bool active){
             screenRequest34.Poll();if(!active)return;
             double dt=meter.Frame(Time.realtimeSinceStartupAsDouble);SampleLive34(dt);
-            if(governor.Frame(dt))sky.Apply(Ultra,governor.Pressure);
+            Measure57(dt,fleet35.Run.Position);
         }
         internal void FleetBoundary35(){StopPerformance(true);}
     }

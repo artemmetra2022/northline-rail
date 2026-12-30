@@ -46,6 +46,7 @@ namespace RailSim
             {
                 case ScreenMode.Menu: Menu(page); break;
                 case ScreenMode.Running:
+                    TestBadge57(page);
                     if(game.Rider.Active){PassengerHud48(page,game.Rider,game.Return48,game.TogglePause);break;}
                     if(game.Walk.Active){WalkHud(page,game.Walk,game.ToggleWalk,game.TogglePause);break;}
                     if(game.Flying)FlightHud(page,game.Flight,game.ReturnCamera,()=>game.SelectCamera(0),game.TogglePause,game.Horn,Run.EmergencyButton);

@@ -10,7 +10,7 @@ namespace RailSim
         const int Shoes=6, Capacity=64, Quads=Capacity+Shoes*2;
         struct Particle { internal Vector3 Position,Velocity; internal float Life,Duration,Radius; internal int Shoe; }
         readonly Particle[] particles=new Particle[Capacity];
-        readonly float[] previous=new float[Shoes],flare=new float[Shoes];
+        readonly float[] atLimit=new float[Shoes],previous=new float[Shoes],flare=new float[Shoes];
         readonly Vector3[] positions=new Vector3[Quads*4];
         readonly Color32[] colors=new Color32[Quads*4];
         readonly int[] indices=new int[Quads*6];
@@ -49,7 +49,7 @@ namespace RailSim
             if(display)display.enabled=false;
             System.Array.Clear(particles,0,Capacity);
             System.Array.Clear(flare,0,Shoes);
-            seen=armed=0;rainDelay=0;
+            System.Array.Clear(atLimit,0,Shoes);seen=armed=0;rainDelay=0;
         }
         internal void Dispose()
         {
@@ -73,18 +73,21 @@ namespace RailSim
             positions[k+2]=p+u+v;positions[k+3]=p+u-v;
             colors[k]=colors[k+1]=colors[k+2]=colors[k+3]=tint;
         }
-        void Shoe(int id,Vector3 point,Vector3 velocity,float travel,bool touching)
+        internal void Shoe(int id,Vector3 point,Vector3 velocity,float travel,bool touching)
         {
             // Arm only on observed upward travel. A loaded game, changing LOD
             // or regaining the wire with a raised shoe cannot trigger a lift arc.
             int bit=1<<id;
             if((seen&bit)!=0){
                 if(travel<previous[id])armed&=~bit;
-                else if(travel>previous[id]&&previous[id]<.98f)armed|=bit;
+                else if(travel>previous[id]&&previous[id]<.985f)armed|=bit;
             }
             seen|=bit;previous[id]=travel;
             bool strike=touching&&(armed&bit)!=0;
-            if(touching||travel>=1)armed&=~bit;
+            // Render interpolation can reach the limit one frame before the
+            // simulation reports contact. Keep a short grace period for that edge.
+            if(travel<1)atLimit[id]=0;else atLimit[id]+=dt;
+            if(touching||atLimit[id]>.22f)armed&=~bit;
             float distance=(camera.position-point).magnitude;
             if(!display || !touching || distance>(detailed?250:145)){
                 flare[id]=0;return;
@@ -98,19 +101,19 @@ namespace RailSim
             }
             if(strike){
                 if(raining)rainDelay=R(9,24);
-                flare[id]=.095f;
-                int n=detailed?9:5;
+                flare[id]=.145f;
+                int n=detailed?14:9;
                 for(int i=0;i<n;i++){
-                    float life=R(.13f,.36f);
+                    float life=R(.18f,.43f);
                     particles[cursor]=new Particle{
-                        Position=point,Life=life,Duration=life,Shoe=id,Radius=R(.014f,.033f),
+                        Position=point,Life=life,Duration=life,Shoe=id,Radius=R(.019f,.044f),
                         Velocity=velocity*R(.12f,.58f)+new Vector3(R(-4,4),R(-1.6f,2.7f),R(-4,4))
                     };
                     cursor=(cursor+1)%Capacity;
                 }
             }
             if(flare[id]<=0)return;
-            float f=flare[id]/.095f;
+            float f=flare[id]/.145f;
             float size=Mathf.Max(.47f,distance*.007f)*(.76f+.24f*f);
             Quad(point,camera.right*size,camera.up*size,new Color(.12f,.36f,1,.34f*f));
             Quad(point,camera.right*size*.61f,camera.up*size*.22f,new Color(.79f,.95f,1,f));

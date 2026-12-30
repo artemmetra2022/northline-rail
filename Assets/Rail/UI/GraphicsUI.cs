@@ -4,11 +4,11 @@ namespace RailSim
 {
     public abstract partial class DriveCanvas
     {
-        protected bool graphicsPanel;bool screenDetails34,viewSettings39,directCamera;float nextDisplayText34;
+        bool testPanel57;protected bool graphicsPanel;bool screenDetails34,viewSettings39,directCamera;float nextDisplayText34;
         Text pacingLabel34;Text[] displayLines34;
         void OpenPauseCamera(){graphicsPanel=true;directCamera=true;viewSettings39=true;screenDetails34=false;Rebuild();}
-        protected void OpenGraphics(){directCamera=false;graphicsPanel=true;screenDetails34=false;viewSettings39=false;Rebuild();}
-        public bool TryCloseGraphics(){if(!graphicsPanel)return false;if(directCamera){directCamera=false;viewSettings39=false;graphicsPanel=false;}else if(viewSettings39)viewSettings39=false;else if(screenDetails34)screenDetails34=false;else graphicsPanel=false;Rebuild();return true;}
+        protected void OpenGraphics(){testPanel57=false;directCamera=false;graphicsPanel=true;screenDetails34=false;viewSettings39=false;Rebuild();}
+        public bool TryCloseGraphics(){if(!graphicsPanel)return false;if(testPanel57)testPanel57=false;else if(directCamera){directCamera=false;viewSettings39=false;graphicsPanel=false;}else if(viewSettings39)viewSettings39=false;else if(screenDetails34)screenDetails34=false;else graphicsPanel=false;Rebuild();return true;}
         public void RefreshDisplay34()
         {
             if(!graphicsPanel || Time.unscaledTime<nextDisplayText34)return;nextDisplayText34=Time.unscaledTime+1;
@@ -18,6 +18,7 @@ namespace RailSim
         protected void GraphicsDialog(RectTransform root)
         {
             pacingLabel34=null;displayLines34=null;nextDisplayText34=0;
+            if(testPanel57){TestDialog57(root);return;}
             if(viewSettings39){ViewSettingsDialog39(root);return;}if(screenDetails34){DeviceDialog34(root);return;}
             var p=Modal(root,688);Label(p,"Графика и кадры",15,5,530,48,35,Frost,true,Center);
             void Item(int y,string label,string value,System.Action click){
@@ -39,7 +40,40 @@ namespace RailSim
             Label(p,"GPU · кадр",24,551,200,27,16,Frost);
             Label(p,game.NativeTimes(false),224,551,310,27,16,Frost,false,Right);
             Label(p,"Окно до 12 с. Для p95 нужно 20 кадров, для p99 — 100.",12,590,536,25,15,Muted,false,Center);
-            Key(p,"Назад",52,628,456,48,()=>TryCloseGraphics(),Amber,Ink,22);
+            Key(p,"Назад",22,622,176,56,()=>TryCloseGraphics(),Slate,Frost,20);
+            Key(p,game.Testing57?"Ход теста  ›":"Стресс-тест  /  отчёт",211,622,326,56,()=>{testPanel57=true;Rebuild();},Amber,Ink,20);
+        }
+        protected void TestBadge57(RectTransform page){
+            if(!game.Testing57)return;
+            game.badge57=Label(page,"Замер…",Width*.5f-210,Height-145,420,32,18,Amber,true,Center);
+        }
+        void TestDialog57(RectTransform root){
+            var p=Modal(root,688);
+            Label(p,"Стресс-тест",12,5,536,52,32,Frost,true,Center);
+            Label(p,"44 с  ·  по очереди отключаем траву, деревья и тени,\nснижаем разрешение и дальность. Затем всё вернётся.",20,60,520,55,17,Muted,false,Center);
+            void Start57(bool trip){
+                testPanel57=graphicsPanel=false;
+                game.BeginTest57(trip);
+                game.ResumeTest57();
+            }
+            if(game.Testing57){
+                Key(p,"Продолжить",22,124,251,62,()=>{testPanel57=graphicsPanel=false;game.ResumeTest57();},Sea,Ink,20);
+                Key(p,"Закончить замер",286,124,251,62,()=>{game.FinishTest57();Rebuild();},Slate,Amber,19);
+            }else if(game.CanTest57){
+                Key(p,"Запустить тест",22,124,251,62,()=>Start57(false),Sea,Ink,20);
+                Key(p,"Запись маршрута",286,124,251,62,()=>Start57(true),Slate,Sea,19);
+            }else Label(p,"Запуск доступен в паузе рейса",20,124,520,62,20,Amber,true,Center);
+            Label(p,"Запись маршрута сохраняет замеры каждые 100 м",10,194,540,32,17,Muted,false,Center);
+            Box(p,20,237,520,290,Ink);
+            var report=Label(p,game.Results57(false),32,243,496,278,17,Frost);
+            report.horizontalOverflow=HorizontalWrapMode.Wrap;
+            report.lineSpacing=1.12f;
+            Label(p,"Плюс FPS — прирост при снижении нагрузки.\nПрочерк — устройство не вернуло время.",12,536,536,62,17,Muted,false,Center);
+            Key(p,"Назад",22,611,166,60,()=>TryCloseGraphics(),Slate,Frost,20);
+            if(game.HasTest57){
+                var copied=Label(p,"",200,580,338,28,15,Sea,false,Center);
+                Key(p,"Копировать отчёт",200,611,338,60,()=>{GUIUtility.systemCopyBuffer=game.Results57(true);copied.text="Скопировано";},Amber,Ink,20);
+            }
         }
         partial void SoundLevelRow39(RectTransform p);
         void ViewSettingsDialog39(RectTransform root){

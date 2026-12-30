@@ -135,13 +135,19 @@ namespace RailSim
             for (int i = 0; i < traffic.Count; i++)
             {
                 var state = traffic.Train(i);
+                if(state.Phase==TrafficDispatch56.Phase.Waiting||state.Phase==TrafficDispatch56.Phase.Exited){
+                    trafficWanted56[i]=false;continue;
+                }
                 float head = traffic.Chain(i), tail = traffic.Chain(i,traffic.Length(i));
                 // Cull with the entire consist bound. Retain renderers in a small
                 // pool and leave per-car mesh/LOD policy with the original model.
                 float reach = (ultra ? 900f : 560f) + Mathf.Abs(head-tail) * .5f;
-                trafficWanted56[i] = state.Phase != TrafficDispatch56.Phase.Waiting &&
-                    state.Phase != TrafficDispatch56.Phase.Exited &&
-                    (rail.At((head+tail)*.5f).Position - eye).sqrMagnitude < reach*reach;
+                var offset=rail.At((head+tail)*.5f).Position-eye;
+                // Keep nearby shadow casters and the full tail, including the 7.2 m siding.
+                // Skip only trains well behind the camera. Dispatch continues in FixedUpdate.
+                float behind=Mathf.Abs(head-tail)*.5f+245f;
+                trafficWanted56[i]=offset.sqrMagnitude<reach*reach &&
+                    (Camera.allCamerasCount!=1||Vector3.Dot(offset,this.eye.transform.forward)>-behind);
             }
             foreach (var visual in trafficVisuals56)
                 if (visual != null && visual.Service >= 0 && !trafficWanted56[visual.Service]) visual.Hide();

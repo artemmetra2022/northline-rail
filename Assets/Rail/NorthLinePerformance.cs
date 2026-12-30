@@ -85,7 +85,7 @@ namespace RailSim
             governor.Configure(Adaptive,FrameCap,displayHz);meter.Boundary(true);ClearLive34();
             sky.Apply(Ultra,0);
         }
-        void StopPerformance(bool clear=false){ClearLive34();meter.Boundary(clear);governor.BreakEvidence();}
+        void StopPerformance(bool clear=false){SuspendTest57();ClearLive34();meter.Boundary(clear);governor.BreakEvidence();}
         void PollPerformance()
         {
             screenRequest34.Poll();
@@ -97,13 +97,144 @@ namespace RailSim
                 if(Math.Abs(hz-displayHz)>.25){ResetPerformance();return;}
             }
             double dt=meter.Frame(now);SampleLive34(dt);
-            if(FrameTimingManager.IsFeatureEnabled())
-            {
-                if(FrameTimingManager.GetLatestTimings(1,timingBuffer)>0)
-                {var c=timingBuffer[0];meter.Native(c.frameStartTimestamp,c.cpuMainThreadFrameTime,c.gpuFrameTime);}
+            Measure57(dt,Run.Position);
+        }
+
+        // Two separate measurements: reversible A/B passes and an unmodified route log.
+        // CPU time on the main thread only. Rendering costs are measured separately.
+        internal static bool measureScripts57;
+        internal static double Clock57=>measureScripts57?Time.realtimeSinceStartupAsDouble:0;
+        internal static double stock57,traffic57,world57,grass57,trees57;
+        sealed class Sample57 {
+            double stock,traffic,world,grass,trees;
+            public string Breakdown=>frames==0?"":$"мс  состав {stock/frames:0.00}  трафик {traffic/frames:0.00}  путь {world/frames:0.00}  трава {grass/frames:0.00}  лес {trees/frames:0.00}";
+            public double wall,main,gpu,worst;
+            public int frames,cpuCount,gpuCount,slow;
+            public double Fps=>wall>0?frames/wall:0;
+            public void Add(double dt,double cpu,double video){
+                stock+=stock57*1000;traffic+=traffic57*1000;world+=world57*1000;
+                grass+=grass57*1000;trees+=trees57*1000;
+                wall+=dt;frames++;worst=Math.Max(worst,1000*dt);
+                if(dt>1.0/30)slow++;
+                if(cpu>0&&cpu<5000){main+=cpu;cpuCount++;}
+                if(video>0&&video<5000){gpu+=video;gpuCount++;}
+            }
+            public string Times=> "CPU "+(cpuCount>0?(main/cpuCount).ToString("0.0"):"—")+"   GPU "+(gpuCount>0?(gpu/gpuCount).ToString("0.0"):"—")+" мс";
+            public override string ToString()=>$"{Fps:0.0} FPS  {Times}  пик {worst:0.0} мс  >33 мс {slow}/{frames}  {Breakdown}";
+        }
+        static readonly string[] loads57={"Обычный вид","Трава","Деревья","Тени","Разрешение","Дальность"};
+        readonly Sample57[] passes57=new Sample57[11],sections57=new Sample57[82];
+        Sample57 total57=new Sample57();
+        int pass57,mode57,applied57;
+        double elapsed57,settle57;
+        float start57,end57;
+        string header57="";
+        internal bool Testing57=>mode57!=0;
+        internal void ResumeTest57(){
+            if(!CanTest57)return;
+            if(enabled)TogglePause();else fleet35.Pause();
+        }
+        internal bool CanTest57=>enabled?Page==ScreenMode.Paused:fleet35&&fleet35.Page==FleetPage35.Pause;
+        internal bool HasTest57=>header57.Length!=0;
+        internal UnityEngine.UI.Text badge57;
+        int labelSecond57=-1;
+        int Effect57=>mode57==1&&pass57%2!=0?(pass57+1)/2:0;
+        internal void BeginTest57(bool route){
+            if(!CanTest57)return;
+            FinishTest57();
+            stock57=traffic57=world57=grass57=trees57=0;
+            Array.Clear(sections57,0,sections57.Length);
+            for(int i=0;i<passes57.Length;i++)passes57[i]=new Sample57();
+            total57=new Sample57();
+            pass57=0;elapsed57=0;mode57=route?2:1;
+            start57=end57=enabled?Run.Position:fleet35.Run.Position;
+            string train=enabled?Run.Journey.ToString():fleet35.Run.Built?fleet35.Run.Formation.Engine:fleet35.Run.Kind.ToString();
+            header57=SystemInfo.deviceModel+"   "+train+"   "+ProfileName+"   "+FrameCap+" FPS   "+ViewSettings39.RangeLabel(Ultra)+"   "+EnvironmentSummary+"   "+(enabled?view.ToString():fleet35.ViewName)+"   "+(enabled?"":fleet35.Run.TargetName);
+        }
+        void ApplyTest57(int effect){
+            if(applied57==effect)return;
+            applied57=effect;
+            if(world)world.Probe57(effect);
+            if(sky)sky.Probe57(effect);
+        }
+        void SuspendTest57(){
+            measureScripts57=false;ApplyTest57(0);settle57=.8;labelSecond57=-1;
+        }
+        internal void FinishTest57(){SuspendTest57();mode57=0;}
+        void Measure57(double dt,float at){
+            double cpu=0,gpu=0;
+            if(FrameTimingManager.IsFeatureEnabled()){
+                if(FrameTimingManager.GetLatestTimings(1,timingBuffer)>0){
+                    var t=timingBuffer[0];
+                    if(meter.Native(t.frameStartTimestamp,t.cpuMainThreadFrameTime,t.gpuFrameTime)){
+                        cpu=t.cpuMainThreadFrameTime;gpu=t.gpuFrameTime;
+                    }
+                }
                 FrameTimingManager.CaptureFrameTimings();
             }
-            if(governor.Frame(dt))sky.Apply(Ultra,governor.Pressure);
+            if(mode57!=1&&governor.Frame(dt))sky.Apply(Ultra,governor.Pressure);
+            if(!Testing57)return;
+            measureScripts57=true;ApplyTest57(Effect57);
+            if(dt<=0)return;
+            if(settle57>0){settle57-=dt;return;}
+            end57=at;elapsed57+=dt;
+            var sample=passes57[pass57];
+            if(mode57==2){
+                int k=Mathf.Clamp(Mathf.FloorToInt(at/100)+1,0,sections57.Length-1);
+                sample=sections57[k]??(sections57[k]=new Sample57());
+            }
+            sample.Add(dt,cpu,gpu);
+            if(mode57==2||Effect57==0)total57.Add(dt,cpu,gpu);
+            if(badge57&&labelSecond57!=(int)elapsed57){
+                labelSecond57=(int)elapsed57;
+                badge57.text=(mode57==1?$"ТЕСТ  {pass57+1}/11  ·  "+loads57[Effect57]:$"ЗАПИСЬ  {at:0} м")+$"   {sample.Fps:0} FPS";
+            }
+            if(mode57==1&&sample.wall>=3.2){
+                if(pass57==passes57.Length-1){
+                    FinishTest57();
+                    if(badge57)badge57.text="Тест готов  ·  Пауза → Графика";
+                }else{pass57++;settle57=.8;ApplyTest57(Effect57);}
+            }
+        }
+        int Worst57(){
+            int worst=-1;
+            for(int i=0;i<sections57.Length;i++){
+                var a=sections57[i];
+                if(a!=null&&a.wall>=1&&(worst<0||a.Fps<sections57[worst].Fps))worst=i;
+            }
+            return worst;
+        }
+        internal string Results57(bool full){
+            if(!HasTest57)return "Встаньте на проблемном участке. Сохраните один ракурс во время сравнения.\n\nДля поиска просадок в движении включите запись маршрута перед отправлением.";
+            var b=new System.Text.StringBuilder();
+            if(full){b.AppendLine(header57);b.AppendLine(total57.Breakdown);}
+            b.AppendLine($"{start57:0} → {end57:0} м    ·    {elapsed57:0} с    ·    "+(Testing57?"пауза":"завершено"));
+            if(total57.frames==0)return b.Append("Ожидание замеров").ToString();
+            b.AppendLine($"Обычно {total57.Fps:0.0} FPS    "+total57.Times);
+            b.AppendLine($"Худший кадр {total57.worst:0.0} мс   ·   дольше 33 мс  {total57.slow}/{total57.frames}");
+            int worst=Worst57();
+            if(worst>=0){
+                b.AppendLine($"Просадка  {(worst-1)*100}–{worst*100} м   ·   {sections57[worst].Fps:0.0} FPS");
+                b.AppendLine(sections57[worst].Times);
+                if(full){
+                    for(int i=0;i<sections57.Length;i++)if(sections57[i]!=null)b.AppendLine($"{(i-1)*100}–{i*100} м   "+sections57[i]);
+                }else{
+                    for(int i=Math.Max(0,worst-2);i<=Math.Min(sections57.Length-1,worst+2);i++)
+                        if(sections57[i]!=null)b.AppendLine($"{(i-1)*100}–{i*100} м    {sections57[i].Fps:0.0} FPS   "+sections57[i].Times);
+                }
+            }else if(passes57[0].frames>0){
+                double best=0;string item="";
+                for(int i=1;i<passes57.Length;i+=2){
+                    if(passes57[i+1].wall<3.2)break;
+                    double delta=passes57[i].Fps-(passes57[i-1].Fps+passes57[i+1].Fps)*.5;
+                    string label=loads57[(i+1)/2];
+                    if(delta>best){best=delta;item=label;}
+                    b.AppendLine(label+$"    {delta:+0.0;-0.0;0} FPS     "+passes57[i].Times);
+                }
+                if(best>Math.Max(2,total57.Fps*.05))b.AppendLine("Наибольший прирост — "+item);
+                if(full)for(int i=0;i<passes57.Length;i++)if(passes57[i].frames>0)b.AppendLine($"Этап {i+1}   "+passes57[i]);
+            }
+            return b.ToString();
         }
         public void ToggleAdaptive()
         {

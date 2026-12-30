@@ -87,6 +87,11 @@ namespace RailSim
             probe.transform.position = new Vector3(-4, 4, 24);
         }
 
+        internal void Probe57(int effect){
+            cameraData.renderShadows=effect!=3;
+            pipeline.renderScale=(lastQuality?1f:.76f)*(effect==4?.7f:1f);
+            view.farClipPlane=(lastQuality?1430:810)*ViewSettings39.Scale*(effect==5?.5f:1f);
+        }
         public void Apply(bool ultra,int pressure=0)
         {
             shadowTarget=VisualPlan.ShadowDistance(ultra,pressure);

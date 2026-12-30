@@ -58,7 +58,10 @@ namespace RailSim
 
         internal GrassVerge(RailRoute alignment,Transform parent,Material terrain)
         {
-            route=alignment;owner=parent;
+            route=alignment;
+            owner=new GameObject("Луговая и путевая трава").transform;
+            owner.gameObject.layer=parent.gameObject.layer;
+            owner.SetParent(parent,false);
             blades=Resources.Load<Material>("GrassPack/Blades");
             var ground=Resources.Load<Material>("GrassPack/Ground");
             prefab=Resources.Load<GameObject>("GrassPack/Verge");
@@ -82,6 +85,7 @@ namespace RailSim
         readonly List<Vector2> uv = new List<Vector2>();
         readonly List<Vector2> fieldCoords = new List<Vector2>();
         readonly List<int> indices = new List<int>();
+        internal void Probe57(bool show)=>owner.gameObject.SetActive(show);
         readonly Transform owner;
         readonly Material blades;
         JourneyId fieldJourney;
@@ -302,6 +306,8 @@ namespace RailSim
                 }
             }
             mesh.Clear();
+            if(roots.Count>65535&&mesh.indexFormat!=UnityEngine.Rendering.IndexFormat.UInt32)
+                mesh.indexFormat=UnityEngine.Rendering.IndexFormat.UInt32;
             mesh.SetVertices(roots);
             mesh.SetUVs(0,uv);
             mesh.SetUVs(1,fieldCoords);

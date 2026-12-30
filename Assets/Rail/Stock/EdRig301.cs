@@ -48,7 +48,8 @@ namespace RailSim
         Car Active=>cars[Rear?cars.Length-1:0];
         sealed class Car
         {
-            internal bool motor,head,flip;
+            internal bool motor,head,flip,touch;
+            internal Vector3 contact;
             internal WetPane39 pane;
             internal Transform body,walk,near,far,saloon,shoe,desk,room,power,brake,reverse,lamp,tail;
             internal Transform[] bogie=new Transform[2],axle=new Transform[4],leaf=new Transform[8],link=new Transform[4],needle=new Transform[4],keys=new Transform[Ed301.Keys.Length];
@@ -297,6 +298,8 @@ namespace RailSim
                 }
                 if(c.motor){
                     var hit=r.Shoe301(i-1,s,r.PantographATravel);
+                    c.touch=hit.InContact&&r.PantographACommand;
+                    c.contact=c.body.TransformPoint(new Vector3(hit.X,hit.Y,i==cars.Length-2?-Ed301.Shoe:Ed301.Shoe));
                     Collector(c,Mathf.Lerp(5.075f,hit.WirePresent?hit.Y:6.095f,r.PantographATravel));
                 }
                 if(c.head){
@@ -309,6 +312,11 @@ namespace RailSim
             }
             motors.pitch=.35f+r.Kmh*.024f;motors.volume=.18f*r.EffectiveTraction+.025f*Mathf.Clamp01(r.Kmh/20);
             if(audible&&!motors.isPlaying)motors.Play();else if(!audible&&motors.isPlaying)motors.Stop();
+        }
+        internal void Arcs(ContactArcs40 fx){
+            int id=0;
+            foreach(var c in cars)if(c.motor)
+                fx.Shoe(id++,c.contact,c.body.forward*drive.Speed,drive.PantographATravel,c.touch);
         }
         float nextText;
         void Instruments(Car c,FleetDrive35 r,Klub53 k,bool dome,bool lamps){

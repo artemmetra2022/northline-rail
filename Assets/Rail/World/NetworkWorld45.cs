@@ -89,9 +89,11 @@ namespace RailSim
                 }
                 // The low, dry ballast fringe uses the same ground triangles as the
                 // authored meadow. Keep these small details in the near culling group.
-                if(d>=6050&&d<7250)TrackVerge29.Section(m,route,d,null,null);
-                if(d>=5850&&d<7750)TrackVerge29.Section(m,route,d,null,null,true);
-                if(m.HasGeometry){
+                // Separate bounds allow Unity to cull the other embankment on the fork.
+                for(int side=0;side<2;side++){
+                    if(side==0?(d<6050||d>=7250):(d<5850||d>=7750))continue;
+                    TrackVerge29.Section(m,route,d,null,null,side==1);
+                    if(!m.HasGeometry)continue;
                     var detail=m.Flush(area,"Трава у насыпи",corridor,false);
                     areas.Add((detail.gameObject,d+50,-1));
                 }

@@ -70,6 +70,19 @@ static class EdProof301
             var walk=new CoachPath48(false,code.Length,null,true);
             for(int i=1;i<code.Length;i++){walk.Move(.06f,-22.06f);Require(walk.Car==i&&Math.Abs(walk.Z)<.1f,"gangway rear");}
             for(int i=code.Length-2;i>=0;i--){walk.Move(0,22.06f);Require(walk.Car==i&&Math.Abs(walk.Z)<.1f,"gangway front");}
+            for(int origin=0;origin<4;origin++)foreach(bool via in new[]{false,true})foreach(bool back in new[]{false,true}){
+                var route=FleetDrive35.NetworkRun(plan,origin,via,back,true);
+                route.EnableCorridorTraffic();
+                Require(route.EdRearCab==back&&route.StopCount==5-origin,"network ED cab");
+                int visited=0;
+                for(int n=0;n<80000&&!route.Finished;n++){
+                    route.Step(false,false);
+                    if(route.Doors==FleetDoor35.Open&&route.StopIndex==visited)visited++;
+                    if(!route.Finished)Require(route.ContactA,"network supply "+route.Position);
+                }
+                Require(route.Complete&&visited==5-origin,"network ED "+origin+" "+code+" "+via+" "+back+" "+route.Position+" "+route.Notice);
+                Console.WriteLine($"PASS {code} origin={origin} branch={via} reverse={back} stops={visited}");
+            }
             var journal=new FleetSave35(dir,plan);
             Require(r.Ed&&r.PassengerService&&r.StopCount==4&&plan.Fits,"selection");
             var rider=new CoachPath48(false,plan.Count-1);

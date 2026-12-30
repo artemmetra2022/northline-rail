@@ -48,8 +48,16 @@ namespace RailSim
             workers?.Present(metres,eye,selectedJourney,ultra,pressure,visualSeconds);
             shore?.Update(metres,ultra,pressure);
             UpdateChizhik(eye,metres);
-            grass.Update(Focus39(metres),eye,selectedJourney,ultra,pressure,active45?loaded45:null);
-            if(ReplacementForest)flora.Update(Focus39(metres),eye,selectedJourney,ultra,pressure,active45?loaded45:null);
+            double start57=NorthLine.Clock57;
+            if(probe57!=1)grass.Update(Focus39(metres),eye,selectedJourney,ultra,pressure,active45?loaded45:null);
+            double next57=NorthLine.Clock57;
+            NorthLine.grass57=next57-start57;
+            if(ReplacementForest&&probe57!=2)flora.Update(Focus39(metres),eye,selectedJourney,ultra,pressure,active45?loaded45:null);
+            NorthLine.trees57=NorthLine.Clock57-next57;
+        }
+        int probe57;
+        internal void Probe57(int effect){
+            probe57=effect;grass?.Probe57(effect!=1);
         }
         Texture2D grain;
         float lastView = float.NegativeInfinity;

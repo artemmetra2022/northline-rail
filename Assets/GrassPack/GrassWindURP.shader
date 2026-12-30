@@ -64,7 +64,8 @@ Shader "Custom/GrassWindURP"
                 float crush=saturate(_NLSeason.x*.32+_NLSeason.y*.17+_NLSnowCover*(1.14-.21*variation));
                 ws.y -= i.uv.x*i.uv.y*fade*crush;
                 fade*=1-crush;
-                ws = ApplyWind(ws, float2(i.uv.x * fade, i.uv.y));
+                // A rooted or fully faded vertex has exactly zero bend.
+                if (i.uv.y != 0 && fade > 0) ws = ApplyWind(ws, float2(i.uv.x * fade, i.uv.y));
                 o.world = ws;
                 o.pos = TransformWorldToHClip(ws);
                 o.uv = i.uv;

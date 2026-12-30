@@ -29,6 +29,7 @@ namespace RailSim
                 case FleetPage35.Depot:if(routes45)Routes45(page);else if(temMenu)TemMenu(page);else if(builder41)Builder41(page);else if(missionMenu)MissionMenu(page);else Depot(page);break;case FleetPage35.Confirm:Confirm(page);break;
                 case FleetPage35.Pause:Pause(page);break;case FleetPage35.Result:Result(page);break;
                 default:
+                    TestBadge57(page);
                     if(host.Rider.Active){PassengerHud48(page,host.Rider,host.Return48,host.Pause);break;}
                     if(host.Walk.Active){WalkHud(page,host.Walk,host.ToggleWalk,host.Pause);break;}
                     if(host.Flying)FlightHud(page,host.Flight,host.ReturnCamera,()=>host.SelectCamera(0),host.Pause,host.Horn,host.Run.ToggleEmergency);
@@ -53,7 +54,7 @@ namespace RailSim
             Stage(p,"NORTHLINE    /    ПАРК","Служебное депо","Выберите рейс или соберите свой поезд в конструкторе.");
             float top=(Height-720)*.5f;float w=(Width-104)*.5f;
             Key35(p,"ЭД4М-0431",Width-632,top+48,226,77,()=>{builder41=true;slot41=5;selected41=4;previous41=null;var code=PlayerPrefs.GetString(LayoutKey41+5,Ed301.Local);draft41=new Consist41(Ed301.Valid(code)?code:Ed301.Local);selected41=draft41.Count-1;Rebuild();},Orange,Ink,21);
-            Key35(p,"Новые маршруты   /   48   ›",Width-392,top+48,350,77,()=>{routes45=true;Rebuild();},Sea,Ink,21);
+            Key35(p,"Новые маршруты   /   80   ›",Width-392,top+48,350,77,()=>{routes45=true;Rebuild();},Sea,Ink,21);
             Card(p,42,top+201,w,FleetJourney35.Freight);Card(p,62+w,top+201,w,FleetJourney35.Passenger);
             Key35(p,"←   В меню",42,top+615,156,76,host.Leave,Slate,Light,19);
             Key35(p,"ВЛ85 + Чижик",210,top+615,209,76,host.StartRecovery,Slate,Light,20);

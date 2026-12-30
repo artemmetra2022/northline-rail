@@ -26,7 +26,7 @@ namespace RailSim
             Array.Copy(passengerStops,origin,r.networkStops,0,n-1);
             Array.Copy(passengerNames,origin,r.networkNames,0,n-1);
             r.Align45(branch);
-            r.Return39=reverse;r.direction=r.CabSign39;r.rearDuty38=r.Freight&&reverse;
+            r.EdRearCab=r.Ed&&reverse;r.Return39=reverse;r.direction=r.CabSign39;r.rearDuty38=r.Freight&&reverse;
             r.position=reverse?r.LineEnd:r.networkStops[0];
             r.SetObserver39(observe);
             return r;
