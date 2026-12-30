@@ -34,7 +34,11 @@ namespace RailSim {
         partial void Reset39(ref bool taken){
             if(!ready39)return;taken=true;Stop39();
         }
+        partial void Stop60();
+        partial void Signal60(bool whistle,ref AudioClip clip,ref float duration);
+        partial void Mix60(TrainSound39 s,Levels39 l,float dt,ref bool replaced);
         void Stop39(){
+            Stop60();
             for(int i=0;i<src39.Length;i++){var a=src39[i];a.Stop();a.volume=0;}
             hold39=playing39=cancel39=false;tapUntil39=clock39=attack39=0;lastTap39=-3;mix39.Reset();
         }
@@ -53,8 +57,11 @@ namespace RailSim {
             cancel39=false;int id=(int)(whistle?Foley39.Whistle:freight39?Foley39.HornVL:Foley39.HornEP);
             // Change the selected reed before playing. Press-and-hold never seeks or restarts a loop.
             var a=src39[H39];if(a.isPlaying&&id!=hornId39)a.Stop();
-            if(!a.isPlaying){a.clip=clips39[id];a.volume=0;attack39=0;a.Play();}
-            hornId39=id;tapUntil39=clock39+(whistle?.36f:.55f);
+            var clip=clips39[id];float duration=whistle?.36f:.55f;
+            Signal60(whistle,ref clip,ref duration);
+            a.loop=hold39||clip==clips39[id];
+            if(!a.isPlaying){a.clip=clip;a.volume=0;attack39=0;a.Play();}
+            hornId39=id;tapUntil39=clock39+duration;
         }
         void Layer39(int lane,Foley39 sample,float gain,float pitch,float pan,float dt){
             var a=src39[lane];var c=clips39[(int)sample];
@@ -73,8 +80,11 @@ namespace RailSim {
             playing39=true;clock39+=dt;freight39=s.Freight;
             var l=mix39.Tick(s,h,true,dt,RailSoundLevel39.Percent*.01f);
             if(Input.GetKeyDown(KeyCode.N))Whistle39();
-            Layer39(M39,s.Freight?Foley39.DriveVL:Foley39.DriveEP,l.Motor,l.MotorPitch,l.EnginePan,dt);
-            Layer39(R39,Foley39.Roll,l.Roll,l.RollPitch,l.BodyPan,dt);
+            bool replaced=false;Mix60(s,l,dt,ref replaced);
+            if(!replaced){
+                Layer39(M39,s.Freight?Foley39.DriveVL:Foley39.DriveEP,l.Motor,l.MotorPitch,l.EnginePan,dt);
+                Layer39(R39,Foley39.Roll,l.Roll,l.RollPitch,l.BodyPan,dt);
+            }
             Layer39(V39,Foley39.Vent,l.Vent,1,l.EnginePan,dt);Layer39(Q39,Foley39.Charge,l.Charge,1,l.EnginePan,dt);
             Layer39(C39,Foley39.Compressor,l.Compressor,s.Freight?.91f:1.04f,l.EnginePan,dt);
             Layer39(W39,Foley39.Wind,l.Wind,1,0,dt);

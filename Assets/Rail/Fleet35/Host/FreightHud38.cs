@@ -33,6 +33,7 @@ namespace RailSim {
         head38=Key709(p,"Фары",18,200,105,65,()=>host.Key38(VlKey38.Light),Enamel38,Cream38,17);
         cabLamp38=Key709(p,"Свет",132,200,108,65,()=>host.Key38(VlKey38.Dome),Enamel38,Cream38,17);
         wipe38=Key709(p,"Щётки",18,277,105,65,()=>{if(host.Run.Diesel)host.Run.SetAux38(host.Run.Aux38>0?0:1);else host.Key38(VlKey38.Wiper);},Enamel38,Cream38,17);
+        if(host.Run.VL10)Key709(p,"Свисток",132,277,108,65,host.CabWhistle39,Enamel38,Brass38,16);
         ha38=Lever38(p,true,out ta38);hb38=Lever38(p,false,out tb38);
         ahead38=Key709(p,"Вперёд",18,h-92,102,70,()=>host.SetLocalGear38(1),Enamel38,Cream38,17);back38=Key709(p,"Назад",129,h-92,100,70,()=>host.SetLocalGear38(-1),Enamel38,Cream38,17);Key709(p,"Тифон",239,h-92,107,70,host.Horn,Enamel38,Brass38,18);
         load38=Key709(p,"Груз",w*.5f-112,h-92,224,70,host.Operate,Enamel38,Brass38,18);

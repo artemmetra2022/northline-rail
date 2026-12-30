@@ -28,7 +28,7 @@ namespace RailSim
         bool routes45,back45,via45;
         int origin45,train45;
         static readonly string[] codes45={"EDDDDDD","VCTCTCTCTCTCT","M",Ed301.Short,Ed301.Local,"LCTCTCTCTCTCT"};
-        static readonly string[] names45={"ЭП20 · 6 ваг.","ВЛ85 · 12 ваг.","ТЭМ18ДМ","ЭД4М · 4 ваг.","ЭД4М · 6 ваг.","ВЛ10-1773"};
+        static readonly string[] names45={"ЭП20 · 6 ваг.","ВЛ85 · 12 ваг.","ТЭМ18ДМ","ЭД4М · 4 ваг.","ЭД4М · 6 ваг.","ВЛ10 · 12 ваг."};
         void Routes45(RectTransform p)
         {
             float y=(Height-720)*.5f,w=Width-104;
@@ -51,8 +51,8 @@ namespace RailSim
             Choice("Отклонение вправо    ·    Каменка",64+c,434,c,via45,()=>via45=true);
             bool ok=host.CanBuild(plan);
             Label(p,!ok?"Нет модели выбранного состава":!string.IsNullOrEmpty(host.Status)?host.Status:
-                plan.VL10?Vl10Rig58.Credit+"   ·   12 грузовых вагонов":back45?"Обратный рейс. Стрелка установлена по направлению движения.":"До подхода к стрелке направление можно изменить в паузе.",
-                54,y+524,w,55,19,ok?Muted:Orange);
+                plan.VL10?Vl10Rig58.Credit:back45?"Обратный рейс. Стрелка установлена по направлению движения.":"До подхода к стрелке направление можно изменить в паузе.",
+                54,y+515,w,79,plan.VL10?17:19,ok?Muted:Orange);
             void Start45(bool observer)=>host.Depart45(plan,origin45,via45,back45,observer);
             Key35(p,"←   В депо",52,y+598,b,84,()=>{routes45=false;Rebuild();},Slate,Light);
             Key35(p,"Сменить направление",64+b,y+598,b,84,()=>{back45=!back45;Rebuild();},Slate,Sea,18);

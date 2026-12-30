@@ -24,6 +24,7 @@ namespace RailSim {
         internal void CabWhistle39(){if(Sound&&Page==ScreenMode.Running)railAudio.Whistle39();}
         partial void SourceMix39(float metres,ref bool handled){
             bool live=Sound&&Page==ScreenMode.Running;var h=live?RailAudio.Listener39(route,metres,RollingStock.TrainLength,eye.transform,IsCab,PassengerView39,Conditions):default;
+            railAudio.Select60(false);
             handled=railAudio.Play39(TrainSound39.From(Run),h,live);
         }
     }
@@ -31,6 +32,7 @@ namespace RailSim {
         internal void CabWhistle39(){if(Page==FleetPage35.Driving&&Owner.Sound)sound.Whistle39();}
         partial void SourceMix39(float s,bool cabin,ref bool handled){
             bool live=Page==FleetPage35.Driving&&Owner.Sound;var h=live?RailAudio.Listener39(rail,s,ConsistLength,eye.transform,cabin,PassengerView39,Owner.Conditions):default;
+            sound.Select60(Run.VL10);
             handled=sound.Play39(TrainSound39.From(Run,s),h,live);
         }
     }

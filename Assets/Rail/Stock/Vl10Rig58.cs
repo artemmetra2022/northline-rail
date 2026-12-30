@@ -9,7 +9,7 @@ using Object=UnityEngine.Object;
 namespace RailSim {
     // ВЛ10-1773. Original model by Ilyon. Coordinates in metres relative to the bogie chord.
     internal sealed class Vl10Rig58 : IDisposable {
-        internal const string Credit="Автор 3D-модели ВЛ10-1773 — Ilyon";
+        internal const string Credit="Автор 3D-модели ВЛ10-1773 — Ilyon\nДвигатель и тележки — Ilyon\nТифон и свисток — NMarky";
         const string Path="VL10/";
         internal const float Centre=8.536f,HalfBase=3.788f,Shoe=3.654f;
         internal static bool Available=>Resources.Load<TextAsset>(Path+"stock")&&Resources.Load<Shader>(Path+"Finish");
