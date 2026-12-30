@@ -91,10 +91,6 @@ namespace RailSim
             string heading=terminal!=null?terminal.ToUpperInvariant():transfer?"ПЕРЕГОНКА  /  СЕВЕРНЫЙ МЫС":back?(freight?"ГРУЗОВОЙ / СОСНОВАЯ":"№709 / СОСНОВАЯ"):freight?"ГРУЗОВОЙ  /  БЕЗ ОСТАНОВКИ":"ДВУХЭТАЖНЫЙ  /  СЕВЕРНЫЙ МЫС";
             if(forestHeading&&forestHeading.text!=heading)forestHeading.text=heading;
             if(forestBoard&&(fleetMessage35!=status||forestBoard.text!=status)){fleetMessage35=status;forestBoard.text=status;}
-            // The eastern switch follows the shunting route in FleetSignals39.
-            if(meeting&&loopRoot!=null){
-                lowPoints.Set(1); // Per-direction aspect and occupancy presentation follows in FleetSignals39.
-            }
         }
     }
     public sealed partial class RailAudio

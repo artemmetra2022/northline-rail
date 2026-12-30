@@ -13,9 +13,9 @@ namespace RailSim
             internal Transform Body,Detail,Proxy;internal Transform[] Trucks,Wheels;
             internal Part[] Parts;internal Part Collector;internal int Level=-1;internal float Base,Behind,Radius;
         }
-        readonly RailRoute rail;readonly RollingStock finishes;readonly Transform parent;
+        readonly Func<float,TrackPose> westPath;readonly RollingStock finishes;readonly Transform parent;
         PressureBlend detailPressure;GameObject root;bool submitted;Car[] cars;Mesh[] proxy;Material proxyMat;Material[] proxyMaterials;Mesh drawbar;readonly Transform[] links=new Transform[2];float lastArc=float.NaN;
-        internal OpposingStock(Transform parent,RailRoute route,RollingStock source){this.parent=parent;rail=route;finishes=source;}
+        internal OpposingStock(Transform parent,RailRoute route,RollingStock source){this.parent=parent;westPath=s=>PassingAlignment.West(route,-s);finishes=source;}
         static Mesh[] LoadProxy()
         {
             var raw=Resources.Load<TextAsset>("Traffic/DispatchProxy");if(!raw)throw new InvalidDataException("Missing traffic proxy");
@@ -91,15 +91,19 @@ namespace RailSim
         internal static int Level(float d,int previous,bool ultra,int pressure=0)=>VisualPlan.OpposingDetail(d,previous,ultra,pressure);
         internal void Present(Trip t,float physicalArc,Vector3 eye,bool ultra,int pressure=0)
         {
-            float activePressure=detailPressure.Update(pressure,ultra,Time.unscaledTime);
             if(!t.Meeting||t.Traffic.Exited){Hide();return;}
-            var head=PassingAlignment.West(rail,physicalArc);
+            Present(westPath,-physicalArc,eye,ultra,pressure,true);
+        }
+        internal void Present(Func<float,TrackPose> path,float centreArc,Vector3 eye,bool ultra,int pressure,bool legacyBeam=false)
+        {
+            float activePressure=detailPressure.Update(pressure,ultra,Time.unscaledTime);
+            var head=path(centreArc);
             float max=ultra?1430:810;float broad=(head.Position-eye).magnitude;
             if(broad>max+MeetPlan.TrafTail){Hide();return;}
-            if(root==null)Build();if(!root.activeSelf)root.SetActive(true);bool moved=lastArc!=physicalArc;lastArc=physicalArc;
+            if(root==null)Build();if(!root.activeSelf)root.SetActive(true);bool moved=lastArc!=centreArc;lastArc=centreArc;
             for(int i=0;i<cars.Length;i++)
             {
-                var c=cars[i];float a=physicalArc+c.Behind;var p=PassingAlignment.West(rail,a);
+                var c=cars[i];float a=centreArc-c.Behind;var p=path(a);
                 float dist=Mathf.Max(0,(p.Position-eye).magnitude-(i==0?11.3f:13.6f));int level=VisualPlan.OpposingDetail(dist,c.Level,ultra,activePressure);
                 bool swap=level!=c.Level;
                 if(swap)
@@ -125,15 +129,14 @@ namespace RailSim
                     c.Level=level;
                 }
                 if(!moved&&!swap)continue;
-                // The front bogie of a westbound vehicle is at *smaller* branch arc.
-                var front=PassingAlignment.West(rail,a-c.Base);var rear=PassingAlignment.West(rail,a+c.Base);
+                var front=path(a+c.Base);var rear=path(a-c.Base);
                 var rotation=Quaternion.LookRotation(front.Position-rear.Position,front.Rotation*Vector3.up+rear.Rotation*Vector3.up);
                 var centre=(front.Position+rear.Position)*.5f;c.Body.SetPositionAndRotation(centre,rotation);
                 bodyOwners[i].SetPositionAndRotation(centre,rotation);
                 for(int k=0;k<c.Trucks.Length;k++)
                 {
                     var fp=k==0?front:k==c.Trucks.Length-1?rear:p;c.Trucks[k].SetPositionAndRotation(fp.Position,fp.Rotation);
-                    var spin=RollingStock.WheelSpin(-physicalArc,c.Radius);
+                    var spin=RollingStock.WheelSpin(centreArc,c.Radius);
                     c.Wheels[2*k].localRotation=spin;c.Wheels[2*k+1].localRotation=spin;
                 }
             }
@@ -144,10 +147,11 @@ namespace RailSim
                 var axis=to-from;links[j].SetPositionAndRotation((from+to)*.5f,Quaternion.LookRotation(axis,a.rotation*Vector3.up+b.rotation*Vector3.up));
                 links[j].localScale=new Vector3(1,1,axis.magnitude);
             }
+            if(!legacyBeam)return;
             submitted=true;var h=cars[0].Body;var o=h.position+h.rotation*new Vector3(0,3.8f,10.55f);var dir=h.rotation*new Vector3(0,-.041f,1);
             Shader.SetGlobalVector("_NLOppOrigin",new Vector4(o.x,o.y,o.z,1));Shader.SetGlobalVector("_NLOppDir",new Vector4(dir.x,dir.y,dir.z,0));
         }
-        void Hide(){if(root!=null && root.activeSelf)root.SetActive(false);if(submitted){Shader.SetGlobalVector("_NLOppOrigin",Vector4.zero);submitted=false;}lastArc=float.NaN;}
+        internal void Hide(){if(root!=null && root.activeSelf)root.SetActive(false);if(submitted){Shader.SetGlobalVector("_NLOppOrigin",Vector4.zero);submitted=false;}lastArc=float.NaN;}
         internal void Dispose(){Hide();if(root!=null)UnityEngine.Object.Destroy(root);if(proxy!=null)foreach(var m in proxy)UnityEngine.Object.Destroy(m);if(proxyMat)UnityEngine.Object.Destroy(proxyMat);if(drawbar)UnityEngine.Object.Destroy(drawbar);}
     }
 }

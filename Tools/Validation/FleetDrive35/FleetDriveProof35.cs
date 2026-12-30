@@ -256,6 +256,8 @@ internal static class FleetDriveProof35
     }
     public static int Main(string[] args)
     {
+        TrafficProof56.Run();
+        TrafficProof56.FleetCorridor(args[0]);
         MissionProof40.Run(args[0]);
         EdProof301.Run(args[0]);
         string dir=Path.Combine(args[0],"fleet-proof-"+Guid.NewGuid().ToString("N"));Directory.CreateDirectory(dir);

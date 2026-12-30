@@ -40,7 +40,7 @@ namespace RailSim
         }
         // The entire consist is behind Front even when reversing. Never move
         // points under a vehicle or reroute a train approaching from a branch.
-        internal bool CanThrow45=>Network&&!Finished&&!Return39&&Front<Junction45.Toe-35;
+        internal bool CanThrow45=>Network&&!Finished&&!Return39&&Front<Junction45.Toe-35&&!CorridorTraffic56.JunctionReserved(CorridorTraffic);
         internal bool Throw45(){
             if(!CanThrow45)return false;
             Align45(!Diverging);return true;

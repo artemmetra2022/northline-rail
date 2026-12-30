@@ -356,16 +356,22 @@ namespace RailSim
             h.Set(at==GameBlock39.WestEnd?Aspect.Stop:Aspect.Clear);returning39.Add((h,at));return h;
         }
         internal void FleetSignals39(FleetDrive35 r,float front,float tail){
-            if(meeting&&loopRoot!=null)highPoints.Set(r.OnSiding?0:1);
+            var traffic=r.CorridorTraffic;
+            if(meeting&&loopRoot!=null){
+                highPoints.Set(r.OnSiding?0:traffic!=null?1-CorridorTraffic56.SidingPoints(traffic,false):1);
+                lowPoints.Set(traffic!=null?CorridorTraffic56.SidingPoints(traffic,true):1);
+            }
             float clock=r.Elapsed;foreach(var lamp in controlled){
                 var a=r.Network&&lamp.at==CapePlan.Exit?r.Exit45:GameBlock39.Head(lamp.at,1,true,Aspect.Clear,tail,front,true,false,0,0);
+                a=CorridorTraffic56.AspectFor(traffic,lamp.at,1,a);
                 lamp.head.Animate39(a,GameBlock39.Blink(a,lamp.at),clock);
             }
             foreach(var lamp in returning39){
                 var a=GameBlock39.Head(lamp.at,-1,true,Aspect.Clear,tail,front,true,false,0,0);
+                a=CorridorTraffic56.AspectFor(traffic,lamp.at,-1,a);
                 lamp.head.Animate39(a,GameBlock39.Blink(a,lamp.at),clock);
             }
-            if(meeting&&loopRoot!=null)opposingHead.Animate39(r.OpposingStarted&&r.OpposingChain-FleetProfile36.FreightLead*.5f>3550?Aspect.Clear:Aspect.Stop,false,clock);
+            if(meeting&&loopRoot!=null)opposingHead.Animate39(traffic!=null?CorridorTraffic56.SidingExit(traffic,r.Return39):r.OpposingStarted&&r.OpposingChain-FleetProfile36.FreightLead*.5f>3550?Aspect.Clear:Aspect.Stop,false,clock);
         }
         void Signal(SceneryMesh m, int d)
         {

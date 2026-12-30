@@ -83,7 +83,7 @@ namespace RailSim
         public bool CanTurn39=>!OneOff&&Complete&&DoorsLocked&&Stopped&&Math.Abs(position-Target)<=StopTolerance;
         public bool Turn39(){
             if(!CanTurn39)return false;
-            Return39=!Return39;rearDuty38=Freight&&Return39;direction=CabSign39;
+            Return39=!Return39;if(CorridorTraffic!=null)CorridorTraffic=CorridorTraffic56.Create(Return39);rearDuty38=Freight&&Return39;direction=CabSign39;
             phase=Freight?FleetPhase35.Running:FleetPhase35.Start;
             // Pорожний рейс обратно не требует несуществующего угольного двора на Сосновой.
             stop=Freight?(Return39?Stops.Length-1:1):0;loaded=cargoHandled=cargoAction=emergency=overshot=false;
@@ -101,7 +101,12 @@ namespace RailSim
                 float to=DistanceToTarget*CabSign39;bool correcting=to< -StopTolerance||direction==-CabSign39&&to<0;int desired=correcting?-CabSign39:CabSign39;
                 if(direction!=desired){SetPower(0);SetBrake(1);if(Stopped)SetReverser(desired);return;}
                 if(correcting){float slow=Math.Min(1.4f,(float)Math.Sqrt(.55f*Math.Max(0,-to-1.6f)));float dif=slow-Speed*desired;SetPower(0);SetBrake(slow==0?1:Math.Max(0,-dif));if(dif>.05)SetPower(Math.Min(1,dif*.65f));return;}
-                float want=Math.Min(AdvisoryKmh,MaxKmh-2f)/3.6f,e=want-Speed*CabSign39;
+                float want=Math.Min(AdvisoryKmh,MaxKmh-2f)/3.6f;
+                if(CorridorTraffic!=null){
+                    float gap=CorridorTraffic56.Limit(CorridorTraffic,Tail,Front,desired);
+                    want=Math.Min(want,(float)Math.Sqrt(.9*Math.Max(0,gap)));
+                }
+                float e=want-Speed*CabSign39;
                 if(want==0||e<-.18f){SetPower(0);SetBrake(want==0?1:Math.Min(.95f,Math.Max(.14f,-e*.48f)));}
                 else if(e>.15f){
                     // Allow enough torque to start a loaded train on the grade at the halt.
@@ -196,7 +201,7 @@ namespace RailSim
         public int Score=>failed?0:(int)Math.Max(0L,100L-(overspeed/100L)-overruns*5L);
         // Entire 44.9 m pair remains inside the parallel (7.2 m lateral) corridor.
         // At west and east limits there is >7 m buffer even with a 46 m bounding envelope.
-        public bool OpposingActive=>Duty!=Duty40.Shunt;
+        public bool OpposingActive=>CorridorTraffic==null&&Duty!=Duty40.Shunt;
         public float OpposingChain=>MeetPlan.Chain((float)oppArc);
         public float OpposingDistance=>Math.Max(0,MeetPlan.Arc(OpposingStart)-(float)oppArc);
         public float OpposingSpeed=>oppSpeed;
@@ -309,13 +314,14 @@ namespace RailSim
             if(Duty==Duty40.Double)lo-=FleetProfile36.FreightLead;
             float ol=OpposingChain-FleetProfile36.FreightLead*.5f,oh=OpposingChain+FleetProfile36.FreightLead*.5f;
             request=Crossing38.Wants(lo,hi,Speed)||Crossing38.Wants(ol,oh,-oppSpeed);occupy=Crossing38.Overlap(lo,hi)||Crossing38.Overlap(ol,oh);
+            if(CorridorTraffic!=null)CorridorTraffic56.Crossing(CorridorTraffic,Return39,ref request,ref occupy);
         }
         public Crossing38 VisibleCrossing38{get{var c=CrossingState38;if(!c.Started){RoadInputs38(out bool a,out bool b);c.Seed(a||b);}return c;}}
         public void Step(bool hasContactA,bool hasContactB)
         {
             if(Finished)return;
             if(Ed)hasContactA=CheckEdContact();
-            Pilot39();RoadInputs38(out bool roadRequest,out bool roadOccupied);CrossingState38.Step(roadRequest,roadOccupied);
+            StepCorridorTraffic();Pilot39();RoadInputs38(out bool roadRequest,out bool roadOccupied);CrossingState38.Step(roadRequest,roadOccupied);
             if(ticks<int.MaxValue)ticks++;
             pantoA=Math.Max(0,Math.Min(PantographTicks,pantoA+(raiseA?1:-1)));
             pantoB=Freight?Math.Max(0,Math.Min(PantographTicks,pantoB+(raiseB?1:-1))):0;
@@ -349,8 +355,11 @@ namespace RailSim
             if(velocity!=0&&velocity*next<=0&&Math.Abs(drive)<=resistance)next=0;
             if(velocity!=0&&velocity*next<0&&drive*velocity>=0)next=0;
             if(Math.Abs(next)<.0008&&Math.Abs(drive)<=resistance)next=0;
+            double movement=(velocity+next)*.5*StepSeconds;
+            double safeMovement=GuardTrafficMovement(movement);
+            if(safeMovement!=movement)next=0;
             acceleration=(float)((next-velocity)/StepSeconds);speed=next;
-            position+=(velocity+next)*.5*StepSeconds;
+            position+=safeMovement;
             energy+=Math.Max(0,engine*direction*(velocity+next)*.5)*StepSeconds/3600000;
             if(electric>0)energy=Math.Max(0,energy-.58*electric*Math.Abs(velocity+next)*.5*StepSeconds/3600000);
             if(SpeedKmh>MaxKmh+1&&overspeed<int.MaxValue)overspeed++;
@@ -392,6 +401,10 @@ namespace RailSim
                 if(Return39||Observer39||EdRearCab){
                     w.Write((byte)0x39);w.Write((byte)1);
                     w.Write((byte)((Return39?1:0)|(Observer39?2:0)|(EdRearCab?4:0)));
+                }
+                if(CorridorTraffic!=null){
+                    CorridorTraffic.Write(w);
+                    w.Write(CorridorTraffic56.PacketTag);
                 }
                 w.Flush();return outp.ToArray();
             }
@@ -452,6 +465,8 @@ namespace RailSim
                         emergency=r.ReadBoolean(),loaded=r.ReadBoolean(),cargoHandled=r.ReadBoolean(),cargoAction=r.ReadBoolean(),raiseA=r.ReadBoolean(),raiseB=r.ReadBoolean(),contactA=r.ReadBoolean(),contactB=r.ReadBoolean(),opposingStarted=r.ReadBoolean(),failed=r.ReadBoolean(),overshot=r.ReadBoolean()};
                     x.Formation=unit;
                     long tail=r.BaseStream.Length-r.BaseStream.Position;
+                    bool traffic=tail>=CorridorTraffic56.PacketSize&&payload[payload.Length-1]==CorridorTraffic56.PacketTag;
+                    if(traffic)tail-=CorridorTraffic56.PacketSize;
                     bool duty=tail==3||tail==7||tail==17||tail==Crossing38.Bytes+4||tail==Crossing38.Bytes+8||tail==Crossing38.Bytes+18;
                     if(duty)tail-=3;bool cross=tail>=Crossing38.Bytes+1;if(cross)tail-=Crossing38.Bytes+1;
                     if(tail==14&&k==FleetJourney35.Freight){
@@ -466,10 +481,14 @@ namespace RailSim
                         if(f<1||f>(x.Ed?7:3))return false;
                         x.Return39=(f&1)!=0;x.Observer39=(f&2)!=0;x.EdRearCab=(f&4)!=0;
                     }
+                    if(traffic){
+                        x.CorridorTraffic=CorridorTraffic56.Create(x.Return39);
+                        if(!x.CorridorTraffic.Read(r)||r.ReadByte()!=CorridorTraffic56.PacketTag||x.CorridorTraffic.Tick>x.ticks)return false;
+                    }
                     if(r.BaseStream.Position!=r.BaseStream.Length||!x.Valid())return false;
                     // Reject all noncanonical encodings, including bool bytes >1.
                     var exact=x.Capture();if(exact.Length!=payload.Length)return false;
-                    if(previousRoad)exact[exact.Length-Crossing38.Bytes-1-(duty?3:0)]=92;for(int i=0;i<exact.Length;i++)if(exact[i]!=payload[i])return false;
+                    if(previousRoad)exact[exact.Length-Crossing38.Bytes-1-(duty?3:0)-(traffic?CorridorTraffic56.PacketSize:0)]=92;for(int i=0;i<exact.Length;i++)if(exact[i]!=payload[i])return false;
                     if(previousRoad){x.RoadInputs38(out bool wants,out bool inside);x.CrossingState38.UpgradeR2(wants||inside);}
                     drive=x;return true;
                 }
