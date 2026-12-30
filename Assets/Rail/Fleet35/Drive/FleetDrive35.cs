@@ -79,7 +79,8 @@ namespace RailSim
         public bool Observer39 {get;private set;}
         public float Peak62 {get;private set;}
         internal bool Cold62 {get;private set;}
-        internal int Screen62;
+        internal int Screen62 {get; private set;}
+        internal void CycleScreen62(){if(Ermak)Screen62=(Screen62+1)%3;}
         internal void Prepare62(){
             if(!Ermak||!Stopped||Observer39||ticks!=0)return;
             Cold62=true;EdBreaker=EdCompressor=false;

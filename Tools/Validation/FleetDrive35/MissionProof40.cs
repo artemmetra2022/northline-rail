@@ -86,6 +86,7 @@ static class MissionProof40
             Check(!Consist41.Valid(bad),"invalid saved layout");
         var cold=FleetDrive35.NetworkRun(new Consist41("KCTCTCTCTCTCT"),0,true,false,false);
         cold.Prepare62();
+        for(int i=1;i<=3;i++){cold.CycleScreen62();Check(cold.Screen62==i%3,"MSUD page");}
         Check(cold.Cold62&&!cold.PantographACommand&&!cold.PantographBCommand&&!cold.EdBreaker&&!cold.EdCompressor,"cold start");
         cold.TogglePantographB();
         for(int i=0;i<110;i++)cold.Step(false,true);

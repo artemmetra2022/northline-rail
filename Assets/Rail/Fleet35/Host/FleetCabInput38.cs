@@ -42,7 +42,7 @@ namespace RailSim {
         internal void Key38(VlKey38 k,bool held=false){
             if(Page!=FleetPage35.Driving||!IsFreight)return;
             switch(k){
-             case VlKey38.Screen62:Run.Screen62=(Run.Screen62+1)%3;Note38(Run.Screen62==0?"МСУД • ход":Run.Screen62==1?"МСУД • тормоза":"МСУД • энергия");break;
+             case VlKey38.Screen62:Run.CycleScreen62();Note38(Run.Screen62==0?"МСУД • ход":Run.Screen62==1?"МСУД • тормоза":"МСУД • энергия");break;
              case VlKey38.Whistle62:CabWhistle39();break;
              case VlKey38.Release62:Run.SetAux38(0);break;
              case VlKey38.Breaker62:
