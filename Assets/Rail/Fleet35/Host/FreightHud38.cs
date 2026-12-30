@@ -45,7 +45,7 @@ namespace RailSim {
         var r=host.Run;bool d=host.Focus38&&host.IsCab38;int km=Mathf.RoundToInt(r.Kmh);
         Set(speed38,Number52(km));speed38.color=r.Kmh>r.MaxKmh?Red:Cream38;
         Set(limit38,Number52(Mathf.RoundToInt(r.MaxKmh)));
-        Set(fp38,host.Owner.ShowLiveFPS?host.Owner.LiveFpsText34:r.Diesel?"ТЭМ18ДМ-1450":"ВЛ85-079");
+        Set(fp38,host.Owner.ShowLiveFPS?host.Owner.LiveFpsText34:r.VL10?"ВЛ10-1773":r.Diesel?"ТЭМ18ДМ-1450":"ВЛ85-079");
         bool standard=!r.Rescue&&!r.CustomJob&&!r.Built&&!r.FreeTem;
         bool special=r.Network||r.Duty==Duty40.Storm;
         if(standard)Set(route38,"801  /  "+(r.Return39?"Сосновая":r.StopIndex==1?"Озёрная":"Северный Мыс")+"   "+Fmt(r.DistanceToTarget*r.CabSign39));

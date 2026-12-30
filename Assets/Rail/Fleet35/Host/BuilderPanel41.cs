@@ -107,10 +107,11 @@ namespace RailSim
                 Key35(p,name,x,84,w,72,on?null:tap,on?Sea:Slate,on?Ink:Light,20);
             }
             string tail=plan.Ed?"DDD":plan.Code.Substring(1);
-            Choice("ЭП20",0,100,!plan.Ed&&!plan.VL&&!plan.Tem,()=>Edit41("E"+tail,plan.Ed?2:k));
-            Choice("ВЛ85",108,96,plan.VL,()=>Edit41("V"+tail,plan.Ed?2:k));
-            Choice("ТЭМ18ДМ",212,128,plan.Tem,()=>Edit41("M"+tail,plan.Ed?2:k));
-            Choice("ЭД4М",348,112,plan.Ed,()=>Edit41(Ed301.Local,4));
+            Choice("ЭП20",0,79,!plan.VL10&&!plan.Ed&&!plan.VL&&!plan.Tem,()=>Edit41("E"+tail,plan.Ed?2:k));
+            Choice("ВЛ10",84,77,plan.VL10,()=>Edit41("L"+tail,plan.Ed?2:k));
+            Choice("ВЛ85",166,78,plan.VL,()=>Edit41("V"+tail,plan.Ed?2:k));
+            Choice("ТЭМ18ДМ",249,119,plan.Tem,()=>Edit41("M"+tail,plan.Ed?2:k));
+            Choice("ЭД4М",373,87,plan.Ed,()=>Edit41(Ed301.Local,4));
             for(int i=0;i<Defaults41.Length;i++){
                 int slot=i;
                 Choice("Схема "+(slot+1),468+126*i,118,i==slot41,()=>Load41(slot));
@@ -148,6 +149,7 @@ namespace RailSim
             Label(p,plan.Ed?"Вагонов "+(plan.Count+1):"Локомотивов "+plan.Engines+"   /   Вагонов "+plan.Wagons,758,559,338,40,19,Light,true,TextAnchor.MiddleRight);
             Key35(p,"В депо",0,616,211,79,CloseBuilder41,Slate,Light,23);
             if(plan.Ed){if(host.EdSlot(plan)!=null)Key35(p,"Продолжить №6201",230,616,480,79,()=>{Save41();builder41=false;host.ResumeEd(plan);},Sea,Ink,22);else Label(p,"Отдельное автосохранение",220,616,510,79,19,Muted,false,C);}
+            else if(plan.VL10)Label(p,Vl10Rig58.Credit,216,616,516,79,18,Sea,true,C);
             else Label(p,"Схемы сохраняются автоматически.\nПрогресс рейса не сохраняется.",220,616,510,79,19,Muted,false,C);
             Key35(p,plan.Ed?"Новый рейс №6201":"Отправиться в рейс",737,616,359,79,ready?()=>{Save41();builder41=false;host.DriveBuilt(plan);}:null,
                 ready?Orange:Slate,ready?Ink:Muted,24);

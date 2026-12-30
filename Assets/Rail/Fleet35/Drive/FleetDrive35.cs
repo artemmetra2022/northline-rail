@@ -113,7 +113,7 @@ namespace RailSim
                     float minimum=.1f;
                     if((Network||Built&&PassengerService)&&Speed*desired<.9f){
                         double resistance=MassKg*9.81*(.0018+JobGrade()*desired);
-                        minimum=Math.Max(minimum,(float)(resistance/(Diesel?290000:Freight?340000:214000))+.09f);
+                        minimum=Math.Max(minimum,(float)(resistance/(Diesel?290000:VL10?307000:Freight?340000:214000))+.09f);
                     }
                     SetBrake(0);SetPower(Math.Min(1,Math.Max(minimum,e*.5f)));
                 }
@@ -338,9 +338,9 @@ namespace RailSim
             if(Hold40){speed=power=acceleration=0;edValve=-1;brake=1;StepJob();return;}
             double mass=MassKg,velocity=speed;
             double grade=JobGrade();
-            double engine=(Ed?EdForce:Diesel?290000:Freight?340000:214000)*Climate.Tractive(Diesel,Ed?EdDemand:EffectiveTraction);
+            double engine=(Ed?EdForce:Diesel?290000:VL10?307000:Freight?340000:214000)*Climate.Tractive(Diesel,Ed?EdDemand:EffectiveTraction);
             if(Ed&&EdSand>0)engine+=.6*Math.Max(0,EdForce*EdDemand-engine);
-            engine=Math.Min(engine,(Ed?LiveMotors*940000:Diesel?900000:Freight?8.3e6:4.8e6)*(Ed?EdDemand:EffectiveTraction)/Math.Max(1,Math.Abs(velocity)));
+            engine=Math.Min(engine,(Ed?LiveMotors*940000:Diesel?900000:VL10?4.6e6:Freight?8.3e6:4.8e6)*(Ed?EdDemand:EffectiveTraction)/Math.Max(1,Math.Abs(velocity)));
             if(HelperLive)engine*=2;
             if(Duty==Duty40.Storm)engine*=.8;
             double drive=engine*direction-mass*9.81*grade;

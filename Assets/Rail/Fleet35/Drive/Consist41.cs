@@ -11,6 +11,8 @@ namespace RailSim
         public readonly float Length,Mass,BrakeForce;
         public readonly int Coaches,Outside,Hauled;
         public int Wagons=>Count-Hauled;
+        internal const float Mass10=184000f,Length10=33.542f;
+        public bool VL10=>Code[0]=='L';
         public bool Ed=>Code[0]=='H';
         public int Engines=>Ed?0:1+Hauled;
         public bool HasVL=>Code.IndexOf('V')>=0;
@@ -21,11 +23,11 @@ namespace RailSim
         internal float Offset(int i)=>offsets[i];
         public int Count=>Code.Length-1;
         public bool Tem=>Code[0]=='M';
-        public float LeadLength=>Ed?Ed301.Head:Tem?FleetDrive35.TemLength:FleetProfile36.Lead(VL);
+        public float LeadLength=>VL10?Length10:Ed?Ed301.Head:Tem?FleetDrive35.TemLength:FleetProfile36.Lead(VL);
         public bool VL=>Code[0]=='V';
         public bool Cargo=>Wagons>Coaches;
-        public int SpeedLimit=>Tem?60:HasVL||Cargo?85:100;
-        public string Engine=>Ed?"ЭД4М":Tem?"ТЭМ18ДМ":VL?"ВЛ85":"ЭП20";
+        public int SpeedLimit=>Tem?60:VL10||HasVL||Cargo?85:100;
+        public string Engine=>VL10?"ВЛ10-1773":Ed?"ЭД4М":Tem?"ТЭМ18ДМ":VL?"ВЛ85":"ЭП20";
         public string Service=>Ed?"Пригородный № 6201":Hauled>0&&Wagons==0?"Перегонка локомотивов":Coaches==0?(Count==0?"Одиночный локомотив":"Грузовой"):Cargo?"Смешанный":"Пассажирский";
         public char Car(int index)=>Code[index+1];
         internal float CarMass(int index)=>weights[index];
@@ -34,7 +36,7 @@ namespace RailSim
         public static bool Valid(string code)
         {
             if(Ed301.Valid(code))return true;
-            if(string.IsNullOrEmpty(code)||code.Length>Limit+1||(code[0]!='V'&&code[0]!='E'&&code[0]!='M'))return false;
+            if(string.IsNullOrEmpty(code)||code.Length>Limit+1||(code[0]!='V'&&code[0]!='E'&&code[0]!='M'&&code[0]!='L'))return false;
             for(int i=1;i<code.Length;i++)if("DTGCEV".IndexOf(code[i])<0)return false;
             return true;
         }
@@ -56,15 +58,15 @@ namespace RailSim
                 BrakeForce=Mass*.99f;
                 return;
             }
-            Mass=Tem?FleetDrive35.TemMass:VL?FleetProfile36.VL85Mass:FleetProfile36.EP20Mass;
-            BrakeForce=Mass*(Tem||VL?.98f:1.04f);
+            Mass=VL10?Mass10:Tem?FleetDrive35.TemMass:VL?FleetProfile36.VL85Mass:FleetProfile36.EP20Mass;
+            BrakeForce=Mass*(VL10||Tem||VL?.98f:1.04f);
             for(int i=0;i<Count;i++){
                 char c=Car(i);
                 char previous=Code[i];
                 // Account for the EP20 coupler at each end of an engine-to-engine joint.
                 if(previous=='E')Length+=FleetProfile36.PassengerGap;
                 if(c=='E')Length+=FleetProfile36.PassengerGap;
-                if(previous=='V'&&c=='D')Length+=FleetProfile36.PassengerGap;
+                if((previous=='V'||previous=='L')&&c=='D')Length+=FleetProfile36.PassengerGap;
                 float pitch=IsEngine(c)?FleetProfile36.Lead(c=='V'):FleetProfile36.Pitch(c!='D',c=='T'?0:1);
                 offsets[i]=Length-lead*.5f+pitch*.5f;
                 Length+=pitch;
@@ -90,7 +92,7 @@ namespace RailSim
         }
         internal double Grade(float s)
         {
-            double total=VL?FleetProfile36.VL85Mass*.5*(Line.Grade(s+11.3662f)+Line.Grade(s-11.3662f)):
+            double total=VL10?Mass10*.5*(Line.Grade(s+8.536f)+Line.Grade(s-8.536f)):VL?FleetProfile36.VL85Mass*.5*(Line.Grade(s+11.3662f)+Line.Grade(s-11.3662f)):
                 (Ed?Ed301.Mass('H'):Tem?FleetDrive35.TemMass:FleetProfile36.EP20Mass)*Line.Grade(s);
             for(int i=0;i<Count;i++){
                 float centre=s-offsets[i];
@@ -103,13 +105,18 @@ namespace RailSim
     public sealed partial class FleetDrive35
     {
         public Consist41 Formation {get;private set;}
+        internal bool VL10=>Formation!=null&&Formation.VL10;
+        internal PantographGeometry35.ContactSample Vl10Contact(bool rear,float centre,float lift){
+            float sign=rear?-1:1;
+            return PantographGeometry35.ContactAt(JourneyId.Meet707,centre+sign*8.536f,lift,WireEnd,Diverging,3.788f,sign*3.654f);
+        }
         public bool Built=>Formation!=null;
         public bool PassengerService=>Built?Formation.Coaches>0:!Freight;
         public float Tail=>Built?Front-Formation.Length:Diesel?DieselTail:FleetProfile36.Tail(Freight,Position);
         public static FleetDrive35 FromConsist(Consist41 plan)
         {
             if(plan==null||!plan.Fits)throw new ArgumentException("Check track and platform clearance",nameof(plan));
-            var r=new FleetDrive35(plan.VL||plan.Tem?FleetJourney35.Freight:FleetJourney35.Passenger){Formation=plan};
+            var r=new FleetDrive35(plan.VL10||plan.VL||plan.Tem?FleetJourney35.Freight:FleetJourney35.Passenger){Formation=plan};
             if(plan.Tem)r.SetDiesel();
             r.phase=r.PassengerService?FleetPhase35.Start:FleetPhase35.Running;
             r.stop=r.PassengerService?0:1;

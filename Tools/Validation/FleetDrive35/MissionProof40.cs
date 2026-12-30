@@ -84,6 +84,15 @@ static class MissionProof40
     {
         foreach(var bad in new[]{null,"","D","VA","ETTTTTTTTTTTTT"})
             Check(!Consist41.Valid(bad),"invalid saved layout");
+        var ten=FleetDrive35.FromConsist(new Consist41("L"));
+        Check(ten.VL10&&ten.Kind==FleetJourney35.Freight&&ten.LeadLength==Consist41.Length10&&ten.MassKg==184000,"VL10 dimensions");
+        ten.SetBrake(0);ten.SetPower(1);
+        ten.TogglePantographA();ten.TogglePantographB();
+        for(int i=0;i<130;i++)ten.Step(false,false);
+        Check(ten.EffectiveTraction==0&&ten.Stopped,"VL10 no contact");
+        ten.TogglePantographB();
+        for(int i=0;i<140;i++)ten.Step(false,ten.Vl10Contact(true,ten.Position,ten.PantographBTravel).InContact);
+        Check(ten.ContactB&&ten.Speed>0,"VL10 rear collector");
         var tooLong=new Consist41("VDDDDDDDD");
         Check(tooLong.Outside>0,"platform edge");
         try{FleetDrive35.FromConsist(tooLong);throw new Exception("platform clearance");}
@@ -108,7 +117,7 @@ static class MissionProof40
         Check(oversize.TooLong&&!oversize.Fits,"track end");
         try{FleetDrive35.FromConsist(oversize);throw new Exception("too long accepted");}
         catch(ArgumentException){}
-        foreach(string code in new[]{"M","MVE","MDTG","MCCCCCC","VEVE","EE","EV","VV","VE","EDEVCTD","VETDVE","VVVVVVV","EEEEEEEEEEEEE","E","V","EDDDDDD","VDTDC","VCTCTCTCTCTCT","EDTG","EG","VC","VDDDDDD","ETCCCCCCCCCCC"}){
+        foreach(string code in new[]{"L","LCTCTCTCTCTCT","LDDD","LVE","M","MVE","MDTG","MCCCCCC","VEVE","EE","EV","VV","VE","EDEVCTD","VETDVE","VVVVVVV","EEEEEEEEEEEEE","E","V","EDDDDDD","VDTDC","VCTCTCTCTCTCT","EDTG","EG","VC","VDDDDDD","ETCCCCCCCCCCC"}){
             var plan=new Consist41(code);
             var r=FleetDrive35.FromConsist(plan);
             Check(r.OneOff&&!saves.Save(r)&&r.MassKg==plan.Mass&&r.MaxKmh==Math.Min(plan.SpeedLimit,CapePlan.Limit(r.Position)),"formation physics");
@@ -230,7 +239,7 @@ static class MissionProof40
         Check(2*Junction45.East(6150)>140&&2*Junction45.East(6650)>580,"diverging routes");
         Console.WriteLine("Track separation at 6.65 km: "+(2*Junction45.East(6650))+" m");
         int count=0;
-        foreach(string code in new[]{"EDDDDDD","VCTCTCTCTCTCT","M"})
+        foreach(string code in new[]{"EDDDDDD","VCTCTCTCTCTCT","M","LCTCTCTCTCTCT"})
         for(int origin=0;origin<4;origin++)
         foreach(bool spur in new[]{false,true})
         foreach(bool back in new[]{false,true})
@@ -251,7 +260,12 @@ static class MissionProof40
                 if(Math.Abs(r.Position-Junction45.Toe)<1)crossed=true;
                 bool power=code[0]!='E'||PantographGeometry35.ContactAt(JourneyId.Meet707,
                     r.Position,r.PantographATravel,r.WireEnd,r.Diverging).InContact;
-                r.Step(power,true);
+                if(r.VL10){
+                    bool front=r.Vl10Contact(false,r.Position,r.PantographATravel).InContact;
+                    bool rear=r.Vl10Contact(true,r.Position,r.PantographBTravel).InContact;
+                    Check(front&&rear,"VL10 contact "+trip+" "+r.Position);
+                    r.Step(front,rear);
+                }else r.Step(power,true);
             }
             Check(crossed&&r.Complete&&Math.Abs(r.DistanceToTarget)<=3&&r.DoorsLocked,
                 trip+" @"+r.Position+" "+r.Notice+" speed "+r.Kmh+" target "+r.Target);

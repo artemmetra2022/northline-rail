@@ -59,6 +59,11 @@ namespace RailSim
                 return new HeadlightFrame39(face.TransformPoint(new Vector3(0,3.69f,10.36f)),
                     face.TransformDirection(new Vector3(0,-.046f,1).normalized));
             }
+            if(Run.VL10){
+                var face=ten58.Body(Run.RearDuty38);
+                return new HeadlightFrame39(face.TransformPoint(new Vector3(0,4.295f,7.40f)),
+                    face.TransformDirection(new Vector3(0,-.055f,1).normalized));
+            }
             if(Run.Diesel){
                 float sign=Run.Reverse?-1:1;
                 return new HeadlightFrame39(tem.Body.TransformPoint(new Vector3(0,3.349f,7.611f*sign)),

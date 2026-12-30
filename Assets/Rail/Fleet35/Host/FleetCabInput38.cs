@@ -57,11 +57,13 @@ namespace RailSim {
         internal bool Project38(VlKey38 key,out Vector2 p,out float radius){
             p=default;radius=0;if(key==VlKey38.RB&&!Safety.Active)return false;if(!IsCab38||Page!=FleetPage35.Driving)return false;
             if(Run.Diesel){if(key>VlKey38.Aux)return false;}
-            else if(head==null||head.CabTransform38==null)return false;
+            else if(!Run.VL10&&(head==null||head.CabTransform38==null))return false;
             Vector3 local=Vector3.zero;
             switch(key){case VlKey38.Brake:local+=new Vector3(-.072f,0,-.077f);break;case VlKey38.Aux:local+=new Vector3(-.075f,0,-.097f);break;
               case VlKey38.Reverse:local+=new Vector3(-.072f,.096f,-.084f);break;case VlKey38.Wheel:local.y+=.012f;break;}
-            Vector3 pos=Run.Diesel?tem.Lever(Rear38,(int)key):head.CabAnchor38(target38[(int)key],local);Vector3 sp=eye.WorldToScreenPoint(pos);
+            Vector3 pos;
+            if(Run.VL10){if(!ten58.Anchor(Rear38,(int)key,out pos))return false;}
+            else pos=Run.Diesel?tem.Lever(Rear38,(int)key):head.CabAnchor38(target38[(int)key],local);Vector3 sp=eye.WorldToScreenPoint(pos);
             if(sp.z<.07f||sp.x<0||sp.y<0||sp.x>Screen.width||sp.y>Screen.height)return false;
             p=new Vector2(sp.x,sp.y);float physical=key==VlKey38.RB?.029f:key==VlKey38.Wheel?.084f:key==VlKey38.Aux||key==VlKey38.Brake?.034f:.014f;
             float focal=eye.pixelHeight/(2*Mathf.Tan(eye.fieldOfView*Mathf.Deg2Rad*.5f));radius=Mathf.Clamp(focal*physical/sp.z,22,Mathf.Max(28,eye.pixelHeight*.095f));return true;

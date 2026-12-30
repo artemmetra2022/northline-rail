@@ -1,0 +1,63 @@
+Shader "Northline/VL10"
+{
+ Properties {
+    _MainTex("Original livery",2D)="white"{}
+    _Tint("Paint",Color)=(1,1,1,1)
+    _Clip("Openings",Float)=0
+    _Cab("Interior",Float)=0
+    _Lamp("Lamp",Float)=0
+ }
+ SubShader {
+    Tags{"RenderPipeline"="UniversalPipeline" "RenderType"="Opaque" "Queue"="Geometry"}
+    Cull Off
+    HLSLINCLUDE
+    #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+    #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+    TEXTURE2D(_MainTex);SAMPLER(sampler_MainTex);
+    CBUFFER_START(UnityPerMaterial)
+    half4 _Tint;
+    float _Clip,_Cab,_Lamp;
+    CBUFFER_END
+    struct Input { float3 pos:POSITION;float3 n:NORMAL;float2 uv:TEXCOORD0; };
+    struct Output { float4 pos:SV_POSITION;float2 uv:TEXCOORD0;float3 world:TEXCOORD1;half3 n:TEXCOORD2;half fog:TEXCOORD3; };
+    Output Vert(Input v){
+        Output o;
+        o.world=TransformObjectToWorld(v.pos);
+        o.pos=TransformWorldToHClip(o.world);
+        o.uv=v.uv;o.n=TransformObjectToWorldNormal(v.n);
+        o.fog=ComputeFogFactor(o.pos.z);return o;
+    }
+    half4 Paint(Output i){
+        half4 t=SAMPLE_TEXTURE2D(_MainTex,sampler_MainTex,i.uv);
+        clip(t.a-_Clip);return t*_Tint;
+    }
+    ENDHLSL
+    Pass {
+        Tags{"LightMode"="UniversalForwardOnly"}
+        HLSLPROGRAM
+        #pragma vertex Vert
+        #pragma fragment Frag
+        #pragma multi_compile_fog
+        #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE
+        half4 Frag(Output i):SV_Target {
+            half3 c=Paint(i).rgb;
+            half3 n=normalize(i.n);
+            Light sun=GetMainLight(TransformWorldToShadowCoord(i.world));
+            half3 sky=max(SampleSH(n),half3(.055,.058,.065));
+            half3 light=sky+sun.color*saturate(dot(n,sun.direction))*sun.shadowAttenuation*.72;
+            light=lerp(light,.12+sky*.65+light*.23,_Cab);
+            return half4(MixFog(c*light+_Lamp*lerp(half3(1,.84,.59)*_Tint.rgb,c,_Cab),i.fog),1);
+        }
+        ENDHLSL
+    }
+    Pass {
+        Tags{"LightMode"="ShadowCaster"}
+        ColorMask 0
+        HLSLPROGRAM
+        #pragma vertex Vert
+        #pragma fragment Shadow
+        half4 Shadow(Output i):SV_Target {Paint(i);return 0;}
+        ENDHLSL
+    }
+ }
+}
