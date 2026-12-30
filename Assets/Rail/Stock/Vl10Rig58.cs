@@ -8,7 +8,7 @@ using Object=UnityEngine.Object;
 
 namespace RailSim {
     // ВЛ10-1773. Original model by Ilyon. Coordinates in metres relative to the bogie chord.
-    internal sealed class Vl10Rig58 : IDisposable {
+    internal sealed partial class Vl10Rig58 : IDisposable {
         internal const string Credit="Автор 3D-модели ВЛ10-1773 — Ilyon\nДвигатель и тележки — Ilyon\nТифон и свисток — NMarky";
         const string Path="VL10/";
         internal const float Centre=8.536f,HalfBase=3.788f,Shoe=3.654f;
@@ -20,9 +20,11 @@ namespace RailSim {
         }
         sealed class Unit {
             internal Transform body,cab,shoe;
-            internal readonly Transform[] part=new Transform[81],arm=new Transform[4],needle=new Transform[6];
+            internal readonly Transform[] part=new Transform[197],arm=new Transform[4],needle=new Transform[6];
             internal WetPane39 pane;
             internal Vector3 contact;
+            internal TextMesh readout62;
+            internal int display62=-1;
             internal bool live;
         }
         readonly Dictionary<int,Part> kit=new Dictionary<int,Part>();
@@ -51,7 +53,7 @@ namespace RailSim {
             m.SetColor("_Tint",tint);materials.Add(key,m);return m;
         }
         Material Surface(int id,int texture,int type){
-            bool cab=id>=9&&id<=62;
+            bool cab=run.Ermak?id>=24&&id<=192:id>=9&&id<=62;
             int key=(cab?1000:0)+100*type+texture+1;
             if(materials.TryGetValue(key,out var m))return m;
             if(type==1){
@@ -60,17 +62,18 @@ namespace RailSim {
             }
             m=Paint(key,type==3?new Color(.21f,.225f,.23f):Color.white);
             if(texture>=0){
-                var tex=Resources.Load<Texture2D>(Path+"t"+texture);
+                var tex=Resources.Load<Texture2D>(StockPath62+"t"+texture);
                 if(!tex)throw new InvalidDataException("VL10 texture "+texture);
                 m.mainTexture=tex;
             }
             // Bogie alpha encodes finish. Applying the window cutoff erases wheels.
             m.SetFloat("_Clip",type!=2||texture==0?0:texture==5?.075f:.42f);
             m.SetFloat("_Cab",cab?1:0);
+            if(run.Ermak)m.SetFloat("_Ermak62",1);
             return m;
         }
         void Read(){
-            using(var src=new MemoryStream(Resources.Load<TextAsset>(Path+"stock").bytes))
+            using(var src=new MemoryStream(Resources.Load<TextAsset>(StockPath62+"stock").bytes))
             using(var z=new GZipStream(src,CompressionMode.Decompress))
             using(var b=new BinaryReader(z)){
                 if(b.ReadInt32()!=0x30314c56)throw new InvalidDataException("VL10");
@@ -101,9 +104,10 @@ namespace RailSim {
             var t=new GameObject(name).transform;t.SetParent(parent,false);return t;
         }
         void Build(Transform parent,Unit u,bool rear){
+            if(run.Ermak){Build62(parent,u,rear);return;}
             u.body=Child(parent,rear?"ВЛ10-1773 Б":"ВЛ10-1773 А");u.cab=Child(u.body,"Кабина Ilyon");
             foreach(var pair in kit){
-                int id=pair.Key;var p=pair.Value;bool cab=id>=9&&id<=62;
+                int id=pair.Key;var p=pair.Value;bool cab=run.Ermak?id>=24&&id<=192:id>=9&&id<=62;
                 if(id==58||id==59)continue; // wet pane supplies articulated blades
                 var t=u.part[id]=Child(cab?u.cab:u.body,p.mesh.name);
                 t.localPosition=p.position;
@@ -158,6 +162,10 @@ namespace RailSim {
             bool wipers,float dt,float rain,bool snow,float a,float b){
             for(int i=0;i<2;i++){
                 var u=sections[i];bool back=i!=0,inside=inCab&&rear==back;
+                if(run.Ermak){
+                    Present62(u,track,s,eye61,inside,back,rear,lights,dome,wipers,dt,rain,snow,back?b:a);
+                    continue;
+                }
                 float sign=back?-1:1,centre=s+sign*Centre;
                 Pose(u.body,track,centre,HalfBase,back);
                 Show(u.part[68],!inside);
@@ -222,15 +230,21 @@ namespace RailSim {
             }
         }
         internal void Seat(Camera eye,bool rear,bool focus,float yaw,float pitch){
+            if(run.Ermak){
+                var body=Body(rear);eye.fieldOfView=focus?69:64;eye.nearClipPlane=.021f;
+                eye.transform.SetPositionAndRotation(body.TransformPoint(focus?new Vector3(.805f,3.32f,7.045f):new Vector3(.815f,3.33f,6.86f)),
+                    body.rotation*Quaternion.Euler((focus?34f:9f)+pitch,yaw,0));return;
+            }
             var t=Body(rear);eye.fieldOfView=focus?69:62;eye.nearClipPlane=.024f;
             eye.transform.SetPositionAndRotation(t.TransformPoint(focus?new Vector3(.80f,3.76f,6.00f):new Vector3(.825f,3.675f,6.15f)),
                 t.rotation*Quaternion.Euler((focus?33:6)+pitch,yaw,0));
         }
         static readonly int[] keys={51,52,28,43,34,35,0,31,19,60,0,0};
         internal bool Anchor(bool rear,int key,out Vector3 pos){
-            int id=keys[key];pos=Vector3.zero;
+            int id=run.Ermak?keys62[key]:keys[key];pos=Vector3.zero;
             if(id==0)return false;
-            if(rear&&(id==34||id==35))id=69-id;
+            if(run.Ermak&&rear&&(id==64||id==65))id=129-id;
+            if(!run.Ermak&&rear&&(id==34||id==35))id=69-id;
             var t=sections[rear?1:0].part[id];
             pos=t.GetComponent<MeshFilter>().sharedMesh.bounds.center;
             pos=t.TransformPoint(pos);return true;

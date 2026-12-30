@@ -69,19 +69,26 @@ namespace RailSim {
         }
         Bank60 bank60;
         bool active60;
-        internal void Select60(bool vl10){
+        internal void Select60(bool vl10,bool ermak=false){
+            if(ermak&&ermakBank==null)ermakBank=new Bank62(transform);
             if(vl10&&bank60==null)bank60=new Bank60(transform);
             bool enabled60=vl10&&bank60.ready;
-            if(enabled60==active60)return;
+            if(enabled60==active60&&active62==ermak)return;
             if(playing39)Stop39();
-            active60=enabled60;
+            active60=enabled60;active62=ermak;
         }
-        partial void Stop60(){bank60?.Stop();}
+        partial void Stop60(){bank60?.Stop();ermakBank?.Stop();}
         partial void Signal60(bool whistle,ref AudioClip clip,ref float duration){
+            if(active62){clip=ermakBank.Signal(whistle);duration=clip.length;return;}
             if(!active60)return;
             clip=bank60.clips[whistle?15:14];duration=clip.length;
         }
         partial void Mix60(TrainSound39 s,Levels39 l,float dt,ref bool replaced){
+            if(active62){
+                replaced=true;ermakBank.Mix(s,l,dt);
+                Layer39(R39,Foley39.Roll,l.Roll*.67f,l.RollPitch,l.BodyPan,dt);
+                return;
+            }
             if(!active60)return;
             replaced=true;bank60.Mix(s,l,dt);
         }
@@ -91,6 +98,22 @@ namespace RailSim {
     public sealed class Vl10ClipCheck60 : UnityEditor.Build.IPreprocessBuildWithReport {
         public int callbackOrder=>0;
         public void OnPreprocessBuild(UnityEditor.Build.Reporting.BuildReport report){
+            var ermak=UnityEditor.AssetDatabase.FindAssets("t:AudioClip",new[]{"Assets/Rail/Resources/Ermak/Audio"});
+            if(ermak.Length!=39)throw new UnityEditor.Build.BuildFailedException("Incomplete 2ES5K bank "+ermak.Length);
+            foreach(var id in ermak){
+                var part=UnityEditor.AssetDatabase.LoadAssetAtPath<AudioClip>(UnityEditor.AssetDatabase.GUIDToAssetPath(id));
+                if(!part||part.samples==0)throw new UnityEditor.Build.BuildFailedException("2ES5K audio: "+id);
+            }
+            int maps=0;
+            foreach(string path in System.IO.Directory.GetFiles("Assets/Rail/Resources/Ermak","t*.*")){
+                if(!path.EndsWith(".jpg")&&!path.EndsWith(".png"))continue;
+                if(!UnityEditor.AssetDatabase.LoadAssetAtPath<Texture2D>(path))
+                    throw new UnityEditor.Build.BuildFailedException("2ES5K texture: "+path);
+                maps++;
+            }
+            if(maps!=129||!UnityEditor.AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Rail/Resources/Ermak/stock.bytes"))
+                throw new UnityEditor.Build.BuildFailedException("Incomplete 2ES5K model");
+            Debug.Log("2ES5K-165: verified 39 imported clips, 129 textures and stock");
             foreach(var name in RailAudio.Files60){
                 string path="Assets/Rail/Resources/VL10/Audio/"+name+".ogg";
                 var clip=UnityEditor.AssetDatabase.LoadAssetAtPath<AudioClip>(path);

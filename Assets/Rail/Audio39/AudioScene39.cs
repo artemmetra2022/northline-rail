@@ -32,7 +32,7 @@ namespace RailSim {
         internal void CabWhistle39(){if(Page==FleetPage35.Driving&&Owner.Sound)sound.Whistle39();}
         partial void SourceMix39(float s,bool cabin,ref bool handled){
             bool live=Page==FleetPage35.Driving&&Owner.Sound;var h=live?RailAudio.Listener39(rail,s,ConsistLength,eye.transform,cabin,PassengerView39,Owner.Conditions):default;
-            sound.Select60(Run.VL10);
+            sound.Select60(Run.VL10,Run.Ermak);
             handled=sound.Play39(TrainSound39.From(Run,s),h,live);
         }
     }

@@ -26,11 +26,20 @@ namespace RailSim
         readonly FrameTiming[] timingBuffer=new FrameTiming[1];
         bool unfocused,suspended;double nextDisplayPoll,displayHz;
         public bool Adaptive{get;private set;}
-        public int RenderPressure=>governor.Pressure;
+        const string EcoKey63="Northline.EcoMode.v1";
+        internal bool Eco63 {get;private set;}
+        internal void ToggleEco63(){
+            Eco63=!Eco63;
+            PlayerPrefs.SetInt(EcoKey63,Eco63?1:0);
+            PlayerPrefs.Save();
+            ApplyDisplay34();
+            ResetPerformance();
+        }
+        public int RenderPressure=>Eco63?Math.Max(1,governor.Pressure):governor.Pressure;
         readonly MobileDisplay screenRequest34=new MobileDisplay();
         int requested61=-1,heatLimit61=120;
         float nextHeat61,coolSince61=-1;
-        int ActiveCap61=>Adaptive?Math.Min(FrameCap,heatLimit61):FrameCap;
+        int ActiveCap61=>Eco63?Math.Min(60,Math.Min(heatLimit61,FrameCap)):Adaptive?Math.Min(FrameCap,heatLimit61):FrameCap;
         void ApplyDisplay34(){requested61=ActiveCap61;screenRequest34.Apply(requested61);}
         internal void Energy61(bool driving){
             float now=Time.realtimeSinceStartup;
@@ -55,7 +64,7 @@ namespace RailSim
             return 0; // Do not assume a refresh divisor on the desktop.
 #endif
         }
-        void InitialPerformance(){ShowLiveFPS=PlayerPrefs.GetInt(LiveFpsKey34,1)!=0;Adaptive=PlayerPrefs.GetInt(AdaptiveKey,0)!=0;}
+        void InitialPerformance(){Eco63=PlayerPrefs.GetInt(EcoKey63,0)!=0;ShowLiveFPS=PlayerPrefs.GetInt(LiveFpsKey34,1)!=0;Adaptive=PlayerPrefs.GetInt(AdaptiveKey,0)!=0;}
         double ReportedCadence34(){
             double h=screenRequest34.State.ActiveHz;
             return h>1 && h<1000?h:UnityReportedHz34();
@@ -76,7 +85,7 @@ namespace RailSim
             var s=screenRequest34.State;
             string Hz(double h)=>h>1&&h<1000?h.ToString("0.##",System.Globalization.CultureInfo.InvariantCulture)+" Гц":"нет данных";
             switch(row){
-                case 0:return FrameCap+" FPS · заданный предел, не замер";
+                case 0:return FrameCap+" FPS · сейчас до "+ActiveCap61+" FPS";
                 case 1:return s.ModeHz>0?Hz(s.ModeHz)+" · режим "+s.ModeId:"Android не сообщил режим";
                 case 2:return s.ActiveHz>0?Hz(s.ActiveHz)+" · Android Display":UnityReportedHz34()>0?Hz(UnityReportedHz34())+" · Unity Screen":"Частота не сообщена";
                 case 3:switch(s.Status){
@@ -100,7 +109,7 @@ namespace RailSim
         {
             displayHz=ReportedCadence34();nextDisplayPoll=Time.realtimeSinceStartupAsDouble+3;
             governor.Configure(Adaptive,ActiveCap61,displayHz);meter.Boundary(true);ClearLive34();
-            sky.Apply(Ultra,0);
+            sky.Apply(Ultra,RenderPressure);
         }
         void StopPerformance(bool clear=false){SuspendTest57();ClearLive34();meter.Boundary(clear);governor.BreakEvidence();}
         void CheckCadence59(double now){
@@ -169,7 +178,7 @@ namespace RailSim
             pass57=0;elapsed57=0;mode57=route?2:1;
             start57=end57=enabled?Run.Position:fleet35.Run.Position;
             string train=enabled?Run.Journey.ToString():fleet35.Run.Built?fleet35.Run.Formation.Engine:fleet35.Run.Kind.ToString();
-            header57=SystemInfo.deviceModel+"   "+train+"   "+ProfileName+"   "+FrameCap+" FPS   "+ViewSettings39.RangeLabel(Ultra)+"   "+EnvironmentSummary+"   "+(enabled?view.ToString():fleet35.ViewName)+"   "+(enabled?"":fleet35.Run.TargetName);
+            header57=SystemInfo.deviceModel+"   "+train+"   "+ProfileName+"   "+ActiveCap61+" FPS   "+ViewSettings39.RangeLabel(Ultra)+"   "+EnvironmentSummary+"   "+(enabled?view.ToString():fleet35.ViewName)+"   "+(enabled?"":fleet35.Run.TargetName);
         }
         void ApplyTest57(int effect){
             if(applied57==effect)return;
@@ -188,12 +197,13 @@ namespace RailSim
             public float position,scale,battery;
             public int thermal,cap,pressure;
             public bool? saving;
+            public bool eco;
             public string Describe(){
                 string heat=thermal<0?"—":thermal.ToString();
                 string power=saving.HasValue?(saving.Value?"вкл":"выкл"):"—";
                 string rate=hz>1?hz.ToString("0.#"):"—";
                 return $"{(int)seconds/60:D2}:{(int)seconds%60:D2}   {position:0} м   {sample.Fps:0.0} FPS   {sample.Times}\n"+
-                    $"{rate} Гц   цель {cap}   3D {scale*100:0}%   нагрев {heat}   экономия {power}";
+                    $"{rate} Гц   цель {cap}   3D {scale*100:0}%   нагрев {heat}   ОС {power} · Эко {(eco?"вкл":"выкл")}";
             }
         }
         readonly Interval59[] history59=new Interval59[180];
@@ -201,24 +211,56 @@ namespace RailSim
         Sample57 bucket59=new Sample57();
         int windows59;
         double active59;
+        // A bounded ranking. Store context only for stalls that make it into the list.
+        struct Stall63 {
+            internal double at,ms;
+            internal float metres;
+            internal string train,lens;
+        }
+        readonly Stall63[] stalls63=new Stall63[5];
+        int count63;
+        void Observe63(double dt,float metres){
+            if(dt<.05)return;
+            int k=0;
+            while(k<count63&&dt*1000<=stalls63[k].ms)k++;
+            if(k==stalls63.Length)return;
+            if(count63<stalls63.Length)count63++;
+            for(int j=count63-1;j>k;j--)stalls63[j]=stalls63[j-1];
+            stalls63[k]=new Stall63{
+                at=active59,ms=dt*1000,metres=metres,
+                train=enabled?Run.Journey.ToString():fleet35.Run.Built?fleet35.Run.Formation.Engine:fleet35.Run.Kind.ToString(),
+                lens=enabled?view.ToString():fleet35.ViewName
+            };
+        }
+        internal string Stalls63(){
+            if(count63==0)return "Кадров от 50 мс пока нет.";
+            var b=new System.Text.StringBuilder();
+            for(int i=0;i<count63;i++){
+                var v=stalls63[i];
+                b.AppendLine($"{(int)v.at/60:D2}:{v.at%60:00.0}    {v.ms:0.0} мс    {v.metres:0} м    {v.train}  ·  {v.lens}");
+            }
+            return b.ToString();
+        }
+        internal int Bars63=>Math.Min(30,windows59);
+        internal float Fps63(int i)=>(float)history59[(windows59-Bars63+i)%history59.Length].sample.Fps;
         void Record59(double dt,double cpu,double gpu,float at){
             if(dt<=0)return;
             bucket59.Add(dt,cpu,gpu);
-            active59+=dt;
+            active59+=dt;Observe63(dt,at);
             if(bucket59.wall<10)return;
             var state=screenRequest34.State;
             var v=new Interval59{sample=bucket59,seconds=active59,hz=ReportedCadence34(),
                 position=at,scale=sky.BaseScale59,thermal=state.ThermalStatus,
-                battery=SystemInfo.batteryLevel,cap=ActiveCap61,pressure=RenderPressure,saving=state.PowerSave};
+                battery=SystemInfo.batteryLevel,eco=Eco63,cap=ActiveCap61,pressure=RenderPressure,saving=state.PowerSave};
             if(windows59==0)first59=v;
             if(windows59==0||bucket59.Fps<low59.sample.Fps)low59=v;
             history59[windows59++%history59.Length]=v;
             bucket59=new Sample57();
         }
         internal string History59(bool full){
-            if(windows59==0)return "Идите в рейс на 10 секунд для первого замера.";
+            if(windows59==0)return "Первый замер появится через 10 секунд езды."+(full?"\n"+Stalls63():"");
             var b=new System.Text.StringBuilder();
-            if(full)b.AppendLine(SystemInfo.deviceModel);
+            if(full)b.AppendLine(SystemInfo.deviceModel).AppendLine("Долгие кадры за сеанс (от 50 мс)").AppendLine(Stalls63());
             var pct=history59[(windows59-1)%history59.Length].battery;
             if(first59.battery>=0&&pct>=0)b.AppendLine($"Заряд {first59.battery*100:0}% → {pct*100:0}%   ·   расход {(first59.battery-pct)*100:0.#} п.п.");
             b.AppendLine("Начало сеанса").AppendLine(first59.Describe()).AppendLine();
@@ -245,7 +287,7 @@ namespace RailSim
                 FrameTimingManager.CaptureFrameTimings();
             }
             if(mode57!=1)Record59(dt,cpu,gpu,at);
-            if(mode57!=1&&governor.Frame(dt))sky.Apply(Ultra,governor.Pressure);
+            if(mode57!=1&&governor.Frame(dt))sky.Apply(Ultra,RenderPressure);
             if(!Testing57)return;
             measureScripts57=true;ApplyTest57(Effect57);
             if(dt<=0)return;

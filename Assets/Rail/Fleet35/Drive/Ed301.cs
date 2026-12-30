@@ -102,9 +102,9 @@ namespace RailSim
         internal float EdSand;
         internal int EdStep=>Emergency?6:edValve>=0?edValve:brake>=.99f?5:brake>.01f?4:1;
         internal float EdHandle=>EdStep/6f;
-        internal string EdLabel=>valveLabels[EdStep];
+        internal string EdLabel=>Ermak&&EdStep==4?"VА":valveLabels[EdStep];
         internal void EdValve(int step){
-            if(!Ed||Observer39||Finished||step<0||step>6)return;
+            if(!(Ed||Ermak)||Observer39||Finished||step<0||step>6)return;
             if(step==6){if(!Emergency)ToggleEmergency();return;}
             if(Emergency){if(!Stopped)return;ToggleEmergency();}
             edValve=step;
@@ -115,8 +115,9 @@ namespace RailSim
         void StepEdValve(){
             EdSand=Math.Max(0,EdSand-StepSeconds);
             if(Observer39||Emergency)return;
-            if(edValve==2)brake=Unit(brake-StepSeconds*.006f);
-            if(edValve>=4)brake=Unit(brake+StepSeconds*(edValve==4?(EdEpt?.32f:.16f):.69f));
+            if(Ermak&&edValve==2)brake=Unit(brake+StepSeconds*.002f);
+            else if(edValve==2)brake=Unit(brake-StepSeconds*.006f);
+            if(edValve>=4)brake=Unit(brake+StepSeconds*(edValve==4?(EdEpt&&!Ermak?.32f:.16f):.69f));
         }
         internal bool EdRearCab { get; private set; }
 

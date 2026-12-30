@@ -5,6 +5,7 @@ Shader "Northline/VL10"
     _Tint("Paint",Color)=(1,1,1,1)
     _Clip("Openings",Float)=0
     _Cab("Interior",Float)=0
+    _Ermak62("Ermak",Float)=0
     _Lamp("Lamp",Float)=0
  }
  SubShader {
@@ -16,8 +17,10 @@ Shader "Northline/VL10"
     TEXTURE2D(_MainTex);SAMPLER(sampler_MainTex);
     CBUFFER_START(UnityPerMaterial)
     half4 _Tint;
-    float _Clip,_Cab,_Lamp;
+    float _Clip,_Cab,_Lamp,_Ermak62;
     CBUFFER_END
+    float _NLSnowCover;
+    float4 _NLAtmo;
     struct Input { float3 pos:POSITION;float3 n:NORMAL;float2 uv:TEXCOORD0; };
     struct Output { float4 pos:SV_POSITION;float2 uv:TEXCOORD0;float3 world:TEXCOORD1;half3 n:TEXCOORD2;half fog:TEXCOORD3; };
     Output Vert(Input v){
@@ -45,7 +48,12 @@ Shader "Northline/VL10"
             Light sun=GetMainLight(TransformWorldToShadowCoord(i.world));
             half3 sky=max(SampleSH(n),half3(.055,.058,.065));
             half3 light=sky+sun.color*saturate(dot(n,sun.direction))*sun.shadowAttenuation*.72;
-            light=lerp(light,.12+sky*.65+light*.23,_Cab);
+            half3 cabLight=lerp(.12+sky*.65+light*.23,.15+sky*.81+sun.color*.10*saturate(dot(n,sun.direction)),_Ermak62);
+            light=lerp(light,cabLight,_Cab);
+            half shell=_Ermak62*(1-_Cab);
+            c*=1-.13h*shell*saturate(_NLAtmo.y);
+            half frost=saturate(_NLSnowCover)*smoothstep(.76h,.98h,n.y)*shell;
+            c=lerp(c,half3(.72,.79,.85),frost*.68h);
             return half4(MixFog(c*light+_Lamp*lerp(half3(1,.84,.59)*_Tint.rgb,c,_Cab),i.fog),1);
         }
         ENDHLSL

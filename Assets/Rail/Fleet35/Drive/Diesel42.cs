@@ -32,9 +32,9 @@ namespace RailSim
         public bool EngineRunning {get;private set;}
         public bool TowVL {get;private set;}
         public float PickupMark=>TowVL?3210:RescuePoint;
-        public float LeadLength=>VL10?Consist41.Length10:Ed?Ed301.Head:Diesel?TemLength:FleetProfile36.Lead(Freight);
+        public float LeadLength=>Ermak?Consist41.Length62:VL10?Consist41.Length10:Ed?Ed301.Head:Diesel?TemLength:FleetProfile36.Lead(Freight);
         public float Front=>Position+LeadLength*.5f;
-        float LeadMass=>VL10?Consist41.Mass10:Diesel?TemMass:FleetProfile36.VL85Mass;
+        float LeadMass=>Ermak?Consist41.Mass62:VL10?Consist41.Mass10:Diesel?TemMass:FleetProfile36.VL85Mass;
         public bool CanSwitchEngine=>Diesel&&!Finished&&Stopped&&power==0;
         public void SwitchEngine(){if(CanSwitchEngine)EngineRunning=!EngineRunning;}
         void SetDiesel(){

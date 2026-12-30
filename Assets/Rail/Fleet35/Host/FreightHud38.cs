@@ -11,7 +11,7 @@ namespace RailSim {
         Label(box,pull?"КМ • ТЯГА":"КРАН • ТМ",0,6,w,26,15,Cream38,true,C);label=Label(box,"0",0,34,w,32,22,pull?Mint38:Brass38,true,C);
         Box(box,51,80,6,130,Ink,ShapeType.Plain);for(int i=0;i<7;i++){Box(box,25,81+21.5f*i,i%3==0?19:11,2,Brass38,ShapeType.Plain);}
         var grip=Box(box,14,197,w-28,28,pull?Mint38:Brass38).rectTransform;Box(grip,15,12,w-58,3,Ink,ShapeType.Plain);
-        Drag(box,q=>{var r=host.Run;if(r==null||host.Page!=FleetPage35.Driving)return;float n=Mathf.Clamp01((211-q.y)/130f);if(pull)r.SetPower(Mathf.Round(n*12)/12);else r.SetBrake(Mathf.Round(n*10)/10);Refresh();});return grip;
+        Drag(box,q=>{var r=host.Run;if(r==null||host.Page!=FleetPage35.Driving)return;float n=Mathf.Clamp01((211-q.y)/130f);if(pull)r.SetPower(Mathf.Round(n*12)/12);else if(r.Ermak)r.EdValve(Mathf.RoundToInt((1-n)*6));else r.SetBrake(Mathf.Round(n*10)/10);Refresh();});return grip;
     }
     void Driving80138(RectTransform p){
         float w=Width,h=Height;
@@ -33,7 +33,13 @@ namespace RailSim {
         head38=Key709(p,"Фары",18,200,105,65,()=>host.Key38(VlKey38.Light),Enamel38,Cream38,17);
         cabLamp38=Key709(p,"Свет",132,200,108,65,()=>host.Key38(VlKey38.Dome),Enamel38,Cream38,17);
         wipe38=Key709(p,"Щётки",18,277,105,65,()=>{if(host.Run.Diesel)host.Run.SetAux38(host.Run.Aux38>0?0:1);else host.Key38(VlKey38.Wiper);},Enamel38,Cream38,17);
-        if(host.Run.VL10)Key709(p,"Свисток",132,277,108,65,host.CabWhistle39,Enamel38,Brass38,16);
+        if(host.Run.Twin58)Key709(p,"Свисток",132,277,108,65,host.CabWhistle39,Enamel38,Brass38,16);
+        if(host.Run.Ermak){
+            Key709(p,"ГВ",w-230,121,96,52,()=>host.Key38(VlKey38.Breaker62),Enamel38,Mint38,17);
+            Key709(p,"МК",w-126,121,103,52,()=>host.Key38(VlKey38.Compressor62),Enamel38,Mint38,17);
+            Key709(p,"215  −",w-230,266,96,60,()=>host.Run.SetAux38(host.Run.Aux38-.2f),Enamel38,Brass38,17);
+            Key709(p,"215  +",w-126,266,103,60,()=>host.Run.SetAux38(host.Run.Aux38+.2f),Enamel38,Brass38,17);
+        }
         ha38=Lever38(p,true,out ta38);hb38=Lever38(p,false,out tb38);
         ahead38=Key709(p,"Вперёд",18,h-92,102,70,()=>host.SetLocalGear38(1),Enamel38,Cream38,17);back38=Key709(p,"Назад",129,h-92,100,70,()=>host.SetLocalGear38(-1),Enamel38,Cream38,17);Key709(p,"Тифон",239,h-92,107,70,host.Horn,Enamel38,Brass38,18);
         load38=Key709(p,"Груз",w*.5f-112,h-92,224,70,host.Operate,Enamel38,Brass38,18);
@@ -46,12 +52,12 @@ namespace RailSim {
         var r=host.Run;bool d=host.Focus38&&host.IsCab38;int km=Mathf.RoundToInt(r.Kmh);
         Set(speed38,Number52(km));speed38.color=r.Kmh>r.MaxKmh?Red:Cream38;
         Set(limit38,Number52(Mathf.RoundToInt(r.MaxKmh)));
-        Set(fp38,host.Owner.ShowLiveFPS?host.Owner.LiveFpsText34:r.VL10?"ВЛ10-1773":r.Diesel?"ТЭМ18ДМ-1450":"ВЛ85-079");
+        Set(fp38,host.Owner.ShowLiveFPS?host.Owner.LiveFpsText34:r.Ermak?"2ЭС5К-165":r.VL10?"ВЛ10-1773":r.Diesel?"ТЭМ18ДМ-1450":"ВЛ85-079");
         bool standard=!r.Rescue&&!r.CustomJob&&!r.Built&&!r.FreeTem;
         bool special=r.Network||r.Duty==Duty40.Storm;
         if(standard)Set(route38,"801  /  "+(r.Return39?"Сосновая":r.StopIndex==1?"Озёрная":"Северный Мыс")+"   "+Fmt(r.DistanceToTarget*r.CabSign39));
         if(standard&&!special)Set(progress38,"12 вагонов  ·  "+Mathf.RoundToInt(r.MassKg/1000f)+" т  ·  "+(r.Loaded?"с грузом":"порожний"));
-        Set(sec38,(host.Rear38?"II":"I")+" · РЕВ: "+VlDirection38.Name(host.LocalGear38)+" · "+(host.LocalMotion38==0?"СТОЯНКА":("ХОД: "+VlDirection38.Name(host.LocalMotion38))));
+        Set(sec38,(r.Ermak?"215 "+Mathf.RoundToInt(r.Aux38*100)+"%  ":"")+(host.Rear38?"II":"I")+" · РЕВ: "+VlDirection38.Name(host.LocalGear38)+" · "+(host.LocalMotion38==0?"СТОЯНКА":("ХОД: "+VlDirection38.Name(host.LocalMotion38))));
         if(r.Rescue){
             Set(route38,r.Coupled?"Лесная Поляна  ·  "+Fmt(r.TowGap):"До сцепки  ·  "+Mathf.Abs(r.TowGap).ToString("0.0")+" м");
             Set(progress38,r.Coupled?"Чижик на буксире  ·  "+Mathf.RoundToInt(r.MassKg/1000f)+" т":(r.Diesel?"ТЭМ18ДМ":"ВЛ85")+"  ·  маневровый ход");
@@ -64,8 +70,8 @@ namespace RailSim {
         if(r.Diesel)Set(wipe38,r.Aux38>0?"Отпуск":"Торм. лок.");
         Set(desk38,d?"Обзор":"Пульт");Set(cam38,host.IsCab38?"Камера":host.ViewName);
         head38.color=host.Owner.Conditions.HeadOff?Muted:Brass38;cabLamp38.color=host.Owner.Conditions.CabOn?Brass38:Muted;wipe38.color=r.Diesel?(r.Aux38>0?Red:Brass38):host.Owner.WipersActive?Mint38:Muted;
-        Show709(ha38.parent.gameObject,!d);Show709(hb38.parent.gameObject,!d);ha38.anchoredPosition=new Vector2(14,-197+130*r.Power);hb38.anchoredPosition=new Vector2(14,-197+130*r.Brake);
-        Set(ta38,"ПОЗ. "+Mathf.RoundToInt(r.Power*12));Set(tb38,Percent52(Mathf.RoundToInt(r.Brake*100)));ahead38.color=host.LocalGear38>0?Mint38:Muted;back38.color=host.LocalGear38<0?Mint38:Muted;
+        Show709(ha38.parent.gameObject,!d);Show709(hb38.parent.gameObject,!d);ha38.anchoredPosition=new Vector2(14,-197+130*r.Power);hb38.anchoredPosition=new Vector2(14,-197+130*(r.Ermak?1-r.EdHandle:r.Brake));
+        Set(ta38,"ПОЗ. "+Mathf.RoundToInt(r.Power*12));Set(tb38,r.Ermak?r.EdLabel:Percent52(Mathf.RoundToInt(r.Brake*100)));ahead38.color=host.LocalGear38>0?Mint38:Muted;back38.color=host.LocalGear38<0?Mint38:Muted;
         Set(load38,r.CargoCommandAvailable?(r.Loaded?"Выгрузить уголь":"Погрузить уголь"):r.ServiceProgress>0&&r.ServiceProgress<1?"Операция "+Mathf.RoundToInt(100*r.ServiceProgress)+"%":r.Loaded?"Груз принят":"Порожний");Set(em38,r.Emergency&&r.Stopped?"Сброс ЭКСТР":"Экстр.");Show709(stat38.transform.parent.gameObject,!d&&host.StationNear37);Show709(shunt38.transform.parent.gameObject,host.View==FleetView35.Station&&host.StationShuntReady37);
         if(r.Rescue){Set(load38,r.Coupled?"Отцепить":"Сцепить");load38.color=r.TowReady?Mint38:Brass38;}
         if(r.CustomJob){
@@ -93,6 +99,7 @@ namespace RailSim {
         }
         if(r.Network&&r.Duty!=Duty40.Storm)Set(progress38,(r.Observer39?"Автоведение":"Машинист")+"  ·  "+(r.Yard45?"Роща, путь I":"Каменка, вправо"));
         if(r.Duty==Duty40.Storm)Set(progress38,"Гроза  ·  мокрые рельсы  ·  "+Mathf.RoundToInt(r.MassKg/1000f)+" т");
+        if(r.Cold62)Set(progress38,r.Startup62);
         string info=host.CabHint38;if(info.Length==0)info=r.Notice;if(info.Length==0&&host.View==FleetView35.Station&&r.ShuntRequested37)info=r.ShuntMessage37;Set(note38,info);Show709(boxnote38.gameObject,info.Length>0);
     }
  }

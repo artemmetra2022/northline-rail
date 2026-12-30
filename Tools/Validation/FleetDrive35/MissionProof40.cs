@@ -84,6 +84,36 @@ static class MissionProof40
     {
         foreach(var bad in new[]{null,"","D","VA","ETTTTTTTTTTTTT"})
             Check(!Consist41.Valid(bad),"invalid saved layout");
+        var cold=FleetDrive35.NetworkRun(new Consist41("KCTCTCTCTCTCT"),0,true,false,false);
+        cold.Prepare62();
+        Check(cold.Cold62&&!cold.PantographACommand&&!cold.PantographBCommand&&!cold.EdBreaker&&!cold.EdCompressor,"cold start");
+        cold.TogglePantographB();
+        for(int i=0;i<110;i++)cold.Step(false,true);
+        Check(cold.ContactB&&cold.Stopped&&cold.Cold62,"cold waiting for breaker");
+        cold.EdBreaker=cold.EdCompressor=true;
+        for(int i=0;i<330;i++)cold.Step(false,true);
+        Check(cold.Air>.75f&&cold.Cold62,"charge air");
+        cold.EdValve(1);cold.Step(false,true);
+        Check(!cold.Cold62,"ready to depart");
+        var k62=FleetDrive35.FromConsist(new Consist41("K"));
+        Check(k62.Ermak&&k62.MassKg==192000&&k62.LeadLength==Consist41.Length62,"Ermak mass and length");
+        for(int valve=0;valve<=6;valve++){
+            k62.EdValve(valve);
+            Check(k62.EdStep==valve,"395 position "+valve);
+        }
+        Check(k62.Emergency,"395 VI");
+        k62.EdValve(1);k62.SetAux38(.75f);
+        Check(!k62.Emergency&&k62.Brake==0&&k62.Aux38==.75f,"215 independent brake");
+        k62.SetAux38(0);k62.SetPower(1);
+        k62.TogglePantographA();k62.TogglePantographB();
+        for(int i=0;i<130;i++)k62.Step(false,false);
+        Check(k62.Stopped&&k62.EffectiveTraction==0,"Ermak no wire");
+        k62.TogglePantographA();k62.EdBreaker=false;
+        for(int i=0;i<130;i++)k62.Step(true,false);
+        Check(k62.ContactA&&k62.Stopped&&k62.EffectiveTraction==0,"Ermak breaker");
+        k62.EdBreaker=true;
+        for(int i=0;i<150;i++)k62.Step(true,false);
+        Check(k62.Speed>0&&k62.Peak62>0,"Ermak front collector");
         var ten=FleetDrive35.FromConsist(new Consist41("L"));
         Check(ten.VL10&&ten.Kind==FleetJourney35.Freight&&ten.LeadLength==Consist41.Length10&&ten.MassKg==184000,"VL10 dimensions");
         ten.SetBrake(0);ten.SetPower(1);
@@ -117,7 +147,7 @@ static class MissionProof40
         Check(oversize.TooLong&&!oversize.Fits,"track end");
         try{FleetDrive35.FromConsist(oversize);throw new Exception("too long accepted");}
         catch(ArgumentException){}
-        foreach(string code in new[]{"L","LCTCTCTCTCTCT","LDDD","LVE","M","MVE","MDTG","MCCCCCC","VEVE","EE","EV","VV","VE","EDEVCTD","VETDVE","VVVVVVV","EEEEEEEEEEEEE","E","V","EDDDDDD","VDTDC","VCTCTCTCTCTCT","EDTG","EG","VC","VDDDDDD","ETCCCCCCCCCCC"}){
+        foreach(string code in new[]{"K","KDDD","KCTCTCTCTCTCT","L","LCTCTCTCTCTCT","LDDD","LVE","M","MVE","MDTG","MCCCCCC","VEVE","EE","EV","VV","VE","EDEVCTD","VETDVE","VVVVVVV","EEEEEEEEEEEEE","E","V","EDDDDDD","VDTDC","VCTCTCTCTCTCT","EDTG","EG","VC","VDDDDDD","ETCCCCCCCCCCC"}){
             var plan=new Consist41(code);
             var r=FleetDrive35.FromConsist(plan);
             Check(r.OneOff&&!saves.Save(r)&&r.MassKg==plan.Mass&&r.MaxKmh==Math.Min(plan.SpeedLimit,CapePlan.Limit(r.Position)),"formation physics");
@@ -239,7 +269,7 @@ static class MissionProof40
         Check(2*Junction45.East(6150)>140&&2*Junction45.East(6650)>580,"diverging routes");
         Console.WriteLine("Track separation at 6.65 km: "+(2*Junction45.East(6650))+" m");
         int count=0;
-        foreach(string code in new[]{"EDDDDDD","VCTCTCTCTCTCT","M","LCTCTCTCTCTCT"})
+        foreach(string code in new[]{"EDDDDDD","VCTCTCTCTCTCT","M","LCTCTCTCTCTCT","KCTCTCTCTCTCT"})
         for(int origin=0;origin<4;origin++)
         foreach(bool spur in new[]{false,true})
         foreach(bool back in new[]{false,true})
@@ -260,7 +290,7 @@ static class MissionProof40
                 if(Math.Abs(r.Position-Junction45.Toe)<1)crossed=true;
                 bool power=code[0]!='E'||PantographGeometry35.ContactAt(JourneyId.Meet707,
                     r.Position,r.PantographATravel,r.WireEnd,r.Diverging).InContact;
-                if(r.VL10){
+                if(r.Twin58){
                     bool front=r.Vl10Contact(false,r.Position,r.PantographATravel).InContact;
                     bool rear=r.Vl10Contact(true,r.Position,r.PantographBTravel).InContact;
                     Check(front&&rear,"VL10 contact "+trip+" "+r.Position);

@@ -4,10 +4,13 @@ namespace RailSim
 {
     internal sealed partial class FleetHost35
     {
-        internal void Depart45(Consist41 plan,int origin,bool via,bool reverse,bool observer)
+        internal void Depart45(Consist41 plan,int origin,bool via,bool reverse,bool observer,bool cold=false)
         {
-            if(Page==FleetPage35.Depot&&CanBuild(plan))
-                Begin(FleetDrive35.NetworkRun(plan,origin,via,reverse,observer));
+            if(Page==FleetPage35.Depot&&CanBuild(plan)){
+                var fresh=FleetDrive35.NetworkRun(plan,origin,via,reverse,observer);
+                if(cold)fresh.Prepare62();
+                Begin(fresh);
+            }
         }
         void Align45()
         {
@@ -27,8 +30,8 @@ namespace RailSim
     {
         bool routes45,back45,via45;
         int origin45,train45;
-        static readonly string[] codes45={"EDDDDDD","VCTCTCTCTCTCT","M",Ed301.Short,Ed301.Local,"LCTCTCTCTCTCT"};
-        static readonly string[] names45={"ЭП20 · 6 ваг.","ВЛ85 · 12 ваг.","ТЭМ18ДМ","ЭД4М · 4 ваг.","ЭД4М · 6 ваг.","ВЛ10 · 12 ваг."};
+        static readonly string[] codes45={"EDDDDDD","VCTCTCTCTCTCT","M",Ed301.Short,Ed301.Local,"LCTCTCTCTCTCT","KCTCTCTCTCTCT"};
+        static readonly string[] names45={"ЭП20 · 6 ваг.","ВЛ85 · 12 ваг.","ТЭМ18ДМ","ЭД4М · 4 ваг.","ЭД4М · 6 ваг.","ВЛ10 · 12 ваг.","2ЭС5К · 12 ваг."};
         void Routes45(RectTransform p)
         {
             float y=(Height-720)*.5f,w=Width-104;
@@ -42,8 +45,8 @@ namespace RailSim
             {
                 Key35(p,name,x,y+top,width,76,()=>{tap();Rebuild();},chosen?Sea:Slate,chosen?Ink:Light,font);
             }
-            float a=(w-60)/6,b=(w-36)/4,c=(w-12)/2;
-            for(int i=0;i<codes45.Length;i++){int j=i;Choice(names45[i],52+i*(a+12),187,a,i==train45,()=>train45=j,18);}
+            float a=(w-72)/7,b=(w-36)/4,c=(w-12)/2;
+            for(int i=0;i<codes45.Length;i++){int j=i;Choice(names45[i],52+i*(a+12),187,a,i==train45,()=>train45=j,16);}
             Label(p,back45?"КУДА":"ОТКУДА",54,y+276,w,32,16,Muted,true);
             for(int i=0;i<4;i++){int j=i;Choice(FleetDrive35.StationName(i),52+i*(b+12),311,b,i==origin45,()=>origin45=j);}
             Label(p,(back45?"ОТКУДА":"КУДА")+"    /    СТРЕЛКА № 1",54,y+398,w,33,16,Muted,true);
@@ -51,8 +54,10 @@ namespace RailSim
             Choice("Отклонение вправо    ·    Каменка",64+c,434,c,via45,()=>via45=true);
             bool ok=host.CanBuild(plan);
             Label(p,!ok?"Нет модели выбранного состава":!string.IsNullOrEmpty(host.Status)?host.Status:
-                plan.VL10?Vl10Rig58.Credit:back45?"Обратный рейс. Стрелка установлена по направлению движения.":"До подхода к стрелке направление можно изменить в паузе.",
-                54,y+515,w,79,plan.VL10?17:19,ok?Muted:Orange);
+                plan.Ermak?Vl10Rig58.Credit62:plan.VL10?Vl10Rig58.Credit:back45?"Обратный рейс. Стрелка установлена по направлению движения.":"До подхода к стрелке направление можно изменить в паузе.",
+                54,y+515,plan.Ermak?w-270:w,79,plan.Twin58?17:19,ok?Muted:Orange);
+            if(plan.Ermak&&ok)Key35(p,"Холодный пуск",Width-310,y+522,252,62,
+                ()=>host.Depart45(plan,origin45,via45,back45,false,true),Slate,Sea,19);
             void Start45(bool observer)=>host.Depart45(plan,origin45,via45,back45,observer);
             Key35(p,"←   В депо",52,y+598,b,84,()=>{routes45=false;Rebuild();},Slate,Light);
             Key35(p,"Сменить направление",64+b,y+598,b,84,()=>{back45=!back45;Rebuild();},Slate,Sea,18);

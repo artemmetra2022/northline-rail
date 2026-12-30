@@ -34,6 +34,7 @@ namespace RailSim {
         partial void Reset39(ref bool taken){
             if(!ready39)return;taken=true;Stop39();
         }
+        partial void Joint62(ref AudioClip clip);
         partial void Stop60();
         partial void Signal60(bool whistle,ref AudioClip clip,ref float duration);
         partial void Mix60(TrainSound39 s,Levels39 l,float dt,ref bool replaced);
@@ -71,7 +72,7 @@ namespace RailSim {
             if(a.volume>.001f){if(!a.isPlaying)a.Play();}else if(target<=.001f&&a.isPlaying){a.Stop();a.volume=0;}
         }
         void Hit39(int lane,Foley39 s,float gain,float pan,float pitch=1){
-            var a=src39[lane];if(gain<.004f)return;a.Stop();a.clip=clips39[(int)s];a.panStereo=pan;a.volume=Mathf.Clamp01(gain);a.pitch=pitch;a.Play();
+            var a=src39[lane];if(gain<.004f)return;a.Stop();var clip=clips39[(int)s];if(lane==J39)Joint62(ref clip);a.clip=clip;a.panStereo=pan;a.volume=Mathf.Clamp01(gain);a.pitch=pitch;a.Play();
         }
         internal bool Play39(TrainSound39 s,Heard39 h,bool live){
             if(!ready39)return false;

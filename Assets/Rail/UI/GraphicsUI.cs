@@ -4,10 +4,10 @@ namespace RailSim
 {
     public abstract partial class DriveCanvas
     {
-        bool testPanel57,historyPanel59;protected bool graphicsPanel;bool screenDetails34,viewSettings39,directCamera;float nextDisplayText34;
+        bool testPanel57,historyPanel59,graph63;protected bool graphicsPanel;bool screenDetails34,viewSettings39,directCamera;float nextDisplayText34;
         Text pacingLabel34;Text[] displayLines34;
         void OpenPauseCamera(){graphicsPanel=true;directCamera=true;viewSettings39=true;screenDetails34=false;Rebuild();}
-        protected void OpenGraphics(){historyPanel59=testPanel57=false;directCamera=false;graphicsPanel=true;screenDetails34=false;viewSettings39=false;Rebuild();}
+        protected void OpenGraphics(){graph63=historyPanel59=testPanel57=false;directCamera=false;graphicsPanel=true;screenDetails34=false;viewSettings39=false;Rebuild();}
         public bool TryCloseGraphics(){if(!graphicsPanel)return false;if(historyPanel59)historyPanel59=false;else if(testPanel57)testPanel57=false;else if(directCamera){directCamera=false;viewSettings39=false;graphicsPanel=false;}else if(viewSettings39)viewSettings39=false;else if(screenDetails34)screenDetails34=false;else graphicsPanel=false;Rebuild();return true;}
         public void RefreshDisplay34()
         {
@@ -28,11 +28,11 @@ namespace RailSim
             Item(112,"Целевая частота",game.FrameCap+" FPS",game.CycleFrameCap);
             Item(165,"Автоподстройка",game.Adaptive?"Включена":"Выключена",game.ToggleAdaptive);
             Item(218,"Счётчик FPS",game.ShowLiveFPS?"На экране":"Скрыт",game.ToggleLiveFPS34);
-            Label(p,"Предел нагрузки: "+game.BudgetName+"  ·  пауза 30 FPS",14,271,532,26,17,Amber,false,Center);
-            pacingLabel34=Label(p,game.PacingNote,12,297,536,23,16,Muted,false,Center);
-            Key(p,"Камера и видимость",22,322,253,72,()=>{viewSettings39=true;Rebuild();},Panel,Sea,19);
-            Key(p,"Экран и 120 Гц",285,322,250,72,()=>{screenDetails34=true;Rebuild();},Panel,Sea,20);
-            Label(p,"Замеры активного рейса",22,397,516,28,21,Frost,true,Center);
+            Key(p,game.Eco63?"Эко включён  ·  до 60 FPS  ·  3D до 90%":"Экономия батареи  ·  выкл",22,271,515,43,()=>{game.ToggleEco63();Rebuild();},game.Eco63?Sea:Slate,game.Eco63?Ink:Sea,18);
+            pacingLabel34=Label(p,game.PacingNote,12,315,536,26,16,Muted,false,Center);
+            Key(p,"Камера и видимость",22,344,253,50,()=>{viewSettings39=true;Rebuild();},Panel,Sea,19);
+            Key(p,"Экран и 120 Гц",285,344,250,50,()=>{screenDetails34=true;Rebuild();},Panel,Sea,20);
+            Label(p,"Замеры рейса  ·  профиль нагрузки «"+game.BudgetName+"»",22,397,516,28,18,Frost,true,Center);
             Label(p,game.PerformanceSummary,10,426,540,29,20,Sea,true,Center);
             Label(p,game.SampleWindow,10,456,540,27,16,Muted,false,Center);
             Label(p,"Среднее / p95 / p99",16,492,528,24,16,Muted,false,Center);
@@ -52,10 +52,30 @@ namespace RailSim
             var p=Modal(root,688);
             Label(p,"Долгий рейс",12,5,536,52,32,Frost,true,Center);
             Label(p,"Каждые 10 с с запуска игры, по всем рейсам.\nПаузы и сравнительный тест исключены.",12,60,536,55,17,Muted,false,Center);
-            Box(p,15,126,530,320,Ink);
-            var report=Label(p,game.History59(false),25,132,510,308,16,Frost);
-            report.lineSpacing=1.12f;
-            Label(p,"Нагрев Android от 0 до 6. Прочерк — нет данных.\nЧастота экрана и настройки указаны на конец интервала.\nВ отчёте — до 30 минут активной игры.",10,451,540,95,16,Muted,false,Center);
+            if(graph63){
+                Box(p,15,121,530,214,Ink);
+                int n=game.Bars63;
+                Label(p,n==0?"Ждём первый замер…":"FPS за последние "+(n*10)+" с   ·   столбец 10 с",22,127,516,30,18,Frost,true,Center);
+                for(int f=0;f<=120;f+=30){
+                    float y=306-1.15f*f;
+                    Label(p,f.ToString(),20,y-12,40,24,14,Muted,false,Right);
+                    Box(p,66,y,466,1,Slate,ShapeType.Plain);
+                }
+                float min=999,max=0;
+                for(int i=0;i<n;i++){
+                    float fps=game.Fps63(i),h=Mathf.Clamp(fps,1,120)*1.15f;
+                    min=Mathf.Min(min,fps);max=Mathf.Max(max,fps);
+                    Box(p,68+(30-n+i)*15.5f,306-h,12,h,fps<45?Amber:Sea,ShapeType.Plain);
+                }
+                if(n>0)Label(p,$"Мин. {min:0.#}    ·    Макс. {max:0.#}    ·    Сейчас {game.Fps63(n-1):0.#}",25,307,510,25,15,Frost,false,Center);
+                Label(p,"Самые долгие кадры сеанса  ·  от 50 мс",18,341,524,32,19,Amber,true,Center);
+                Label(p,game.Stalls63(),22,377,516,156,16,Frost,false,Center).lineSpacing=1.22f;
+            }else{
+                Box(p,15,120,530,335,Ink);
+                Label(p,game.History59(false),25,122,510,331,15,Frost).lineSpacing=1.08f;
+                Label(p,"Нагрев Android от 0 до 6. ОС — экономия в системе.\nЭко — экономия в игре. В отчёте до 30 минут езды.",10,456,540,65,16,Muted,false,Center);
+            }
+            Key(p,graph63?"Сводка рейса":"График FPS и долгие кадры",22,529,516,46,()=>{graph63=!graph63;Rebuild();},Slate,Sea,19);
             Key(p,"Назад",22,611,166,60,()=>TryCloseGraphics(),Slate,Frost,20);
             var copied=Label(p,"",200,574,338,30,16,Sea,false,Center);
             Key(p,"Копировать отчёт",200,611,338,60,()=>{GUIUtility.systemCopyBuffer=game.History59(true);copied.text="Скопировано";},Amber,Ink,20);

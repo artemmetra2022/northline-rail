@@ -71,12 +71,25 @@ namespace RailSim
         public float PantographBTravel=>pantoB/(float)PantographTicks;
         public bool ContactA=>contactA&&raiseA&&pantoA==PantographTicks;
         public bool ContactB=>Freight&&contactB&&raiseB&&pantoB==PantographTicks;
-        public bool TractionAvailable=>(!Ed||EdBreaker)&&!Hold40&&!Finished&&phase==FleetPhase35.Running&&DoorsLocked&&direction!=0&&!emergency&&(Diesel?EngineRunning:ContactA||ContactB);
+        public bool TractionAvailable=>(!(Ed||Ermak)||EdBreaker)&&!Cold62&&!Hold40&&!Finished&&phase==FleetPhase35.Running&&DoorsLocked&&direction!=0&&!emergency&&(Diesel?EngineRunning:ContactA||ContactB);
         public float EffectiveTraction=>TractionAvailable&&brake<.08f&&cylinder<.14f&&aux38<.08f&&auxCylinder38<.14f?power:0;
         float aux38,auxCylinder38; bool rearDuty38;
         public float Aux38=>aux38;public float AuxCylinder38=>auxCylinder38;
         public bool RearDuty38=>rearDuty38;
         public bool Observer39 {get;private set;}
+        public float Peak62 {get;private set;}
+        internal bool Cold62 {get;private set;}
+        internal int Screen62;
+        internal void Prepare62(){
+            if(!Ermak||!Stopped||Observer39||ticks!=0)return;
+            Cold62=true;EdBreaker=EdCompressor=false;
+            contactA=contactB=raiseA=raiseB=false;pantoA=pantoB=0;
+            power=0;air=.55f;brake=cylinder=1;edValve=3;
+        }
+        internal string Startup62=>!raiseA&&!raiseB?"Поднять ТП I или II":
+            !(contactA||contactB)?"Ожидание контакта":!EdBreaker?"Включить ГВ":
+            !EdCompressor?"Включить компрессор":air<.75f?"Зарядка резервуара":
+            edValve!=1?"Кран №395 в положение II":"Готов к отправлению";
         public bool Return39 {get;private set;}
         bool driver39;
         public int CabSign39=>Return39?-1:1;
@@ -90,7 +103,7 @@ namespace RailSim
             power=aux38=0;edValve=-1;brake=1;dwell=doorTick=overspeed=overruns=0;
             return true;
         }
-        public void SetObserver39(bool on){if((!OneOff||Network||Built&&PassengerService)&&!Finished&&(!emergency||!on)){Observer39=on;if(on){power=0;edValve=-1;EdBreaker=EdEpt=EdCompressor=true;EdDoorBlock=false;EdSand=0;}}}
+        public void SetObserver39(bool on){if((!OneOff||Network||Built&&PassengerService)&&!Finished&&(!emergency||!on)){Observer39=on;if(on){Cold62=false;power=0;edValve=-1;EdBreaker=EdEpt=EdCompressor=true;EdDoorBlock=false;EdSand=0;}}}
         void Pilot39(){
             if(!Observer39)return;driver39=true;
             try{
@@ -113,7 +126,7 @@ namespace RailSim
                     float minimum=.1f;
                     if((Network||Built&&PassengerService)&&Speed*desired<.9f){
                         double resistance=MassKg*9.81*(.0018+JobGrade()*desired);
-                        minimum=Math.Max(minimum,(float)(resistance/(Diesel?290000:VL10?307000:Freight?340000:214000))+.09f);
+                        minimum=Math.Max(minimum,(float)(resistance/(Diesel?290000:Ermak?348000:VL10?307000:Freight?340000:214000))+.09f);
                     }
                     SetBrake(0);SetPower(Math.Min(1,Math.Max(minimum,e*.5f)));
                 }
@@ -327,10 +340,11 @@ namespace RailSim
             pantoB=Freight?Math.Max(0,Math.Min(PantographTicks,pantoB+(raiseB?1:-1))):0;
             contactA=hasContactA&&raiseA&&pantoA==PantographTicks;contactB=Freight&&hasContactB&&raiseB&&pantoB==PantographTicks;
             // Reservoir and cylinder are dimensionless indicators for the game.
-            if(Ed)StepEdValve();
-            float aim=emergency?1:brake;float prior=cylinder;
-            cylinder=Approach(cylinder,aim,StepSeconds*(emergency?4.5f:aim>cylinder?1.4f:Ed&&edValve==0?3.6f:2.2f));
-            air=Unit(air+StepSeconds*(Ed&&!EdCompressor?0:aim<.15f?.036f:.007f)-Math.Max(0,cylinder-prior)*(emergency?.28f:.19f));
+            if(Cold62&&EdBreaker&&EdCompressor&&(contactA||contactB)&&air>=.75f&&edValve==1)Cold62=false;
+            if(Ed||Ermak)StepEdValve();
+            float aim=emergency||Cold62?1:brake;float prior=cylinder;
+            cylinder=Approach(cylinder,aim,StepSeconds*(emergency?4.5f:aim>cylinder?1.4f:(Ed||Ermak)&&edValve==0?3.6f:2.2f));
+            air=Unit(air+StepSeconds*(Cold62?(EdBreaker&&EdCompressor&&(contactA||contactB)?.039f:0):(Ed||Ermak)&&!EdCompressor?0:aim<.15f?.036f:.007f)-Math.Max(0,cylinder-prior)*(emergency?.28f:.19f));
             if(Freight)auxCylinder38=Approach(auxCylinder38,aux38,StepSeconds*1.6f);
             if(OpposingActive)OpposingStep();
             if(Duty==Duty40.Late&&Serving&&StepJob())return;
@@ -338,9 +352,9 @@ namespace RailSim
             if(Hold40){speed=power=acceleration=0;edValve=-1;brake=1;StepJob();return;}
             double mass=MassKg,velocity=speed;
             double grade=JobGrade();
-            double engine=(Ed?EdForce:Diesel?290000:VL10?307000:Freight?340000:214000)*Climate.Tractive(Diesel,Ed?EdDemand:EffectiveTraction);
+            double engine=(Ed?EdForce:Diesel?290000:Ermak?348000:VL10?307000:Freight?340000:214000)*Climate.Tractive(Diesel,Ed?EdDemand:EffectiveTraction);
             if(Ed&&EdSand>0)engine+=.6*Math.Max(0,EdForce*EdDemand-engine);
-            engine=Math.Min(engine,(Ed?LiveMotors*940000:Diesel?900000:VL10?4.6e6:Freight?8.3e6:4.8e6)*(Ed?EdDemand:EffectiveTraction)/Math.Max(1,Math.Abs(velocity)));
+            engine=Math.Min(engine,(Ed?LiveMotors*940000:Diesel?900000:Ermak?6.56e6:VL10?4.6e6:Freight?8.3e6:4.8e6)*(Ed?EdDemand:EffectiveTraction)/Math.Max(1,Math.Abs(velocity)));
             if(HelperLive)engine*=2;
             if(Duty==Duty40.Storm)engine*=.8;
             double drive=engine*direction-mass*9.81*grade;
@@ -362,6 +376,7 @@ namespace RailSim
             if(safeMovement!=movement)next=0;
             acceleration=(float)((next-velocity)/StepSeconds);speed=next;
             position+=safeMovement;
+            if(Ermak)Peak62=Math.Max(Peak62,SpeedKmh);
             energy+=Math.Max(0,engine*direction*(velocity+next)*.5)*StepSeconds/3600000;
             if(electric>0)energy=Math.Max(0,energy-.58*electric*Math.Abs(velocity+next)*.5*StepSeconds/3600000);
             if(SpeedKmh>MaxKmh+1&&overspeed<int.MaxValue)overspeed++;

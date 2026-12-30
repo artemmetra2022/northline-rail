@@ -54,7 +54,7 @@ namespace RailSim
             Stage(p,"NORTHLINE    /    ПАРК","Служебное депо","Выберите рейс или соберите свой поезд в конструкторе.");
             float top=(Height-720)*.5f;float w=(Width-104)*.5f;
             Key35(p,"ЭД4М-0431",Width-632,top+48,226,77,()=>{builder41=true;slot41=5;selected41=4;previous41=null;var code=PlayerPrefs.GetString(LayoutKey41+5,Ed301.Local);draft41=new Consist41(Ed301.Valid(code)?code:Ed301.Local);selected41=draft41.Count-1;Rebuild();},Orange,Ink,21);
-            Key35(p,"Новые маршруты   /   96   ›",Width-392,top+48,350,77,()=>{routes45=true;Rebuild();},Sea,Ink,21);
+            Key35(p,"Новые маршруты   /   112   ›",Width-392,top+48,350,77,()=>{routes45=true;Rebuild();},Sea,Ink,21);
             Label(p,Vl10Rig58.Credit,Width-596,top+126,550,72,16,Sea,false,TextAnchor.MiddleRight);
             Card(p,42,top+201,w,FleetJourney35.Freight);Card(p,62+w,top+201,w,FleetJourney35.Passenger);
             Key35(p,"←   В меню",42,top+615,156,76,host.Leave,Slate,Light,19);
@@ -151,6 +151,11 @@ namespace RailSim
             var r=host.Run;Stage(p,r.Network?"МАРШРУТЫ   /   "+r.Formation.Engine:r.Built?"КОНСТРУКТОР   /   "+r.Formation.Engine:r.Diesel?"ТЭМ18ДМ   /   "+r.TemTitle:r.Duty==Duty40.Regular?"РЕЙС   /   ИТОГ":r.MissionTitle,r.Complete?"Рейс завершён":"Рейс остановлен",r.Notice);
             float y=(Height-720)*.5f;Label(p,r.Score+" / 100",68,y+208,450,98,68,Sea,true);
             Label(p,Clock35(r.Elapsed)+" в пути   ·   "+Fmt(r.Position)+"   ·   "+Mathf.RoundToInt(r.EnergyKwh)+" кВт·ч (игра)",68,y+318,Width-138,68,23,Light);
+            if(r.Ermak){
+                float error=-r.DistanceToTarget*r.CabSign39;
+                string stop=r.Complete?(Mathf.Abs(error)<.05f?"Точно у отметки":(error<0?"Недоезд ":"Переезд отметки ")+Mathf.Abs(error).ToString("0.00")+" м"):"Остановка не засчитана";
+                Label(p,"Пик "+r.Peak62.ToString("0.0")+" км/ч   ·   "+stop,68,y+388,Width-138,50,21,Sea,true);
+            }
             Key35(p,"Вернуться в депо",68,y+460,350,88,()=>host.ToDepot(),Slate,Light,24);
             if(r.OneOff)Key35(p,r.Built?"Повторить рейс":"Повторить задание",438,y+460,395,88,host.RestartPaused,Sea,Ink,22);
             if(r.CanTurn39)Key35(p,"Сменить кабину и вернуться",438,y+460,440,88,host.Turn39,Sea,Ink,22);
