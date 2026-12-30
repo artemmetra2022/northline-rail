@@ -21,7 +21,7 @@ jobs:
   apk:
     needs: checks
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
       - name: Free runner disk space
@@ -88,6 +88,7 @@ jobs:
       - name: Report space before Unity
         run: df -h .
       - name: Build ARM64 APK
+        timeout-minutes: 100
         uses: game-ci/unity-builder@v6
         env:
           UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
@@ -99,7 +100,11 @@ jobs:
           buildMethod: RailSim.Editor.AndroidBuild.Build
           versioning: None
       - name: Verify native target
-        run: unzip -Z1 build/Android/Northline.apk | grep -Fx lib/arm64-v8a/libil2cpp.so
+        timeout-minutes: 3
+        run: |
+          unzip -tq build/Android/Northline.apk
+          unzip -Z1 build/Android/Northline.apk | grep -Fx lib/arm64-v8a/libil2cpp.so
+          sha256sum build/Android/Northline.apk >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:
           name: Northline-Android-${{ github.run_number }}
