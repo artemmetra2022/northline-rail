@@ -321,7 +321,7 @@ for s in [-1,1]:
  box(steel,s*.658,3.799,-1.666,.25,.035,12.324)
 # Write triangles, grouping glazing independently. Mesh readers use flat normals.
 def write():
- path=Path(__file__).resolve().parents[2]/'Assets/Rail/Resources/Ed301.bytes'
+ path=Path(__file__).resolve().parents[2]/'Tools/ED4M/legacy-Ed301.bytes'
  data=bytearray(b'ED31')
  for name,polys in parts.items():
   for window in [False,True]:

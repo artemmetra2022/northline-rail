@@ -3,6 +3,7 @@ using System.IO;
 using System.IO.Compression;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Rendering;
 using Object=UnityEngine.Object;
 
 namespace RailSim
@@ -13,12 +14,17 @@ namespace RailSim
         readonly Dictionary<string,Mesh> kit=new Dictionary<string,Mesh>();
         readonly List<Object> objects=new List<Object>();
         readonly Material metal,glass,light,print;
+        readonly Material[] finishes=new Material[20];
+        readonly Dictionary<string,Material[]> slots=new Dictionary<string,Material[]>();
+        const float Lift=.225f;
+        static readonly string[] full={"01","02","03","04","06","09"}, shortSet={"01","02","06","09"};
         readonly Consist41 plan;
         readonly Car[] cars;
         readonly Transform root;
         readonly Font font;
         readonly AudioSource motors;
         float sweep;
+        bool cabWasLit;
         static readonly int CabLight=Shader.PropertyToID("_CabLight301");
         readonly FleetDrive35 drive;
         int touch=-99,control;
@@ -32,41 +38,67 @@ namespace RailSim
         sealed class Car
         {
             internal bool motor,head,flip;
-            internal Transform body,near,far,saloon,shoe,desk,power,brake,reverse,lamp,tail;
-            internal Transform[] bogie=new Transform[2],axle=new Transform[4],leaf=new Transform[8],link=new Transform[8],needle=new Transform[3],wipe=new Transform[2];
-            internal TextMesh speed,info,state;
+            internal Transform body,near,far,saloon,shoe,desk,room,power,brake,reverse,lamp,tail;
+            internal Transform[] bogie=new Transform[2],axle=new Transform[4],leaf=new Transform[8],link=new Transform[4],needle=new Transform[4],wipe=new Transform[2];
+            internal TextMesh speed,info,state,status;
             internal Light bulb;
         }
         T Own<T>(T asset) where T:Object {objects.Add(asset);return asset;}
         public void Dispose(){foreach(var o in objects)if(o)Object.Destroy(o);objects.Clear();}
         Material Paint(string shader)=>Own(new Material(Resources.Load<Shader>(shader)){enableInstancing=true});
+        Material Finish(int id){
+            if(finishes[id])return finishes[id];
+            if(id==16)return glass;
+            if(id==17)return metal;
+            if(id==18)return light;
+            var m=finishes[id]=Own(new Material(metal));
+            if(id==19){m.SetFloat("_Glow",.85f);return m;}
+            var atlas=Resources.Load<Texture2D>("Ed431/t"+id);
+            if(!atlas)throw new InvalidDataException("Missing ED4M texture "+id);
+            m.SetTexture("_Atlas431",atlas);
+            if(id==12)m.SetFloat("_Glow",.48f);
+            return m;
+        }
+        // bake431.py writes position, normal, sRGB color and UV in Unity vertex order.
         void Read(){
             using(var data=new MemoryStream(Resources.Load<TextAsset>("Ed301").bytes))
             using(var zip=new GZipStream(data,CompressionMode.Decompress))
             using(var b=new BinaryReader(zip)){
-                if(b.ReadUInt32()!=0x31334445)throw new InvalidDataException("ED31");
+                if(b.ReadUInt32()!=0x31333445)throw new InvalidDataException("Expected ED4M-0431");
                 while(true){
                     int n=b.ReadByte();if(n==0)break;
                     string name=System.Text.Encoding.ASCII.GetString(b.ReadBytes(n));
-                    int count=b.ReadInt32()*3;
-                    if(count<=0||count>=65535)throw new InvalidDataException(name);
-                    var v=new Vector3[count];var colors=new Color32[count];var triangles=new int[count];
-                    for(int i=0;i<count;i+=3){
-                        int col=b.ReadInt32();
-                        var rgb=new Color32((byte)(col>>16),(byte)(col>>8),(byte)col,255);
-                        for(int j=i;j<i+3;j++){
-                            triangles[j]=j;
-                            v[j]=new Vector3(b.ReadSingle(),b.ReadSingle(),b.ReadSingle());
-                            // Baked wheel recess and suspension contact darkening.
-                            if(name=="Mframe"||name=="Pframe"){
-                                float relief=Mathf.Abs(Mathf.Abs(v[j].z)-(name=="Mframe"?1.3f:1.2f));
-                                rgb.a=(byte)(255-76*Mathf.Clamp01(1-relief*1.7f)*Mathf.Clamp01((1.14f-Mathf.Abs(v[j].x))*3));
-                            }
-                            colors[j]=rgb;
-                        }
+                    int count=b.ReadInt32(),indices=b.ReadInt32(),parts=b.ReadByte();
+                    if(count<=0||count>500000||indices<=0||indices>3000000||parts==0)throw new InvalidDataException(name);
+                    var mats=new Material[parts];
+                    var sub=new SubMeshDescriptor[parts];
+                    int first=0;
+                    for(int i=0;i<parts;i++){
+                        mats[i]=Finish(b.ReadByte());
+                        int length=b.ReadInt32();
+                        sub[i]=new SubMeshDescriptor(first,length);
+                        first+=length;
                     }
-                    var mesh=Own(new Mesh{name=name,vertices=v,colors32=colors,triangles=triangles});
-                    mesh.RecalculateNormals();mesh.RecalculateBounds();mesh.UploadMeshData(true);kit.Add(name,mesh);
+                    if(first!=indices)throw new InvalidDataException(name);
+                    var mesh=Own(new Mesh{name=name});
+                    mesh.SetVertexBufferParams(count,
+                        new VertexAttributeDescriptor(VertexAttribute.Position,VertexAttributeFormat.Float32,3),
+                        new VertexAttributeDescriptor(VertexAttribute.Normal,VertexAttributeFormat.Float32,3),
+                        new VertexAttributeDescriptor(VertexAttribute.Color,VertexAttributeFormat.UNorm8,4),
+                        new VertexAttributeDescriptor(VertexAttribute.TexCoord0,VertexAttributeFormat.Float32,2));
+                    var vertices=b.ReadBytes(count*36);
+                    var faces=b.ReadBytes(indices*4);
+                    if(vertices.Length!=count*36||faces.Length!=indices*4)throw new EndOfStreamException(name);
+                    mesh.SetVertexBufferData(vertices,0,0,vertices.Length);
+                    mesh.SetIndexBufferParams(indices,IndexFormat.UInt32);
+                    var indexData=new int[indices];
+                    Buffer.BlockCopy(faces,0,indexData,0,faces.Length);
+                    mesh.SetIndexBufferData(indexData,0,0,indices);
+                    mesh.SetSubMeshes(sub);
+                    mesh.RecalculateBounds();
+                    mesh.UploadMeshData(true);
+                    kit.Add(name,mesh);
+                    slots.Add(name,mats);
                 }
             }
         }
@@ -76,18 +108,17 @@ namespace RailSim
         Transform Part(Transform parent,string id,float x=0,float y=0,float z=0){
             var t=Node(parent,id,x,y,z);var f=t.gameObject.AddComponent<MeshFilter>();
             var r=t.gameObject.AddComponent<MeshRenderer>();f.sharedMesh=kit[id];
-            bool clear=id.EndsWith("_glass",StringComparison.Ordinal);
-            r.sharedMaterial=clear?glass:id=="beams"||id=="tail"?light:metal;
-            if(clear||id=="needle")r.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
-            if(!clear&&kit.ContainsKey(id+"_glass"))Part(t,id+"_glass");
+            r.sharedMaterials=slots[id];
+            if(id=="beams"||id=="tail"||id.StartsWith("g",StringComparison.Ordinal))
+                r.shadowCastingMode=ShadowCastingMode.Off;
             return t;
         }
         internal EdRig301(Transform parent,FleetDrive35 run){
-            drive=run;plan=run.Formation;root=Node(parent,"ЭД4М • 62-301");
+            drive=run;plan=run.Formation;root=Node(parent,"ЭД4М-0431");
             cars=new Car[plan.Code.Length];
             try{
-                Read();metal=Paint("EdMetal");glass=Paint("EdGlass");light=Paint("EdMetal");light.SetFloat("_Glow",2.3f);
-                ConfigureSky();font=Resources.Load<Font>("Russo");
+                metal=Paint("EdMetal");glass=Paint("EdGlass");light=Paint("EdMetal");light.SetFloat("_Glow",2.3f);
+                ConfigureSky();Read();font=Resources.Load<Font>("Russo");
                 print=Own(new Material(Resources.Load<Shader>("StationType")));
                 print.mainTexture=font.material.mainTexture;
                 for(int i=0;i<cars.Length;i++)cars[i]=Build(i);
@@ -115,7 +146,7 @@ namespace RailSim
                 }
                 sky.SetPixels(pixels,(CubemapFace)side);
             }
-            sky.Apply(true,true);glass.SetTexture("_Sky301",sky);metal.SetTexture("_Sky301",sky);
+            sky.Apply(true,true);light.SetTexture("_Sky301",sky);glass.SetTexture("_Sky301",sky);metal.SetTexture("_Sky301",sky);
             var normal=Own(new Texture2D(128,128,TextureFormat.RGBA32,true,true));
             var buf=new Color32[128*128];var rng=new System.Random(301);
             for(int i=0;i<buf.Length;i++){
@@ -128,22 +159,30 @@ namespace RailSim
         Car Build(int i){
             var c=new Car{head=plan.Code[i]=='H',motor=plan.Code[i]=='R',flip=i==cars.Length-1};
             string type=c.head?"H":"T",truck=c.motor?"M":"P";
-            c.body=Node(root,"ЭД4М-0200 "+(i+1));c.near=Part(c.body,type+"shell");c.far=Part(c.body,type+"low");
-            c.saloon=Part(c.near,c.head?"Htrim":"trim");
-            Part(c.saloon,"vestibule",0,0,-8.23f);Part(c.saloon,"vestibule",0,0,c.head?4.92f:8.23f);
+            string number=(cars.Length==6?full:shortSet)[i];
+            c.body=Node(root,"ЭД4М-0431"+number);
+            c.near=Part(c.body,type+"shell",0,Lift);
+            c.far=Part(c.body,type+"low",0,Lift);
+            c.saloon=Part(c.near,type+"trim");
+            Part(c.near,number);
+            for(int j=0;j<8;j++)c.leaf[j]=Part(c.near,type+"door"+j);
             for(int k=0;k<2;k++){
-                int e=k*2-1;
                 c.bogie[k]=Part(c.near,truck+"frame");
-                Part(c.far,truck+"far",0,0,e*Ed301.Pivot);
-                for(int j=0;j<2;j++){
-                    c.axle[k*2+j]=Part(c.bogie[k],truck+"wheel",0,Ed301.Radius(c.motor),(j*2-1)*Ed301.Axle(c.motor));
-                    for(int f=0;f<2;f++)c.leaf[k*4+j*2+f]=Part(c.near,"leaf");
-                }
+                Part(c.far,truck+"far",0,0,(k*2-1)*Ed301.Pivot);
+                for(int j=0;j<2;j++)
+                    c.axle[k*2+j]=Part(c.bogie[k],truck+"wheel",0,.251f,(j*2-1)*Ed301.Axle(c.motor));
             }
             if(c.motor){
-                Part(c.body,"plant");c.shoe=Part(c.body,"shoe");
-                for(int j=0;j<8;j++)c.link[j]=Part(c.body,"arm");
-            }
+                var equipment=Node(c.body,"Оборудование Мп");
+                if(number=="06")equipment.localRotation=Quaternion.Euler(0,180,0);
+                Part(equipment,"plant",0,Lift);
+                c.shoe=Part(equipment,"shoe");
+                for(int j=0;j<2;j++){
+                    string suffix=j==0?"A":"B";
+                    c.link[2*j]=Part(equipment,"lower"+suffix,0,4.36f+Lift,Ed301.Shoe+(j==0?.89f:-.89f));
+                    c.link[2*j+1]=Part(c.link[2*j],"upper"+suffix,0,0,j==0?1.1f:-1.1f);
+                }
+            }else if(!c.head)Part(c.body,"trailer",0,Lift);
             if(c.head)Desk(c);
             return c;
         }
@@ -154,48 +193,58 @@ namespace RailSim
             t.GetComponent<Renderer>().sharedMaterial=print;return m;
         }
         void Desk(Car c){
-            c.desk=Part(c.near,"desk");
-            c.power=Part(c.desk,"traction");c.reverse=Part(c.desk,"rev",.123f,2.364f,9.57f);
-            c.brake=Part(c.desk,"brake",1.301f,2.474f,9.595f);
-            c.lamp=Part(c.body,"beams");c.tail=Part(c.body,"tail");
-            for(int i=0;i<2;i++)c.wipe[i]=Part(c.near,"wipe",i==0?-.727f:.727f,2.658f,10.759f);
-            c.bulb=Node(c.desk,"Плафон",.51f,3.66f,9.071f).gameObject.AddComponent<Light>();
+            c.desk=Part(c.body,"desk",0,Ed301.Floor,Ed301.DeskZ);
+            c.room=Part(c.desk,"room");
+            c.power=Part(c.desk,"power",.482f,.869f,.075f);
+            c.reverse=Part(c.desk,"rev",.3f,.882f,.078f);
+            c.brake=Part(c.desk,"brake",1.325f,.985f,-.103f);
+            c.lamp=Part(c.body,"beams",0,Lift);
+            c.tail=Part(c.body,"tail",0,Lift);
+            c.wipe[0]=Part(c.desk,"wipeL",-1.236f,1.27338f,.75813f);
+            c.wipe[1]=Part(c.desk,"wipeR",1.236f,1.27338f,.75813f);
+            c.bulb=Node(c.desk,"Плафон",.51f,2.1f,-.47f).gameObject.AddComponent<Light>();
             c.bulb.type=LightType.Point;c.bulb.color=new Color(1,.89f,.71f);c.bulb.range=2.2f;c.bulb.intensity=1.3f;
-            float[] x={.285f,1.138f,1.342f};string[] unit={"А","ТЦ","ГР"};
-            for(int i=0;i<3;i++){
-                float y=i==0?2.544f:2.55f;
-                c.needle[i]=Part(c.desk,"needle",x[i],y,9.842f);
-                if(i==0)c.needle[i].localScale=new Vector3(1,1.23f,1);else c.needle[i].localScale=new Vector3(1,.84f,1);
-                for(int j=0;j<5;j++){
-                    float angle=(j*60-120)*Mathf.Deg2Rad,rad=i==0?.079f:.054f;
-                    Text(c.desk,(j*(i==0?100:2)).ToString(),x[i]+rad*Mathf.Sin(angle),y+rad*Mathf.Cos(angle),9.85f,.018f,Color.black);
-                }
-                Text(c.desk,unit[i],x[i],y-.044f,9.851f,.029f,Color.black);
-            }
-            c.speed=Text(c.desk,"000",.679f,2.57f,9.872f,.101f,Color.green);
-            c.info=Text(c.desk,"",.877f,2.57f,9.871f,.033f,Color.yellow);
-            c.state=Text(c.desk,"",.744f,2.457f,9.869f,.029f,Color.white);
-            Text(c.desk,"КЛУБ-У",.753f,2.712f,9.908f,.026f,Color.white);
-            Text(c.desk,"РЕВ    М  1  2  3  4",.238f,2.364f,9.386f,.024f,Color.black,70);
-            Text(c.desk,"ДВЕРИ     ЗАКР     ТОК      СВЕТ     КАБ     ЩЁТ      РБ      ТИФ      ЭКСТ     II",.807f,2.368f,9.718f,.017f,Color.black,70);
-            Text(c.desk,"КРАН",1.306f,2.366f,9.396f,.032f,Color.black,70);
+            c.needle[0]=Part(c.desk,"g0",.343f,1.05056f,.28643f);
+            c.needle[1]=Part(c.desk,"g1",.993f,1.077f,.29189f);
+            c.needle[2]=Part(c.desk,"g2",.993f,1.07739f,.29003f);
+            c.needle[3]=Part(c.desk,"g3",.993f,.96927f,.26966f);
+            // Both LCDs tilt 11.7 degrees. Offset text 2 mm in front of the glass.
+            TextMesh Line(float x,float y,float size,Color tint)=>
+                Text(c.desk,"",x,y,.2909f+(y-1.03f)*.206f,size,tint,11.65f);
+            c.speed=Line(.800f,1.064f,.059f,new Color(.63f,1,.91f));
+            c.info=Line(.800f,.992f,.017f,Color.yellow);
+            c.state=Line(.533f,1.053f,.020f,Color.white);
+            c.status=Line(.533f,.985f,.018f,Color.cyan);
+            Line(.533f,.959f,.015f,Color.yellow).text="ЩЁТКИ";
+            Line(.800f,.959f,.015f,Color.cyan).text="СМЕНА КАБИНЫ";
         }
         static void Visible(Transform t,bool state){if(t.gameObject.activeSelf!=state)t.gameObject.SetActive(state);}
         static void Align(Transform t,Vector3 a,Vector3 b,Vector3 up){
             t.SetPositionAndRotation((a+b)*.5f,Quaternion.LookRotation(b-a,up));
         }
         void Collector(Car c,float height){
-            c.shoe.localPosition=new Vector3(0,height,Ed301.Shoe);
-            float rise=(height-4.571f)*.5f,span=Mathf.Sqrt(1.18f*1.18f-rise*rise);
-            for(int j=0;j<8;j++){
-                int end=(j&2)==0?1:-1;float x=(j&4)==0?.437f:-.437f;
-                var joint=new Vector3(x,4.571f+rise,Ed301.Shoe+span*end);
-                var origin=new Vector3(x,(j&1)==0?4.571f:height,Ed301.Shoe);
-                c.link[j].localPosition=origin;c.link[j].localRotation=Quaternion.LookRotation(joint-origin,Vector3.up);
+            c.shoe.localPosition=new Vector3(0,height-.135f,Ed301.Shoe);
+            float travel=Mathf.InverseLerp(5.075f,6.089f,height);
+            float lower=Mathf.Lerp(8.175f,37.405f,travel);
+            float rise=height-.135f-(4.36f+Lift)-1.10f*Mathf.Sin(lower*Mathf.Deg2Rad);
+            float run=.89f+1.10f*Mathf.Cos(lower*Mathf.Deg2Rad)-.22f;
+            float upper=lower+Mathf.Atan2(rise,run)*Mathf.Rad2Deg;
+            float scale=Mathf.Sqrt(run*run+rise*rise)/1.77f;
+            for(int j=0;j<2;j++){
+                float sign=j==0?1:-1;
+                c.link[2*j].localRotation=Quaternion.Euler(-sign*lower,0,0);
+                c.link[2*j+1].localRotation=Quaternion.Euler(sign*upper,0,0);
+                c.link[2*j+1].localScale=new Vector3(1,1,scale);
             }
         }
         internal void Present(RailRoute rail,float s,FleetDrive35 r,float door,Vector3 eye,bool ultra,bool cabin,bool dome,bool lamps,bool wipers,Klub53 safety,bool audible){
-            metal.SetVector(CabLight,new Vector4(Active.body.position.x,Active.body.position.y,Active.body.position.z,dome?1:0));
+            if(dome||cabWasLit){
+                var pos=Active.body.position;
+                var lighting=new Vector4(pos.x,pos.y,pos.z,dome?1:0);
+                metal.SetVector(CabLight,lighting);
+                foreach(var m in finishes)if(m)m.SetVector(CabLight,lighting);
+            }
+            cabWasLit=dome;
             sweep=wipers?Mathf.Repeat(sweep+Time.deltaTime,1.35f):0;
             bool tailFirst=r.Direction<0;
             for(int i=0;i<cars.Length;i++){
@@ -203,30 +252,37 @@ namespace RailSim
                 var a=rail.At(at-sign*Ed301.Pivot);var b=rail.At(at+sign*Ed301.Pivot);
                 Align(c.body,a.Position,b.Position,a.Rotation*Vector3.up+b.Rotation*Vector3.up);
                 float distance=(c.body.position-eye).magnitude;
-                bool near=distance<(ultra?155:93)||door>0||cabin&&c==Active;
-                Visible(c.near,near);Visible(c.far,!near);
-                if(near){
+                bool inside=cabin&&c==Active;
+                bool near=distance<(ultra?155:93)||door>0;
+                Visible(c.near,near&&!inside);Visible(c.far,!near&&!inside);
+                if(near&&!inside){
                     Visible(c.saloon,distance<(ultra?65:34));
                     for(int k=0;k<2;k++){
                         var p=k==0?a:b;
-                        c.bogie[k].SetPositionAndRotation(p.Position,p.Rotation*(c.flip?Quaternion.Euler(0,180,0):Quaternion.identity));
-                        for(int j=0;j<2;j++){
+                        var rot=p.Rotation*(c.flip?Quaternion.Euler(0,180,0):Quaternion.identity);
+                        float lift=Ed301.Radius(c.motor)-.251f;
+                        c.bogie[k].SetPositionAndRotation(p.Position+rot*Vector3.up*lift,rot);
+                        for(int j=0;j<2;j++)
                             c.axle[2*k+j].localRotation=Quaternion.AngleAxis(sign*s*Mathf.Rad2Deg/Ed301.Radius(c.motor),Vector3.right);
-                            int side=j*2-1;
-                            float f=side==sign?Mathf.SmoothStep(0,1,door):0;
-                            for(int m=0;m<2;m++)
-                                c.leaf[4*k+2*j+m].localPosition=new Vector3(side*(1.692f-.089f*Mathf.Clamp01(f*8)),0,Ed301.Door(c.head,2*k-1)+(2*m-1)*(.343f+.681f*f));
-                        }
+                    }
+                    float opening=Mathf.SmoothStep(0,1,door);
+                    for(int j=0;j<8;j++){
+                        int side=j<4?-1:1;
+                        float f=side==sign?opening:0;
+                        c.leaf[j].localPosition=new Vector3(-side*.012f*Mathf.Clamp01(f*8),0,
+                            ((j&1)==0?-1:1)*(c.head?.672f:.661f)*f);
                     }
                 }
                 if(c.motor){
                     var hit=r.Shoe301(i-1,s,r.PantographATravel);
-                    Collector(c,Mathf.Lerp(4.91f,hit.WirePresent?hit.Y:6.095f,r.PantographATravel));
+                    Collector(c,Mathf.Lerp(5.075f,hit.WirePresent?hit.Y:6.095f,r.PantographATravel));
                 }
                 if(c.head){
-                    Visible(c.lamp,lamps&&c.flip==tailFirst);Visible(c.tail,c.flip!=tailFirst);
-                    Visible(c.desk,near&&(distance<30||cabin&&c==Active));c.bulb.enabled=dome&&c==Active&&cabin;
-                    if(near&&(distance<30||cabin&&c==Active))Instruments(c,r,safety);
+                    Visible(c.lamp,!inside&&lamps&&c.flip==tailFirst);
+                    Visible(c.tail,!inside&&c.flip!=tailFirst);
+                    bool showDesk=inside||distance<23;
+                    Visible(c.desk,showDesk);Visible(c.room,inside);c.bulb.enabled=dome&&inside;
+                    if(showDesk)Instruments(c,r,safety);
                 }
             }
             motors.pitch=.35f+r.Kmh*.024f;motors.volume=.18f*r.EffectiveTraction+.025f*Mathf.Clamp01(r.Kmh/20);
@@ -234,28 +290,33 @@ namespace RailSim
         }
         float nextText;
         void Instruments(Car c,FleetDrive35 r,Klub53 k){
-            c.needle[0].localRotation=Quaternion.Euler(0,0,120-240*r.EdCurrent/400);
-            c.needle[1].localRotation=Quaternion.Euler(0,0,120-190*r.BrakeCylinder*(1-r.ElectricalFraction));
-            c.needle[2].localRotation=Quaternion.Euler(0,0,120-200*r.Air);
-            c.power.localPosition=new Vector3(.27f,2.399f,9.456f+Ed301.Notch(r.Power)*.055f);
-            c.brake.localRotation=Quaternion.Euler(0,95*r.Brake-42,0);
+            var axis=new Vector3(0,-.202f,.979f);
+            float cylinder=r.BrakeCylinder*(1-r.ElectricalFraction);
+            c.needle[0].localRotation=Quaternion.AngleAxis(150-215*r.Air,axis);
+            c.needle[1].localRotation=Quaternion.AngleAxis(123-126*(1-.38f*cylinder),axis);
+            c.needle[2].localRotation=Quaternion.AngleAxis(120-126*(1-.38f*r.Brake),axis);
+            c.needle[3].localRotation=Quaternion.AngleAxis(3-175*cylinder,axis);
+            c.power.localRotation=Quaternion.Euler(14-Ed301.Notch(r.Power)*8,0,0);
+            c.brake.localRotation=Quaternion.Euler(0,79*r.Brake-19,0);
             c.reverse.localRotation=Quaternion.Euler(0,55*r.Direction*(c.flip?-1:1),0);
-            foreach(var w in c.wipe)w.localRotation=Quaternion.Euler(0,0,39*Mathf.Cos(sweep*4.6542f));
+            float angle=sweep==0?0:26*(1-Mathf.Cos(sweep*4.6542f));
+            for(int i=0;i<2;i++)c.wipe[i].localRotation=Quaternion.AngleAxis(i==0?angle:-angle,new Vector3(0,.242f,.97f));
             if(c!=Active||Time.unscaledTime<nextText)return;
             nextText=Time.unscaledTime+.099f;
             if(print.mainTexture!=font.material.mainTexture)print.mainTexture=font.material.mainTexture;
             c.speed.text=Mathf.RoundToInt(r.Kmh).ToString("000");
-            c.info.text=k.Active?k.Allowed+" / "+k.Target+"\n"+(k.Prompt>0?"РБ !":k.Code==Aspect.Stop?"К":k.Code==Aspect.Caution?"Ж":"З"):"ВЫКЛ";
-            c.state.text=(r.ContactA?"3 кВ":"0 кВ")+"  "+(r.ElectricalFraction*r.BrakeCylinder>.01f?"ЭТ":Ed301.Position(r.Power))+"   "+(r.DoorsLocked?"ЗАКР":"ДВЕРИ")+"  "+Mathf.RoundToInt(r.DistanceToTarget)+" м";
+            c.info.text=k.Active?"КЛУБ  "+k.Allowed+" / "+k.Target+"\n"+(k.Prompt>0?"РБ !":k.Code==Aspect.Stop?"К":k.Code==Aspect.Caution?"Ж":"З")+"   "+Mathf.RoundToInt(r.DistanceToTarget)+" м":"КЛУБ ВЫКЛ";
+            c.state.text=(r.ContactA?"3 кВ":"0 кВ")+"    "+Mathf.RoundToInt(r.EdCurrent)+" А\nКМ  "+Ed301.Position(r.Power)+(r.ElectricalFraction*r.BrakeCylinder>.01f?"  ЭТ":"");
+            c.status.text=(r.DoorsLocked?"ДВЕРИ ЗАКР":"ДВЕРИ ОТКР");
         }
         internal bool Camera(Camera eye,FleetView35 view,bool focus,bool zoom,float yaw,float pitch){
             Transform t;Vector3 p;float angle;
             switch(view){
                 case FleetView35.Cab:
-                    t=Active.body;p=zoom?new Vector3(.731f,2.797f,9.273f):focus?new Vector3(.73f,2.993f,8.933f):new Vector3(.758f,2.986f,8.974f);
-                    angle=zoom?23:focus?32:9;eye.fieldOfView=zoom?48:focus?68:63;break;
+                    t=Active.desk;p=zoom?new Vector3(.733f,1.21f,-.165f):focus?new Vector3(.69f,1.56f,-.65f):new Vector3(.735f,1.565f,-.51f);
+                    angle=zoom?22:focus?38:10;eye.fieldOfView=zoom?47:focus?66:63;break;
                 case FleetView35.Passenger39:t=Motor;p=new Vector3(0,2.87f,-6.85f);eye.fieldOfView=66;angle=5;break;
-                case FleetView35.Collector40:t=Motor;p=new Vector3(3.49f,6.82f,3.32f);yaw-=49;angle=18;eye.fieldOfView=55;break;
+                case FleetView35.Collector40:t=Motor;p=new Vector3(3.49f,6.82f,1.26f);yaw-=49;angle=18;eye.fieldOfView=55;break;
                 default:return false;
             }
             eye.nearClipPlane=.033f;
@@ -272,7 +333,7 @@ namespace RailSim
                 if(touch!=-99||r.Observer39||host.Walk.Active||host.Page!=FleetPage35.Driving)return false;
                 var ray=eye.ScreenPointToRay(p);var t=Active.body;
                 var o=t.InverseTransformPoint(ray.origin);var d=t.InverseTransformDirection(ray.direction);
-                control=Ed301.Project(o.x,o.y,o.z,d.x,d.y,d.z,r.Power);
+                control=Ed301.Project(o.x,o.y,o.z,d.x,d.y,d.z,r.Power,r.Brake);
                 if(control<0)return false;
                 touch=id;start=p.y;value=control==10?r.Power:r.Brake;return true;
             }
@@ -289,7 +350,9 @@ namespace RailSim
                 switch(control){
                     case 0:if(r.DoorsLocked)r.ToggleDoor();break;
                     case 1:if(!r.DoorsLocked)r.ToggleDoor();break;
-                    case 2:r.TogglePantographA();break;
+                    case 2:if(!r.PantographACommand)r.TogglePantographA();break;
+                    case 13:if(r.PantographACommand)r.TogglePantographA();break;
+                    case 14:((DriverCab.IDeskR4)host).Key(CabControl.Whistle,false,false);break;
                     case 3:host.Owner.ToggleHeadlamps();break;
                     case 4:host.Owner.ToggleCabLamp();break;
                     case 5:host.Owner.ToggleWeatherWipers();break;

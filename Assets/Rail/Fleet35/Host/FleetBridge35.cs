@@ -56,7 +56,7 @@ namespace RailSim
         internal HeadlightFrame39 BeamFrame39(){
             if(Run.Ed){
                 var face=unit301.LitEnd(Run.Reverse);
-                return new HeadlightFrame39(face.TransformPoint(new Vector3(0,3.96f,10.68f)),
+                return new HeadlightFrame39(face.TransformPoint(new Vector3(0,3.69f,10.36f)),
                     face.TransformDirection(new Vector3(0,-.046f,1).normalized));
             }
             if(Run.Diesel){

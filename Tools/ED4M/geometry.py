@@ -1,67 +1,76 @@
-"""Inspect the generated runtime bytes, independent of Unity or Blender."""
-import gzip,struct,math,sys
+"""Validate the shipped ED4M-0431 package without Unity, GLBs or external modules."""
+import gzip
+import math
 from pathlib import Path
-from collections import defaultdict
-sys.dont_write_bytecode=True
-import model
-path=Path(__file__).resolve().parents[2]/'Assets/Rail/Resources/Ed301.bytes'
-raw=gzip.decompress(path.read_bytes())
-assert raw[:4]==b'ED31'
-meshes=defaultdict(list);i=4
-while raw[i]:
- n=raw[i];name=raw[i+1:i+n+1].decode();i+=n+1
- count,=struct.unpack_from('<i',raw,i);i+=4
- assert 0<count<21845 and name not in meshes
- for _ in range(count):
-  col,*v=struct.unpack_from('<I9f',raw,i);i+=40
-  a,b,c=v[:3],v[3:6],v[6:]
-  assert all(map(math.isfinite,v))
-  normal=model.cross(model.sub(b,a),model.sub(c,a))
-  assert sum(x*x for x in normal)>1e-22,(name,a,b,c)
-  meshes[name].extend([a,b,c])
-assert i+1==len(raw)
-def near(a,b):assert abs(a-b)<.0001,(a,b)
-for name,polys in model.parts.items():
- for window in (False,True):
-  expected=[]
-  for color,vs in polys:
-   if (color==model.glass)!=window:continue
-   for j in range(1,len(vs)-1):expected.extend((vs[0],vs[j],vs[j+1]))
-  if not expected:continue
-  actual=meshes[name+('_glass' if window else '')]
-  assert len(expected)==len(actual)
-  for x,y in zip(expected,actual):
-   for a,b in zip(x,y):near(a,b)
-for key,radius in [('M',.525),('P',.4785)]:
- points=meshes[key+'wheel']
- for sign in (-1,1):
-  tread=[math.hypot(y,z) for x,y,z in points if .747<sign*x<.876]
-  near(max(tread),radius)
-  assert max(sign*x for x,y,z in points if math.hypot(y,z)>radius+.005)<.76
-  assert any(abs(y+radius)<.00001 and .76<sign*x<.876 for x,y,z in points)
-for head in (True,False):
- t='H' if head else 'T';points=meshes[t+'shell']
- near(max(x for x,y,z in points if 1.44<y<1.8 and abs(z)<9),1.761)
- assert any(abs(y-1.398)<.0001 for x,y,z in points)
- for door in [-9.25,5.85 if head else 9.25]:
-  assert not any(abs(z-door)<.64 and abs(x)>1.61 and 1.42<y<3.33 for x,y,z in points)
-  for j in [-1,1]:
-   leaf=[z*j+1.024 for x,y,z in meshes['leaf']]
-   assert min(leaf)>.68 and max(leaf)<1.37
-near(max(y for x,y,z in meshes['shoe']),0)
-for h in (4.91,6.03,6.089,6.15):
- rise=(h-4.571)*.5;span=math.sqrt(1.18**2-rise**2)
- near(math.hypot(rise,span),1.18)
-# At right-hand platform doors the trailing cab is flipped 180 degrees.
+import struct
+
+root=Path(__file__).resolve().parents[2]/'Assets/Rail/Resources'
+meshes={}
+triangles={}
+textures=set()
+with gzip.open(root/'Ed301.bytes','rb') as f:
+    def unpack(fmt):
+        return struct.unpack(fmt,f.read(struct.calcsize(fmt)))
+    assert f.read(4)==b'E431'
+    while (length:=unpack('B')[0]):
+        name=f.read(length).decode('ascii')
+        nv,ni,ns=unpack('<iiB')
+        assert 0<nv<=500000 and 0<ni<=3000000 and ns and name not in meshes
+        slots=[unpack('<Bi') for _ in range(ns)]
+        assert sum(count for _,count in slots)==ni
+        for mat,count in slots:
+            assert 0<count and count%3==0 and 0<=mat<20
+            if mat<16:
+                textures.add(mat)
+        points=meshes[name]=[]
+        for x,y,z,nx,ny,nz,col,u,v in struct.iter_unpack('<6fI2f',f.read(36*nv)):
+            assert all(map(math.isfinite,(x,y,z,nx,ny,nz,u,v)))
+            assert .98<nx*nx+ny*ny+nz*nz<1.02,(name,nx,ny,nz)
+            points.append((x,y,z))
+        assert len(points)==nv
+        indices=unpack('<%dI'%ni)
+        assert max(indices)<nv
+        triangles[name]=ni//3
+    assert not f.read(1)
+for mat in textures:
+    image=root/'Ed431'/f't{mat}.png'
+    assert image.read_bytes().startswith(b'\x89PNG\r\n\x1a\n')
+    assert Path(str(image)+'.meta').is_file()
+assert set('01 02 03 04 06 09 room desk g0 g1 g2 g3 rev brake power wipeL wipeR beams tail upperA upperB lowerA lowerB plant trailer'.split())<=meshes.keys()
+for truck,radius in [('M',.525),('P',.4785)]:
+    wheel=meshes[truck+'wheel']
+    assert triangles[truck+'far']<triangles[truck+'frame']
+    for side in (-1,1):
+        tread=[math.hypot(y,z) for x,y,z in wheel if .76<side*x<.841]
+        assert abs(max(tread)-radius)<.006,(truck,max(tread))
+        assert any(abs(y+radius)<.006 and .76<side*x<.841 for x,y,z in wheel)
+        assert max(side*x for x,y,z in wheel if math.hypot(y,z)>radius+.01)<.76
+for kind,centres,stroke in [('H',(5.604,-9.197),.672),('T',(9.226,-9.226),.661)]:
+    assert triangles[kind+'low']<triangles[kind+'shell'] and triangles[kind+'trim']
+    for i in range(8):
+        leaf=meshes[kind+'door'+str(i)]
+        side=-1 if i<4 else 1
+        direction=1 if i%2 else -1
+        centre=centres[(i//2)%2]
+        edge=[direction*(z-centre) for x,y,z in leaf]
+        assert abs(min(edge))<.003 and abs(max(edge)-stroke)<.003
+        assert min(edge)+stroke>.658
+        assert all(1.51<x*side-.012<1.59 for x,y,z in leaf)
+assert abs(max(y for x,y,z in meshes['shoe'])-.135)<.001
+for height in (5.075,5.6,6.03,6.089,6.15):
+    travel=max(0,min(1,(height-5.075)/1.014))
+    lower=math.radians(8.175+(37.405-8.175)*travel)
+    rise=height-.135-4.585-1.10*math.sin(lower)
+    run=.89+1.10*math.cos(lower)-.22
+    assert .9<math.hypot(rise,run)/1.77<1.1
 for code in ('HRTRRH','HRRH'):
- lengths=[22.1 if c=='H' else 22.05875 for c in code];centre=0
- for n,role in enumerate(code):
-  if n:
-   joint=(lengths[n-1]+lengths[n])/2
-   assert 0<=joint-2*11.029<.022
-   centre-=joint
-  for door in (-9.25,5.85 if role=='H' else 9.25):
-   z=centre+(-door if n==len(code)-1 else door)
-   assert -185<z-3.69 and z+3.69<18
- print(code,len(code)*4,'axles,',len(code)*2,'platform openings, joints OK')
-print('PASS',len(meshes),'parts,',sum(map(len,meshes.values()))//3,'unique triangles,',path.stat().st_size,'packed bytes')
+    lengths=[22.1 if c=='H' else 22.05875 for c in code]
+    centre=0
+    for i,role in enumerate(code):
+        if i:
+            centre-=(lengths[i-1]+lengths[i])/2
+        for door in ((-9.197,5.604) if role=='H' else (-9.226,9.226)):
+            z=centre+(-door if i==len(code)-1 else door)
+            assert -185<z-3.69 and z+3.69<18
+    print(code,len(code)*4,'axles,',len(code)*2,'platform openings')
+print('PASS',len(meshes),'parts,',len(textures),'textures,',sum(triangles.values()),'unique triangles')

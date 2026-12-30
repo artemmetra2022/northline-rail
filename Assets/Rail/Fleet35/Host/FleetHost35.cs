@@ -354,7 +354,7 @@ namespace RailSim
                 if(r.Rescue)PlaceRecovery(s);
                 if(!r.Built)PresentFreight40(s,pos,ultra,a,b);
             }else if(r.Ed){
-                unit301.Present(rail,s,r,door,pos,ultra,cabin,Owner.Conditions.CabOn,!Owner.Conditions.HeadOff,Owner.WipersActive,Safety,Page==FleetPage35.Driving&&Owner.Sound);
+                unit301.Present(rail,s,r,door,pos,ultra,cabin&&!Walk.Active&&!Rider.Active,Owner.Conditions.CabOn,!Owner.Conditions.HeadOff,Owner.WipersActive,Safety,Page==FleetPage35.Driving&&Owner.Sound);
             }else{
                 old.Place(s,a,JourneyId.Meet707);old.ShowLoco(!cabin);old.UpdateDetail(pos,Owner.Ultra,Owner.RenderPressure);
                 if(!r.Built)for(int i=0;i<coaches.Length;i++)coaches[i].Present(mainPath,spacing.Centre(s,i),s,pos,ultra,door);
@@ -462,7 +462,7 @@ namespace RailSim
                 Transform unit=HauledBody41??(cargo.Length>0?cargo[0].Body:r.Diesel?tem.Body:IsFreight?head.Body:old.CoachBody(0));
                 center=unit.TransformPoint(new Vector3(0,2.4f,0));rot=unit.rotation;range=18;az=70;el=18;
             }
-            else if(View==FleetView35.Detail&&r.Ed){center=unit301.Motor.TransformPoint(new Vector3(1.7f,2.3f,9.25f));rot=unit301.Motor.rotation;range=5;az=74;el=12;}
+            else if(View==FleetView35.Detail&&r.Ed){center=unit301.Motor.TransformPoint(new Vector3(1.7f,2.3f,Ed301.Door(false,1)));rot=unit301.Motor.rotation;range=5;az=74;el=12;}
             else if(View==FleetView35.Detail&&Saloon41){var c=coaches[0];center=c.Body.TransformPoint(c.ThresholdLocal+Vector3.up*1.1f);rot=c.Body.rotation;range=4.8f;az=75;el=13;}
             else if(View==FleetView35.Detail&&r.Rescue){
                 var q=rail.At(spacing.Centre(r.Coupled?s:FleetDrive35.Pickup,0)+(r.Coupled?0:17));

@@ -1,6 +1,7 @@
 Shader "RailSim/EdMetal301"
 {
     Properties {
+        _Atlas431("ED4M albedo", 2D) = "white" {}
         _Sky301("Linear horizon HDR", Cube) = "" {}
         _Relief301("Brushed steel normal", 2D) = "gray" {}
         _Glow("Emission", Float) = 0
@@ -22,18 +23,19 @@ Shader "RailSim/EdMetal301"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             #include "Packages/com.unity.render-pipelines.core/ShaderLibrary/Color.hlsl"
             #include "../World/Resources/NorthAtmosphere.hlsl"
+            TEXTURE2D(_Atlas431); SAMPLER(sampler_Atlas431);
             TEXTURECUBE(_Sky301); SAMPLER(sampler_Sky301);
             TEXTURE2D(_Relief301); SAMPLER(sampler_Relief301);
             CBUFFER_START(UnityPerMaterial)
             float _Glow;
             float4 _CabLight301;
             CBUFFER_END
-            struct V {float3 p:POSITION; half3 n:NORMAL; half4 c:COLOR; UNITY_VERTEX_INPUT_INSTANCE_ID};
-            struct I {float4 clip:SV_POSITION; float3 w:TEXCOORD0; half3 n:TEXCOORD1; float3 loc:TEXCOORD2; half4 paint:COLOR; half fog:TEXCOORD3;};
+            struct V {float3 p:POSITION; half3 n:NORMAL; half4 c:COLOR; float2 uv:TEXCOORD0; UNITY_VERTEX_INPUT_INSTANCE_ID};
+            struct I {float4 clip:SV_POSITION; float3 w:TEXCOORD0; half3 n:TEXCOORD1; float3 loc:TEXCOORD2; half4 paint:COLOR; half fog:TEXCOORD3; float2 uv:TEXCOORD4;};
             I VS(V v){
                 UNITY_SETUP_INSTANCE_ID(v);
                 I o;o.w=TransformObjectToWorld(v.p);o.clip=TransformWorldToHClip(o.w);
-                o.n=TransformObjectToWorldNormal(v.n);o.paint=v.c;o.loc=v.p;
+                o.n=TransformObjectToWorldNormal(v.n);o.paint=v.c;o.uv=v.uv;o.loc=v.p;
                 o.fog=ComputeFogFactor(o.clip.z);return o;
             }
             half4 PS(I i):SV_Target {
@@ -49,6 +51,9 @@ Shader "RailSim/EdMetal301"
                 tint=SRGBToLinear(tint);
                 #endif
 
+                half4 albedo=SAMPLE_TEXTURE2D(_Atlas431,sampler_Atlas431,i.uv);
+                clip(albedo.a-.35h);
+                tint*=albedo.rgb;
                 float2 uv=i.loc.xz+float2(i.loc.y*.83,i.loc.y*.04);
                 half3 m=SAMPLE_TEXTURE2D(_Relief301,sampler_Relief301,uv*2.3).rgb;
                 half3 tangent=SafeNormalize(cross(n,abs(n.y)>.97?half3(0,0,1):half3(0,1,0)));
@@ -62,8 +67,7 @@ Shader "RailSim/EdMetal301"
                 float3 localLight=i.w-_CabLight301.xyz;
                 half bulb=_CabLight301.w*saturate((dot(localLight,localLight)-59)*.035)*saturate((123-dot(localLight,localLight))*.06);
                 ambient+=half3(.34,.31,.24)*bulb;
-                half panelLamp=step(.98h,i.paint.r)*step(.94h,i.paint.g)*step(.74h,i.paint.b);
-                ambient+=panelLamp*half3(.73,.72,.62);
+
                 half3 lit=tint*i.paint.a*(ambient+direct*saturate(dot(n,sun.direction))+NLExtra(i.w,n)+_Glow);
                 lit+=direct*pow(nh,exp2(10-7*rough))*(1-rough)*.43h;
                 lit+=env*(.024h+.19h*f)*(1-rough);

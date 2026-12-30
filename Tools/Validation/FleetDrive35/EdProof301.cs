@@ -27,12 +27,18 @@ static class EdProof301
     {
         CabRestore(System.IO.Path.Combine(dir,"ed-cab-restore"));
         Require(!Consist41.Valid("HR")&&!Consist41.Valid("HRTRRHE"),"unpaired section");
-        int FromSeat(float x,float y,float z,float power=0)=>Ed301.Project(.73f,2.993f,8.933f,x-.73f,y-2.993f,z-8.933f,power);
-        for(int j=0;j<10;j++)Require(FromSeat(.488f+.072f*j,2.414f,9.805f)==j,"button ray "+j);
-        for(int j=0;j<6;j++)Require(FromSeat(.27f,2.522f,9.456f+j*.055f,j*.2f)==10,"controller ray "+j);
-        Require(FromSeat(.123f,2.406f,9.469f)==12&&FromSeat(1.13f,2.494f,9.49f)==11,"reverser/brake rays");
-        for(int j=0;j<10;j++)Require(Ed301.Hit(.488f+.072f*j,9.805f)==j,"button "+j);
-        Require(Ed301.Hit(.27f,9.53f)==10&&Ed301.Hit(1.31f,9.57f)==11&&Ed301.Hit(.12f,9.56f)==12&&Ed301.Hit(.65f,10.3f)==-1,"levers");
+        int FromSeat(float x,float y,float z,float power=0,float brake=0)=>
+            Ed301.Project(.69f,Ed301.Floor+1.56f,Ed301.DeskZ-.65f,x-.69f,y-1.56f,z+.65f,power,brake);
+        Require(FromSeat(.944f,.886f,-.019f)==0&&FromSeat(.899f,.886f,-.014f)==1,"door controls");
+        Require(FromSeat(.818f,.898f,.185f)==2&&FromSeat(.855f,.898f,.182f)==13,"raise/lower");
+        Require(FromSeat(1.075f,.898f,.158f)==3&&FromSeat(1.002f,.898f,.166f)==4,"lights");
+        Require(FromSeat(.533f,.964f,.277f)==5&&FromSeat(.800f,.964f,.277f)==9,"LCD actions");
+        Require(FromSeat(.141f,.979f,.227f)==6&&FromSeat(.807f,.886f,-.004f)==7,"vigilance and horn");
+        Require(FromSeat(.183f,1.054f,.265f)==8&&FromSeat(.853f,.886f,-.009f)==14,"stop and whistle");
+        for(int j=0;j<6;j++)Require(FromSeat(.482f,.948f,.113f-j*.011f,j*.2f)==10,"controller "+j);
+        Require(FromSeat(.3f,.9f,.066f)==12&&FromSeat(1.325f,.985f,-.103f)==11,"reverser and brake");
+        Require(FromSeat(.75f,1.6f,.63f)==-1,"windscreen");
+        Require(Ed301.Shoe==4.25f&&Ed301.Door(true,1)==5.604f,"0431 model anchors");
         for(int j=0;j<6;j++)Require(Ed301.Notch(j*.2f)==j,"notch");
         foreach(string code in new[]{Ed301.Local,Ed301.Short}){
             var plan=new Consist41(code);
