@@ -10,6 +10,8 @@ namespace RailSim
         internal readonly bool Double;
         internal readonly int Count;
         internal int Car {get;private set;}
+        internal readonly bool Continuous;
+        internal float Half=>Car==0||Car==Count-1?11.05f:11.029375f;
         internal bool Upper {get;private set;}
         internal float X {get;private set;}
         internal float Z {get;private set;}
@@ -24,7 +26,8 @@ namespace RailSim
                 return slots==null||Math.Abs(slots[next]-Slot)==1?next:-1;
             }
         }
-        internal CoachPath48(bool twoLevels,int count,int[] indices=null){
+        internal CoachPath48(bool twoLevels,int count,int[] indices=null,bool continuous=false){
+            Continuous=continuous&&!twoLevels;
             Double=twoLevels;Count=count;slots=indices;
         }
         internal float Lateral=>X+(!Double?0:Upper?1.02f:-1.03f);
@@ -39,10 +42,15 @@ namespace RailSim
         internal void Move(float dx,float dz){
             float width=Double?.22f:.14f;
             X=Math.Max(-width,Math.Min(width,X+dx));
-            Z=Math.Max(-End,Math.Min(End,Z+dz));
+            if(!Continuous){Z=Math.Max(-End,Math.Min(End,Z+dz));return;}
+            Z+=dz;
+            while(Z>Half&&Car>0){Z-=Half;Car--;Z-=Half;}
+            while(Z< -Half&&Car<Count-1){Z+=Half;Car++;Z+=Half;}
+            if(Car==0)Z=Math.Min(Z,4.45f);
+            if(Car==Count-1)Z=Math.Max(Z,-4.45f);
         }
         internal bool Transfer(bool stairs){
-            if(!AtDoor)return false;
+            if(Continuous||!AtDoor)return false;
             if(stairs){
                 if(!Double)return false;
                 Upper=!Upper;

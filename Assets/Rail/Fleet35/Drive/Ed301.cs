@@ -14,7 +14,50 @@ namespace RailSim
         internal static float Door(bool head,int end)=>head?(end<0?-9.197f:5.604f):9.226f*end;
         // +Z is away from the driver. Use the same angles for rendering and picking.
         internal static float PowerAngle(float power)=>-26+8*Notch(power);
-        internal static float BrakeAngle(float brake)=>-28+100*brake;
+        internal static float BrakeAngle(float brake)=>72-100*(int)(brake*6+.5f)/6f;
+        internal readonly struct Key {
+            internal readonly int Mesh,Action;
+            internal readonly float X,Y,Z;
+            internal Key(int mesh,int action,float x,float y,float z){Mesh=mesh;Action=action;X=x;Y=y;Z=z;}
+            internal float Top=>Y+(Mesh>=65?.035f:Mesh>=39&&Mesh<=52?.016f:Mesh>=61?.022f:Mesh>=53?.009f:0);
+        }
+        internal static readonly Key[] Keys={
+            new Key(17,17,0.134267f,1.053585f,0.240605f), // Кнопка • ПУСК
+            new Key(18,8,0.182566f,1.053585f,0.264754f), // Кнопка • СТОП
+            new Key(19,19,0.230865f,1.053585f,0.288904f), // Кнопка • СБРОС
+            new Key(20,6,0.141136f,0.979153f,0.226866f), // Кнопка • БД
+            new Key(21,21,0.189436f,0.979153f,0.251016f), // Кнопка • ПЕСОК
+            new Key(22,7,0.237735f,0.979153f,0.275166f), // Кнопка • СИГНАЛ
+            new Key(28,4,-0.905000f,1.060541f,0.319285f), // Помощник • СВЕТ
+            new Key(29,29,-0.905000f,1.003738f,0.307563f), // Помощник • ЭПТ
+            new Key(30,30,-0.905000f,0.946935f,0.295841f), // Помощник • ОБДУВ
+            new Key(39,2,0.817919f,0.881600f,0.185421f), // Тумблер • Токопр.
+            new Key(40,13,0.854716f,0.881600f,0.181553f), // Тумблер • Опуск.
+            new Key(41,41,0.891513f,0.881600f,0.177686f), // Тумблер • БВ
+            new Key(42,42,0.928311f,0.881600f,0.173818f), // Тумблер • Вспом.
+            new Key(43,43,0.965108f,0.881600f,0.169950f), // Тумблер • Отопл.
+            new Key(44,4,1.001905f,0.881600f,0.166083f), // Тумблер • Свет
+            new Key(45,45,1.038703f,0.881600f,0.162215f), // Тумблер • Буфер.
+            new Key(46,3,1.075500f,0.881600f,0.158348f), // Тумблер • Прож.
+            new Key(47,47,0.811542f,0.881600f,0.124755f), // Переключатель • Двери Л
+            new Key(48,48,0.849334f,0.881600f,0.120783f), // Переключатель • Двери П
+            new Key(49,49,0.887126f,0.881600f,0.116811f), // Переключатель • Вентил.
+            new Key(50,50,0.924918f,0.881600f,0.112839f), // Переключатель • Обогрев
+            new Key(51,51,0.962710f,0.881600f,0.108866f), // Переключатель • Блок.
+            new Key(52,7,1.000502f,0.881600f,0.104894f), // Переключатель • Сигнал
+            new Key(53,53,0.813072f,0.876600f,0.053203f), // Кнопка • Отпуск
+            new Key(54,54,0.858820f,0.876600f,0.048395f), // Кнопка • Возврат
+            new Key(55,55,0.904568f,0.876600f,0.043586f), // Кнопка • Подача
+            new Key(56,21,0.950316f,0.876600f,0.038778f), // Кнопка • Песок
+            new Key(57,7,0.807009f,0.876600f,-0.004479f), // Кнопка • Тифон
+            new Key(58,14,0.852757f,0.876600f,-0.009288f), // Кнопка • Свисток
+            new Key(59,1,0.898505f,0.876600f,-0.014096f), // Кнопка • Закрыть
+            new Key(60,0,0.944253f,0.876600f,-0.018904f), // Кнопка • Открыть
+            new Key(61,3,1.040811f,0.875000f,0.067476f), // Галетный • Прожектор
+            new Key(62,62,1.031194f,0.875000f,-0.024020f), // Галетный • Освещение
+            new Key(65,6,0.130000f,0.865000f,-0.201000f), // Рукоятка бдительности • 0
+            new Key(66,6,-1.402000f,0.865000f,-0.075000f), // Рукоятка бдительности • 1
+        };
         internal static float GripZ(float power){
             double angle=PowerAngle(power)*Math.PI/180;
             return .075f+.081f*(float)Math.Sin(angle)+.017f*(float)Math.Cos(angle);
@@ -35,21 +78,8 @@ namespace RailSim
                 float score=(a*a+b*b+c*c)/(radius*radius);
                 if(score<best){key=id;best=score;}
             }
-            Target(0,.944f,.886f,-.019f,.027f);
-            Target(1,.899f,.886f,-.014f,.027f);
-            Target(2,.818f,.898f,.185f,.024f);
-            Target(13,.855f,.898f,.182f,.024f);
-            Target(3,1.075f,.898f,.158f,.027f);
-            Target(3,1.041f,.897f,.067f,.036f);
-            Target(4,1.002f,.898f,.166f,.026f);
-            Target(4,1.031f,.897f,-.024f,.036f);
+            foreach(var k in Keys)Target(k.Action,k.X,k.Top,k.Z,k.Mesh>=65?.05f:k.Mesh<39?.029f:.023f);
             Target(5,.533f,.964f,.277f,.062f);
-            Target(6,.141f,.979f,.227f,.033f);
-            Target(6,.130f,.900f,-.201f,.055f);
-            Target(7,.807f,.886f,-.004f,.027f);
-            Target(7,.238f,.979f,.275f,.032f);
-            Target(14,.853f,.886f,-.009f,.027f);
-            Target(8,.183f,1.054f,.265f,.029f);
             Target(9,.800f,.964f,.277f,.062f);
             Target(10,.482f,.948f,GripZ(power),.071f);
             double angle=(BrakeAngle(brake)-13)*Math.PI/180;
@@ -66,6 +96,28 @@ namespace RailSim
 
     public sealed partial class FleetDrive35
     {
+        static readonly string[] valveLabels={"I","II","III","IV","VЭ","V","VI"};
+        int edValve=-1;
+        internal bool EdBreaker=true,EdEpt=true,EdCompressor=true,EdDoorBlock;
+        internal float EdSand;
+        internal int EdStep=>Emergency?6:edValve>=0?edValve:brake>=.99f?5:brake>.01f?4:1;
+        internal float EdHandle=>EdStep/6f;
+        internal string EdLabel=>valveLabels[EdStep];
+        internal void EdValve(int step){
+            if(!Ed||Observer39||Finished||step<0||step>6)return;
+            if(step==6){if(!Emergency)ToggleEmergency();return;}
+            if(Emergency){if(!Stopped)return;ToggleEmergency();}
+            edValve=step;
+            if(step<=1)brake=0;
+            else if(step<=3)brake=cylinder;
+        }
+        // Valve positions command rates. III isolates the pipe, IV compensates leakage.
+        void StepEdValve(){
+            EdSand=Math.Max(0,EdSand-StepSeconds);
+            if(Observer39||Emergency)return;
+            if(edValve==2)brake=Unit(brake-StepSeconds*.006f);
+            if(edValve>=4)brake=Unit(brake+StepSeconds*(edValve==4?(EdEpt?.32f:.16f):.69f));
+        }
         internal bool EdRearCab { get; private set; }
 
         internal bool SwitchEdCab()

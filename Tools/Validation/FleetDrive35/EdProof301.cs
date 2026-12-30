@@ -39,9 +39,12 @@ static class EdProof301
             float v=j*.2f,z=Ed301.GripZ(v);
             Require(FromSeat(.482f,.948f,z,v)==10,"controller "+j);
             if(j>0)Require(z>Ed301.GripZ(v-.2f),"power handle moves away");
+        }
+        for(int j=0;j<=6;j++){
+            float v=j/6f;
             double a=(Ed301.BrakeAngle(v)-13)*Math.PI/180;
             Require(FromSeat(1.325f-.19f*(float)Math.Cos(a),.985f,-.103f+.19f*(float)Math.Sin(a),0,v)==11,"brake grip "+j);
-            if(j>0)Require(Math.Sin(a)>Math.Sin((Ed301.BrakeAngle(v-.2f)-13)*Math.PI/180),"brake handle moves away");
+            if(j>0)Require(Math.Sin(a)<Math.Sin((Ed301.BrakeAngle(v-1f/6)-13)*Math.PI/180),"brake handle moves toward driver");
         }
         Require(FromSeat(.3f,.9f,.066f)==12&&FromSeat(1.325f,.985f,-.103f)==11,"reverser and brake");
         Require(FromSeat(.75f,1.6f,.63f)==-1,"windscreen");
@@ -50,6 +53,23 @@ static class EdProof301
         foreach(string code in new[]{Ed301.Local,Ed301.Short}){
             var plan=new Consist41(code);
             var r=FleetDrive35.FromConsist(plan);
+            foreach(var key in Ed301.Keys)
+                Require(FromSeat(key.X,key.Top,key.Z)==key.Action,"desk mesh "+key.Mesh);
+            var manual=FleetDrive35.FromConsist(plan);
+            for(int j=0;j<=6;j++){
+                manual.EdValve(j);
+                Require(manual.EdStep==j&&manual.Emergency==(j==6),"valve "+j);
+                Require(FleetDrive35.Restore(manual.Capture(),manual.Kind,out var restored,plan)&&restored.EdStep==j,"valve save "+j);
+            }
+            manual.EdValve(1);manual.EdValve(4);
+            for(int i=0;i<50;i++)manual.Step(false,false);
+            Require(manual.Brake>.29f&&manual.Brake<.35f,"graduated application");
+            manual.EdValve(3);float held=manual.Brake;
+            for(int i=0;i<50;i++)manual.Step(false,false);
+            Require(manual.Brake==held,"lap");
+            var walk=new CoachPath48(false,code.Length,null,true);
+            for(int i=1;i<code.Length;i++){walk.Move(.06f,-22.06f);Require(walk.Car==i&&Math.Abs(walk.Z)<.1f,"gangway rear");}
+            for(int i=code.Length-2;i>=0;i--){walk.Move(0,22.06f);Require(walk.Car==i&&Math.Abs(walk.Z)<.1f,"gangway front");}
             var journal=new FleetSave35(dir,plan);
             Require(r.Ed&&r.PassengerService&&r.StopCount==4&&plan.Fits,"selection");
             var rider=new CoachPath48(false,plan.Count-1);

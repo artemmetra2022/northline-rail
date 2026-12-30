@@ -38,11 +38,12 @@ namespace RailSim {
             Label(body,traction ? "ТЯГА" : "ТОРМОЗ",0,8,126,31,18,Muted709,true,Center709);
             amount = Label(body,"0%",0,37,126,39,26,accent,true,Center709);
             Box(body,58,96,10,212,Ink709,ShapeType.Plain);
-            for (int i=0; i<=10; ++i)
+            int ticks=!traction&&host.Run.Ed?6:10;
+            for (int i=0; i<=ticks; ++i)
             {
-                float w = i%5 == 0 ? 21 : 11;
-                Box(body,43-w,95+21.2f*i,w,2,Muted709,ShapeType.Plain);
-                Box(body,83,95+21.2f*i,w,2,Muted709,ShapeType.Plain);
+                float w = i%(ticks/2) == 0 ? 21 : 11;
+                Box(body,43-w,95+212f*i/ticks,w,2,Muted709,ShapeType.Plain);
+                Box(body,83,95+212f*i/ticks,w,2,Muted709,ShapeType.Plain);
             }
             var handle = Box(body,15,286,96,43,accent).rectTransform;
             for (int i=0; i<3; ++i) Box(handle,29,14+i*6,38,2,Ink709,ShapeType.Plain);
@@ -50,6 +51,7 @@ namespace RailSim {
             {
                 float amount01 = Mathf.Round(20 * Mathf.Clamp01((308-p.y)/212)) / 20;
                 if (traction) host.Run.SetPower(amount01);
+                else if(host.Run.Ed)host.Run.EdValve(Mathf.RoundToInt(6*Mathf.Clamp01((p.y-96)/212)));
                 else host.Run.SetBrake(amount01);
             });
             return handle;
@@ -192,8 +194,8 @@ namespace RailSim {
             }
             Set(aspect709,aspectText);
             powerHandle709.anchoredPosition=new Vector2(15,-286+r.Power*212);
-            brakeHandle709.anchoredPosition=new Vector2(15,-286+r.Brake*212);
-            Set(traction709,r.Ed?Ed301.Position(r.Power):Percent52(Mathf.RoundToInt(100*r.Power)));Set(brake709,Percent52(Mathf.RoundToInt(100*r.Brake)));
+            brakeHandle709.anchoredPosition=new Vector2(15,-286+(r.Ed?1-r.EdHandle:r.Brake)*212);
+            Set(traction709,r.Ed?Ed301.Position(r.Power):Percent52(Mathf.RoundToInt(100*r.Power)));Set(brake709,r.Ed?r.EdLabel:Percent52(Mathf.RoundToInt(100*r.Brake)));
             Set(reverse709,r.Direction==0?"Нейтр.":r.Direction*r.CabSign39<0?"Назад":"Вперёд");reverse709.color=host.CanReverseR4?Frost709:Muted709;
             Set(urgent709,r.Emergency&&r.Stopped?"Сброс":"Экстренный");Set(focus709,focus?"Обзор":"Пульт");
             Show709(powerHandle709.parent.gameObject,!focus);Show709(brakeHandle709.parent.gameObject,!focus);

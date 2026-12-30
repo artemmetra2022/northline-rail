@@ -1,6 +1,6 @@
 Shader "Northline/WindRain"
 {
- Properties{_Map("Last wiped film",2D)="black"{} _GlassSnow39("Glass snow",Float)=0}
+ Properties{_EdSideWet("ED side rain",Float)=0 _Map("Last wiped film",2D)="black"{} _GlassSnow39("Glass snow",Float)=0}
  SubShader
  {
   Tags{"RenderPipeline"="UniversalPipeline" "RenderType"="Transparent" "Queue"="Transparent+15"}
@@ -11,7 +11,7 @@ Shader "Northline/WindRain"
    #pragma vertex Vert
    #pragma fragment Frag
    #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
-   TEXTURE2D(_Map);SAMPLER(sampler_Map);float4 _NLAtmo,_NLWet;float _GlassSnow39,_SideSnow39;
+   TEXTURE2D(_Map);SAMPLER(sampler_Map);float4 _NLAtmo,_NLWet;float _EdSideWet,_GlassSnow39,_SideSnow39;
    struct V{float4 pos:SV_POSITION;float2 uv:TEXCOORD0;float side:TEXCOORD1;};
    V Vert(float3 p:POSITION,float2 uv:TEXCOORD0,float2 id:TEXCOORD1){V o;o.pos=TransformObjectToHClip(p);o.uv=uv;o.side=id.x;return o;}
    float Hash(float2 p){float3 v=frac(float3(p.xyx)*float3(.1031,.11369,.13787));v+=dot(v,v.yzx+19.19);return frac((v.x+v.y)*v.z);}
@@ -38,7 +38,7 @@ Shader "Northline/WindRain"
    {
     float2 mapuv=float2(i.side>.5?1-i.uv.x:i.uv.x,i.uv.y);
     // Side panes have no wiper mask.
-    half film=i.side>1.5 ? _SideSnow39 : SAMPLE_TEXTURE2D(_Map,sampler_Map,mapuv).r;
+    half film=i.side>1.5 ? (_GlassSnow39>.5?_SideSnow39:_EdSideWet) : SAMPLE_TEXTURE2D(_Map,sampler_Map,mapuv).r;
     float2 physical=i.uv;physical.x+=i.side*2.7;
     half edge=smoothstep(0,.026,min(min(i.uv.x,1-i.uv.x),min(i.uv.y,1-i.uv.y)));
     half alpha;

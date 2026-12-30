@@ -32,7 +32,7 @@ namespace RailSim
         {
             if(kind!=FleetJourney35.Freight&&kind!=FleetJourney35.Passenger)throw new ArgumentOutOfRangeException(nameof(kind));
             this.kind=kind;phase=Freight?FleetPhase35.Running:FleetPhase35.Start;stop=Freight?1:0;
-            raiseB=Freight;pantoB=Freight?PantographTicks:0;oppArc=MeetPlan.Arc(OpposingStart);brake=1;
+            raiseB=Freight;pantoB=Freight?PantographTicks:0;oppArc=MeetPlan.Arc(OpposingStart);edValve=-1;brake=1;
         }
         bool Freight=>kind==FleetJourney35.Freight;
         float[] Stops=>Network?networkStops:FreeTem||PassengerService?passengerStops:Built?directStops:freightStops;
@@ -60,7 +60,7 @@ namespace RailSim
         public bool DoorsLocked=>doors==FleetDoor35.Locked;
         public float DoorTravel=>doors==FleetDoor35.Open?1f:doors==FleetDoor35.Opening?doorTick/(float)OpenTicks:doors==FleetDoor35.Closing?1f-doorTick/(float)CloseTicks:0;
         bool Serving=>phase==FleetPhase35.Start||phase==FleetPhase35.Stop||phase==FleetPhase35.Final;
-        public bool DoorCommandAvailable=>PassengerService&&Serving&&Stopped&&!emergency&&power==0&&(DoorsLocked||doors==FleetDoor35.Open&&dwell>=BoardTicks);
+        public bool DoorCommandAvailable=>(!Ed||!EdDoorBlock||!DoorsLocked)&&PassengerService&&Serving&&Stopped&&!emergency&&power==0&&(DoorsLocked||doors==FleetDoor35.Open&&dwell>=BoardTicks);
         public bool CargoCommandAvailable=>!Built&&Freight&&Serving&&Stopped&&!emergency&&power==0&&!cargoAction&&(phase==FleetPhase35.Stop?!loaded&& !cargoHandled:phase==FleetPhase35.Final&&loaded&&cargoHandled);
         public float DwellElapsed=>dwell*StepSeconds;
         public float DwellRequired=>!PassengerService?CargoTicks*StepSeconds:BoardTicks*StepSeconds;
@@ -71,7 +71,7 @@ namespace RailSim
         public float PantographBTravel=>pantoB/(float)PantographTicks;
         public bool ContactA=>contactA&&raiseA&&pantoA==PantographTicks;
         public bool ContactB=>Freight&&contactB&&raiseB&&pantoB==PantographTicks;
-        public bool TractionAvailable=>!Hold40&&!Finished&&phase==FleetPhase35.Running&&DoorsLocked&&direction!=0&&!emergency&&(Diesel?EngineRunning:ContactA||ContactB);
+        public bool TractionAvailable=>(!Ed||EdBreaker)&&!Hold40&&!Finished&&phase==FleetPhase35.Running&&DoorsLocked&&direction!=0&&!emergency&&(Diesel?EngineRunning:ContactA||ContactB);
         public float EffectiveTraction=>TractionAvailable&&brake<.08f&&cylinder<.14f&&aux38<.08f&&auxCylinder38<.14f?power:0;
         float aux38,auxCylinder38; bool rearDuty38;
         public float Aux38=>aux38;public float AuxCylinder38=>auxCylinder38;
@@ -87,10 +87,10 @@ namespace RailSim
             phase=Freight?FleetPhase35.Running:FleetPhase35.Start;
             // Pорожний рейс обратно не требует несуществующего угольного двора на Сосновой.
             stop=Freight?(Return39?Stops.Length-1:1):0;loaded=cargoHandled=cargoAction=emergency=overshot=false;
-            power=aux38=0;brake=1;dwell=doorTick=overspeed=overruns=0;
+            power=aux38=0;edValve=-1;brake=1;dwell=doorTick=overspeed=overruns=0;
             return true;
         }
-        public void SetObserver39(bool on){if((!OneOff||Network||Built&&PassengerService)&&!Finished&&(!emergency||!on)){Observer39=on;if(on)power=0;}}
+        public void SetObserver39(bool on){if((!OneOff||Network||Built&&PassengerService)&&!Finished&&(!emergency||!on)){Observer39=on;if(on){power=0;edValve=-1;EdBreaker=EdEpt=EdCompressor=true;EdDoorBlock=false;EdSand=0;}}}
         void Pilot39(){
             if(!Observer39)return;driver39=true;
             try{
@@ -156,8 +156,8 @@ namespace RailSim
         public void TowAction()
         {
             if(!TowReady)return;
-            if(!Coupled){if(Diesel)position=Pickup;Coupled=true;direction=1;brake=1;}
-            else {phase=FleetPhase35.Complete;brake=1;direction=0;}
+            if(!Coupled){if(Diesel)position=Pickup;Coupled=true;direction=1;edValve=-1;brake=1;}
+            else {phase=FleetPhase35.Complete;edValve=-1;brake=1;direction=0;}
         }
         public float MassKg=>Rescue?LeadMass+(Coupled?45000f:0f):JobMass;
         public int StopIndex=>FreeTem?FreeStation():stop;
@@ -253,13 +253,13 @@ namespace RailSim
         static float Unit(float x)=>float.IsNaN(x)||float.IsInfinity(x)?0:Math.Max(0,Math.Min(1,x));
         static float Approach(float from,float target,float step)=>from<target?Math.Min(target,from+step):Math.Max(target,from-step);
         public void SetPower(float value){if((!Observer39||driver39)&&!Finished)power=Serving||emergency?0:Unit(value);}
-        public void SetBrake(float value){if((!Observer39||driver39)&&!Finished)brake=Unit(value);}
+        public void SetBrake(float value){if((!Observer39||driver39)&&!Finished){edValve=-1;brake=Unit(value);}}
         public void SetReverser(int next)
         {if((!Observer39||driver39)&&!Finished&&Stopped&&power==0&&next>=-1&&next<=1)direction=next;}
         public void ToggleEmergency()
         {
             if(Finished)return;
-            Observer39=false;if(emergency){if(Stopped){emergency=false;brake=1;}return;}
+            Observer39=false;edValve=-1;if(emergency){if(Stopped){emergency=false;edValve=-1;brake=1;}return;}
             emergency=true;power=0;
         }
         public void TogglePantographA(){if(!Diesel&&(!Observer39||driver39)&&!Finished){raiseA=!raiseA;if(!raiseA)contactA=false;}}
@@ -278,8 +278,8 @@ namespace RailSim
         void Depart()
         {
             if(phase==FleetPhase35.Final)
-            {phase=FleetPhase35.Complete;power=0;brake=1;contactA=contactB=false;return;}
-            phase=FleetPhase35.Running;stop++;overshot=false;power=0;brake=1;
+            {phase=FleetPhase35.Complete;power=0;edValve=-1;brake=1;contactA=contactB=false;return;}
+            phase=FleetPhase35.Running;stop++;overshot=false;power=0;edValve=-1;brake=1;
             dwell=0;doorTick=0;cargoAction=false;
         }
         void Service()
@@ -327,17 +327,19 @@ namespace RailSim
             pantoB=Freight?Math.Max(0,Math.Min(PantographTicks,pantoB+(raiseB?1:-1))):0;
             contactA=hasContactA&&raiseA&&pantoA==PantographTicks;contactB=Freight&&hasContactB&&raiseB&&pantoB==PantographTicks;
             // Reservoir and cylinder are dimensionless indicators for the game.
+            if(Ed)StepEdValve();
             float aim=emergency?1:brake;float prior=cylinder;
-            cylinder=Approach(cylinder,aim,StepSeconds*(emergency?4.5f:aim>cylinder?1.4f:2.2f));
-            air=Unit(air+StepSeconds*(aim<.15f?.036f:.007f)-Math.Max(0,cylinder-prior)*(emergency?.28f:.19f));
+            cylinder=Approach(cylinder,aim,StepSeconds*(emergency?4.5f:aim>cylinder?1.4f:Ed&&edValve==0?3.6f:2.2f));
+            air=Unit(air+StepSeconds*(Ed&&!EdCompressor?0:aim<.15f?.036f:.007f)-Math.Max(0,cylinder-prior)*(emergency?.28f:.19f));
             if(Freight)auxCylinder38=Approach(auxCylinder38,aux38,StepSeconds*1.6f);
             if(OpposingActive)OpposingStep();
             if(Duty==Duty40.Late&&Serving&&StepJob())return;
             if(Serving){Service();return;}
-            if(Hold40){speed=power=acceleration=0;brake=1;StepJob();return;}
+            if(Hold40){speed=power=acceleration=0;edValve=-1;brake=1;StepJob();return;}
             double mass=MassKg,velocity=speed;
             double grade=JobGrade();
             double engine=(Ed?EdForce:Diesel?290000:Freight?340000:214000)*Climate.Tractive(Diesel,Ed?EdDemand:EffectiveTraction);
+            if(Ed&&EdSand>0)engine+=.6*Math.Max(0,EdForce*EdDemand-engine);
             engine=Math.Min(engine,(Ed?LiveMotors*940000:Diesel?900000:Freight?8.3e6:4.8e6)*(Ed?EdDemand:EffectiveTraction)/Math.Max(1,Math.Abs(velocity)));
             if(HelperLive)engine*=2;
             if(Duty==Duty40.Storm)engine*=.8;
@@ -369,19 +371,19 @@ namespace RailSim
                 {
                     position=Pickup;
                     failed=SpeedKmh>5;
-                    speed=power=0;brake=1;
+                    speed=power=0;edValve=-1;brake=1;
                 }
                 if(position < -46 || position>(Coupled?ServicePlan.Halt+60:50))failed=true;
-                if(failed){phase=FleetPhase35.Complete;speed=power=0;brake=1;}
+                if(failed){phase=FleetPhase35.Complete;speed=power=0;edValve=-1;brake=1;}
                 return;
             }
             if(FreeTem){FreeStep();return;}
             if(Duty!=Duty40.Regular&&StepJob())return;
             if((position-Target)*CabSign39>StopTolerance&&!overshot){overshot=true;if(overruns<int.MaxValue)overruns++;}
             if(position<-46||position>LineEnd+26)
-            {failed=true;phase=FleetPhase35.Complete;speed=0;power=0;brake=1;contactA=contactB=false;return;}
+            {failed=true;phase=FleetPhase35.Complete;speed=0;power=0;edValve=-1;brake=1;contactA=contactB=false;return;}
             if(Stopped&&Math.Abs(position-Target)<=StopTolerance)
-            {phase=stop==Stops.Length-1?FleetPhase35.Final:FleetPhase35.Stop;power=0;brake=1;dwell=0;cargoAction=false;if(Return39&&Freight||Built&&!PassengerService)Depart();}
+            {phase=stop==Stops.Length-1?FleetPhase35.Final:FleetPhase35.Stop;power=0;edValve=-1;brake=1;dwell=0;cargoAction=false;if(Return39&&Freight||Built&&!PassengerService)Depart();}
         }
 
         // Snapshot payload has a fixed schema. FleetSave35 independently authenticates
@@ -398,9 +400,10 @@ namespace RailSim
                 if(aux38>0||auxCylinder38>0||rearDuty38){w.Write(shuntAt37);w.Write((byte)38);w.Write(aux38);w.Write(auxCylinder38);w.Write(rearDuty38);}
                 else if(shuntAt37>=0)w.Write(shuntAt37);
                 if(CrossingState38.Started){w.Write((byte)93);CrossingState38.Write(w);}
-                if(Return39||Observer39||EdRearCab){
+                int edFlags=Ed?((edValve+1)<<3)|(!EdBreaker?64:0)|(!EdEpt?128:0):0;
+                if(Return39||Observer39||EdRearCab||edFlags!=0){
                     w.Write((byte)0x39);w.Write((byte)1);
-                    w.Write((byte)((Return39?1:0)|(Observer39?2:0)|(EdRearCab?4:0)));
+                    w.Write((byte)((Return39?1:0)|(Observer39?2:0)|(EdRearCab?4:0)|edFlags));
                 }
                 if(CorridorTraffic!=null){
                     CorridorTraffic.Write(w);
@@ -478,7 +481,10 @@ namespace RailSim
                     if(duty){
                         if(r.ReadByte()!=0x39||r.ReadByte()!=1)return false;
                         byte f=r.ReadByte();
-                        if(f<1||f>(x.Ed?7:3))return false;
+                        if(f<1||(!x.Ed&&f>3))return false;
+                        x.edValve=((f>>3)&7)-1;
+                        if(x.edValve>5||(x.edValve>=0&&(x.emergency||(f&2)!=0)))return false;
+                        x.EdBreaker=(f&64)==0;x.EdEpt=(f&128)==0;
                         x.Return39=(f&1)!=0;x.Observer39=(f&2)!=0;x.EdRearCab=(f&4)!=0;
                     }
                     if(traffic){

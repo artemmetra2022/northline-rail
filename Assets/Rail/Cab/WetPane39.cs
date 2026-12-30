@@ -13,14 +13,15 @@ namespace RailSim {
     internal int Revision{get;private set;}
     internal bool Visible{get;private set;}
     float carry;
-    internal WipeTrace39(float w,float h){Width=w;Height=h;}
+    readonly bool low;
+    internal WipeTrace39(float w,float h,bool parkLow=false){low=parkLow;Width=w;Height=h;}
     internal float PivotX=>Width*.09f;
     internal float PivotY=>-.014f;
     internal float Arm=>Width*.545f;
     internal float HalfBlade=>Width*.244f;
     internal static float Travel(float phase)=>(1f-(float)Math.Cos(phase*2*Math.PI))*.5f;
-    internal float ArmDegrees(float phase)=>9f+52f*Travel(phase);
-    internal float EdgeDegrees(float phase)=>13f+17f*Travel(phase);
+    internal float ArmDegrees(float phase)=>low?5f+56f*Travel(phase):9f+52f*Travel(phase);
+    internal float EdgeDegrees(float phase)=>low?4f+26f*Travel(phase):13f+17f*Travel(phase);
     internal void Segment(float ph,out float ax,out float ay,out float bx,out float by){
         double a=ArmDegrees(ph)*Math.PI/180,b=EdgeDegrees(ph)*Math.PI/180;
         float mx=PivotX+Arm*(float)Math.Cos(a),my=PivotY+Arm*(float)Math.Sin(a);
@@ -98,21 +99,23 @@ namespace RailSim {
     }
  }
  internal sealed class WetPane39:IDisposable {
-    readonly SideSnow39 sides;
+    readonly SideSnow39 sides;readonly bool ed;
     WipeTrace39 trace;readonly WipeTrace39[] ends;int currentEnd;readonly List<Mesh> owned=new List<Mesh>();readonly Transform[] arm=new Transform[2],blade=new Transform[2];readonly Material mat;
     readonly Texture2D film;readonly MeshRenderer[] glass=new MeshRenderer[2];readonly Color32[] px=new Color32[WipeTrace39.W*WipeTrace39.H];
     float clock;int last=-1;bool wasSnow;
     static Material rubber,steel,boot;
     static Transform Child(Transform par,string name,Vector3 pos){var t=new GameObject(name).transform;t.SetParent(par,false);t.localPosition=pos;return t;}
-    internal WetPane39(Transform cab,float outer,float bottom,float z,float width,float height,bool independentEnds=false){
-        trace=new WipeTrace39(width,height);ends=independentEnds?new[]{trace,new WipeTrace39(width,height)}:new[]{trace};if(!rubber){rubber=Art.Surface("Щётка • графитовая резина",new Color(.052f,.061f,.067f),.01f,.23f);
+    internal WetPane39(Transform cab,float outer,float bottom,float z,float width,float height,bool independentEnds=false,bool ed431=false){
+        ed=ed431;
+        trace=new WipeTrace39(width,height,ed);ends=independentEnds?new[]{trace,new WipeTrace39(width,height)}:new[]{trace};if(!rubber){rubber=Art.Surface("Щётка • графитовая резина",new Color(.052f,.061f,.067f),.01f,.23f);
             steel=Art.Surface("Рычаг • воронёная сталь",new Color(.18f,.204f,.22f),.56f,.38f);boot=Art.Surface("Кожух привода",new Color(.082f,.094f,.099f),.08f,.32f);}
         mat=new Material(Resources.Load<Shader>("WindRain"));film=new Texture2D(WipeTrace39.W,WipeTrace39.H,TextureFormat.RGBA32,false,true){name="След работающей щётки",filterMode=FilterMode.Bilinear,wrapMode=TextureWrapMode.Clamp};mat.SetTexture("_Map",film);
-        sides=independentEnds
+        sides=ed?new SideSnow39(cab,mat,0,1.52f,1.01f,2.09f,-1.28f,.42f):independentEnds
             ?new SideSnow39(cab,mat,0,1.51f,1.17f,1.91f,-.59f,.69f)
             :new SideSnow39(cab,mat,0,1.428f,1.08f,1.91f,-.40f,.66f);
         for(int side=0;side<2;side++){
             var frame=Child(cab,side==0?"Левое лобовое стекло":"Правое лобовое стекло",new Vector3(side==0?-outer:outer,bottom,z));frame.localScale=new Vector3(side==0?1:-1,1,1);
+            if(ed)frame.localRotation=Quaternion.Euler(-14.35f,0,0);
             var sheet=Child(frame,"Осадки • поверхность стекла",Vector3.zero);var mesh=new Mesh{name="Плоскость стеклоочистителя"};
             mesh.vertices=new[]{Vector3.zero,Vector3.up*height,new Vector3(width,height,0),Vector3.right*width};
             mesh.uv=side==0?new[]{Vector2.zero,Vector2.up,Vector2.one,Vector2.right}:new[]{Vector2.right,Vector2.one,Vector2.up,Vector2.zero};
@@ -131,7 +134,8 @@ namespace RailSim {
     void Pose(){float a=trace.ArmDegrees(trace.Phase),b=trace.EdgeDegrees(trace.Phase);for(int i=0;i<2;i++){arm[i].localRotation=Quaternion.AngleAxis(a,Vector3.forward);blade[i].localRotation=Quaternion.AngleAxis(b-a,Vector3.forward);}}
     internal void Advance(float dt,float wet,bool snow,bool on){
         if(ends.Length==2)ends[currentEnd^1].Step(dt,wet,snow,false);trace.Step(dt,wet,snow,on);Pose();clock+=dt;
-        sides.Show(snow && wet>.018f);
+        sides.Show((snow||ed)&&wet>.018f);
+        if(ed)mat.SetFloat("_EdSideWet",wet);
         if(wasSnow!=snow){mat.SetFloat("_GlassSnow39",snow?1:0);wasSnow=snow;}
         if(trace.Revision!=last && (clock>=.05f||last<0)){for(int i=0;i<px.Length;i++){var b=trace.Film[i];px[i]=new Color32(b,b,b,255);}film.SetPixels32(px);film.Apply(false,false);last=trace.Revision;clock=0;}
         for(int i=0;i<2;i++)glass[i].enabled=trace.Visible;

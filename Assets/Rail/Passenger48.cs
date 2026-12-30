@@ -15,8 +15,8 @@ namespace RailSim
         float yaw,pitch,bob,transition;
         bool stairs,wait;
         int frame=-1;
-        internal void Start(bool auto,bool twoLevels,int count,int[] slots=null){
-            Path=new CoachPath48(twoLevels,count,slots);
+        internal void Start(bool auto,bool twoLevels,int count,int[] slots=null,bool continuous=false){
+            Path=new CoachPath48(twoLevels,count,slots,continuous);
             WasAuto=auto;Stick=Vector2.zero;mouse.Reset();
             yaw=180;pitch=6;transition=bob=0;frame=Time.frameCount;
         }
@@ -33,7 +33,7 @@ namespace RailSim
             pitch=Mathf.Clamp(pitch+ViewSettings39.Y(delta.y)*.15f,-79,81);
         }
         internal void Transfer(bool up){
-            if(!Active||transition>0||!Path.AtDoor||(up?!Path.Double:Path.Adjacent<0))return;
+            if(!Active||Path.Continuous||transition>0||!Path.AtDoor||(up?!Path.Double:Path.Adjacent<0))return;
             stairs=up;transition=.36f;
         }
         static float Axis(KeyCode a,KeyCode b)=>(Input.GetKey(a)?1:0)-(Input.GetKey(b)?1:0);
@@ -57,12 +57,24 @@ namespace RailSim
             float stride=(Input.GetKey(KeyCode.LeftShift)?2.4f:1.55f)*dt;
             var before=new Vector2(Path.X,Path.Z);
             Path.Move((input.x*c+input.y*s)*stride,(input.y*c-input.x*s)*stride);
-            bob+=Vector2.Distance(before,new Vector2(Path.X,Path.Z))*7.7f;
+            bob+=(Path.Continuous?input.magnitude*stride:Vector2.Distance(before,new Vector2(Path.X,Path.Z)))*7.7f;
         }
-        internal void Place(Camera eye,Transform coach){
+        internal void Place(Camera eye,Transform coach,Transform adjacent=null){
             eye.fieldOfView=71;eye.nearClipPlane=.032f;
             var local=new Vector3(Path.Lateral,Path.Eye+.013f*Mathf.Sin(bob),Path.Z);
-            eye.transform.SetPositionAndRotation(coach.TransformPoint(local),coach.rotation*Quaternion.Euler(pitch,yaw,0));
+            Vector3 position=coach.TransformPoint(local);
+            Quaternion heading=coach.rotation;
+            if(Path.Continuous&&adjacent){
+                float extent=Path.Half;
+                int dir=Path.Z>0?1:-1;
+                float mix=.5f*Mathf.SmoothStep(0,1,1-(extent-Mathf.Abs(Path.Z))/.95f);
+                int next=Path.Car-dir;
+                float other=next==0||next==Path.Count-1?11.05f:11.029375f;
+                local.z-=dir*(extent+other);
+                position=Vector3.Lerp(position,adjacent.TransformPoint(local),mix);
+                heading=Quaternion.Slerp(heading,adjacent.rotation,mix);
+            }
+            eye.transform.SetPositionAndRotation(position,heading*Quaternion.Euler(pitch,yaw,0));
         }
     }
 
@@ -90,7 +102,7 @@ namespace RailSim
             },()=>{passenger.Stick=Vector2.zero;stick.anchoredPosition=new Vector2(70,-70);});
             door48=Key(page,"",Width-310,Height-112,286,80,()=>passenger.Transfer(false),Sea,Ink,22);
             floor48=Key(page,"",Width-310,Height-206,286,80,()=>passenger.Transfer(true),Slate,Frost,21).transform.parent.gameObject;
-            Label(page,Application.isMobilePlatform?"Переходы у дверей в конце прохода":"WASD · Ходьба     E · Переход     F · Этаж",
+            Label(page,passenger.Path.Continuous?"Идите по проходу в соседний вагон":Application.isMobilePlatform?"Переходы у дверей в конце прохода":"WASD · Ходьба     E · Переход     F · Этаж",
                 248,Height-75,Width-565,45,17,Frost,true,Center);
             shade48=Box(page,-100,-100,Width+200,Height+200,Color.black,ShapeType.Plain);
             shade48.gameObject.SetActive(false);
@@ -107,7 +119,7 @@ namespace RailSim
             var p=passenger.Path;
             car48.text=$"Вагон {p.Car+1} из {p.Count}"+(p.Double?(p.Upper?"    ·    2 этаж":"    ·    1 этаж"):"")+"    ·    "+Mathf.RoundToInt(speed)+" км/ч";
             ride48.text="Автоведение   ·   "+station;
-            door48.transform.parent.gameObject.SetActive(p.Adjacent>=0);
+            door48.transform.parent.gameObject.SetActive(!p.Continuous&&p.Adjacent>=0);
             if(p.Adjacent>=0)door48.text="В вагон № "+(p.Adjacent+1);
             floor48.SetActive(p.Double&&p.AtDoor);
             if(p.Double&&p.AtDoor)floor48.GetComponentInChildren<Text>().text=p.Upper?"Вниз на 1 этаж":"Наверх на 2 этаж";

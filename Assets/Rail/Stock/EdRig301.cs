@@ -23,7 +23,10 @@ namespace RailSim
         readonly Transform root;
         readonly Font font;
         readonly AudioSource motors;
-        float sweep,filmTime,wet,ice,rewet=2;
+        bool markers=true,saloonLight,blower,heater,fan,demist;
+        int lastAction=-1;
+        string feedback;
+        float feedbackUntil;
         readonly AudioSource signal;
         readonly AudioClip typhon,whistle;
         internal void Signal(bool high){
@@ -40,23 +43,24 @@ namespace RailSim
         internal static bool Available=>Resources.Load<TextAsset>("Ed301")&&Resources.Load<Shader>("EdMetal")&&Resources.Load<Shader>("EdGlass");
         internal Transform Head=>cars[0].body;
         internal Transform Motor=>cars[1].body;
-        internal Transform Coach(int i)=>cars[i+1].body;
+        internal Transform Coach(int i)=>i<0?null:cars[i].walk;
         internal Transform LitEnd(bool second)=>cars[second?cars.Length-1:0].body;
         Car Active=>cars[Rear?cars.Length-1:0];
         sealed class Car
         {
             internal bool motor,head,flip;
-            internal Transform body,near,far,saloon,shoe,desk,room,power,brake,reverse,lamp,tail;
-            internal Transform[] bogie=new Transform[2],axle=new Transform[4],leaf=new Transform[8],link=new Transform[4],needle=new Transform[4],wipe=new Transform[2];
+            internal WetPane39 pane;
+            internal Transform body,walk,near,far,saloon,shoe,desk,room,power,brake,reverse,lamp,tail;
+            internal Transform[] bogie=new Transform[2],axle=new Transform[4],leaf=new Transform[8],link=new Transform[4],needle=new Transform[4],keys=new Transform[Ed301.Keys.Length];
             internal TextMesh speed,info,state,status;
             internal Light bulb;
         }
         T Own<T>(T asset) where T:Object {objects.Add(asset);return asset;}
-        public void Dispose(){foreach(var o in objects)if(o)Object.Destroy(o);objects.Clear();}
+        public void Dispose(){foreach(var c in cars)c?.pane?.Dispose();foreach(var o in objects)if(o)Object.Destroy(o);objects.Clear();}
         Material Paint(string shader)=>Own(new Material(Resources.Load<Shader>(shader)){enableInstancing=true});
         Material Finish(int id){
             if(finishes[id])return finishes[id];
-            if(id==15)return finishes[id]=Own(new Material(glass));
+            if(id==15)return glass;
             if(id==16)return glass;
             if(id==17)return metal;
             if(id==18)return light;
@@ -174,6 +178,8 @@ namespace RailSim
             string type=c.head?"H":"T",truck=c.motor?"M":"P";
             string number=(cars.Length==6?full:shortSet)[i];
             c.body=Node(root,"ЭД4М-0431"+number);
+            c.walk=c.body;
+            if(c.flip){c.walk=Node(c.body,"Проход");c.walk.localRotation=Quaternion.Euler(0,180,0);}
             c.near=Part(c.body,type+"shell",0,Lift);
             c.far=Part(c.body,type+"low",0,Lift);
             c.saloon=Part(c.near,type+"trim");
@@ -213,8 +219,11 @@ namespace RailSim
             c.brake=Part(c.desk,"brake",1.325f,.985f,-.103f);
             c.lamp=Part(c.body,"beams",0,Lift);
             c.tail=Part(c.body,"tail",0,Lift);
-            c.wipe[0]=Part(c.desk,"wipeL",-1.236f,1.27338f,.75813f);
-            c.wipe[1]=Part(c.desk,"wipeR",1.236f,1.27338f,.75813f);
+            c.pane=new WetPane39(c.room,1.461f,1.202f,.742f,1.425f,1.037f,false,true);
+            for(int i=0;i<c.keys.Length;i++){
+                var k=Ed301.Keys[i];
+                c.keys[i]=Part(c.desk,"key"+k.Mesh,k.X,k.Y,k.Z);
+            }
             c.bulb=Node(c.desk,"Плафон",.51f,2.1f,-.47f).gameObject.AddComponent<Light>();
             c.bulb.type=LightType.Point;c.bulb.color=new Color(1,.89f,.71f);c.bulb.range=2.2f;c.bulb.intensity=1.3f;
             c.needle[0]=Part(c.desk,"g0",.343f,1.05056f,.28643f);
@@ -291,18 +300,18 @@ namespace RailSim
                     Collector(c,Mathf.Lerp(5.075f,hit.WirePresent?hit.Y:6.095f,r.PantographATravel));
                 }
                 if(c.head){
-                    Visible(c.lamp,!inside&&lamps&&c.flip==tailFirst);
-                    Visible(c.tail,!inside&&c.flip!=tailFirst);
+                    Visible(c.lamp,!inside&&markers&&lamps&&c.flip==tailFirst);
+                    Visible(c.tail,!inside&&markers&&c.flip!=tailFirst);
                     bool showDesk=inside||distance<23;
                     Visible(c.desk,showDesk);Visible(c.room,inside);c.bulb.enabled=dome&&inside;
-                    if(showDesk)Instruments(c,r,safety);
+                    if(showDesk)Instruments(c,r,safety,dome,lamps);
                 }
             }
             motors.pitch=.35f+r.Kmh*.024f;motors.volume=.18f*r.EffectiveTraction+.025f*Mathf.Clamp01(r.Kmh/20);
             if(audible&&!motors.isPlaying)motors.Play();else if(!audible&&motors.isPlaying)motors.Stop();
         }
         float nextText;
-        void Instruments(Car c,FleetDrive35 r,Klub53 k){
+        void Instruments(Car c,FleetDrive35 r,Klub53 k,bool dome,bool lamps){
             var axis=new Vector3(0,-.202f,.979f);
             float cylinder=r.BrakeCylinder*(1-r.ElectricalFraction);
             c.needle[0].localRotation=Quaternion.AngleAxis(150-215*r.Air,axis);
@@ -310,17 +319,38 @@ namespace RailSim
             c.needle[2].localRotation=Quaternion.AngleAxis(120-126*(1-.38f*r.Brake),axis);
             c.needle[3].localRotation=Quaternion.AngleAxis(3-175*cylinder,axis);
             c.power.localRotation=Quaternion.Euler(Ed301.PowerAngle(r.Power),0,0);
-            c.brake.localRotation=Quaternion.Euler(0,Ed301.BrakeAngle(r.Brake),0);
+            c.brake.localRotation=Quaternion.Euler(0,Ed301.BrakeAngle(r.EdHandle),0);
             c.reverse.localRotation=Quaternion.Euler(0,55*r.Direction*(c.flip?-1:1),0);
-            float angle=25.5f*(1-Mathf.Cos(sweep*Mathf.PI*2));
-            for(int i=0;i<2;i++)c.wipe[i].localRotation=Quaternion.AngleAxis(i==0?angle:-angle,new Vector3(0,.242f,.97f));
+            for(int i=0;i<c.keys.Length;i++){
+                var key=Ed301.Keys[i];
+                var t=c.keys[i];
+                bool down=key.Action==lastAction&&Time.unscaledTime<feedbackUntil-1.05f;
+                if(key.Mesh>=39&&key.Mesh<=52){
+                    switch(key.Action){
+                        case 2:down=r.PantographACommand;break;
+                        case 13:down=!r.PantographACommand;break;
+                        case 41:down=r.EdBreaker;break;
+                        case 42:down=r.EdCompressor;break;
+                        case 43:down=heater;break;
+                        case 4:down=dome;break;
+                        case 45:down=markers;break;
+                        case 3:down=lamps;break;
+                        case 49:down=fan;break;
+                        case 50:down=demist;break;
+                        case 51:down=r.EdDoorBlock;break;
+                    }
+                    t.localRotation=Quaternion.Euler(down?24:-24,0,0);
+                }else if(key.Mesh==61||key.Mesh==62)
+                    t.localRotation=Quaternion.Euler(0,(key.Mesh==61?lamps:saloonLight)?50:0,0);
+                else t.localPosition=new Vector3(key.X,key.Y-(down&&key.Mesh>=39?.006f:0),key.Z+(down&&key.Mesh<39?.006f:0));
+            }
             if(c!=Active||Time.unscaledTime<nextText)return;
             nextText=Time.unscaledTime+.099f;
             if(print.mainTexture!=font.material.mainTexture)print.mainTexture=font.material.mainTexture;
             c.speed.text=Mathf.RoundToInt(r.Kmh).ToString("000");
             c.info.text=k.Active?"КЛУБ  "+k.Allowed+" / "+k.Target+"\n"+(k.Prompt>0?"РБ !":k.Code==Aspect.Stop?"К":k.Code==Aspect.Caution?"Ж":"З")+"   "+Mathf.RoundToInt(r.DistanceToTarget)+" м":"КЛУБ ВЫКЛ";
             c.state.text=(r.ContactA?"3 кВ":"0 кВ")+"    "+Mathf.RoundToInt(r.EdCurrent)+" А\nКМ  "+Ed301.Position(r.Power)+(r.ElectricalFraction*r.BrakeCylinder>.01f?"  ЭТ":"");
-            c.status.text=(r.DoorsLocked?"ДВЕРИ ЗАКР":"ДВЕРИ ОТКР");
+            c.status.text=Time.unscaledTime<feedbackUntil&&feedback!=null?feedback:"КР "+r.EdLabel+(r.DoorsLocked?"  ЗАКР":"  ОТКР");
         }
         internal bool Camera(Camera eye,FleetView35 view,bool focus,bool zoom,float yaw,float pitch){
             Transform t;Vector3 p;float angle;
@@ -364,14 +394,16 @@ namespace RailSim
                 Flush(host);
             }
             var owner=host.Owner;
-            filmTime+=dt;
-            wet=Mathf.MoveTowards(wet,Mathf.Clamp01(owner.CabPrecip39),dt*(owner.CabPrecip39>wet?.52f:.12f));
-            ice=Mathf.MoveTowards(ice,owner.CabSnow39?1:0,dt*1.6f);
-            if(dt>0&&(owner.WipersActive||sweep>0)){
-                sweep+=dt/1.35f;
-                if(sweep>=1){sweep=owner.WipersActive?sweep-1:0;rewet=0;}
-            }else rewet=Mathf.Min(1,rewet+dt*.56f);
-            finishes[15].SetVector("_Weather431",new Vector4(wet,ice,filmTime,sweep>0?sweep:1+rewet));
+            foreach(var c in cars)if(c.head){
+                float wet=owner.CabPrecip39;
+                if(c==Active){
+                    if(blower)wet*=.78f;
+                    if(fan)wet*=.9f;
+                    if(demist)wet*=.62f;
+                    if(heater&&owner.CabSnow39)wet*=.55f;
+                }
+                c.pane.Advance(dt,wet,owner.CabSnow39,c==Active&&owner.WipersActive);
+            }
         }
         // Hit-test in desk coordinates, including blank areas between buttons.
         static int Panel(Vector3 o,Vector3 d,int key,out Vector3 aim){
@@ -414,7 +446,7 @@ namespace RailSim
                 if(touch!=-99||host.Walk.Active||host.Page!=FleetPage35.Driving)return false;
                 var ray=eye.ScreenPointToRay(p);var t=Active.body;
                 var o=t.InverseTransformPoint(ray.origin);var d=t.InverseTransformDirection(ray.direction);
-                control=Ed301.Project(o.x,o.y,o.z,d.x,d.y,d.z,r.Power,r.Brake);
+                control=Ed301.Project(o.x,o.y,o.z,d.x,d.y,d.z,r.Power,r.EdHandle);
                 zone=Panel(o-Active.desk.localPosition,d,control,out hitAim);
                 if(closeUp!=0)zone=closeUp;
                 if(zone==0&&control<0)return false;
@@ -426,7 +458,7 @@ namespace RailSim
                 // until release, even if the second tap ends a little later.
                 if(lastZone==zone&&Time.unscaledTime<=expires&&(p-lastTap).magnitude<Screen.height*.069f)
                     expires=Time.unscaledTime+.26f;
-                touch=id;start=p.y;value=control==10?r.Power:r.Brake;
+                touch=id;start=p.y;value=control==10?r.Power:r.EdHandle;
                 pressed=Time.unscaledTime;down=previous=p;dragged=false;
                 return true;
             }
@@ -437,8 +469,8 @@ namespace RailSim
             if(dragged){
                 pending=-1;lastZone=0;
                 if((control==10||control==11)&&!r.Observer39){
-                    float f=Mathf.Clamp01(value+delta*3.5f);
-                    if(control==10)r.SetPower(Ed301.Notch(f)/5f);else r.SetBrake(f);
+                    float f=Mathf.Clamp01(value+delta*(control==10?3.5f:-3.5f));
+                    if(control==10)r.SetPower(Ed301.Notch(f)/5f);else r.EdValve(Mathf.RoundToInt(f*6));
                 }else if(closeUp==0)host.Look((p-previous)*(720f/Screen.height));
                 previous=p;
             }
@@ -460,7 +492,36 @@ namespace RailSim
         }
         void Activate(FleetHost35 host,int control){
                 var r=host.Run;
+                if(control<0||r.Observer39)return;
+                lastAction=control;feedbackUntil=Time.unscaledTime+1.25f;feedback=null;nextText=0;
+                string State(string title,bool on)=>title+(on?" ВКЛ":" ВЫКЛ");
                 switch(control){
+                    case 17:r.EdBreaker=true;feedback="БВ ВКЛ";break;
+                    case 19:
+                        if(r.Emergency&&r.Stopped)r.ToggleEmergency();
+                        if(!r.Emergency){r.EdBreaker=true;r.SetPower(0);feedback="СБРОС";}
+                        break;
+                    case 21:r.EdSand=6;feedback="ПЕСОК";break;
+                    case 29:feedback=State("ЭПТ",r.EdEpt=!r.EdEpt);break;
+                    case 30:feedback=State("ОБДУВ",blower=!blower);break;
+                    case 41:feedback=State("БВ",r.EdBreaker=!r.EdBreaker);if(!r.EdBreaker)r.SetPower(0);break;
+                    case 42:feedback=State("МК",r.EdCompressor=!r.EdCompressor);break;
+                    case 43:feedback=State("ОТОПЛ",heater=!heater);break;
+                    case 45:feedback=State("БУФЕР",markers=!markers);break;
+                    case 47:case 48:
+                        if((control==47)==Rear){if(r.DoorsLocked)r.ToggleDoor();}
+                        else feedback="НЕТ ПЛАТФ.";
+                        break;
+                    case 49:feedback=State("ВЕНТ",fan=!fan);break;
+                    case 50:feedback=State("ОБОГР",demist=!demist);break;
+                    case 51:feedback=State("БЛОК",r.EdDoorBlock=!r.EdDoorBlock);break;
+                    case 53:r.EdValve(0);break;
+                    case 54:r.EdValve(1);break;
+                    case 55:r.EdValve(4);break;
+                    case 62:
+                        feedback=State("САЛОН",saloonLight=!saloonLight);
+                        if(finishes[7])finishes[7].SetFloat("_Glow",saloonLight?.46f:0);
+                        break;
                     case 0:if(r.DoorsLocked)r.ToggleDoor();break;
                     case 1:if(!r.DoorsLocked)r.ToggleDoor();break;
                     case 2:if(!r.PantographACommand)r.TogglePantographA();break;

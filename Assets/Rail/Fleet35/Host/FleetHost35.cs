@@ -175,7 +175,7 @@ namespace RailSim
             bool auto=Run.Observer39;
             Run.SetObserver39(true);
             if(!Run.Observer39)return;
-            if(Run.Ed)Rider.Start(auto,false,Run.Formation.Count-1);
+            if(Run.Ed)Rider.Start(auto,false,Run.Formation.Code.Length,null,true);
             else Rider.Start(auto,true,coaches.Length,Run.Built?coachSlots41:null);
             Page=FleetPage35.Driving;Controls=false;Owner.FleetBoundary35();
             SelectCamera((int)FleetView35.Passenger39);
@@ -244,7 +244,12 @@ namespace RailSim
                 cinema39.MouseLook(ref yaw,ref pitch);
             }else if(Rider.Ready()&&Walk.KeysReady()&&cinema39.DrivingKeysReady()){
                 if(Input.GetKey(KeyCode.W))Run.SetPower(Run.Power+Time.deltaTime);if(Input.GetKey(KeyCode.S))Run.SetPower(Run.Power-Time.deltaTime);
+                if(Run.Ed){
+                    if(Input.GetKeyDown(KeyCode.D))Run.EdValve(Run.EdStep+1);
+                    if(Input.GetKeyDown(KeyCode.A))Run.EdValve(Run.EdStep-1);
+                }else {
                 if(Input.GetKey(KeyCode.D))Run.SetBrake(Run.Brake+Time.deltaTime);if(Input.GetKey(KeyCode.A))Run.SetBrake(Run.Brake-Time.deltaTime);
+                }
             }
             if(Input.GetKeyDown(KeyCode.R))Reverse();if(Input.GetKeyDown(KeyCode.Space))Run.ToggleEmergency();
             if(Input.GetKeyDown(KeyCode.Return))Operate();if(Input.GetKeyDown(KeyCode.H))Horn();if(Input.GetKeyDown(KeyCode.P))KeyPower42();
@@ -379,7 +384,7 @@ namespace RailSim
             }else if(westRoot&&westRoot.gameObject.activeSelf)westRoot.gameObject.SetActive(false);
             PresentTraffic56(pos,ultra,t);
             if(Rider.Active)Rider.Step(Page==FleetPage35.Driving);
-            world.CameraFocus39=Rider.Active?spacing.Centre(s,Rider.Path.Slot)+Rider.Path.Z:Walk.Active?Walk.Path.S:Extended39?cinema39.StreamChain(s,(Lens39)((int)View-6)):s;world.UpdateView(s,Owner.Ultra,false);
+            world.CameraFocus39=Rider.Active?(r.Ed?(Rider.Path.Car==0?s:s-r.Formation.Offset(Rider.Path.Car-1)):spacing.Centre(s,Rider.Path.Slot))+Rider.Path.Z:Walk.Active?Walk.Path.S:Extended39?cinema39.StreamChain(s,(Lens39)((int)View-6)):s;world.UpdateView(s,Owner.Ultra,false);
             bool doorOpen=!r.DoorsLocked;
             bool transfer=r.Built&&r.Formation.Hauled>0&&r.Formation.Wagons==0;
             world.FleetSigns35(!r.PassengerService,spacing.LeadEnd(s),Tail40(s),!r.PassengerService?"ПРОХОД БЕЗ ОСТАНОВКИ":r.Ed?(doorOpen?"ПОСАДКА • ЭД4М":"ЭД4М • №6201"):doorOpen?"ПОСАДКА • ДВУХЭТАЖНЫЙ":"ДВУХЭТАЖНЫЙ • ПО РАСПИСАНИЮ",r.Return39,transfer,r.Network?r.Terminus45:null);
@@ -422,7 +427,7 @@ namespace RailSim
             if(!IsFreight&&r.Return39&&View==FleetView35.Cab)pose=new TrackPose(pose.Position,pose.Rotation*Quaternion.Euler(0,180,0));
             bool cabin=View==FleetView35.Cab||View==FleetView35.RearCab;eye.nearClipPlane=cabin?.045f:.12f;eye.fieldOfView=cabin?62:49;
             if(desk.gameObject.activeSelf!=(cabin&&!IsFreight&&!r.Ed))desk.gameObject.SetActive(cabin&&!IsFreight&&!r.Ed);
-            if(Rider.Active){Rider.Place(eye,r.Ed?unit301.Coach(Rider.Path.Car):coaches[Rider.Path.Car].Body);return;}
+            if(Rider.Active){if(r.Ed)Rider.Place(eye,unit301.Coach(Rider.Path.Car),unit301.Coach(Rider.Path.Adjacent));else Rider.Place(eye,coaches[Rider.Path.Car].Body);return;}
             if(r.Ed&&unit301.Camera(eye,View,FocusR4,ZoomR4,yaw,pitch))return;
             if(cabin){
                 if(r.Diesel){tem.Seat(eye,Rear38,Focus38,yaw,pitch);return;}

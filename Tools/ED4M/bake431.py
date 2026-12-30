@@ -101,6 +101,79 @@ def emit(group, mat, pos, normal, uv, color, faces, grid=0):
     groups[group][mat].append((stream,indices.ravel()))
 
 
+def passage(v,n,uv,f,head):
+    # Subtract a doorway from the end walls and vestibule partitions.
+    # Split crossing faces, interpolating their UVs instead of deleting the walls.
+    data=np.c_[v,n,uv]
+    for sign in ([-1] if head else [-1,1]):
+        t=v[f]
+        cut=((t[:,:,2]*sign).max(1)>7.98)&(t[:,:,0].min(1)<.38)&(t[:,:,0].max(1)>-.38)&(t[:,:,1].min(1)<3.14)&(t[:,:,1].max(1)>1.115)
+        if not cut.any():
+            continue
+        extra=[]
+        faces=[]
+        for tri in f[cut]:
+            poly=list(data[tri])
+            for axis,factor,bound in [(2,sign,7.98),(0,1,-.38),(0,-1,-.38),(1,1,1.115),(1,-1,-3.14)]:
+                if not poly: break
+                inside,outside=[],[]
+                for j,q in enumerate(poly):
+                    prev=poly[j-1]
+                    x=prev[axis]*factor-bound
+                    y=q[axis]*factor-bound
+                    if (x<0)!=(y<0):
+                        edge=prev+(q-prev)*(x/(x-y))
+                        inside.append(edge)
+                        outside.append(edge)
+                    (outside if y<0 else inside).append(q)
+                if len(outside)>2:
+                    k=len(data)+len(extra)
+                    extra.extend(outside)
+                    faces.extend((k,k+l,k+l+1) for l in range(1,len(outside)-1))
+                poly=inside
+        f=f[~cut]
+        if extra:
+            data=np.vstack((data,extra))
+            f=np.vstack((f,faces))
+        v=data[:,:3]
+    normal=data[:,3:6]
+    normal/=np.maximum(np.linalg.norm(normal,axis=1)[:,None],1e-8)
+    return v,normal,data[:,6:],f
+
+
+def panel(group,mat,points,color):
+    v=np.array(points,dtype=float)
+    normal=np.cross(v[1]-v[0],v[2]-v[0])
+    normal/=np.linalg.norm(normal)
+    emit(group,mat,v,np.tile(normal,(4,1)),np.zeros((4,2)),np.array(color),np.array([[0,1,2],[0,2,3]]))
+
+
+def gangway(group,sign):
+    # Overlapping half sleeves cover the joint even as neighbouring cars yaw.
+    for y,c in [(1.116,[.08,.09,.10]),(3.135,[.41,.42,.4])]:
+        panel(group,SOLID,[(x,y,z*sign) for x,z in [(-.39,10.17),(.39,10.17),(.39,11.19),(-.39,11.19)]],c)
+    for x in [-.379,.379]:
+        for j in range(18):
+            a=10.17+j*.057
+            panel(group,SOLID,[(x,y,z*sign) for y,z in [(1.11,a),(3.14,a),(3.14,a+.057),(1.11,a+.057)]],[.058,.064,.073] if j%2 else [.026,.028,.03])
+
+
+def panes(group,i,v):
+    # Each opening gets one vertical rectangle centred inside the reveal.
+    for side in (-1,1):
+        edges=np.unique(v[v[:,0]*side>0,2].round(3))
+        # The source contains a split pane. Merge its two halves before drawing.
+        ranges=[]
+        for z in edges:
+            if not ranges or .42<z-ranges[-1][-1]<.55:
+                ranges.append([])
+            ranges[-1].append(z)
+        for span in ranges:
+            a,b=min(span),max(span)
+            if b-a<.15:continue
+            panel(group,GLASS,[(side*1.564,y,z) for y,z in [(1.967,a),(2.802,a),(2.802,b),(1.967,b)]],[.14,.29,.34])
+
+
 def add(group,i,cab=False,offset=None,local=False,only=None,grid=0,axle=False):
     for p in parts(i):
         m=p['material']
@@ -156,11 +229,17 @@ def add(group,i,cab=False,offset=None,local=False,only=None,grid=0,axle=False):
             if m in (2,3,11,21,24) or (i in (14,41,42) and m==14):
                 mat=GLASS
                 color=np.array([.14,.29,.34])
+            if group in ('Htrim','Ttrim','Hshell','Tshell'):
+                v,n,uv,f=passage(v,n,uv,f,group.startswith('H'))
+            if i in (14,41,42) and m==14:
+                panes(group,i,v)
+                continue
             if i in (14,41,42) and m==13:
                 # The large inner panes have opaque baked scenery. Keep their trim.
                 tris=v[f]
                 area=np.linalg.norm(np.cross(tris[:,1]-tris[:,0],tris[:,2]-tris[:,0]),axis=1)/2
-                f=f[area<.075]
+                # No remnants of opaque triangles spanning the opening diagonally.
+                f=f[(area<.075)&~((np.abs(tris[:,:,0]).min(1)>1.54)&(np.ptp(tris[:,:,2],axis=1)>.14))]
             if m in (9,20,33):
                 mat=LIT
             # Each sliding window has two coplanar-looking panes. Draw one.
@@ -194,6 +273,8 @@ def bake():
         for i in ([10,12,13,14,15,18,19] if role=='H' else [37,38,39,40,41,42,44,47]):
             add(role+'shell',i)
             add(role+'low',i,grid=.095)
+        gangway(role+'trim',-1)
+        if role=='T':gangway('Ttrim',1)
         for i in ([16,20] if role=='H' else [45,46,48,49]):
             add(role+'trim',i)
     for num,i in zip(['01','02','03','04','06','09'],[8,34,71,99,136,173]):
@@ -217,6 +298,8 @@ def bake():
     assert nodes[11]['name']=='Панель индикации'
     moving={12:'g0',13:'g1',14:'g2',15:'g3',35:'power',37:'rev',64:'brake',73:'wipeL',78:'wipeR'}
     for i in range(len(nodes)):
+        if i in (17,18,19,20,21,22,28,29,30,65,66) or 39<=i<=62:
+            moving[i]='key'+str(i)
         if i in moving:
             add(moving[i],i,True,nodes[i]['translation'])
         else:
