@@ -28,7 +28,8 @@ jobs:
         uses: jlumbroso/free-disk-space@main
         with:
           tool-cache: true
-          android: false
+          # Unity uses the SDK/NDK in the pinned container, not the hosted runner SDK.
+          android: true
           dotnet: true
           haskell: true
           large-packages: true
@@ -86,7 +87,14 @@ jobs:
           key: Northline-6000.3.15f1-Android-arm64-${{ runner.os }}-${{ runner.arch }}-v2-gradle-${{ steps.inputs.outputs.source }}
           restore-keys: Northline-6000.3.15f1-Android-arm64-${{ runner.os }}-${{ runner.arch }}-v2-gradle-
       - name: Report space before Unity
-        run: df -h .
+        run: |
+          df -h .
+          free=$(df -Pm . | awk 'NR==2 {print $4}')
+          echo "Free space before Unity: $free MiB" >> "$GITHUB_STEP_SUMMARY"
+          if (( free < 34816 )); then
+            echo "::error::Not enough space for Unity Android image and IL2CPP ($free MiB free)"
+            exit 1
+          fi
       - name: Build ARM64 APK
         timeout-minutes: 100
         uses: game-ci/unity-builder@v6
