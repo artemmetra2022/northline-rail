@@ -64,12 +64,18 @@ namespace RailSim
             }
             for(int s=start;s<end;s+=50)
             {
-                int t=Math.Min(end,s+50);var a=PassingAlignment.At(route,s);
+                int t=Math.Min(end,s+50);
                 var contact=Contact(route,s);
-                float stagger=Vector3.Dot(contact-a.Position,a.Rotation*Vector3.right);
-                float post=Math.Max(4.65f,10.45f-MeetPlan.Offset(s));
-                Catenary.Support(m,a,post,stagger);
-                Catenary.Wires(m,contact,Contact(route,t));
+                var next=Contact(route,t);
+                Catenary.Wires(m,contact,next);
+                // The siding wire grid starts at 3310 m. Sample its actual chord
+                // where the main road has its support, every 50 m from zero.
+                int d=((s+49)/50)*50;
+                if(d>=t||!Catenary.LoopPost(d))continue;
+                var road=route.At(d);
+                var side=Vector3.Lerp(contact,next,(d-s)/(float)(t-s));
+                Catenary.Twin(m,road,-4.65f,MeetPlan.Offset(d)+4.65f,
+                    P(road,Catenary.Stagger(d),PantographGeometry35.WireHeight),side);
             }
         }
         static float[] Edges(float s)

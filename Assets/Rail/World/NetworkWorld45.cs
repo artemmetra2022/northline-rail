@@ -197,27 +197,8 @@ namespace RailSim
             float dx=Vector3.Dot(b.Position-frame.Position,frame.Rotation*Vector3.right);
             float left=Mathf.Min(-3.6f,dx-3.6f),right=Mathf.Max(3.6f,dx+3.6f);
             if(d>=6850){left=-17;right=11.8f;}
-            m.Frame(frame);
-            var zinc=Paint(0x899397,Steel);
-            foreach(float x in new[]{left,right}){
-                m.Box(x,3.83f,0,.24f,9.1f,.32f,zinc);
-                m.Box(x,-.33f,0,.65f,.82f,.72f,Paint(0x92908A,Stone));
-            }
-            m.Box((left+right)*.5f,8.26f,0,right-left,.24f,.32f,zinc);
-            // On the inside of a curve the same chainage falls farther
-            // around the arc. Brace each hanger over its actual wire node.
-            float stagger=d%100==0?.21f:-.21f;
-            void Hanger(TrackPose road,float x){
-                var top=Local45(road,stagger,8.26f);
-                var basePoint=Local45(road,stagger,7.23f);
-                var crossbar=m.Point(x+stagger,8.26f,0);
-                if((top-crossbar).sqrMagnitude>.0001f)
-                    m.Beam(crossbar,top,.14f,.15f,zinc);
-                m.Beam(top,basePoint,.07f,.08f,zinc);
-                m.Beam(top-Vector3.up*.39f,top-Vector3.up*.77f,.14f,.14f,Paint(0x5D4734));
-            }
-            Hanger(a,0);
-            if(Mathf.Abs(dx)>.01f)Hanger(b,dx);
+            float stagger=Catenary.Stagger(d);
+            Catenary.Twin(m,frame,left,right,Local45(a,stagger,6.1f),Local45(b,stagger,6.1f));
             Span45(m,grove45,d);Span45(m,other,d);
         }
         void Turnout45(SceneryMesh m,Transform group,int toe,bool yard){

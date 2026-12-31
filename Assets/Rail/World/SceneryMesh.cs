@@ -52,13 +52,18 @@ namespace RailSim
         }
 
         internal void AppendModule(Vector3[] points,Vector3[] directions,Color32[] paint,
-            int[] triangles,Matrix4x4 transform)
+            int[] triangles,Matrix4x4 transform,float spanDelta=0)
         {
             int first=vertices.Count;
             var normalMatrix=transform.inverse.transpose;
             for(int i=0;i<points.Length;i++)
-                Vertex(transform.MultiplyPoint3x4(points[i]),
+            {
+                var point=points[i];
+                // Fit the truss between the masts, preserving both end assemblies.
+                if(spanDelta!=0)point.x+=Mathf.Clamp(point.x/11.6f,-1f,1f)*spanDelta;
+                Vertex(transform.MultiplyPoint3x4(point),
                     normalMatrix.MultiplyVector(directions[i]).normalized,paint[i]);
+            }
             foreach(int index in triangles)indices.Add(first+index);
         }
 

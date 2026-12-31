@@ -31,16 +31,42 @@ namespace RailSim
                 for(int i=0;i<indices.Length;i++)indices[i]=input.ReadUInt16();
             }
 
+            // Extract one independent suspension from the station pair once.
+            internal Module(Module pair)
+            {
+                var map=new int[pair.points.Length];
+                int count=0;
+                for(int i=0;i<map.Length;i++)map[i]=pair.points[i].x>0 ? count++ : -1;
+                points=new Vector3[count];
+                normals=new Vector3[count];
+                colours=new Color32[count];
+                for(int i=0;i<map.Length;i++)
+                {
+                    int j=map[i];
+                    if(j<0)continue;
+                    points[j]=pair.points[i]-Vector3.right*2.32f;
+                    normals[j]=pair.normals[i];
+                    colours[j]=pair.colours[i];
+                }
+                var triangles=new System.Collections.Generic.List<int>();
+                for(int i=0;i<pair.indices.Length;i+=3)
+                {
+                    if(map[pair.indices[i]]<0)continue;
+                    for(int j=0;j<3;j++)triangles.Add(map[pair.indices[i+j]]);
+                }
+                indices=triangles.ToArray();
+            }
+
             internal void MarkWire()
             {
                 for(int i=0;i<colours.Length;i++)colours[i].a=149;
             }
 
-            internal void Place(SceneryMesh mesh,Matrix4x4 transform) =>
-                mesh.AppendModule(points,normals,colours,indices,transform);
+            internal void Place(SceneryMesh mesh,Matrix4x4 transform,float spanDelta=0) =>
+                mesh.AppendModule(points,normals,colours,indices,transform,spanDelta);
         }
 
-        static readonly Module Pole, Plus, Minus, Span, Portal, Hangers;
+        static readonly Module Pole, Plus, Minus, Span, Portal, Hangers, Drop;
         static Catenary()
         {
             var asset=Resources.Load<TextAsset>("Catenary");
@@ -55,9 +81,10 @@ namespace RailSim
             Span.MarkWire();
             Portal=new Module(input);
             Hangers=new Module(input,true);
+            Drop=new Module(Hangers);
         }
 
-        static float Stagger(int d) => d%100==0 ? .21f : -.21f;
+        internal static float Stagger(int d) => d%100==0 ? .21f : -.21f;
 
         internal static void Wires(SceneryMesh mesh,Vector3 start,Vector3 end)
         {
@@ -93,6 +120,43 @@ namespace RailSim
             mesh.Box(post,-.76f,0,.68f,.54f,.68f,SceneryMesh.Paint(0x747470,SceneryMesh.Stone));
         }
 
+        internal static void Twin(SceneryMesh mesh,TrackPose frame,float left,float right,
+            Vector3 first,Vector3 second)
+        {
+            mesh.Frame(frame);
+            var axis=frame.Rotation*Vector3.right;
+            var up=frame.Rotation*Vector3.up;
+            var centre=mesh.Point((left+right)*.5f,0);
+            Portal.Place(mesh,Matrix4x4.TRS(centre,frame.Rotation,Vector3.one),(right-left)*.5f-12.4f);
+            var concrete=SceneryMesh.Paint(0x747470,SceneryMesh.Stone);
+            mesh.Box(left,-.72f,0,.72f,.72f,.72f,concrete);
+            mesh.Box(right,-.72f,0,.72f,.72f,.72f,concrete);
+
+            void Hang(Vector3 contact,bool flip)
+            {
+                var origin=contact-up*PantographGeometry35.WireHeight;
+                var rotation=flip ? frame.Rotation*Quaternion.Euler(0,180,0) : frame.Rotation;
+                Drop.Place(mesh,Matrix4x4.TRS(origin,rotation,Vector3.one));
+                // Equal chainages on curved tracks can be offset along the track.
+                var top=origin+up*7.77f;
+                var anchor=mesh.Point(Vector3.Dot(contact-frame.Position,axis),7.77f);
+                if((top-anchor).sqrMagnitude>.0001f)
+                {
+                    var steel=SceneryMesh.Paint(0x899397,SceneryMesh.Steel);
+                    mesh.Beam(anchor,top,.12f,.13f,steel);
+                    var arm=axis*(flip ? 1.30f : -1.30f);
+                    mesh.Beam(anchor+arm,top+arm,.12f,.13f,steel);
+                }
+            }
+            float gap=Vector3.Dot(second-first,axis);
+            // Turn arms outwards near the switch and share one at the common toe.
+            bool flip=(gap>0) != (Mathf.Abs(gap)<2.9f);
+            Hang(first,flip);
+            if((second-first).sqrMagnitude>.25f*.25f)Hang(second,!flip);
+        }
+
+        internal static bool LoopPost(int d)=>d>MeetPlan.LowJoin&&d<MeetPlan.HighJoin;
+
         internal static void Main(SceneryMesh mesh, RailRoute route,int d)
         {
             var a=route.At(d);
@@ -108,7 +172,7 @@ namespace RailSim
                     mesh.Box(post,-.72f,0,.72f,.72f,.72f,SceneryMesh.Paint(0x747470,SceneryMesh.Stone));
             }
             else if(route.Branch45&&Tunnel49.Inside(d))Tunnel49.Support(mesh,a,x);
-            else Support(mesh,a,-3.45f,x);
+            else if(!LoopPost(d))Support(mesh,a,-3.45f,x);
             const float height=PantographGeometry35.WireHeight;
             Wires(mesh,a.Position+a.Rotation*new Vector3(x,height,0),
                 b.Position+b.Rotation*new Vector3(-x,height,0));

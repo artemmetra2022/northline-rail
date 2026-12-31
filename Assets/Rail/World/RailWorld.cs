@@ -209,6 +209,14 @@ namespace RailSim
                 if(!extra || d<CapePlan.Exit)
                 {
                     TrackWorks.Line(m,route,d);var normal=m.Flush(part,"Permanent way",corridor);
+                    // Only the single road needs these masts. The active loop
+                    // supplies shared gantries, while the main wire stays in place.
+                    if(siding){
+                        for(int pole=d;pole<d+100;pole+=50)
+                            if(Catenary.LoopPost(pole))
+                                Catenary.Support(m,route.At(pole),-3.45f,Catenary.Stagger(pole));
+                        if(m.HasGeometry)Cover(m.Flush(part,"Single track supports",corridor).gameObject);
+                    }
                     if(!PassingAlignment.HasFrog(d))Remember61(normal,d,true,x=>TrackWorks.Line(x,route,d));
                     if(PassingAlignment.HasFrog(d)){var pair=new FrogPair{d=d,parent=part,normal=normal.gameObject};frogs.Add(pair);if(meeting)SelectFrog(pair,true);}
                     TrackWorks.CloseDetails(m,route,d);TrackVerge29.Shoulder(m,route,d);
