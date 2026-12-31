@@ -9,8 +9,7 @@ namespace RailSim {
         static readonly string[] titleDepot={"ЭП20","ЧС4Т-285","ЭД4М-0431","ВЛ85-079","ВЛ10-1773","2ЭС5К-165","ТЭМ18ДМ-1450"};
         static readonly string[] typeDepot={"Пассажирский электровоз  /  Два рода тока","Пассажирский электровоз  /  Переменный ток","Пригородный электропоезд  /  6 вагонов","Грузовой электровоз  /  Две секции","Постоянный ток  /  Модель Ilyon","Ермак  /  Модель Ilyon","Маневровый тепловоз  /  Дизель"};
         int selectedDepot;
-        bool broadside;
-        Vector2 swipeDepot;
+        bool insideDepot;
         Image veilDepot;
         Text errorDepot;
         internal bool InGallery=>host.Page==FleetPage35.Depot&&!routes45&&!builder41&&!temMenu&&!missionMenu;
@@ -27,10 +26,7 @@ namespace RailSim {
         internal void GalleryInput(){
             if(Input.GetKeyDown(KeyCode.RightArrow)){ShiftDepot(1);return;}
             if(Input.GetKeyDown(KeyCode.LeftArrow)){ShiftDepot(-1);return;}
-            if(Input.touchCount>1){swipeDepot=Vector2.zero;return;}
-            if(Input.touchCount>0||Input.GetMouseButton(0))return;
-            var d=swipeDepot;swipeDepot=Vector2.zero;
-            if(Mathf.Abs(d.x)>Mathf.Max(60,Mathf.Abs(d.y)*1.3f))ShiftDepot(d.x<0?1:-1);
+            if(Input.GetKeyDown(KeyCode.C)){insideDepot=!insideDepot;Rebuild();}
         }
         internal void GalleryFade(float opacity,string issue){
             if(veilDepot)veilDepot.color=new Color(.025f,.066f,.08f,opacity);
@@ -44,8 +40,13 @@ namespace RailSim {
             Box(p,-120,-120,w+240,212,Ink,ShapeType.Plain);
             Key35(p,"←   В меню",24,12,146,68,host.Leave,Slate,Light,18);
             Label(p,"СОСНОВАЯ    /    ЛОКОМОТИВНОЕ ДЕПО",195,12,w-545,68,20,Light,true);
-            Key35(p,broadside?"Ракурс  /  Сбоку":"Ракурс  /  Спереди",w-322,12,205,68,()=>{broadside=!broadside;Rebuild();},Slate,Sea,17);
+            Key35(p,insideDepot?"Выйти из кабины":"В кабину",w-322,12,205,68,()=>{insideDepot=!insideDepot;Rebuild();},Slate,Sea,17);
             Label(p,(id+1).ToString("00")+" / 07",w-114,12,102,68,19,Sea,true,C);
+            host.OpenGallery(route,new Consist41(codes45[route]),insideDepot);
+            if(insideDepot){
+                errorDepot=Label(p,"",108,h*.5f-45,w-216,90,23,Orange,true,C);
+                return;
+            }
             float mid=(bottom+92)*.5f;
             Key35(p,"‹",22,mid-49,70,98,()=>ShiftDepot(-1),Panel,Light,46);
             Key35(p,"›",w-92,mid-49,70,98,()=>ShiftDepot(1),Panel,Light,46);
@@ -95,7 +96,7 @@ namespace RailSim {
                 Box(p,120,99,w-370,42,Panel);
                 Label(p,host.Status,125,99,w-380,42,16,Orange,true,C);
             }
-            host.OpenGallery(route,new Consist41(codes45[route]),broadside);
+
         }
     }
 }
@@ -110,22 +111,40 @@ namespace RailSim {
         Mesh hallMesh;
         int wantedDepot=-1,shownDepot=-1;
         Consist41 planDepot;
-        bool SideGallery;
-        float sideDepot,fadeDepot,entryDepot,lengthDepot;
+        bool cabDepot,shownCabDepot;
+        float fadeDepot,orbitDepot=7,heightDepot=3,lastDragDepot,desiredOrbitDepot=7,desiredHeightDepot=3;
+        float yawDepot,pitchDepot;
+        FleetDrive35 parkedDepot;
+        Vector3 lastEyeDepot;
+        internal void DragGallery(Vector2 d){
+            lastDragDepot=Time.unscaledTime;
+            if(cabDepot){
+                yawDepot=Mathf.Clamp(yawDepot-d.x*.16f,-115,115);
+                pitchDepot=Mathf.Clamp(pitchDepot+d.y*.15f,-48,68);
+            }else{
+                desiredOrbitDepot-=d.x*.042f;
+                desiredHeightDepot=Mathf.Clamp(desiredHeightDepot+d.y*.014f,.8f,5.05f);
+            }
+        }
         bool worldDepot,stockDepot,deskDepot;
         Vector3 eyePosDepot;
         Quaternion eyeRotDepot;
         float fovDepot,nearDepot;
         string faultDepot="";
-        internal void OpenGallery(int route,Consist41 plan,bool side){
-            wantedDepot=route;planDepot=plan;SideGallery=side;
+        internal void OpenGallery(int route,Consist41 plan,bool inside){
+            if(cabDepot!=inside||wantedDepot!=route){
+                lastDragDepot=Time.unscaledTime-1.6f;
+                yawDepot=pitchDepot=0;
+                if(wantedDepot!=route)desiredOrbitDepot=orbitDepot=7;
+            }
+            wantedDepot=route;planDepot=plan;cabDepot=inside;
             if(hallDepot)return;
             worldDepot=world.gameObject.activeSelf;stockDepot=old.gameObject.activeSelf;deskDepot=desk.gameObject.activeSelf;
             eyePosDepot=eye.transform.position;eyeRotDepot=eye.transform.rotation;
             fovDepot=eye.fieldOfView;nearDepot=eye.nearClipPlane;
             hallDepot=new GameObject("Сосновая • цех 07").transform;
             world.gameObject.SetActive(false);desk.gameObject.SetActive(false);old.gameObject.SetActive(false);
-            sideDepot=side?1:0;fadeDepot=1;
+            fadeDepot=1;
             try{hallMesh=world.BuildGallery(hallDepot,rail);}
             catch(Exception e){Debug.LogException(e);}
         }
@@ -142,7 +161,7 @@ namespace RailSim {
             DropDepot();
             if(hallMesh)Destroy(hallMesh);
             hallDepot.gameObject.SetActive(false);Destroy(hallDepot.gameObject);hallDepot=null;
-            shownDepot=wantedDepot=-1;lengthDepot=0;
+            shownDepot=wantedDepot=-1;parkedDepot=null;
             if(world)world.gameObject.SetActive(worldDepot);
             if(old){old.FleetCoachBodies35(true);old.gameObject.SetActive(stockDepot);}
             if(desk)desk.gameObject.SetActive(deskDepot);
@@ -151,50 +170,110 @@ namespace RailSim {
                 eye.fieldOfView=fovDepot;eye.nearClipPlane=nearDepot;
             }
         }
-        void DisplayDepot(Vector3 pos){
-            DropDepot();shownDepot=wantedDepot;faultDepot="";entryDepot=0;
+        void DisplayDepot(){
+            DropDepot();desk.gameObject.SetActive(false);shownDepot=wantedDepot;faultDepot="";
             modelDepot=new GameObject(planDepot.Engine).transform;modelDepot.SetParent(hallDepot,false);
             // The preview has no saved run, dispatch or cargo simulation.
-            var preview=FleetDrive35.FromConsist(planDepot.Ed?planDepot:new Consist41(planDepot.Code.Substring(0,1)));
+            var preview=parkedDepot=FleetDrive35.FromConsist(planDepot.Ed?planDepot:new Consist41(planDepot.Code.Substring(0,1)));
             if(planDepot.Ed){
                 emuDepot=new EdRig301(modelDepot,preview);
-                emuDepot.Present(rail,0,preview,0,pos,true,false,false,true,Safety,false);
             }else if(planDepot.Twin58){
                 electricDepot=new Vl10Rig58(modelDepot,preview);
-                electricDepot.Present(mainPath,0,pos,false,false,true,false,false,0,0,false,0,0);
             }else if(planDepot.Tem){
                 dieselDepot=new TemRig42(modelDepot);
-                dieselDepot.Present(mainPath,0,preview,pos,false,true,false,false,false);
             }else if(planDepot.VL){
                 heavyDepot=new Vl85Rig35(modelDepot);heavyDepot.SetWireRoute(rail,false);
-                heavyDepot.Present(mainPath,0,0,pos,true,0,0);
-                heavyDepot.Headlights(true,false);
             }else{
                 old.FleetCoachBodies35(false);old.gameObject.SetActive(true);
-                old.Place(0,0,JourneyId.Meet707);old.ShowLoco(true);old.UpdateDetail(pos,true,Owner.RenderPressure);
+                old.Place(0,0,JourneyId.Meet707);
+            }
+        }
+        // Straight runs along each flank joined by semicircles around the couplers.
+        void OrbitGallery(float dt){
+            if(Input.touchCount>0||Input.GetMouseButton(0))lastDragDepot=Time.unscaledTime;
+            const float radius=8.3f;
+            float half=planDepot.LeadLength*.5f;
+            float span=planDepot.Ed?planDepot.Length:2*half;
+            float arc=Mathf.PI*radius;
+            float speed=Mathf.SmoothStep(0,1.85f,Time.unscaledTime-lastDragDepot-3);
+            desiredOrbitDepot+=speed*dt;
+            float ease=1-Mathf.Exp(-13*dt);
+            orbitDepot=Mathf.Lerp(orbitDepot,desiredOrbitDepot,ease);
+            heightDepot=Mathf.Lerp(heightDepot,desiredHeightDepot,ease);
+            float d=Mathf.Repeat(orbitDepot+arc*.5f,2*(arc+span));
+            bool back=d>=arc+span;
+            if(back)d-=arc+span;
+            float sign=back?-1:1;
+            float angle=Mathf.Min(d,arc)/radius-Mathf.PI*.5f;
+            float straight=Mathf.Max(0,d-arc);
+            float end=back?half-span:half;
+            float x=sign*radius*Mathf.Sin(angle);
+            float z=end+sign*(radius*Mathf.Cos(angle)-straight);
+            float targetZ=end-sign*straight;
+            // Blend the view direction through the ends instead of snapping at a tangent.
+            float lead=4*Mathf.Sin(angle)*Mathf.Sin(angle);
+            if(straight>0)lead*=Mathf.Cos(Mathf.PI*straight/span);
+            targetZ-=sign*lead;
+            var frame=rail.At(0);
+            var offset=new Vector3(Mathf.Clamp(x,-8.3f,8.3f),heightDepot,Mathf.Clamp(z,-151,30));
+            var aim=new Vector3(0,1.15f,targetZ);
+            eye.transform.SetPositionAndRotation(frame.Position+frame.Rotation*offset,
+                frame.Rotation*Quaternion.LookRotation(aim-offset));
+            eye.fieldOfView=67;eye.nearClipPlane=.075f;
+        }
+        void PoseGallery(Vector3 pos){
+            var r=parkedDepot;
+            lastEyeDepot=pos;
+            if(emuDepot!=null)emuDepot.Present(rail,0,r,0,pos,true,cabDepot,cabDepot,true,Safety,false);
+            else if(electricDepot!=null)electricDepot.Present(mainPath,0,pos,cabDepot,false,true,cabDepot,false,0,0,false,0,0);
+            else if(dieselDepot!=null)dieselDepot.Present(mainPath,0,r,pos,cabDepot,true,cabDepot,false,false);
+            else if(heavyDepot!=null){
+                heavyDepot.Present(mainPath,0,0,pos,true,0,0);
+                heavyDepot.Headlights(true,false);
+                heavyDepot.ShowCab38(cabDepot,false,true,r,cabDepot,true,false,default(Aspect),0,0,false,Safety);
+            }else{
+                old.ShowLoco(!cabDepot);old.UpdateDetail(pos,true,Owner.RenderPressure);
+                desk.gameObject.SetActive(cabDepot);
+                if(cabDepot){
+                    var frame=rail.At(0);
+                    desk.transform.SetPositionAndRotation(frame.Position+frame.Rotation*new Vector3(.75f,3.59f,9.35f),frame.Rotation);
+                    desk.SetInstruments(0,0,1,0,0,false,0,Aspect.Stop,1,DoorPhase.Locked,Owner.FleetDarkR4,0,0);
+                }
+            }
+        }
+        void SeatGallery(){
+            eye.nearClipPlane=.035f;
+            if(emuDepot!=null)emuDepot.Camera(eye,FleetView35.Cab,false,false,yawDepot,pitchDepot);
+            else if(electricDepot!=null)electricDepot.Seat(eye,false,false,yawDepot,pitchDepot);
+            else if(dieselDepot!=null)dieselDepot.Seat(eye,false,false,yawDepot,pitchDepot);
+            else{
+                var seat=heavyDepot!=null?heavyDepot.CabTransform38:desk.transform;
+                eye.fieldOfView=62;
+                eye.transform.SetPositionAndRotation(heavyDepot!=null?seat.TransformPoint(Vl85Cab38.Seated):seat.position,
+                    seat.rotation*Quaternion.Euler(8+pitchDepot,yawDepot,0));
             }
         }
         void GalleryFrame(){
             if(!hallDepot)return;
             float dt=Mathf.Min(.05f,Time.unscaledDeltaTime);
-            fadeDepot=Mathf.MoveTowards(fadeDepot,wantedDepot==shownDepot?0:1,dt*7);
-            sideDepot=Mathf.MoveTowards(sideDepot,SideGallery?1:0,dt*1.65f);
-            float blend=Mathf.SmoothStep(0,1,sideDepot);
-            if(wantedDepot==shownDepot)lengthDepot=planDepot.LeadLength;
-            float half=(lengthDepot>0?lengthDepot:planDepot.LeadLength)*.5f;
-            float front=half;
-            var frame=rail.At(0);
-            float move=1-Mathf.SmoothStep(0,1,entryDepot);
-            var offset=Vector3.Lerp(new Vector3(15+move,3.05f,front+11),new Vector3(Mathf.Max(24,half*2.5f),3.4f,0),blend);
-            var target=Vector3.Lerp(new Vector3(0,1.2f,front-Mathf.Min(11,half*.74f)),new Vector3(0,1f,0),blend);
-            var pos=frame.Position+frame.Rotation*offset;
-            eye.transform.SetPositionAndRotation(pos,frame.Rotation*Quaternion.LookRotation(target-offset));
-            eye.fieldOfView=(40-6*blend+6*Mathf.Sin(blend*Mathf.PI))*Mathf.Max(1,1.8f/eye.aspect);eye.nearClipPlane=.1f;
-            if(fadeDepot>=1&&wantedDepot!=shownDepot){
-                try{DisplayDepot(pos);}
-                catch(Exception e){DropDepot();Debug.LogException(e);faultDepot="Не удалось показать модель "+planDepot.Engine;}
+            bool change=wantedDepot!=shownDepot||shownCabDepot!=cabDepot;
+            fadeDepot=Mathf.MoveTowards(fadeDepot,change?1:0,dt*7);
+            if(!change||fadeDepot>=1){
+                bool reload=wantedDepot!=shownDepot;
+                shownCabDepot=cabDepot;
+                try{
+                    if(!cabDepot)OrbitGallery(dt);
+                    var pos=cabDepot?rail.At(planDepot.LeadLength*.5f).Position:eye.transform.position;
+                    if(reload)DisplayDepot();
+                    if(modelDepot){
+                        if(change||(pos-lastEyeDepot).sqrMagnitude>4)PoseGallery(pos);
+                        if(cabDepot)SeatGallery();
+                    }
+                }catch(Exception e){
+                    DropDepot();desk.gameObject.SetActive(false);Debug.LogException(e);
+                    faultDepot="Не удалось показать модель "+planDepot.Engine;
+                }
             }
-            entryDepot+=dt;
             ui.GalleryFade(fadeDepot,faultDepot);
         }
     }

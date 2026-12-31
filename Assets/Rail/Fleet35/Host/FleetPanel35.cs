@@ -17,11 +17,10 @@ namespace RailSim
         protected override bool PairEnabled39=>host&&!host.Rider.Active&&host.Extended39&&host.Page==FleetPage35.Driving;
         protected override void Pair39(Vector2 delta,float spread)=>host.Pair39(delta,spread);
         protected override void Pan(Vector2 d){
-            if(InGallery){swipeDepot+=d;return;}
+            if(InGallery){host.DragGallery(d);return;}
             host.Look(d);
         }
         protected override void Draw(RectTransform page){
-            swipeDepot=Vector2.zero;
             if(!InGallery)host.CloseGallery();
             if(host.Page==FleetPage35.Pause){
                 if(graphicsPanel){GraphicsDialog(page);return;}

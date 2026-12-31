@@ -7,8 +7,10 @@ namespace RailSim {
         internal Mesh BuildGallery(Transform root,RailRoute path){
             var owned=new System.Collections.Generic.List<Mesh>();
             var m=new SceneryMesh(owned,65000);
-            TrackWorks.Line(m,path,-100,false,false);
-            TrackWorks.Line(m,path,0,false,false);
+            for(int start=-200;start<=0;start+=100){
+                TrackWorks.Line(m,path,start,false,false);
+                TrackWorks.CloseDetails(m,path,start);
+            }
             m.Frame(path.At(0));
             Color32 graphite=Paint(0x243740),iron=Paint(0x455860),blue=Paint(0x22676A);
             Color32 gold=Paint(0xE9A43D),ivory=Paint(0xE3DEBF),brick=Paint(0x995841,Stone);
@@ -17,10 +19,10 @@ namespace RailSim {
                 m.Beam(m.Point(x,y,z),m.Point(u,v,w),size,size,paint);
             }
             // Concrete inspection apron with recessed bed, drainage and twin safety lines.
-            m.Box(10,-.58f,-29,49,.55f,133,graphite);
-            for(int i=-15;i<=5;i++){
+            m.Box(0,-.58f,-64,26,.55f,196,graphite);
+            for(int i=-26;i<=5;i++){
                 float z=i*6;
-                for(int j=-2;j<6;j++){
+                for(int j=-2;j<2;j++){
                     float x=j>=0?4.7f+j*6:-4.7f+(j+1)*6;
                     m.Box(x,-.244f,z,5.977f,.32f,5.97f,Paint(((i+j)&1)==0?0x777E7B:0x808682,Stone));
                 }
@@ -33,29 +35,34 @@ namespace RailSim {
                 }
             }
             // Tall glazed bays with lintels, painted dado and riveted uprights.
-            for(int i=-11;i<=3;i++){
+            for(int i=-19;i<=4;i++){
                 float z=i*8;
-                m.Box(-12,5,z,.38f,11,8,brick);
-                m.Box(-11.72f,1,z,.22f,2.4f,8,blue);
-                m.Box(-11.56f,2.1f,z,.12f,.1f,8,ivory);
-                for(int j=0;j<3;j++){
-                    float c=z-2.35f+j*2.35f;
-                    m.Box(-11.71f,5.6f,c,.26f,5.8f,2.19f,graphite);
-                    m.Box(-11.54f,5.6f,c,.08f,5.48f,1.96f,Paint((i+j)%3==0?0xA8CFD4:0xC6DCD6,Window));
-                    for(int l=1;l<5;l++)m.Box(-11.47f,2.85f+l*1.1f,c,.07f,.055f,2,iron);
-                    m.Box(-11.46f,5.6f,c,.08f,5.55f,.054f,iron);
-                    m.Box(-11.45f,2.75f,c,.42f,.16f,2.3f,stone);
-                }
                 float end=z-4;
-                // Keep the near wall open to the inspection camera.
-                {
-                    float x=-10.8f;
-                    m.Box(x,5,end,.46f,10,.21f,iron);
-                    m.Box(x+.3f,5,end,.11f,10,.5f,graphite);
-                    m.Box(x,.66f,end,.91f,1.56f,.92f,stone);
-                    for(int l=0;l<6;l++)m.Box(x+.47f,.2f+.21f*l,end,.03f,.21f,.8f,l%2==0?gold:dark);
-                    Bar(x,6.6f,end,x+2.25f,9,end,.21f,iron);
+                var origin=path.At(0);
+                for(int wall=0;wall<2;wall++){
+                    if(wall==1)m.Frame(new TrackPose(origin.Position+origin.Rotation*new Vector3(0,0,2*z),
+                        origin.Rotation*Quaternion.Euler(0,180,0)));
+                    m.Box(-12,5,z,.38f,11,8,brick);
+                    m.Box(-11.72f,1,z,.22f,2.4f,8,blue);
+                    m.Box(-11.56f,2.1f,z,.12f,.1f,8,ivory);
+                    for(int j=0;j<3;j++){
+                        float c=z-2.35f+j*2.35f;
+                        m.Box(-11.71f,5.6f,c,.26f,5.8f,2.19f,graphite);
+                        m.Box(-11.54f,5.6f,c,.08f,5.48f,1.96f,Paint((i+j)%3==0?0xA8CFD4:0xC6DCD6,Window));
+                        for(int l=1;l<5;l++)m.Box(-11.47f,2.85f+l*1.1f,c,.07f,.055f,2,iron);
+                        m.Box(-11.46f,5.6f,c,.08f,5.55f,.054f,iron);
+                        m.Box(-11.45f,2.75f,c,.42f,.16f,2.3f,stone);
+                    }
+                    {
+                        float x=-10.8f;
+                        m.Box(x,5,end,.46f,10,.21f,iron);
+                        m.Box(x+.3f,5,end,.11f,10,.5f,graphite);
+                        m.Box(x,.66f,end,.91f,1.56f,.92f,stone);
+                        for(int l=0;l<6;l++)m.Box(x+.47f,.2f+.21f*l,end,.03f,.21f,.8f,l%2==0?gold:dark);
+                        Bar(x,6.6f,end,x+2.25f,9,end,.21f,iron);
+                    }
                 }
+                m.Frame(origin);
                 m.Box(2,9.3f,end,26,.24f,.27f,graphite);
                 for(int j=-5;j<7;j++){
                     float x=j*2;
@@ -79,8 +86,7 @@ namespace RailSim {
                 }
                 m.Box(-10.2f,2.43f,z,.14f,.13f,8,Paint(0xAB4931));
                 m.Box(-10.2f,2.66f,z,.12f,.1f,8,ivory);
-                m.Box(-7,.04f,z,.065f,.13f,8,iron);
-                m.Box(-5.4f,.04f,z,.065f,.13f,8,iron);
+
             }
             var wall=path.At(0).Rotation*Quaternion.Euler(0,-90,0);
             for(int i=0;i<3;i++){
@@ -101,18 +107,21 @@ namespace RailSim {
                 m.Box(1,8.92f,z+.35f,24,.055f,.055f,gold);
                 m.Box(1,8.12f,z,24,.14f,1.04f,graphite);
                 m.Box(-5.8f,7.05f,z,1.53f,.52f,1.06f,iron);
-                for(int k=-1;k<=1;k+=2)Bar(-5.8f+k*.42f,6.84f,z,-5.8f+k*.14f,5.04f,z,.04f,dark);
-                m.Box(-5.8f,4.92f,z,.63f,.44f,.38f,gold);
-                Bar(-5.8f,4.72f,z,-5.8f,4.32f,z,.09f,dark);
-                Bar(-5.8f,4.32f,z,-5.54f,4.49f,z,.09f,dark);
+                for(int k=-1;k<=1;k+=2)Bar(-5.8f+k*.42f,6.84f,z,-5.8f+k*.14f,6.14f,z,.04f,dark);
+                m.Box(-5.8f,6.02f,z,.63f,.44f,.38f,gold);
+                Bar(-5.8f,5.82f,z,-5.8f,5.42f,z,.09f,dark);
+                Bar(-5.8f,5.42f,z,-5.54f,5.59f,z,.09f,dark);
             }
             // End doors and a high band of clerestory lights.
-            m.Box(1,5,-91,28,12,.45f,brick);
-            for(int i=-1;i<=1;i++){
-                float x=i*7;
-                m.Box(x,3.54f,-90.69f,6.5f,7.5f,.34f,graphite);
-                for(int j=0;j<18;j++)m.Box(x,j*.4f,-90.47f,6.15f,.37f,.14f,j==9||j==10?glow:blue);
-                m.Box(x,8.9f,-90.55f,6.2f,1.88f,.11f,glow);
+            foreach(float end in new[]{-155f,34f}){
+                float facing=end<0?1:-1;
+                m.Box(0,5,end,26,12,.45f,brick);
+                for(int i=-1;i<=1;i++){
+                    float x=i*7;
+                    m.Box(x,3.54f,end+facing*.31f,6.5f,7.5f,.34f,graphite);
+                    for(int j=0;j<18;j++)m.Box(x,j*.4f,end+facing*.53f,6.15f,.37f,.14f,j==9||j==10?glow:blue);
+                    m.Box(x,8.9f,end+facing*.45f,6.2f,1.88f,.11f,glow);
+                }
             }
             var part=m.Flush(root,"Цех • крановые пути и остекление",corridor,false);
             return part.GetComponent<MeshFilter>().sharedMesh;
