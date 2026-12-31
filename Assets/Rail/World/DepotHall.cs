@@ -36,7 +36,7 @@ namespace RailSim {
             for(int i=-11;i<=3;i++){
                 float z=i*8;
                 m.Box(-12,5,z,.38f,11,8,brick);
-                m.Box(-11.72f,1,z,.22f,2.4f,blue);
+                m.Box(-11.72f,1,z,.22f,2.4f,8,blue);
                 m.Box(-11.56f,2.1f,z,.12f,.1f,8,ivory);
                 for(int j=0;j<3;j++){
                     float c=z-2.35f+j*2.35f;
