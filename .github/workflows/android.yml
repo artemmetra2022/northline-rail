@@ -2,7 +2,7 @@ name: Northline Android
 on:
   workflow_dispatch:
   push:
-    branches: [build/grass-6b7e74a]
+    branches: [build/android-thermal-fc9aa6f]
 permissions:
   contents: read
 concurrency:
