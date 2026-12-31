@@ -439,15 +439,13 @@ namespace RailSim
                     patch.root.SetPositionAndRotation(patch.position,rotation);
                     // Bound every rotated layer, including the extra 22% blade height.
                     var e=patchExtent67;
-                    var x=rotation*Vector3.right*e.x;
-                    var y=rotation*Vector3.up*(e.y*1.22f);
-                    var z=rotation*Vector3.forward*(e.z*Mathf.Abs(stretch));
-                    patch.box67=new Bounds(patch.position,Vector3.zero);
-                    patch.box67.Encapsulate(patch.position+x+y+z);
-                    patch.box67.Encapsulate(patch.position+x+y-z);
-                    patch.box67.Encapsulate(patch.position+x-y+z);
-                    patch.box67.Encapsulate(patch.position+x-y-z);
-                    var half=Vector3.Max(patch.box67.max-patch.position,patch.position-patch.box67.min);
+                    var axisX=rotation*Vector3.right*e.x;
+                    var axisY=rotation*Vector3.up*(e.y*1.22f);
+                    var axisZ=rotation*Vector3.forward*(e.z*Mathf.Abs(stretch));
+                    var half=new Vector3(
+                        Mathf.Abs(axisX.x)+Mathf.Abs(axisY.x)+Mathf.Abs(axisZ.x),
+                        Mathf.Abs(axisX.y)+Mathf.Abs(axisY.y)+Mathf.Abs(axisZ.y),
+                        Mathf.Abs(axisX.z)+Mathf.Abs(axisY.z)+Mathf.Abs(axisZ.z));
                     patch.box67=new Bounds(patch.position,2*(half+Vector3.one*5f));
                 }
             }
