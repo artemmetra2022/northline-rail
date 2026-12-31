@@ -1,4 +1,6 @@
 using System.IO;
+using System.Collections.Generic;
+using System.Threading.Tasks;
 using System.IO.Compression;
 using UnityEngine;
 using static RailSim.SceneryMesh;
@@ -7,16 +9,75 @@ namespace RailSim
 {
     public sealed partial class RailWorld
     {
-        void Station45(SceneryMesh m,bool spur)
+        // The packet belongs to this world. No scene object ever crosses onto the worker.
+        sealed class StationData67 {
+            internal Vector3[] points;
+            internal Color32[] colors;
+            internal int[] triangles;
+        }
+        sealed class StationJob67 {
+            internal ResourceRequest request;
+            internal Task<StationData67> decode;
+            internal IEnumerator<int> steps;
+            internal GameObject root;
+            internal bool ready;
+        }
+        readonly StationJob67[] stations67={new StationJob67(),new StationJob67()};
+        internal int stationStage67;
+
+        void PrepareStation67(bool spur,bool immediate){
+            var job=stations67[spur?1:0];
+            if(job.ready)return;
+            string key=spur?"Kamenka45":"Grove45";
+            lastChunk65=spur?7450:6950;
+            if(job.decode==null && job.steps==null){
+                if(job.request==null && !immediate){
+                    job.request=Resources.LoadAsync<TextAsset>(key);
+                    stationStage67=1;
+                    return;
+                }
+                if(!immediate && !job.request.isDone)return;
+                var asset=job.request!=null && job.request.isDone ?
+                    job.request.asset as TextAsset : Resources.Load<TextAsset>(key);
+                if(!asset)throw new FileNotFoundException(key);
+                var bytes=asset.bytes;
+                job.request=null;
+                job.decode=Task.Run(()=>Decode67(bytes,key));
+                stationStage67=2;
+                if(!immediate)return;
+            }
+            if(job.steps==null){
+                if(!immediate && !job.decode.IsCompleted)return;
+                // Only an immediate spawn/teleport can require waiting for a worker.
+                var data=job.decode.GetAwaiter().GetResult();
+                job.decode=null;
+                job.steps=Station45(new SceneryMesh(meshes),spur,data,job);
+            }
+            do{
+                if(!job.steps.MoveNext()){
+                    job.steps.Dispose();job.steps=null;job.ready=true;stationStage67=6;
+                    break;
+                }
+                stationStage67=job.steps.Current;
+            }while(immediate);
+        }
+
+        IEnumerator<int> Station45(SceneryMesh m,bool spur,StationData67 data,StationJob67 job)
         {
             int stop=spur?Junction45.Kamenka:Junction45.Grove;
             RailRoute line=spur?spur45:grove45;
             string name=spur?Junction45.KamenkaName:Junction45.GroveName;
-            var group=Area(name,stop-90,205);
+            job.root=new GameObject(name);
+            job.root.SetActive(false);
+            var group=job.root.transform;
+            group.SetParent(network45,false);
             var pose=line.At(spur?stop-80:Junction45.GroveCentre);
-            Model45(group,pose,spur?"Kamenka45":"Grove45");
+            Model45(group,pose,spur?"Kamenka45":"Grove45",data);
+            data=null;
+            yield return 3;
             if(spur){
-                Hall49(m,group,pose);
+                foreach(int step in Hall49(m,group,pose))yield return step;
+                yield return 4;
                 KamenkaPlatform45(m,line.At(stop));
             }
             var enamel=Paint(0x1C4663,Steel);
@@ -39,6 +100,7 @@ namespace RailSim
             EndOfRoad(line);
             if(!spur)EndOfRoad(west45);
             m.Flush(group,"Платформа, освещение и указатели",corridor);
+            yield return 5;
             SignalOptics34.Build(m,group,line.At(stop+60),corridor,signalPalette,meshes,5.45f,4.25f,false,Aspect.Stop).Set(Aspect.Stop);
         }
 
@@ -71,10 +133,9 @@ namespace RailSim
 
         // Baked from the two supplied GLBs. Little endian gzip: vertex count,
         // index count, packed XYZ (1 or 2 mm,mm,cm) and RGB+surface, then uint16 indices.
-        void Model45(Transform parent,TrackPose pose,string key){
-            var asset=Resources.Load<TextAsset>(key);
-            if(!asset)throw new FileNotFoundException(key);
-            using var input=new BinaryReader(new GZipStream(new MemoryStream(asset.bytes,false),CompressionMode.Decompress));
+        static StationData67 Decode67(byte[] bytes,string key){
+            using var input=new BinaryReader(new BufferedStream(
+                new GZipStream(new MemoryStream(bytes,false),CompressionMode.Decompress),32768));
             int n=input.ReadInt32(),count=input.ReadInt32();
             if(n<=0||n>65535||count<=0||count>600000||count%3!=0)throw new InvalidDataException(key);
             float lateral=key=="Grove45"?.002f:.001f;
@@ -93,12 +154,12 @@ namespace RailSim
             if(key=="Grove45"){
                 var angles=new float[n];
                 for(int i=0;i<n;i++)
-                    angles[i]=Mathf.Atan2(points[i].z,(float)Junction45.PlatformRadius+points[i].x);
+                    angles[i]=(float)System.Math.Atan2(points[i].z,(float)Junction45.PlatformRadius+points[i].x);
                 for(int i=0;i<count;i+=3){
                     int a=triangles[i],b=triangles[i+1],c=triangles[i+2];
-                    float span=Mathf.Max(angles[a],Mathf.Max(angles[b],angles[c]))
-                              -Mathf.Min(angles[a],Mathf.Min(angles[b],angles[c]));
-                    if(Mathf.Abs(span-.29f/87)>.000022f||points[a].y>1.07f)continue;
+                    float span=System.Math.Max(angles[a],System.Math.Max(angles[b],angles[c]))
+                              -System.Math.Min(angles[a],System.Math.Min(angles[b],angles[c]));
+                    if(System.Math.Abs(span-.29f/87)>.000022f||points[a].y>1.07f)continue;
                     triangles[i+1]=c;triangles[i+2]=b;
                 }
             }
@@ -107,15 +168,19 @@ namespace RailSim
             if(key=="Kamenka45"){
                 int kept=0;
                 for(int i=0;i<count;i+=3){
-                    if(Mathf.Max(points[triangles[i]].y,Mathf.Max(points[triangles[i+1]].y,points[triangles[i+2]].y))<7.57f)continue;
+                    if(System.Math.Max(points[triangles[i]].y,System.Math.Max(points[triangles[i+1]].y,points[triangles[i+2]].y))<7.57f)continue;
                     for(int j=0;j<3;j++)triangles[kept++]=triangles[i+j];
                 }
                 System.Array.Resize(ref triangles,kept);
             }
+            return new StationData67{points=points,colors=colors,triangles=triangles};
+        }
+        void Model45(Transform parent,TrackPose pose,string key,StationData67 data){
+            var points=data.points;var colors=data.colors;var triangles=data.triangles;
             var part=new GameObject(key,typeof(MeshFilter),typeof(MeshRenderer));
             part.transform.SetParent(parent,false);part.transform.SetPositionAndRotation(pose.Position,pose.Rotation);
             var mesh=new Mesh{name=key,vertices=points,colors32=colors,triangles=triangles};
-            meshes.Add(mesh);mesh.RecalculateNormals();mesh.RecalculateBounds();mesh.UploadMeshData(true);
+            meshes.Add(mesh);mesh.RecalculateNormals();mesh.UploadMeshData(true);
             part.GetComponent<MeshFilter>().sharedMesh=mesh;
             part.GetComponent<MeshRenderer>().sharedMaterial=corridor;
         }

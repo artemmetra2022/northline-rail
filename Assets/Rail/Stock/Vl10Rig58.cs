@@ -24,7 +24,7 @@ namespace RailSim {
             internal WetPane39 pane;
             internal Vector3 contact;
             internal TextMesh readout62;
-            internal int display62=-1;
+            internal int display62=-1,switches67=-1;
             internal bool live;
         }
         readonly Dictionary<int,Part> kit=new Dictionary<int,Part>();
@@ -192,7 +192,11 @@ namespace RailSim {
         }
         static void Show(Transform t,bool on){if(t.gameObject.activeSelf!=on)t.gameObject.SetActive(on);}
         readonly MaterialPropertyBlock block=new MaterialPropertyBlock();
+        readonly Dictionary<Transform,float> lamps67=new Dictionary<Transform,float>(8);
         void Glow(Transform t,float amount,bool redLamp){
+            // Lamp colour is fixed per emitter, including the rear section.
+            if(lamps67.TryGetValue(t,out float previous) && previous==amount)return;
+            lamps67[t]=amount;
             block.SetFloat("_Lamp",amount);block.SetColor("_Tint",redLamp?Color.red:Color.white);
             t.GetComponent<Renderer>().SetPropertyBlock(block);
         }

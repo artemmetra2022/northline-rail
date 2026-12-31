@@ -25,8 +25,9 @@ half NLLamp(float3 p,half3 n,float4 light)
 }
 half NLCone(float3 p,half3 n,float3 origin,float3 direction,half strength)
 {
+ [branch] if(strength==0)return 0;
  float3 d=p-origin;float forward=dot(d,direction);
- [branch] if(strength==0 || forward<=0 || forward>=156)return 0;
+ [branch] if(forward<=0 || forward>=156)return 0;
  float d2=dot(d,d);float side2=max(0,d2-forward*forward);
  half edge=saturate(1-side2/max(1.0,forward*forward*.1056));
  half reach=saturate((156-forward)/55)*saturate(forward*.7);
@@ -37,13 +38,13 @@ half NLCone(float3 p,half3 n,float3 origin,float3 direction,half strength)
 half NLHead(float3 p,half3 n)
 {
  half v=NLCone(p,n,_NLHeadOrigin.xyz,_NLHeadDir.xyz,_NLWet.z);
- if(_NLOppOrigin.w>.5h)v+=NLCone(p,n,_NLOppOrigin.xyz,_NLOppDir.xyz,.20h+1.15h*_NLAtmo.z+.26h*_NLAtmo.y);
+ [branch] if(_NLOppOrigin.w>.5h)v+=NLCone(p,n,_NLOppOrigin.xyz,_NLOppDir.xyz,.20h+1.15h*_NLAtmo.z+.26h*_NLAtmo.y);
  return v;
 }
 half3 NLExtra(float3 p,half3 n)
 {
  half3 a=half3(1,.83,.57)*NLHead(p,n);
- if(_NLWet.y>.001h)
+ [branch] if(_NLWet.y>.001h)
    a+=half3(1,.70,.41)*_NLWet.y*1.28h*(NLLamp(p,n,_NLStationLamp0)+NLLamp(p,n,_NLStationLamp1)+NLLamp(p,n,_NLStationLamp2));
  return a;
 }

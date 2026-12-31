@@ -87,6 +87,13 @@ namespace RailSim
             probe.transform.position = new Vector3(-4, 4, 24);
         }
 
+        bool lightAA67;
+        internal int Samples67=>pipeline?pipeline.msaaSampleCount:0;
+        internal void ThermalAA67(bool light){
+            if(light==lightAA67)return;
+            lightAA67=light;
+            if(budgetReady && pipeline && lastQuality)pipeline.msaaSampleCount=light?2:4;
+        }
         internal float BaseScale59 {get; private set;}=1f;
         internal void Probe57(int effect){
             cameraData.renderShadows=effect!=3;
@@ -104,7 +111,7 @@ namespace RailSim
             sun.shadows=pressure>=2?LightShadows.Hard:LightShadows.Soft;
             if(budgetReady && lastQuality==ultra)return;
             budgetReady=true;shadowTime=Time.unscaledTime;lastQuality=ultra;weatherSet=false;probeDirty=true;
-            pipeline.msaaSampleCount = ultra ? 4 : 2;
+            pipeline.msaaSampleCount = ultra && !lightAA67 ? 4 : 2;
             pipeline.mainLightShadowmapResolution = ultra ? 2048 : 1024;
             pipeline.shadowDistance = shadowTarget;
             pipeline.shadowCascadeCount = ultra ? 2 : 1;

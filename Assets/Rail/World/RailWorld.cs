@@ -355,7 +355,7 @@ namespace RailSim
         public void UpdateView(float metres, bool ultra, bool redSignal)
         {
             double start65=Time.realtimeSinceStartupAsDouble;
-            streamed65=rebuilt65=reused65=0;lastChunk65=-1;
+            stationStage67=streamed65=rebuilt65=reused65=0;lastChunk65=-1;
             int priorCount=extraChunks.Count;StreamExtra(metres,ultra);Stream45(metres,ultra);
             bool initial = float.IsNegativeInfinity(lastView);
             if (initial || lastRed != redSignal)

@@ -56,16 +56,16 @@ Shader "Custom/GrassWindURP"
                     // stem stays rooted in place as the other tiers fill in.
                     float gap = reach * (1.0 - 0.12 * variation) - d;
                     fade = smoothstep(0.0, max(14.0, reach * (0.39 + variation * 0.12)), gap);
-                    float3 local = i.pos.xyz;
-                    local.y *= _NLGrassRanges.w * fade;
-                    ws = TransformObjectToWorld(local);
+                    // Only local Y changes. Preserve tilt and nonuniform parent scales.
+                    float deltaY=i.pos.y*(_NLGrassRanges.w*fade-1.0);
+                    ws+=mul((float3x3)GetObjectToWorldMatrix(),float3(0,deltaY,0));
                 }
                 ws.y -= 0.35 * (1.0 - smoothstep(0.0, 0.2, fade));
                 float crush=saturate(_NLSeason.x*.32+_NLSeason.y*.17+_NLSnowCover*(1.14-.21*variation));
                 ws.y -= i.uv.x*i.uv.y*fade*crush;
                 fade*=1-crush;
                 // A rooted or fully faded vertex has exactly zero bend.
-                if (i.uv.y != 0 && fade > 0) ws = ApplyWind(ws, float2(i.uv.x * fade, i.uv.y));
+                [branch] if (i.uv.y != 0 && fade > 0) ws = ApplyWind(ws, float2(i.uv.x * fade, i.uv.y));
                 o.world = ws;
                 o.pos = TransformWorldToHClip(ws);
                 o.uv = i.uv;
@@ -75,7 +75,14 @@ Shader "Custom/GrassWindURP"
 
             half4 frag(V i) : SV_Target
             {
-                Light l = GetMainLight(TransformWorldToShadowCoord(i.world));
+                Light l=GetMainLight();
+                #if defined(_MAIN_LIGHT_SHADOWS) || defined(_MAIN_LIGHT_SHADOWS_CASCADE)
+                // Outside the shadow atlas URP returns full light. Avoid the texture
+                // fetches (including soft filtering) for the out-of-range cascade.
+                float4 nlShadow67=TransformWorldToShadowCoord(i.world);
+                [branch] if(nlShadow67.z>0.0 && nlShadow67.z<1.0)
+                    l.shadowAttenuation=MainLightRealtimeShadow(nlShadow67);
+                #endif
                 half3 light = l.color * l.shadowAttenuation * saturate(l.direction.y * 0.7 + 0.3) + SampleSH(float3(0, 1, 0));
                 half3 blade=lerp(_RootColor.rgb,_TipColor.rgb,i.uv.y);
                 blade=lerp(blade,lerp(half3(.047,.11,.015),half3(.39,.61,.104),i.uv.y),_NLSeason.x*.72);

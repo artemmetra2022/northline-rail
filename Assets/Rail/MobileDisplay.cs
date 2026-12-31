@@ -14,10 +14,10 @@ namespace RailSim
         bool foreground=true,disposed;
         MobileDisplayState34 state=new MobileDisplayState34(60,DisplayRequestStatus34.Unavailable);
         public MobileDisplayState34 State=>Volatile.Read(ref state);
-        public void Apply(int cap)
+        public void Apply(int cap,int unityFps=0)
         {
             if(disposed)return;
-            target=RenderBudget.ValidRate(cap);Application.targetFrameRate=target;
+            target=RenderBudget.ValidRate(cap);Application.targetFrameRate=unityFps>0?unityFps:target;
 
 #if UNITY_ANDROID && !UNITY_EDITOR
             nextPoll=0;

@@ -59,7 +59,7 @@ namespace RailSim
                 Label(p,hint,15,y+50,530,38,16,Muted,false,Center);
             }
             Choice(HeatControl64.Off,74,"Выключен","В рейсе действует выбранный лимит FPS.");
-            Choice(HeatControl64.Balanced,167,"Сбалансированный","До 90 FPS при нагреве Android или АКБ от 40 °C.");
+            Choice(HeatControl64.Balanced,167,"Сбалансированный","39 °C — MSAA ×2, 40 °C — запрос 90 Гц, если доступно.");
             Choice(HeatControl64.Saving,260,"Энергосбережение","До 60 FPS без изменения качества графики.");
             Label(p,"При критическом нагреве оба активных режима дают до 30 FPS.\nМеню работает до 30 FPS, пауза до 10 FPS.",12,355,536,60,15,Muted,false,Center);
             Key(p,game.Eco63?"Эко-графика включена":"Эко-графика выключена",22,429,516,48,

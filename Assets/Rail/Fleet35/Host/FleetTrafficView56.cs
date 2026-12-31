@@ -150,12 +150,20 @@ namespace RailSim
                 }
             }
         }
-        void PresentTraffic56(Vector3 eye, bool ultra, float interpolation)
+        readonly Plane[] visualPlanes67=new Plane[6];
+        void CameraVisuals67(Vector3 pos,bool ultra,float interpolation,float metres){
+            bool single=eye && eye.isActiveAndEnabled && Camera.allCamerasCount==1 &&
+                !eye.stereoEnabled && !eye.orthographic;
+            if(single)GeometryUtility.CalculateFrustumPlanes(eye,visualPlanes67);
+            if(!Run.Ed && coaches!=null && (Run.Built || !IsFreight))
+                foreach(var coach in coaches)coach?.Roll67(metres,single?visualPlanes67:null);
+            PresentTraffic56(pos,ultra,interpolation,single);
+        }
+        void PresentTraffic56(Vector3 eye, bool ultra, float interpolation,bool singleCamera)
         {
             var traffic = Run.CorridorTraffic;
             if (traffic == null) return;
-            bool singleCamera = Camera.allCamerasCount == 1;
-            var forward = this.eye.transform.forward;
+
             for (int i = 0; i < traffic.Count; i++)
             {
                 var state = traffic.Train(i);
@@ -166,12 +174,14 @@ namespace RailSim
                 // Cull with the entire consist bound. Retain renderers in a small
                 // pool and leave per-car mesh/LOD policy with the original model.
                 float reach = (ultra ? 900f : 560f) + Mathf.Abs(head-tail) * .5f;
-                var offset=rail.At((head+tail)*.5f).Position-eye;
-                // Keep nearby shadow casters and the full tail, including the 7.2 m siding.
-                // Skip only trains well behind the camera. Dispatch continues in FixedUpdate.
-                float behind=Mathf.Abs(head-tail)*.5f+245f;
+                var middle=rail.At((head+tail)*.5f).Position;
+                var offset=middle-eye;
+                // Physical arc length bounds curved consists. Keep a margin for siding
+                // offset, interpolation, headlights (156 m) and offscreen shadows.
+                float radius=Mathf.Max(Mathf.Abs(head-tail),traffic.Length(i)*.001f)*.5f+245f;
                 trafficWanted56[i]=world.VisibleTraffic61(head,tail)&&offset.sqrMagnitude<reach*reach &&
-                    (!singleCamera||Vector3.Dot(offset,forward)>-behind);
+                    (!singleCamera||GeometryUtility.TestPlanesAABB(visualPlanes67,
+                        new Bounds(middle,Vector3.one*(2*radius))));
             }
             foreach (var visual in trafficVisuals56)
                 if (visual != null && visual.Service >= 0 && !trafficWanted56[visual.Service]) visual.Hide();

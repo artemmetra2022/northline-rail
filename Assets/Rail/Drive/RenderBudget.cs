@@ -7,12 +7,13 @@ namespace RailSim
         public int Mode {get; private set;}
         int limit=120;
         public bool BatteryWarm {get;private set;}
+        public bool LightAA {get;private set;}
         double batteryCool=-1,lastBattery=-1;
         double coolStart=-1, lastSample=-1;
         public void Select(int mode)
         {
             Mode=mode==Balanced || mode==Saving ? mode : Off;
-            limit=120;BatteryWarm=false;
+            limit=120;BatteryWarm=LightAA=false;
             BreakSamples();
         }
         public void BreakSamples(){lastBattery=batteryCool=coolStart=lastSample=-1;}
@@ -22,11 +23,12 @@ namespace RailSim
             if(lastBattery<0 || now<lastBattery || now-lastBattery>6)batteryCool=-1;
             lastBattery=now;
             if(Mode==Balanced){
+                if(battery>=390 && battery<=1000)LightAA=true;
                 if(battery>=400 && battery<=1000)BatteryWarm=true;
-                if(!BatteryWarm || battery>380 || battery< -400)batteryCool=-1;
+                if(!LightAA || battery>380 || battery< -400)batteryCool=-1;
                 else {
                     if(batteryCool<0)batteryCool=now;
-                    if(now-batteryCool>=45){BatteryWarm=false;batteryCool=-1;}
+                    if(now-batteryCool>=45){BatteryWarm=LightAA=false;batteryCool=-1;}
                 }
             }
             // Missing reports and time in the background are not evidence of cooling.
@@ -48,6 +50,15 @@ namespace RailSim
             if(eco || Mode==Saving)cap=System.Math.Min(cap,60);
             if(Mode==Balanced || eco || Mode==Saving)cap=System.Math.Min(cap,limit);
             return cap;
+        }
+        // Drive is the window vote. Android may retain 120 Hz indefinitely.
+        // Never soften an explicit user cap, Eco or an OS thermal limit.
+        public int UnityCap(int selected,bool eco,double activeHz)
+        {
+            int vote=Drive(selected,eco);
+            if(vote==90 && selected==120 && BatteryWarm && limit==120 &&
+               !(activeHz>=89 && activeHz<=91))return 120;
+            return vote;
         }
         public static int Presentation(int drive,bool driving,bool paused,bool background)
         {

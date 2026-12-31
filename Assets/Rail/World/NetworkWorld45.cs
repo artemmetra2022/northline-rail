@@ -90,6 +90,18 @@ namespace RailSim
                 float dist=Mathf.Abs(Focus39(s)-d-50);
                 if(dist<nearest){nearest=dist;next=d;}
             }
+            // Stage stations while still 500+ m outside the normal streaming radius.
+            // Reserve immediate work for the train and camera after a teleport.
+            if(streamed65==0 && (next==0 || nearest>420)){
+                for(int i=0;i<2;i++){
+                    if(stations67[i].ready)continue;
+                    float gap=Mathf.Abs(Focus39(s)-(i==0?7000:7500));
+                    if(gap>radius+700)continue;
+                    PrepareStation67(i==1,false);
+                    if(stationStage67!=0){streamed65++;return;}
+                    lastChunk65=-1;
+                }
+            }
             if(next!=0 && (streamed65==0 || nearest<420)){
                 bool far=Mathf.Abs(Focus39(s)-next-50)>320;
                 float farClip=(ultra?1430f:810f)*ViewSettings39.Scale;
@@ -160,8 +172,11 @@ namespace RailSim
                     bool branch61=side==1;Remember61(detail,d,false,x=>TrackVerge29.Section(x,route,d,null,null,branch61));
                     areas.Add((detail.gameObject,d+50,-1));
                 }
-                if(d==6950)Station45(m,false);
-                if(d==7450)Station45(m,true);
+                if(d==6950 || d==7450){
+                    bool spur=d==7450;
+                    PrepareStation67(spur,true);
+                    areas.Add((stations67[spur?1:0].root,(spur?Junction45.Kamenka:Junction45.Grove)-90,205));
+                }
                 loaded45.Add(d);lastView=float.NegativeInfinity;
             }finally{extraBuilder.lowWire61=false;buildParent=null;}
         }

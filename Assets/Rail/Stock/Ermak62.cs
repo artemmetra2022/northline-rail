@@ -72,13 +72,19 @@ namespace RailSim {
             p[26].localRotation=Quaternion.Euler(0,24-19*run.EdStep,0);
             p[27].localRotation=Quaternion.Euler(-20+56*run.Power,0,0);
             p[28].localRotation=Quaternion.Euler(28*VlDirection38.Local(rear,run.Direction),0,0);
-            p[64].localRotation=Quaternion.Euler((rear?run.PantographBCommand:run.PantographACommand)?-27:27,0,0);
-            p[65].localRotation=Quaternion.Euler((rear?run.PantographACommand:run.PantographBCommand)?-27:27,0,0);
-            p[59].localRotation=Quaternion.Euler(lights?-24:24,0,0);
-            p[60].localRotation=Quaternion.Euler(dome?-24:24,0,0);
-            p[62].localRotation=Quaternion.Euler(run.EdBreaker?-27:27,0,0);
-            p[57].localRotation=Quaternion.Euler(run.EdCompressor?-27:27,0,0);
-            p[69].localRotation=Quaternion.Euler(0,0,run.Emergency?52:0);
+            int switches=(run.PantographACommand?1:0)|(run.PantographBCommand?2:0)|
+                (lights?4:0)|(dome?8:0)|(run.EdBreaker?16:0)|(run.EdCompressor?32:0)|
+                (run.Emergency?64:0)|(rear?128:0);
+            if(switches!=u.switches67){
+                u.switches67=switches;
+                p[64].localRotation=Quaternion.Euler((rear?run.PantographBCommand:run.PantographACommand)?-27:27,0,0);
+                p[65].localRotation=Quaternion.Euler((rear?run.PantographACommand:run.PantographBCommand)?-27:27,0,0);
+                p[59].localRotation=Quaternion.Euler(lights?-24:24,0,0);
+                p[60].localRotation=Quaternion.Euler(dome?-24:24,0,0);
+                p[62].localRotation=Quaternion.Euler(run.EdBreaker?-27:27,0,0);
+                p[57].localRotation=Quaternion.Euler(run.EdCompressor?-27:27,0,0);
+                p[69].localRotation=Quaternion.Euler(0,0,run.Emergency?52:0);
+            }
             float cyl=Mathf.Max(run.BrakeCylinder,run.AuxCylinder38);
             p[49].localRotation=Quaternion.Euler(0,0,110-245*run.Air);
             p[50].localRotation=Quaternion.Euler(0,0,110-245*cyl);

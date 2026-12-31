@@ -381,7 +381,7 @@ namespace RailSim
                 unit301.Present(rail,s,r,door,pos,ultra,cabin&&!Walk.Active&&!Rider.Active,Owner.Conditions.CabOn,!Owner.Conditions.HeadOff,Safety,Page==FleetPage35.Driving&&Owner.Sound);
             }else{
                 old.Place(s,a,JourneyId.Meet707);old.ShowLoco(!cabin);old.UpdateDetail(pos,Owner.Ultra,Owner.RenderPressure);
-                if(!r.Built)for(int i=0;i<coaches.Length;i++)coaches[i].Present(mainPath,spacing.Centre(s,i),s,pos,ultra,door);
+                if(!r.Built)for(int i=0;i<coaches.Length;i++)coaches[i].Present(mainPath,spacing.Centre(s,i),s,pos,ultra,door,true);
             }
             if(r.Built&&!r.Ed)Present41(s,pos,ultra,door);
             double ai57=NorthLine.Clock57;NorthLine.stock57=ai57-begin57;
@@ -392,7 +392,7 @@ namespace RailSim
                 if(!westRoot.gameObject.activeSelf)westRoot.gameObject.SetActive(true);
                 float ch=Mathf.Lerp(prevOpp,r.OpposingChain,t);opposing.Present(westPath,-MeetPlan.Arc(ch),Mathf.Lerp(prevOppDist,r.OpposingDistance,t),pos,ultra,1,0);opposing.Headlights(true,false);
             }else if(westRoot&&westRoot.gameObject.activeSelf)westRoot.gameObject.SetActive(false);
-            PresentTraffic56(pos,ultra,t);
+
             double path57=NorthLine.Clock57;NorthLine.traffic57=path57-ai57;
             if(Rider.Active)Rider.Step(Page==FleetPage35.Driving);
             world.Follow61(s,ConsistLength,r.Return39,!cabin||Walk.Active||Rider.Active||Mathf.Abs(yaw)>70||Rear38&&!r.Return39);
@@ -407,7 +407,11 @@ namespace RailSim
             if(cabin||Rider.Active)
                 motion48.Apply(eye,rail,Rider.Active?world.CameraFocus39:s,r.Speed,Rear38||r.Return39,Focus38||FocusR4,
                     Page==FleetPage35.Driving,r.Network,r.Network&&!r.Diverging,true,Rider.Active);
-            pos=eye.transform.position;StationPresentation37(s,pos,ultra,t);world.StationTime37(r.Elapsed,pos,ultra);
+            pos=eye.transform.position;
+            double visuals67=NorthLine.Clock57;
+            CameraVisuals67(pos,ultra,t,s);
+            NorthLine.traffic57+=NorthLine.Clock57-visuals67;
+            StationPresentation37(s,pos,ultra,t);world.StationTime37(r.Elapsed,pos,ultra);
             float windSpeed = Page==FleetPage35.Driving ? r.Kmh : 0f;
             if (IsFreight)
             {

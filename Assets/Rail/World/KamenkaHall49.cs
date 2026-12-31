@@ -7,7 +7,7 @@ namespace RailSim
     {
         // A new street and platform elevation around the roof of the original
         // surveyed building. Lengths below are in metres in its tangent frame.
-        void Hall49(SceneryMesh m,Transform group,TrackPose station){
+        System.Collections.Generic.IEnumerable<int> Hall49(SceneryMesh m,Transform group,TrackPose station){
             m.Frame(station);
             var brick=Paint(0xAE5B40,42);var darkBrick=Paint(0x884530,42);
             var limestone=Paint(0xE2D6B9,Stone);var granite=Paint(0x756F68,43);
@@ -74,6 +74,8 @@ namespace RailSim
                     m.Box(21.3f,10.93f,chimney+vent*.44f,.56f,.038f,.36f,iron);
             }
             m.Box(19.52f,10.12f,0,.26f,.17f,61.96f,iron);
+            m.Flush(group,"Каменка • основание и крыша",corridor);
+            yield return 4;
             for(int j=-9;j<=9;j++){
                 float z=j*3.2f;
                 bool entrance=j==0||j==5||j==-5;
@@ -93,6 +95,8 @@ namespace RailSim
                     m.Box(8.17f,1.82f+.179f*k,z,.43f,.154f,.51f,limestone);
                 m.Box(8.11f,7.26f,z,.55f,.29f,.64f,limestone);
             }
+            m.Flush(group,"Каменка • фасад со стороны платформы",corridor);
+            yield return 4;
             // The city side and end elevations face away from the train.
             for(int side=-1;side<=1;side+=2){
                 m.Frame(new TrackPose(station.Position,station.Rotation*Quaternion.Euler(0,90*side,0)));
@@ -107,6 +111,8 @@ namespace RailSim
                 Opening49(-23.8f,j==0?2.39f:2.78f,j*3.2f,j,j==0);
                 Opening49(-23.8f,6.09f,j*3.2f,j+2,false);
             }
+            m.Flush(group,"Каменка • фасад со стороны города",corridor);
+            yield return 4;
             m.Frame(station);
             // Standing seams, fascia, cast columns, braces and rainwater pipes.
             m.Beam(m.Point(4.86f,4.69f),m.Point(8.4f,5.08f),62,.16f,slate);

@@ -64,7 +64,14 @@ Shader "RailSim/Flora29"
                 half4 rgba=SAMPLE_TEXTURE2D(_MainTex,sampler_MainTex,p.uv);
                 clip(rgba.a-.40h);
                 half3 n=normalize(p.normal)*IS_FRONT_VFACE(face,1,-1);
-                Light sun=GetMainLight(TransformWorldToShadowCoord(p.world));
+                Light sun=GetMainLight();
+                #if defined(_MAIN_LIGHT_SHADOWS) || defined(_MAIN_LIGHT_SHADOWS_CASCADE)
+                // Outside the shadow atlas URP returns full light. Avoid the texture
+                // fetches (including soft filtering) for the out-of-range cascade.
+                float4 nlShadow67=TransformWorldToShadowCoord(p.world);
+                [branch] if(nlShadow67.z>0.0 && nlShadow67.z<1.0)
+                    sun.shadowAttenuation=MainLightRealtimeShadow(nlShadow67);
+                #endif
                 half3 ambient=max(SampleSH(n),half3(.16,.18,.22)*(1-.52h*_NLAtmo.w-.92h*_NLAtmo.z));
                 half diffuse=.16h+.72h*saturate(dot(n,sun.direction));
                 half3 albedo=rgba.rgb*p.color.rgb*(1-.12h*_NLWet.x);
@@ -150,4 +157,3 @@ Shader "RailSim/Flora29"
         }
     }
 }
-

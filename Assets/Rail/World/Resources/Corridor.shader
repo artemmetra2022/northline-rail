@@ -314,13 +314,23 @@ Shader "RailSim/Corridor"
                         base=lerp(base,powder,cover);
                     }
                 }
-                Light sun = GetMainLight(TransformWorldToShadowCoord(p.world));
+                half3 lit=0;
+                // Deep in the bore the final blend uses only the local lamps.
+                [branch] if(shelter<1.0h){
+                Light sun=GetMainLight();
+                #if defined(_MAIN_LIGHT_SHADOWS) || defined(_MAIN_LIGHT_SHADOWS_CASCADE)
+                // Outside the shadow atlas URP returns full light. Avoid the texture
+                // fetches (including soft filtering) for the out-of-range cascade.
+                float4 nlShadow67=TransformWorldToShadowCoord(p.world);
+                [branch] if(nlShadow67.z>0.0 && nlShadow67.z<1.0)
+                    sun.shadowAttenuation=MainLightRealtimeShadow(nlShadow67);
+                #endif
                 half diffuse = saturate(dot(n,sun.direction));
                 half3 direct = sun.color * sun.shadowAttenuation;
                 half3 ambient=max(SampleSH(n),half3(.16,.18,.22)*(1-.52h*_NLAtmo.w-.92h*_NLAtmo.z));
                 half wet=(1-shelter)*max(_NLWet.x,melt)*(1-cover)*saturate((n.y-.12h)*1.3h)*smoothstep(.08h,.19h,kind)*(1-smoothstep(.78h,.94h,kind));
                 base*=1-.26h*wet;sparkle=max(sparkle,.44h*wet);
-                half3 lit = base * (ambient + diffuse * direct + NLExtra(p.world,n));
+                lit = base * (ambient + diffuse * direct + NLExtra(p.world,n));
                 if(kind>.886h && kind<.916h)lit+=half3(2.0h,1.43h,.70h)*_NLWet.y;
                 else if(kind>.814h && kind<.837h)lit+=half3(.69h,.40h,.16h)*_NLWet.y;
                 if(wet>.01h){
@@ -359,6 +369,7 @@ Shader "RailSim/Corridor"
                         half3 horizonLight = unity_FogColor.rgb * (.35h+.65h*saturate(n.y));
                         lit = lerp(lit,horizonLight,gloss*grazing*grazing*.40h);
                     }
+                }
                 }
                 if(shelter>0){
                     float chain=dot(p.world.xz,_NLTube49.xy)-_NLTube49.z;

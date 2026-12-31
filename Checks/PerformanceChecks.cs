@@ -132,10 +132,15 @@ namespace RailSim
             h.Select(HeatControl64.Balanced);
             h.Sample(2,0,399);C(h.Drive(120,false)==120,"keep high cadence");
             h.Sample(2,3,400);C(h.Drive(120,false)==90&&h.Drive(60,false)==60,"warm battery");
+            C(h.LightAA && h.UnityCap(120,false,120)==120,"120 Hz must not divide to 60");
+            C(h.UnityCap(120,false,0)==120 && h.UnityCap(120,false,89.9)==90,"wait for display confirmation");
+            C(h.UnityCap(90,false,120)==90 && h.UnityCap(120,true,120)==60,"manual and eco caps");
             h.Sample(2,6,380);h.Sample(2,9);
             for(int t=12;t<57;t+=3)h.Sample(2,t,380);
             C(h.BatteryWarm,"missing temperature interrupts recovery");
             h.Sample(2,57,380);C(h.Drive(120,false)==120,"battery recovered");
+            C(!h.LightAA,"restore MSAA after cooling");
+            h.Sample(3,58,410);C(h.UnityCap(120,false,120)==90,"honour severe status");
             h.Sample(4,60,410);C(h.Drive(120,false)==30,"critical wins");
             h.Select(HeatControl64.Off);h.Sample(2,63,410);
             C(h.Drive(120,false)==120,"battery opt out");

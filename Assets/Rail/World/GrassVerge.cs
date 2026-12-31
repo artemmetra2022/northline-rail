@@ -13,11 +13,7 @@ namespace RailSim
         readonly GameObject prefab;
         readonly Plane[] planes65=new Plane[6];
         Camera camera65;
-        float patchRadius65;
-        bool Outside65(Vector3 point){
-            for(int i=0;i<6;i++)if(planes65[i].GetDistanceToPoint(point)<-patchRadius65)return true;
-            return false;
-        }
+        Vector3 patchExtent67;
         readonly RailRoute route;
         float tallRange=-1,midXL,farXL,farRange,denseRange,extraWeight,fieldReach;
         static readonly int Ranges=Shader.PropertyToID("_NLGrassRanges");
@@ -31,6 +27,7 @@ namespace RailSim
             internal Transform root,near,fill,low,xl,mid,far;
             internal bool valid;
             internal Vector3 position;
+            internal Bounds box67;
             bool shown;
             int mask=63; // all six children in the generated Verge prefab start enabled
             float fillHeight=1;
@@ -78,7 +75,8 @@ namespace RailSim
             // Include the rotated duplicate, longitudinal stretch, wind and snow.
             foreach(var filter in prefab.GetComponentsInChildren<MeshFilter>(true)){
                 var bounds=filter.sharedMesh.bounds;
-                patchRadius65=Mathf.Max(patchRadius65,(bounds.center.magnitude+bounds.extents.magnitude)*2f+5f);
+                var c=bounds.center;
+                patchExtent67=Vector3.Max(patchExtent67,bounds.extents+new Vector3(Mathf.Abs(c.x),Mathf.Abs(c.y),Mathf.Abs(c.z)));
             }
             terrain.SetTexture("_GrassGround",ground.GetTexture("_BaseMap"));
         }
@@ -418,6 +416,18 @@ namespace RailSim
                     var rotation=route.At(d).Rotation*Quaternion.Euler(0,yaw,0);
                     patch.position=pos-Vector3.up*.025f;
                     patch.root.SetPositionAndRotation(patch.position,rotation);
+                    // Bound every rotated layer, including the extra 22% blade height.
+                    var e=patchExtent67;
+                    var x=rotation*Vector3.right*e.x;
+                    var y=rotation*Vector3.up*(e.y*1.22f);
+                    var z=rotation*Vector3.forward*(e.z*Mathf.Abs(stretch));
+                    patch.box67=new Bounds(patch.position,Vector3.zero);
+                    patch.box67.Encapsulate(patch.position+x+y+z);
+                    patch.box67.Encapsulate(patch.position+x+y-z);
+                    patch.box67.Encapsulate(patch.position+x-y+z);
+                    patch.box67.Encapsulate(patch.position+x-y-z);
+                    var half=Vector3.Max(patch.box67.max-patch.position,patch.position-patch.box67.min);
+                    patch.box67=new Bounds(patch.position,2*(half+Vector3.one*5f));
                 }
             }
             previous=centre;service=journey;previousNetwork=network;
@@ -447,7 +457,7 @@ namespace RailSim
             Shader.SetGlobalVector(Ranges,new Vector4(farRange,denseRange,tallRange,1+.22f*extraWeight));
             float reach=Mathf.Max(farRange,farXL)+12;
             if(!camera65||!camera65.isActiveAndEnabled)camera65=Camera.main;
-            bool cull65=patchRadius65>0 && camera65 && !camera65.stereoEnabled && Camera.allCamerasCount==1;
+            bool cull65=patchExtent67.sqrMagnitude>0 && camera65 && !camera65.stereoEnabled && Camera.allCamerasCount==1;
             if(cull65)GeometryUtility.CalculateFrustumPlanes(camera65,planes65);
             foreach(var p in patches){
                 if(p==null)continue;
@@ -460,7 +470,7 @@ namespace RailSim
                 if(sq>=reach*reach){p.Show(false);continue;}
                 // Reject only whole shadowless tiles beyond the padded frustum.
                 // Re-evaluate layers before drawing on the first frame back in view.
-                if(cull65 && Outside65(p.position)){p.Show(false);continue;}
+                if(cull65 && !GeometryUtility.TestPlanesAABB(planes65,p.box67)){p.Show(false);continue;}
                 float d=Mathf.Sqrt(sq);
                 if(back>100)d+=Mathf.SmoothStep(0,1,(back-100)/200)*105;
                 p.Show(d<reach);

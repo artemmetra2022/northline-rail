@@ -100,7 +100,17 @@ namespace RailSim
             // Plug first, slide only after the leaf is fully clear of the wall.
             return new Vector3(.230f*Ease(u/.26f),0,-1.12f*Ease((u-.26f)/.74f));
         }
-        internal void Present(Func<float,TrackPose> track,float centre,float rollMetres,Vector3 eye,bool ultra,float door01)
+        // Run after camera placement, so a camera cut restores the current absolute
+        // wheel angle in the first visible frame. Door and body poses stay live.
+        internal void Roll67(float rollMetres,Plane[] planes){
+            if(disposed || !root.activeSelf || lastRoll==rollMetres)return;
+            if(planes!=null && !GeometryUtility.TestPlanesAABB(planes,
+                new Bounds(Body.position,Vector3.one*34f)))return;
+            Quaternion spin=RollingStock.WheelSpin(rollMetres,WheelRadius);
+            for(int k=0;k<4;k++)nodes[4+k].localRotation=spin;
+            lastRoll=rollMetres;
+        }
+        internal void Present(Func<float,TrackPose> track,float centre,float rollMetres,Vector3 eye,bool ultra,float door01,bool cameraPass=false)
         {
             if(disposed)return;
             TrackPose f=track(centre+HalfBase),r=track(centre-HalfBase);
@@ -113,12 +123,8 @@ namespace RailSim
             bool visible=distance<(ultra?950f:680f);
             if(root.activeSelf!=visible)root.SetActive(visible);
             if(!visible)return;
-            // Use absolute travel so restoring visibility also restores the exact pose.
-            if(lastRoll!=rollMetres){
-                Quaternion spin=RollingStock.WheelSpin(rollMetres,WheelRadius);
-                for(int k=0;k<4;k++)nodes[4+k].localRotation=spin;
-                lastRoll=rollMetres;
-            }
+            // Standalone callers can still present immediately.
+            if(!cameraPass)Roll67(rollMetres,null);
             if(lastDoor!=door01){nodes[8].localPosition=LeafTravel(door01);lastDoor=door01;}
             bool interiorNow=distance<(ultra?180f:102f);
             if(detail<0 || interiorVisible!=interiorNow){

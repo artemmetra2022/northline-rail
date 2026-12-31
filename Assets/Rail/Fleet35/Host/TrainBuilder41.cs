@@ -66,7 +66,7 @@ namespace RailSim
                 }
             }
             for(int i=0;i<coaches.Length;i++)
-                coaches[i].Present(mainPath,spacing.Centre(s,coachSlots41[i]),s,pos,ultra,door);
+                coaches[i].Present(mainPath,spacing.Centre(s,coachSlots41[i]),s,pos,ultra,door,true);
             for(int i=0;i<cargo.Length;i++){
                 int k=cargoSlots41[i];
                 cargo[i].Present(mainPath,spacing.Centre(s,k),s,pos,ultra,Run.Formation.Car(k)=='C');

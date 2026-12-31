@@ -54,15 +54,15 @@ namespace RailSim
             nextHeat61=0;
             Energy61(Driving64);
         }
-        int ActiveCap61=>heat64.Drive(FrameCap,Eco63);
+        int WindowCap67=>heat64.Drive(FrameCap,Eco63);
+        int ActiveCap61=>heat64.UnityCap(FrameCap,Eco63,screenRequest34.State.ActiveHz);
         bool Paused64=>enabled?Page==ScreenMode.Paused:fleet35!=null&&fleet35.Page==FleetPage35.Pause;
         bool Driving64=>enabled?Page==ScreenMode.Running:fleet35!=null&&fleet35.Page==FleetPage35.Driving;
         void ApplyDisplay34(){
             int fps=HeatControl64.Presentation(ActiveCap61,Driving64,Paused64,Background64);
             // Vote for a supported 30 FPS cadence while Unity draws every third slot on pause.
-            requested61=Math.Max(30,fps);
-            screenRequest34.Apply(requested61);
-            Application.targetFrameRate=fps;
+            requested61=Math.Max(30,HeatControl64.Presentation(WindowCap67,Driving64,Paused64,Background64));
+            screenRequest34.Apply(requested61,fps);
         }
         internal void Energy61(bool driving){
             if(Background64)return;
@@ -75,7 +75,9 @@ namespace RailSim
             }
             int cap=ActiveCap61;
             int fps=HeatControl64.Presentation(cap,driving,Paused64,false);
-            if(requested61!=Math.Max(30,fps))ApplyDisplay34();
+            int window=Math.Max(30,HeatControl64.Presentation(WindowCap67,driving,Paused64,false));
+            if(requested61!=window)ApplyDisplay34();
+            if(sky)sky.ThermalAA67(heat64.LightAA);
             if(Application.targetFrameRate!=fps)Application.targetFrameRate=fps;
             if(configuredCap64!=cap)ResetPerformance();
         }
@@ -238,7 +240,7 @@ namespace RailSim
             public Sample57 sample;
             public double seconds,hz;
             public float position,scale,battery;
-            public int thermal,cap,pressure,temp,selected,control,focusChanges;
+            public int thermal,cap,pressure,temp,selected,control,focusChanges,window,aa;
             public bool warm;
             public bool? saving;
             public bool eco;
@@ -264,7 +266,7 @@ namespace RailSim
             var s=screenRequest34.State;
             if(ReferenceEquals(s,observed65))return;
             observed65=s;
-            if(s.ActiveHz<=0||s.Status==DisplayRequestStatus34.Pending || s.Target!=ActiveCap61)return;
+            if(s.ActiveHz<=0||s.Status==DisplayRequestStatus34.Pending || s.Target!=WindowCap67)return;
             if(s.Target==priorTarget65 && s.ModeId==priorMode65 && s.WindowModeId==priorWindow65 &&
                 s.ThermalStatus==priorHeat65 && Math.Abs(s.ActiveHz-priorHz65)<.5 &&
                 Math.Abs(s.WindowRate-priorRate65)<.5)return;
@@ -284,7 +286,7 @@ namespace RailSim
             internal float metres;
             internal string train,lens;
             internal double stream,cpu,gpu,hz;
-            internal int loaded,built,reused,chunk,gc;
+            internal int loaded,built,reused,chunk,gc,station;
         }
         readonly Stall63[] stalls63=new Stall63[5];
         int count63;
@@ -302,7 +304,7 @@ namespace RailSim
                 at=active59,ms=dt*1000,metres=metres,
                 cpu=cpu,gpu=gpu,hz=screenRequest34.State.ActiveHz,gc=collections,
                 stream=world.streamMs65,loaded=world.streamed65,built=world.rebuilt65,
-                reused=world.reused65,chunk=world.lastChunk65,
+                reused=world.reused65,chunk=world.lastChunk65,station=world.stationStage67,
                 train=enabled?Run.Journey.ToString():fleet35.Run.Built?fleet35.Run.Formation.Engine:fleet35.Run.Kind.ToString(),
                 lens=enabled?view.ToString():fleet35.ViewName
             };
@@ -313,7 +315,7 @@ namespace RailSim
             for(int i=0;i<count63;i++){
                 var v=stalls63[i];
                 b.AppendLine($"{(int)v.at/60:D2}:{v.at%60:00.0}    {v.ms:0.0} мс    {v.metres:0} м    {v.train}  ·  {v.lens}");
-                if(details)b.AppendLine($"  Подгрузка {v.stream:0.00} мс · новых {v.loaded} · перестроено {v.built} · из кэша {v.reused} · участок {v.chunk} · GC {v.gc} · CPU/GPU {v.cpu:0.0}/{v.gpu:0.0} мс · {v.hz:0.#} Гц");
+                if(details)b.AppendLine($"  Подгрузка {v.stream:0.00} мс · новых {v.loaded} · перестроено {v.built} · из кэша {v.reused} · участок {v.chunk} · этап станции {v.station} · GC {v.gc} · CPU/GPU {v.cpu:0.0}/{v.gpu:0.0} мс · {v.hz:0.#} Гц");
             }
             return b.ToString();
         }
@@ -327,7 +329,7 @@ namespace RailSim
             var state=screenRequest34.State;
             var v=new Interval59{sample=bucket59,seconds=active59,hz=ReportedCadence34(),
                 position=at,scale=sky.BaseScale59,thermal=state.ThermalStatus,
-                temp=screenRequest34.BatteryTenths,selected=FrameCap,control=HeatMode64,warm=heat64.BatteryWarm,focusChanges=focusEvents66,
+                window=requested61,aa=sky.Samples67,temp=screenRequest34.BatteryTenths,selected=FrameCap,control=HeatMode64,warm=heat64.BatteryWarm,focusChanges=focusEvents66,
                 battery=SystemInfo.batteryLevel,eco=Eco63,cap=ActiveCap61,pressure=RenderPressure,saving=state.PowerSave};
             if(windows59==0)first59=v;
             if(windows59==0||bucket59.Fps<low59.sample.Fps)low59=v;
@@ -354,7 +356,7 @@ namespace RailSim
                     b.AppendLine(row.Describe()).AppendLine((row.battery>=0?$"Заряд {row.battery*100:0}%   ":"")+$"Графика {row.pressure}   пик {row.sample.worst:0.0} мс   >33 мс {row.sample.slow}/{row.sample.frames}");
                     string temp=row.temp==-1000?"—":(row.temp/10f).ToString("0.0")+" °C";
                     string mode=row.control==1?"баланс":row.control==2?"экономия":"выкл";
-                    b.AppendLine($"АКБ {temp} · контроль {mode} · выбрано {row.selected} · защита АКБ {(row.warm?"вкл":"выкл")} · смен фокуса {row.focusChanges}");
+                    b.AppendLine($"АКБ {temp} · контроль {mode} · выбрано {row.selected} · защита АКБ {(row.warm?"вкл":"выкл")} · окно {row.window} · Unity {row.cap} · MSAA ×{row.aa} · смен фокуса {row.focusChanges}");
                 }
             }
             return b.ToString();
