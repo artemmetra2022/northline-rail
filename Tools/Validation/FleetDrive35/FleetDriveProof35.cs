@@ -215,6 +215,8 @@ internal static class FleetDriveProof35
         Step(d,20);var first=d.Capture();Q(s.Save(d),"first");
         Step(d,20);Q(s.Save(d),"second");string a=Path.Combine(dir,"north-fleet36-freight.a"),b=Path.Combine(dir,"north-fleet36-freight.b");
         byte[] rawA=File.Exists(a)?File.ReadAllBytes(a):null,rawB=File.Exists(b)?File.ReadAllBytes(b):null;
+        Q(s.Save(d)&&File.ReadAllBytes(a).SequenceEqual(rawA)&&File.ReadAllBytes(b).SequenceEqual(rawB),
+            "unchanged pause or exit must preserve both recovery generations");
         string newest=BitConverter.ToInt64(rawA,9)>BitConverter.ToInt64(rawB,9)?a:b;
         var newestBytes=File.ReadAllBytes(newest);File.WriteAllBytes(newest,new byte[]{1,2,3});
         Q(s.TryLoad(d.Kind,out var f)&&f.Capture().SequenceEqual(first),"truncated newest fallback");

@@ -11,6 +11,8 @@ static class Program
     {
         var modes=new[]{M(8,144,1440,3200),M(1,60),M(2,90),M(3,119.88),M(4,144)};
         var current=modes[1];
+        Check(DisplayModePolicy34.Choose(90,35,current,modes).ModeId==2,"balanced 90 Hz same-size mode");
+        Check(DisplayModePolicy34.Choose(90,35,current,new[]{current,M(3,120)}).HintHz==90,"no forced 90 mode when unavailable");
         Check(DisplayModePolicy34.Choose(120,35,current,modes).ModeId==3,"same-size 119.88 Hz Android 35 vote");
         Check(DisplayModePolicy34.Choose(120,26,current,modes).ModeId==3,"Android 26 120 explicit mode");
         Check(DisplayModePolicy34.Choose(30,26,current,modes).ModeId==1,"30 cap uses lowest matching 60 Hz");

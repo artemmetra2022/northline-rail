@@ -103,6 +103,39 @@ namespace RailSim
             }
             Console.WriteLine($"PASS: {runs} full independent 30/60/90/120 × normal/stress × five journey replays, {steps} fixed 50 Hz steps, {reloads} codec reloads with 73 s simulated pause. Exact terminal snapshots/scores against continuous drives.");
         }
-        internal static void Run(){Windows();Hysteresis();Replays();Console.WriteLine($"PASS: {count} performance/state assertions (prescribed pacing, NOT measured Android FPS).");}
+        internal static void HeatChecks64()
+        {
+            var h=new HeatControl64();
+            foreach(int selected in new[]{30,60,90,120}){
+                h.Select(HeatControl64.Off);
+                h.Sample(4,0);
+                C(h.Drive(selected,false)==selected,"opt out preserves selected FPS");
+                h.Select(HeatControl64.Saving);
+                C(h.Drive(selected,false)==Math.Min(60,selected),"saving never raises a cap");
+                h.Select(HeatControl64.Balanced);
+                h.Sample(3,0);
+                C(h.Drive(selected,false)==Math.Min(90,selected),"thermal reduction");
+                C(h.Drive(selected,true)<=60,"eco graphics remains independent");
+            }
+            h.Sample(1,3);
+            h.Sample(-1,6);
+            for(int t=9;t<54;t+=3){
+                h.Sample(2,t);
+                C(h.Drive(120,false)==90,"missing data breaks cooling evidence");
+            }
+            h.Sample(2,54);
+            C(h.Drive(120,false)==120,"45 seconds restores preference");
+            h.Sample(4,57);
+            C(h.Drive(120,false)==30,"critical cap");
+            h.Sample(0,60);h.BreakSamples();h.Sample(0,180);
+            C(h.Drive(120,false)==30,"background gap cannot cool by itself");
+            h.Select(99);
+            C(h.Mode==HeatControl64.Off,"invalid preference");
+            C(HeatControl64.Presentation(120,false,false,false)==30,"menu");
+            C(HeatControl64.Presentation(120,false,true,false)==10,"pause");
+            C(HeatControl64.Presentation(120,true,false,true)==10,"background");
+            C(HeatControl64.Presentation(120,true,false,false)==120,"resume");
+        }
+        internal static void Run(){HeatChecks64();Windows();Hysteresis();Replays();Console.WriteLine($"PASS: {count} performance/state assertions (prescribed pacing, NOT measured Android FPS).");}
     }
 }

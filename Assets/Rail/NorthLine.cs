@@ -42,6 +42,9 @@ namespace RailSim
         internal void Pair39(Vector2 pan,float spread){if(Extended39 && Page==ScreenMode.Running)cinema39.Pair((Lens39)((int)view-5),pan,spread,yaw,pitch);}
         void Start()
         {
+#if UNITY_ANDROID && !UNITY_EDITOR
+            Application.runInBackground=false;
+#endif
             Screen.sleepTimeout = SleepTimeout.NeverSleep;
             Input.multiTouchEnabled = true;
             Input.simulateMouseWithTouches = false;
@@ -230,13 +233,13 @@ namespace RailSim
 
         void OnApplicationFocus(bool focused)
         {
-            unfocused=!focused;DisplayForeground34();if(!focused)StopPerformance();
+            Focus64(focused);
             if (!focused && Page==ScreenMode.Running && ui) TogglePause();
         }
 
         void OnApplicationPause(bool paused)
         {
-            suspended=paused;DisplayForeground34();if(paused)StopPerformance();
+            Suspend64(paused);
             if (!paused || !ui) return;
             if (Page==ScreenMode.Running) TogglePause();
             else if (Page==ScreenMode.Paused) SaveNow();
@@ -277,6 +280,7 @@ namespace RailSim
 
         void Update()
         {
+            if(Background64)return;
             ProcessSaves();TickPracticeSaves31();
             PollPerformance();ui.RefreshDisplay34();
             ui.ReadInput();
@@ -310,7 +314,7 @@ namespace RailSim
 
         void FixedUpdate()
         {
-            if (Page != ScreenMode.Running) return;
+            if (Background64 || Page != ScreenMode.Running) return;
             previousOppArc=Run.Meeting?Run.Traffic.Arc:0;previousPosition = Run.Position;
             previousDoor = Run.DoorTravel;previousPanto35=Run.PantographTravel;
             var beforeDoors=Run.Doors;bool beforeRed=Run.Red;
@@ -342,6 +346,7 @@ namespace RailSim
         partial void SourceMix39(float metres,ref bool handled);
         void LateUpdate()
         {
+            if(Background64)return;
             float t = (Time.time - Time.fixedTime) / Time.fixedDeltaTime;
             float metres = Page == ScreenMode.Running ? Mathf.Lerp(previousPosition, Run.Position, t) : Run.Position;
             if(Rider.Active)Rider.Step(Page==ScreenMode.Running);

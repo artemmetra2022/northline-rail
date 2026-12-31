@@ -65,7 +65,9 @@ namespace RailSim {
             hornId39=id;tapUntil39=clock39+duration;
         }
         void Layer39(int lane,Foley39 sample,float gain,float pitch,float pan,float dt){
-            var a=src39[lane];var c=clips39[(int)sample];
+            var a=src39[lane];
+            if(gain<=0 && a.volume==0 && !a.isPlaying)return;
+            var c=clips39[(int)sample];
             if(a.clip!=c){a.Stop();a.clip=c;a.volume=0;}a.pitch=pitch;a.panStereo=pan;
             float target=Mathf.Clamp01(gain);
             float k=1-Mathf.Exp(-dt*(target>a.volume?14:11));a.volume+=k*(target-a.volume);

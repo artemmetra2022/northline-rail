@@ -43,8 +43,8 @@ namespace RailSim
             }
             // On API 34+ a plain preferredRefreshRate may be any intended rate, including
             // ARR/app-override rates not enumerated as a mode. Keep a strong, exact same-size
-            // 120 Hz mode vote when available; the lower targets are cadence requests.
-            if(sdk>=34 && (target!=120||!best.Valid||Math.Abs(best.Hz-120)>.25))
+            // 90/120 Hz mode vote when available; lower targets are cadence requests.
+            if(sdk>=34 && ((target!=120&&target!=90)||!best.Valid||Math.Abs(best.Hz-target)>.25))
                 return new DisplayChoice34(0,target,best.Valid?best.Hz:0);
             if(best.Valid)return new DisplayChoice34(best.Id,0,best.Hz);
             // Before 34 only enumerated rates are valid preferences. No guessed mode ID.

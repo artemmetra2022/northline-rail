@@ -1,5 +1,47 @@
 namespace RailSim
 {
+    // A temporary presentation limit never replaces the saved driving preference.
+    public sealed class HeatControl64
+    {
+        public const int Off=0, Balanced=1, Saving=2;
+        public int Mode {get; private set;}
+        int limit=120;
+        double coolStart=-1, lastSample=-1;
+        public void Select(int mode)
+        {
+            Mode=mode==Balanced || mode==Saving ? mode : Off;
+            limit=120;
+            BreakSamples();
+        }
+        public void BreakSamples(){coolStart=lastSample=-1;}
+        public void Sample(int status,double now)
+        {
+            // Missing reports and time in the background are not evidence of cooling.
+            if(status<0 || status>6){BreakSamples();return;}
+            if(lastSample<0 || now<lastSample || now-lastSample>6)coolStart=-1;
+            lastSample=now;
+            if(status>=3){
+                limit=status>=4?30:90;
+                coolStart=-1;
+            }else if(limit<120){
+                if(coolStart<0)coolStart=now;
+                if(now-coolStart>=45){limit=120;coolStart=-1;}
+            }
+        }
+        public int Drive(int selected,bool eco)
+        {
+            int cap=RenderBudget.ValidRate(selected);
+            if(eco || Mode==Saving)cap=System.Math.Min(cap,60);
+            if(Mode==Balanced || eco || Mode==Saving)cap=System.Math.Min(cap,limit);
+            return cap;
+        }
+        public static int Presentation(int drive,bool driving,bool paused,bool background)
+        {
+            if(background || paused)return 10;
+            return driving?drive:30;
+        }
+    }
+
     // Pure policy, shared by Unity and the headless checks. 50 Hz physics is independent.
     public static class RenderBudget
     {

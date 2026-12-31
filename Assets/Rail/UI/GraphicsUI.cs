@@ -4,20 +4,23 @@ namespace RailSim
 {
     public abstract partial class DriveCanvas
     {
+        bool heatPanel64;
         bool testPanel57,historyPanel59,graph63;protected bool graphicsPanel;bool screenDetails34,viewSettings39,directCamera;float nextDisplayText34;
         Text pacingLabel34;Text[] displayLines34;
-        void OpenPauseCamera(){graphicsPanel=true;directCamera=true;viewSettings39=true;screenDetails34=false;Rebuild();}
-        protected void OpenGraphics(){graph63=historyPanel59=testPanel57=false;directCamera=false;graphicsPanel=true;screenDetails34=false;viewSettings39=false;Rebuild();}
-        public bool TryCloseGraphics(){if(!graphicsPanel)return false;if(historyPanel59)historyPanel59=false;else if(testPanel57)testPanel57=false;else if(directCamera){directCamera=false;viewSettings39=false;graphicsPanel=false;}else if(viewSettings39)viewSettings39=false;else if(screenDetails34)screenDetails34=false;else graphicsPanel=false;Rebuild();return true;}
+        void OpenPauseCamera(){heatPanel64=false;graphicsPanel=true;directCamera=true;viewSettings39=true;screenDetails34=false;Rebuild();}
+        protected void OpenGraphics(){heatPanel64=false;graph63=historyPanel59=testPanel57=false;directCamera=false;graphicsPanel=true;screenDetails34=false;viewSettings39=false;Rebuild();}
+        public bool TryCloseGraphics(){if(!graphicsPanel)return false;if(heatPanel64)heatPanel64=false;else if(historyPanel59)historyPanel59=false;else if(testPanel57)testPanel57=false;else if(directCamera){directCamera=false;viewSettings39=false;graphicsPanel=false;}else if(viewSettings39)viewSettings39=false;else if(screenDetails34)screenDetails34=false;else graphicsPanel=false;Rebuild();return true;}
         public void RefreshDisplay34()
         {
             if(!graphicsPanel || Time.unscaledTime<nextDisplayText34)return;nextDisplayText34=Time.unscaledTime+1;
-            if(screenDetails34&&displayLines34!=null){for(int i=0;i<displayLines34.Length;i++)if(displayLines34[i])displayLines34[i].text=game.DisplayDetail34(i);}
+            if(heatPanel64&&pacingLabel34)pacingLabel34.text=game.DisplayDetail34(0);
+            else if(screenDetails34&&displayLines34!=null){for(int i=0;i<displayLines34.Length;i++)if(displayLines34[i])displayLines34[i].text=game.DisplayDetail34(i);}
             else if(pacingLabel34)pacingLabel34.text=game.PacingNote;
         }
         protected void GraphicsDialog(RectTransform root)
         {
             pacingLabel34=null;displayLines34=null;nextDisplayText34=0;
+            if(heatPanel64){HeatDialog64(root);return;}
             if(historyPanel59){HistoryDialog59(root);return;}
             if(testPanel57){TestDialog57(root);return;}
             if(viewSettings39){ViewSettingsDialog39(root);return;}if(screenDetails34){DeviceDialog34(root);return;}
@@ -28,7 +31,7 @@ namespace RailSim
             Item(112,"Целевая частота",game.FrameCap+" FPS",game.CycleFrameCap);
             Item(165,"Автоподстройка",game.Adaptive?"Включена":"Выключена",game.ToggleAdaptive);
             Item(218,"Счётчик FPS",game.ShowLiveFPS?"На экране":"Скрыт",game.ToggleLiveFPS34);
-            Key(p,game.Eco63?"Эко включён  ·  до 60 FPS  ·  3D до 90%":"Экономия батареи  ·  выкл",22,271,515,43,()=>{game.ToggleEco63();Rebuild();},game.Eco63?Sea:Slate,game.Eco63?Ink:Sea,18);
+            Key(p,"Контроль нагрева · "+game.HeatLabel64+(game.Eco63?"  + Эко":""),22,271,515,43,()=>{heatPanel64=true;Rebuild();},Slate,Sea,18);
             pacingLabel34=Label(p,game.PacingNote,12,315,536,26,16,Muted,false,Center);
             Key(p,"Камера и видимость",22,344,253,50,()=>{viewSettings39=true;Rebuild();},Panel,Sea,19);
             Key(p,"Экран и 120 Гц",285,344,250,50,()=>{screenDetails34=true;Rebuild();},Panel,Sea,20);
@@ -43,6 +46,27 @@ namespace RailSim
             Key(p,"Долгий рейс  ·  журнал FPS  ›",22,579,515,37,()=>{historyPanel59=true;Rebuild();},Slate,Sea,18);
             Key(p,"Назад",22,622,176,56,()=>TryCloseGraphics(),Slate,Frost,20);
             Key(p,game.Testing57?"Ход теста  ›":"Стресс-тест  /  отчёт",211,622,326,56,()=>{testPanel57=true;Rebuild();},Amber,Ink,20);
+        }
+        void HeatDialog64(RectTransform root)
+        {
+            var p=Modal(root,640);
+            Label(p,"Контроль нагрева",14,12,532,55,32,Frost,true,Center);
+            void Choice(int mode,int y,string title,string hint){
+                bool selected=game.HeatMode64==mode;
+                Key(p,(selected?"●  ":"")+title,22,y,516,48,()=>{
+                    game.ChooseHeat64(mode);Rebuild();
+                },selected?Sea:Slate,selected?Ink:Sea,21);
+                Label(p,hint,15,y+50,530,38,16,Muted,false,Center);
+            }
+            Choice(HeatControl64.Off,74,"Выключен","В рейсе действует выбранный лимит FPS.");
+            Choice(HeatControl64.Balanced,167,"Сбалансированный","До 90 FPS при нагреве. Возврат через 45 с охлаждения.");
+            Choice(HeatControl64.Saving,260,"Энергосбережение","До 60 FPS без изменения качества графики.");
+            Label(p,"При критическом нагреве оба активных режима дают до 30 FPS.\nМеню работает до 30 FPS, пауза до 10 FPS.",12,355,536,60,15,Muted,false,Center);
+            Key(p,game.Eco63?"Эко-графика включена":"Эко-графика выключена",22,429,516,48,
+                ()=>{game.ToggleEco63();Rebuild();},game.Eco63?Sea:Slate,game.Eco63?Ink:Sea,20);
+            Label(p,"Отдельный лимит до 60 FPS с уменьшением разрешения 3D.",12,482,536,38,16,Muted,false,Center);
+            pacingLabel34=Label(p,game.DisplayDetail34(0),12,524,536,32,17,Frost,false,Center);
+            Key(p,"Назад к графике",22,565,516,55,()=>TryCloseGraphics(),Amber,Ink,21);
         }
         protected void TestBadge57(RectTransform page){
             if(!game.Testing57)return;

@@ -231,7 +231,7 @@ namespace RailSim
         }
         void SnapPrevious(){if(Run==null)return;SnapshotTraffic56();prevS=Run.Position;prevDoor=Run.DoorTravel;prevA=Run.PantographATravel;prevB=Run.PantographBTravel;prevOpp=Run.OpposingChain;prevOppDist=Run.OpposingDistance;}
         void Update(){
-            if(!active)return;Owner.Energy61(Page==FleetPage35.Driving);ui.ReadInput();
+            if(!active||Owner.Background64)return;Owner.Energy61(Page==FleetPage35.Driving);ui.ReadInput();
             if(Page==FleetPage35.Pause)ui.RefreshDisplay34();
             if(Input.GetKeyDown(KeyCode.Escape)){if(ui.ClosePausePanel())return;
                 switch(Page){case FleetPage35.Depot:Leave();return;case FleetPage35.Confirm:Confirm(false);return;case FleetPage35.Result:ToDepot();return;default:if(Controls){ToggleControls();return;}Pause();return;}
@@ -268,7 +268,7 @@ namespace RailSim
             if(Time.unscaledTime>=displayAt){ui.Refresh();displayAt=Time.unscaledTime+.095f;}
         }
         void FixedUpdate(){
-            if(!active||Page!=FleetPage35.Driving||Run==null)return;
+            if(!active||Owner.Background64||Page!=FleetPage35.Driving||Run==null)return;
             SnapPrevious();if(head!=null)head.EastSiding=Run.OnSiding;
             bool a=Run.Twin58?Run.Vl10Contact(false,Run.Position,Run.PantographATravel).InContact:!Run.Ed&&!Run.Diesel&&(IsFreight?head.FeedContact(false,DrivePath,Run.Position,Run.PantographATravel):PantographGeometry35.ContactAt(JourneyId.Meet707,Run.Position,Run.PantographATravel,Run.WireEnd,Run.Diverging).InContact);
             bool b=Run.Twin58?Run.Vl10Contact(true,Run.Position,Run.PantographBTravel).InContact:head!=null&&head.FeedContact(true,DrivePath,Run.Position,Run.PantographBTravel);
@@ -347,7 +347,7 @@ namespace RailSim
         }
         partial void SourceMix39(float s,bool cabin,ref bool handled);
         void LateUpdate(){
-            if(!active||Run==null||!(Page==FleetPage35.Driving||Page==FleetPage35.Pause||Page==FleetPage35.Result))return;
+            if(!active||Owner.Background64||Run==null||!(Page==FleetPage35.Driving||Page==FleetPage35.Pause||Page==FleetPage35.Result))return;
             float t=Page==FleetPage35.Driving?Mathf.Clamp01((Time.time-Time.fixedTime)/Time.fixedDeltaTime):1;
             Present(t);
         }
@@ -535,8 +535,16 @@ namespace RailSim
             freightWind=null;
             if(scene){scene.gameObject.SetActive(false);Destroy(scene.gameObject);scene=null;}
         }
-        void OnApplicationPause(bool p){if(p&&active&&Page==FleetPage35.Driving)Pause();}
-        void OnApplicationFocus(bool focused){if(!focused&&active&&Page==FleetPage35.Driving)Pause();}
+        void OnApplicationPause(bool p){
+            if(!active||Owner==null)return;
+            Owner.Suspend64(p);
+            if(p&&Page==FleetPage35.Driving)Pause();
+        }
+        void OnApplicationFocus(bool focused){
+            if(!active||Owner==null)return;
+            Owner.Focus64(focused);
+            if(!focused&&Page==FleetPage35.Driving)Pause();
+        }
         void OnApplicationQuit(){if(active&&Run!=null&&!Run.Finished)Save(false);}
         void OnDestroy(){if(active&&Run!=null&&!Run.Finished)Save(false);ClearVisuals();}
     }

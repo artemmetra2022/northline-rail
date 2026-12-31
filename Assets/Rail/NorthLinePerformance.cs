@@ -38,25 +38,64 @@ namespace RailSim
         }
         public int RenderPressure=>Eco63?Math.Max(1,governor.Pressure):governor.Pressure;
         readonly MobileDisplay screenRequest34=new MobileDisplay();
-        int requested61=-1,heatLimit61=120;
-        float nextHeat61,coolSince61=-1;
-        int ActiveCap61=>Eco63?Math.Min(60,Math.Min(heatLimit61,FrameCap)):Adaptive?Math.Min(FrameCap,heatLimit61):FrameCap;
-        void ApplyDisplay34(){requested61=ActiveCap61;screenRequest34.Apply(requested61);}
+        const string HeatKey64="Northline.HeatControl.v1";
+        readonly HeatControl64 heat64=new HeatControl64();
+        int requested61=-1,configuredCap64=-1;
+        float nextHeat61;
+        internal bool Background64=>unfocused||suspended;
+        internal int HeatMode64=>heat64.Mode;
+        internal string HeatLabel64=>HeatMode64==HeatControl64.Balanced?"Сбалансированный":
+            HeatMode64==HeatControl64.Saving?"Энергосбережение":"Выключен";
+        internal void ChooseHeat64(int mode){
+            heat64.Select(mode);
+            PlayerPrefs.SetInt(HeatKey64,heat64.Mode);
+            PlayerPrefs.Save();
+            nextHeat61=0;
+            Energy61(Driving64);
+        }
+        int ActiveCap61=>heat64.Drive(FrameCap,Eco63);
+        bool Paused64=>enabled?Page==ScreenMode.Paused:fleet35!=null&&fleet35.Page==FleetPage35.Pause;
+        bool Driving64=>enabled?Page==ScreenMode.Running:fleet35!=null&&fleet35.Page==FleetPage35.Driving;
+        void ApplyDisplay34(){
+            int fps=HeatControl64.Presentation(ActiveCap61,Driving64,Paused64,Background64);
+            // Vote for a supported 30 FPS cadence while Unity draws every third slot on pause.
+            requested61=Math.Max(30,fps);
+            screenRequest34.Apply(requested61);
+            Application.targetFrameRate=fps;
+        }
         internal void Energy61(bool driving){
+            if(Background64)return;
+            screenRequest34.Poll();
             float now=Time.realtimeSinceStartup;
             if(now>=nextHeat61){
                 nextHeat61=now+3;
-                int heat=screenRequest34.State.ThermalStatus;
-                int target=heat>=4?30:heat>=3?60:120;
-                if(target<=heatLimit61){heatLimit61=target;coolSince61=-1;}
-                else if(coolSince61<0)coolSince61=now;
-                else if(now-coolSince61>=45){heatLimit61=target;coolSince61=-1;}
+                heat64.Sample(screenRequest34.State.ThermalStatus,now);
             }
-            if(requested61!=ActiveCap61){ApplyDisplay34();ResetPerformance();}
-            int fps=driving&&!unfocused&&!suspended?ActiveCap61:30;
+            int cap=ActiveCap61;
+            int fps=HeatControl64.Presentation(cap,driving,Paused64,false);
+            if(requested61!=Math.Max(30,fps))ApplyDisplay34();
             if(Application.targetFrameRate!=fps)Application.targetFrameRate=fps;
+            if(configuredCap64!=cap)ResetPerformance();
         }
-        void DisplayForeground34(){screenRequest34.SetForeground(!unfocused&&!suspended);}
+        internal void Focus64(bool focused){
+            if(unfocused == !focused)return;
+            unfocused=!focused;DisplayForeground34();
+        }
+        internal void Suspend64(bool paused){
+            if(suspended==paused)return;
+            suspended=paused;DisplayForeground34();
+        }
+        void DisplayForeground34(){
+            heat64.BreakSamples();nextHeat61=0;
+            if(Background64){
+                StopPerformance();
+                screenRequest34.SetForeground(false);
+                Application.targetFrameRate=10;
+            }else{
+                ApplyDisplay34();
+                screenRequest34.SetForeground(true);
+            }
+        }
         static double UnityReportedHz34()
         {
 #if UNITY_ANDROID && !UNITY_EDITOR
@@ -65,7 +104,7 @@ namespace RailSim
             return 0; // Do not assume a refresh divisor on the desktop.
 #endif
         }
-        void InitialPerformance(){Eco63=PlayerPrefs.GetInt(EcoKey63,0)!=0;ShowLiveFPS=PlayerPrefs.GetInt(LiveFpsKey34,1)!=0;Adaptive=PlayerPrefs.GetInt(AdaptiveKey,0)!=0;}
+        void InitialPerformance(){heat64.Select(PlayerPrefs.GetInt(HeatKey64,0));Eco63=PlayerPrefs.GetInt(EcoKey63,0)!=0;ShowLiveFPS=PlayerPrefs.GetInt(LiveFpsKey34,1)!=0;Adaptive=PlayerPrefs.GetInt(AdaptiveKey,0)!=0;}
         double ReportedCadence34(){
             double h=screenRequest34.State.ActiveHz;
             return h>1 && h<1000?h:UnityReportedHz34();
@@ -86,7 +125,7 @@ namespace RailSim
             var s=screenRequest34.State;
             string Hz(double h)=>h>1&&h<1000?h.ToString("0.##",System.Globalization.CultureInfo.InvariantCulture)+" Гц":"нет данных";
             switch(row){
-                case 0:return FrameCap+" FPS · сейчас до "+ActiveCap61+" FPS";
+                case 0:return FrameCap+" FPS · в рейсе до "+ActiveCap61+" FPS";
                 case 1:return s.ModeHz>0?Hz(s.ModeHz)+" · режим "+s.ModeId:"Android не сообщил режим";
                 case 2:return s.ActiveHz>0?Hz(s.ActiveHz)+" · Android Display":UnityReportedHz34()>0?Hz(UnityReportedHz34())+" · Unity Screen":"Частота не сообщена";
                 case 3:switch(s.Status){
@@ -109,7 +148,8 @@ namespace RailSim
         void ResetPerformance()
         {
             displayHz=ReportedCadence34();nextDisplayPoll=Time.realtimeSinceStartupAsDouble+3;
-            governor.Configure(Adaptive,ActiveCap61,displayHz);meter.Boundary(true);ClearLive34();
+            configuredCap64=ActiveCap61;
+            governor.Configure(Adaptive,configuredCap64,displayHz);meter.Boundary(true);ClearLive34();
             sky.Apply(Ultra,RenderPressure);
         }
         void StopPerformance(bool clear=false){SuspendTest57();ClearLive34();meter.Boundary(clear);governor.BreakEvidence();}
@@ -122,7 +162,7 @@ namespace RailSim
         }
         void PollPerformance()
         {
-            Energy61(Page==ScreenMode.Running);screenRequest34.Poll();
+            Energy61(Page==ScreenMode.Running);
             if(Page!=ScreenMode.Running || unfocused || suspended)return;
             double now=Time.realtimeSinceStartupAsDouble;
             CheckCadence59(now);
@@ -360,7 +400,7 @@ namespace RailSim
         }
         public string ProfileName=>Ultra?"Ультра":"Стандарт";
         public string BudgetName=>RenderPressure==0?"Полный":RenderPressure==1?"Умеренный":"Бережный";
-        public string PacingNote{get{double h=ReportedCadence34();return h>1?$"ОС: {h:0.##} Гц  ·  расчётный ритм {LoadGovernor.DisplayCadence(ActiveCap61,h):0.##} FPS":"Ритм дисплея не определён";}}
+        public string PacingNote{get{double h=ReportedCadence34();return h>1?$"ОС: {h:0.##} Гц  ·  лимит сейчас {Application.targetFrameRate} FPS":"Ритм дисплея не определён";}}
         static string Percent(TimingStats s,int p)=>s.Count<(p==95?20:100)?"—":(p==95?s.P95:s.P99).ToString("0.0");
         public string PerformanceSummary
         {

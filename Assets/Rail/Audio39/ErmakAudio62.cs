@@ -22,7 +22,9 @@ namespace RailSim {
             }
             public void Stop(){foreach(var a in channels)a.Stop();seeded=false;}
             void Loop(int i,string key,float level,float pan,float pitch,float dt){
-                var a=channels[i];var clip=clips[key];
+                var a=channels[i];
+                if(level<=0 && a.volume==0 && !a.isPlaying)return;
+                var clip=clips[key];
                 if(a.clip!=clip){a.Stop();a.volume=0;a.clip=clip;}
                 a.panStereo=pan;a.pitch=pitch;
                 a.volume=Mathf.MoveTowards(a.volume,level,dt*1.25f);

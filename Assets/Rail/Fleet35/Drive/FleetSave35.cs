@@ -17,7 +17,7 @@ namespace RailSim
             unit=ed;
         }
         readonly object gate=new object();
-        sealed class Record { internal long Generation; internal FleetDrive35 Drive; internal bool Tombstone; internal string Path; }
+        sealed class Record { internal long Generation; internal byte[] Payload; internal FleetDrive35 Drive; internal bool Tombstone; internal string Path; }
         public FleetSave35(string directory)
         {
             if(string.IsNullOrWhiteSpace(directory))throw new ArgumentException("Save folder",nameof(directory));
@@ -60,7 +60,10 @@ namespace RailSim
                     long gen=read.ReadInt64();byte tomb=read.ReadByte();int n=read.ReadInt32();
                     if(gen<=0||tomb>1||n<0||n>250||read.BaseStream.Length-read.BaseStream.Position!=n||tomb==1&&n!=0||tomb==0&&n==0)return null;
                     var record=new Record{Generation=gen,Tombstone=tomb==1,Path=path};
-                    if(!record.Tombstone&&!FleetDrive35.Restore(read.ReadBytes(n),kind,out record.Drive,unit))return null;
+                    if(!record.Tombstone){
+                        record.Payload=read.ReadBytes(n);
+                        if(!FleetDrive35.Restore(record.Payload,kind,out record.Drive,unit))return null;
+                    }
                     return record;
                 }
             }catch(IOException){return null;}catch(UnauthorizedAccessException){return null;}catch(ArgumentException){return null;}
@@ -107,6 +110,12 @@ namespace RailSim
             return Write(drive.Kind,payload,false);
         }
         public bool TryClear(FleetJourney35 kind)=>ValidKind(kind)&&Write(kind,Array.Empty<byte>(),true);
+        static bool SamePayload(byte[] a,byte[] b)
+        {
+            if(a==null || a.Length!=b.Length)return false;
+            for(int i=0;i<a.Length;i++)if(a[i]!=b[i])return false;
+            return true;
+        }
         bool Write(FleetJourney35 kind,byte[] payload,bool tomb)
         {
             lock(gate)
@@ -114,7 +123,14 @@ namespace RailSim
                 string temporary=null;
                 try {
                     Directory.CreateDirectory(directory);
-                    var current=Latest(kind);long gen=current==null?1:checked(current.Generation+1);
+                    var current=Latest(kind);
+                    // Never rotate an unchanged snapshot over the previous recovery point.
+                    // Repair a missing or damaged second generation as before.
+                    if(!tomb && current!=null && !current.Tombstone && SamePayload(current.Payload,payload)){
+                        var backup=Read(kind,current.Path==PathFor(kind,0)?1:0);
+                        if(backup!=null && !backup.Tombstone && backup.Generation<current.Generation)return true;
+                    }
+                    long gen=current==null?1:checked(current.Generation+1);
                     string target=PathFor(kind,current!=null&&current.Path==PathFor(kind,0)?1:0);
                     byte[] data;
                     using(var stream=new MemoryStream())using(var w=new BinaryWriter(stream))
