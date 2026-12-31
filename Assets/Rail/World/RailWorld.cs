@@ -260,8 +260,9 @@ namespace RailSim
             opposingHead=SignalOptics34.Build(m,west,op,corridor,signalPalette,meshes,5.04f,4.15f,false,null,pack37);
             if(pack37!=null)SignalFoundation37.Install(meshes,west,corridor,route,3550,op,false);
             opposingHead.Set(Aspect.Stop);
+            loopExit69=Protect69(m,route,MeetPlan.HighClear,false);
             guardHead=BackSignal39(m,MeetPlan.LowClear);
-            guardHead.Set(Aspect.Clear);buildParent=null;
+            loopExit69.Set(Aspect.Clear);guardHead.Set(Aspect.Clear);buildParent=null;
         }
         public void DispatchView(Trip trip)
         {
@@ -468,6 +469,26 @@ namespace RailSim
             if(pack37!=null)SignalFoundation37.Install(meshes,root,corridor,route,at,west,false);
             h.Set(at==GameBlock39.WestEnd?Aspect.Stop:Aspect.Clear);returning39.Add((h,at));return h;
         }
+        internal const int ForkApproach69=Junction45.Toe-36,BranchReturn69=Junction45.Toe+228;
+        internal static Aspect JunctionAspect69(FleetDrive35 r,bool reverse){
+            if(CorridorTraffic56.JunctionReserved(r.CorridorTraffic)||reverse!=r.Return39)return Aspect.Stop;
+            return r.Diverging?Aspect.Caution:Aspect.Clear;
+        }
+        internal static Aspect LoopAspect69(FleetDrive35 r){
+            if(r.CorridorTraffic==null)return Aspect.Clear;
+            float ahead=CorridorTraffic56.Limit(r.CorridorTraffic,r.Tail,MeetPlan.HighClear,1);
+            return ahead<1?Aspect.Stop:ahead<600?Aspect.Caution:Aspect.Clear;
+        }
+        SignalOptics34 loopExit69,fork69,grove69,spur69;
+        SignalOptics34 Protect69(SceneryMesh m,RailRoute path,int at,bool reverse){
+            var root=Area("Маршрутный "+at,at,0);
+            var p=path.At(at);
+            if(reverse)p=new TrackPose(p.Position,p.Rotation*Quaternion.Euler(0,180,0));
+            var h=SignalOptics34.Build(m,root,p,corridor,signalPalette,meshes,5.45f,4.25f,false,null,pack37);
+            if(pack37!=null)SignalFoundation37.Install(meshes,root,corridor,path,at,p,false);
+            h.Set(Aspect.Stop);
+            return h;
+        }
         internal void FleetSignals39(FleetDrive35 r,float front,float tail){
             var traffic=r.CorridorTraffic;
             if(meeting&&loopRoot!=null){
@@ -475,14 +496,25 @@ namespace RailSim
                 lowPoints.Set(traffic!=null?CorridorTraffic56.SidingPoints(traffic,true):1);
             }
             float clock=r.Elapsed;foreach(var lamp in controlled){
-                var a=r.Network&&lamp.at==CapePlan.Exit?r.Exit45:GameBlock39.Head(lamp.at,1,true,Aspect.Clear,tail,front,true,false,0,0);
+                var a=r.Network&&lamp.at==CapePlan.Exit?(front>=CapePlan.Exit?Aspect.Stop:JunctionAspect69(r,false)):GameBlock39.Head(lamp.at,1,true,Aspect.Clear,tail,front,true,false,0,0);
                 a=CorridorTraffic56.AspectFor(traffic,lamp.at,1,a);
                 lamp.head.Animate39(a,GameBlock39.Blink(a,lamp.at),clock);
             }
             foreach(var lamp in returning39){
                 var a=GameBlock39.Head(lamp.at,-1,true,Aspect.Clear,tail,front,true,false,0,0);
                 a=CorridorTraffic56.AspectFor(traffic,lamp.at,-1,a);
+                if(lamp.at==MeetPlan.LowClear&&traffic!=null&&CorridorTraffic56.Limit(traffic,MeetPlan.LowClear,front,-1)<1)
+                    a=Aspect.Stop;
                 lamp.head.Animate39(a,GameBlock39.Blink(a,lamp.at),clock);
+            }
+            if(meeting&&loopRoot!=null){
+                loopExit69.Animate39(front>=MeetPlan.HighClear?Aspect.Stop:LoopAspect69(r),false,clock);
+            }
+            if(r.Network&&fork69!=null){
+                fork69.Animate39(front>=ForkApproach69?Aspect.Stop:JunctionAspect69(r,false),false,clock);
+                var reverse=tail>BranchReturn69?JunctionAspect69(r,true):Aspect.Stop;
+                grove69.Animate39(r.Diverging?Aspect.Stop:reverse,false,clock);
+                spur69.Animate39(r.Diverging?reverse:Aspect.Stop,false,clock);
             }
             if(meeting&&loopRoot!=null)opposingHead.Animate39(traffic!=null?CorridorTraffic56.SidingExit(traffic,r.Return39):r.OpposingStarted&&r.OpposingChain-FleetProfile36.FreightLead*.5f>3550?Aspect.Clear:Aspect.Stop,false,clock);
         }

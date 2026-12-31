@@ -23,7 +23,10 @@ namespace RailSim {
             internal readonly Transform[] part=new Transform[197],arm=new Transform[4],needle=new Transform[6];
             internal WetPane39 pane;
             internal Vector3 contact;
-            internal TextMesh readout62;
+            internal TextMesh readout62,klubSpeed,klubRange,klubLimit;
+            internal Transform preview69;
+            internal int actual69=-1,range69=-1,limit69=-1;
+            internal float refresh69;
             internal int display62=-1,switches67=-1;
             internal bool live;
         }
@@ -58,6 +61,7 @@ namespace RailSim {
             if(materials.TryGetValue(key,out var m))return m;
             if(type==1){
                 m=new Material(Resources.Load<Shader>("EdGlass"));
+                if(run.Ermak&&!cab)m.SetFloat("_EngineRoom69",1f);
                 materials.Add(key,m);return m;
             }
             m=Paint(key,type==3?new Color(.21f,.225f,.23f):Color.white);
@@ -94,14 +98,19 @@ namespace RailSim {
                     var bytes=b.ReadBytes(size*32);
                     mesh.SetVertexBufferData(bytes,0,0,bytes.Length);
                     p.slots=new Material[slots];mesh.subMeshCount=slots;
+                    var preview=run.Ermak&&id==24?new List<int>():null;
                     for(int j=0;j<slots;j++){
-                        p.slots[j]=Surface(id,b.ReadInt32(),b.ReadInt32());
+                        int texture=b.ReadInt32();
+                        p.slots[j]=Surface(id,texture,b.ReadInt32());
+                        if(preview!=null&&PreviewSurface69(texture))preview.Add(j);
                         int n=b.ReadInt32();
                         var indices=new int[n];
                         for(int k=0;k<n;k++)indices[k]=b.ReadUInt16();
                         mesh.SetTriangles(indices,j,false);
                     }
-                    mesh.RecalculateBounds();mesh.UploadMeshData(true);kit.Add(id,p);
+                    mesh.RecalculateBounds();
+                    if(preview!=null)BuildPreview69(p,preview);
+                    mesh.UploadMeshData(true);kit.Add(id,p);
                 }
             }
         }

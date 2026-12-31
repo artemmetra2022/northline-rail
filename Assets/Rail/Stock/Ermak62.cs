@@ -8,6 +8,66 @@ namespace RailSim {
         internal static bool ErmakReady=>Resources.Load<TextAsset>("Ermak/stock")&&Resources.Load<Shader>(Path+"Finish");
         string StockPath62=>run.Ermak?"Ermak/":Path;
         static readonly int[] keys62={27,26,25,28,64,65,34,59,60,0,69,41,36,39,62,57,157};
+        Mesh previewMesh69;
+        Material[] previewPaint69;
+        // Cab shell, two seats, rear bulkhead, console and instrument faces.
+        static bool PreviewSurface69(int t)=>t==14||t==16||t==22||t==23||t==48||t==60||t==67||t==68;
+        void BuildPreview69(Part source,System.Collections.Generic.List<int> slots){
+            var v=source.mesh.vertices;var n=source.mesh.normals;var uv=source.mesh.uv;
+            var map=new System.Collections.Generic.Dictionary<int,int>();
+            var positions=new System.Collections.Generic.List<Vector3>();
+            var normals=new System.Collections.Generic.List<Vector3>();
+            var coords=new System.Collections.Generic.List<Vector2>();
+            var indices=new int[slots.Count][];
+            previewPaint69=new Material[slots.Count];
+            for(int i=0;i<slots.Count;i++){
+                previewPaint69[i]=source.slots[slots[i]];
+                var tri=indices[i]=source.mesh.GetTriangles(slots[i]);
+                for(int j=0;j<tri.Length;j++){
+                    int src=tri[j];
+                    if(!map.TryGetValue(src,out int dst)){
+                        map.Add(src,dst=positions.Count);
+                        positions.Add(v[src]);normals.Add(n[src]);coords.Add(uv[src]);
+                    }
+                    tri[j]=dst;
+                }
+            }
+            previewMesh69=new Mesh{name="2ЭС5К • интерьер снаружи"};meshes.Add(previewMesh69);
+            previewMesh69.SetVertices(positions);previewMesh69.SetNormals(normals);previewMesh69.SetUVs(0,coords);
+            previewMesh69.subMeshCount=slots.Count;
+            for(int i=0;i<slots.Count;i++)previewMesh69.SetTriangles(indices[i],i,false);
+            previewMesh69.RecalculateBounds();previewMesh69.UploadMeshData(true);
+        }
+        void Instruments69(Unit u,Font font){
+            // Texture 22 on part 24 is the original KLUB face. Its Y/Z slope is 40.1 degrees.
+            var face=Child(u.cab,"КЛУБ-У");
+            face.localPosition=new Vector3(.7136f,2.879f,7.948f);
+            face.localRotation=Quaternion.Euler(40.1f,0,0);
+            TextMesh Digits(string name,float x,float y,float size,Color color){
+                var node=Child(face,name);node.localPosition=new Vector3(x,y,-.002f);
+                var label=node.gameObject.AddComponent<TextMesh>();
+                label.font=font;label.fontSize=48;label.characterSize=size*10f/48;
+                label.anchor=TextAnchor.MiddleCenter;label.alignment=TextAlignment.Center;label.color=color;
+                var r=node.GetComponent<MeshRenderer>();r.sharedMaterial=font.material;
+                r.shadowCastingMode=ShadowCastingMode.Off;r.receiveShadows=false;
+                return label;
+            }
+            u.klubSpeed=Digits("Фактическая скорость",-.015f,.018f,.018f,new Color(.44f,1,.65f));
+            u.klubRange=Digits("До цели",.058f,.024f,.0085f,new Color(.49f,1,1));
+            u.klubLimit=Digits("Ограничение",.058f,.004f,.009f,new Color(1,.82f,.24f));
+        }
+        void ReadKlub69(Unit u){
+            if(Time.unscaledTime<u.refresh69)return;
+            u.refresh69=Time.unscaledTime+.1f;
+            int speed=Mathf.RoundToInt(run.SpeedKmh),limit=Mathf.FloorToInt(run.MaxKmh);
+            int metres=Mathf.RoundToInt(Mathf.Abs(run.DistanceToTarget));
+            if(speed!=u.actual69||limit!=u.limit69){
+                u.actual69=speed;u.klubSpeed.text=speed.ToString("000");
+                u.klubSpeed.color=speed>limit?new Color(1,.34f,.16f):new Color(.44f,1,.65f);
+            }
+            if(metres!=u.range69){u.range69=metres;u.klubRange.text=metres+" м";}
+            if(limit!=u.limit69){u.limit69=limit;u.klubLimit.text=limit+" км/ч";}
+        }
         void Build62(Transform parent,Unit u,bool rear){
             u.body=Child(parent,rear?"2ЭС5К-165 Б":"2ЭС5К-165 А");
             u.cab=Child(u.body,"ЭП1М-717 • AlexTM / theSEWEGI");
@@ -25,12 +85,19 @@ namespace RailSim {
             foreach(int id in new[]{12,16}){
                 for(int j=1;j<=2;j++)u.part[id-j].SetParent(u.part[id],true);
             }
+            u.preview69=Child(u.body,"Интерьер через окна");
+            u.preview69.localPosition=kit[24].position;
+            u.preview69.gameObject.AddComponent<MeshFilter>().sharedMesh=previewMesh69;
+            var outside=u.preview69.gameObject.AddComponent<MeshRenderer>();
+            outside.sharedMaterials=previewPaint69;outside.shadowCastingMode=ShadowCastingMode.Off;
+            outside.receiveShadows=false;
             u.pane=new WetPane39(u.cab,1.207f,2.85f,8.337f,1.164f,.946f,ermak:true);
             var screen=Child(u.cab,"МСУД • скорость и тормоза");
             screen.localPosition=new Vector3(.984f,2.89f,7.913f);
             screen.localRotation=Quaternion.Euler(40,0,0);
             var text=u.readout62=screen.gameObject.AddComponent<TextMesh>();
             text.font=Resources.Load<Font>("Russo");text.fontSize=44;text.characterSize=.0054f;
+            Instruments69(u,text.font);
             text.alignment=TextAlignment.Center;text.anchor=TextAnchor.MiddleCenter;
             text.color=new Color(.55f,1,.95f);
             var face=screen.GetComponent<MeshRenderer>();face.sharedMaterial=text.font.material;
@@ -43,6 +110,8 @@ namespace RailSim {
             Pose(u.body,track,centre,4.26f,back);
             Show(p[back?194:1],!inside);Show(p[back?196:195],!inside);
             Show(u.cab,inside);
+            float radius=u.preview69.gameObject.activeSelf?68:58;
+            Show(u.preview69,!inside&&(eye-u.body.TransformPoint(new Vector3(0,3,7))).sqrMagnitude<radius*radius);
             Glow(p[back?196:195],lights&&back==run.RearDuty38?2.3f:0,false);
             for(int j=0;j<2;j++){
                 int k=j==0?12:16;
@@ -63,6 +132,7 @@ namespace RailSim {
             p[19].localPosition=kit[19].position+new Vector3(0,lift,-.199f*travel);
             u.contact=u.body.TransformPoint(new Vector3(sign*h.X,top,4.22f));
             if(!inside)return;
+            ReadKlub69(u);
             u.pane.Advance(dt,rain,snow,wipers);
             if(lit!=dome){
                 lit=dome;

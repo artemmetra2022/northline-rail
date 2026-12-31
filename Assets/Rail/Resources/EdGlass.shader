@@ -3,6 +3,8 @@ Shader "RailSim/EdGlass301"
     Properties {
         _Sky301("Linear horizon HDR", Cube) = "" {}
         _Relief301("Brushed steel normal", 2D) = "gray" {}
+        _Interior61("Cab lighting", Float) = 0
+        _EngineRoom69("Ermak glass", Float) = 0
         _Glow("Emission", Float) = 0
     }
     SubShader {
@@ -25,7 +27,7 @@ Shader "RailSim/EdGlass301"
             TEXTURECUBE(_Sky301); SAMPLER(sampler_Sky301);
             TEXTURE2D(_Relief301); SAMPLER(sampler_Relief301);
             CBUFFER_START(UnityPerMaterial)
-            float _Glow;
+            float _Glow,_EngineRoom69,_Interior61;
             CBUFFER_END
             struct V {float3 p:POSITION; half3 n:NORMAL; half4 c:COLOR; UNITY_VERTEX_INPUT_INSTANCE_ID};
             struct I {float4 clip:SV_POSITION; float3 w:TEXCOORD0; half3 n:TEXCOORD1; float3 loc:TEXCOORD2; half4 paint:COLOR; half fog:TEXCOORD3;};
@@ -38,7 +40,8 @@ Shader "RailSim/EdGlass301"
             half4 PS(I i):SV_Target {
                 half3 n=normalize(i.n),eye=GetWorldSpaceNormalizeViewDir(i.w);
                 n*=dot(eye,n)<0?-1:1;
-                Light sun=GetMainLight(TransformWorldToShadowCoord(i.w));
+                Light sun=GetMainLight();
+                if(_Interior61<.5&&_EngineRoom69<.5)sun=GetMainLight(TransformWorldToShadowCoord(i.w));
                 half3 direct=sun.color*sun.shadowAttenuation;
                 half day=(1-.94h*_NLAtmo.z-.55h*_NLAtmo.w)*(1-.37h*_NLAtmo.x);
                 half3 reflected=reflect(-eye,n);
@@ -46,12 +49,21 @@ Shader "RailSim/EdGlass301"
                 half grazing=1-saturate(dot(n,eye));
                 half square=grazing*grazing;
                 half f=square*square;
+                // Original shell glazing is shared by the two sections. Keep
+                // driver windows transparent and darken only the machinery bays.
+                if(_EngineRoom69>.5 && i.loc.x < -1.50 && i.loc.z < 5){
+                    half horizon=saturate(reflected.y*2.7h+.45h);
+                    half3 sky=lerp(half3(.035,.065,.072),half3(.36,.52,.62),horizon)*day;
+                    half3 body=half3(.035,.064,.076)*(.35h+.65h*day);
+                    half3 spec=direct*pow(saturate(dot(reflected,sun.direction)),128);
+                    return half4(MixFog(lerp(body,sky,.26h+.68h*f)+spec*.85h,i.fog),.78h+.19h*f);
+                }
                 half3 tint=i.paint.rgb;
                 #ifndef UNITY_COLORSPACE_GAMMA
                 tint=SRGBToLinear(tint);
                 #endif
 
-                half glint=pow(saturate(dot(reflected,sun.direction)),384);
+                half glint=pow(saturate(dot(reflected,sun.direction)),lerp(384,64,_Interior61))*(1-.82h*_Interior61);
                 half3 reflectance=env*.53h+tint*.3h+direct*glint*1.52h;
                 return half4(MixFog(reflectance,i.fog),.10h+.38h*f+.13h*glint);
 

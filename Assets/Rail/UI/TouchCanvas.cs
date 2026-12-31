@@ -270,13 +270,26 @@ namespace RailSim
             foreach (var activeControl in active.Values){activeControl.Owner=null;activeControl.Release?.Invoke();}
             CancelWorldInputs();
             active.Clear();
-            looking.Clear();EndPair39();
+            looking.Clear();EndPair39();zoomFinger69=int.MinValue;last69=-10;
         }
 
+        // Only taps left unclaimed by HUD widgets and 3D controls reach this gesture.
+        int zoomFinger69=int.MinValue;
+        Vector2 start69,prior69;
+        float began69,last69=-10,blend69;
+        bool zoom69;
+        internal void CabLens69(Camera eye,bool cab){
+            if(!cab){
+                last69=-10;zoom69=false;blend69=0;zoomFinger69=int.MinValue;return;
+            }
+            blend69=Mathf.MoveTowards(blend69,zoom69?1:0,Time.unscaledDeltaTime*3.6f);
+            if(blend69>0)eye.fieldOfView*=Mathf.Lerp(1,.54f,Mathf.SmoothStep(0,1,blend69));
+        }
         void Pointer(int id, Vector2 point, TouchPhase phase)
         {
             if (phase == TouchPhase.Began)
             {
+                if(Input.touchCount>1||looking.Count!=0||active.Count!=0){zoomFinger69=int.MinValue;last69=-10;}
                 if(cameraList && !RectTransformUtility.RectangleContainsScreenPoint(cameraList,point))
                     CloseCameraList();
                 int first=cameraList?firstCameraButton:0;
@@ -285,6 +298,7 @@ namespace RailSim
                     var region = controls[i];
                     if (!region.Target.gameObject.activeInHierarchy ||
                         !RectTransformUtility.RectangleContainsScreenPoint(region.Target, point)) continue;
+                    last69=-10;zoomFinger69=int.MinValue;
                     if (region.Owner.HasValue) return;
                     region.Owner = id;
                     region.PressedAt = Time.unscaledTime;
@@ -296,6 +310,9 @@ namespace RailSim
                     if(cameraList)return;
                     bool blocked=ObscuresCab(point);if(blocked&&PairEnabled39)return;
                     if (!blocked && WorldPointer(id,point,phase,canvas.scaleFactor)) return;
+                    if(!blocked&&Input.touchCount<=1&&looking.Count==0&&active.Count==0){
+                        zoomFinger69=id;start69=point;began69=Time.unscaledTime;
+                    }
                     looking[id] = point;
                 }
             }
@@ -334,6 +351,18 @@ namespace RailSim
             else if (phase!=TouchPhase.Began && WorldPointer(id,point,phase,canvas.scaleFactor)) return;
             else if (looking.TryGetValue(id, out Vector2 prior))
             {
+                if(id==zoomFinger69){
+                    float now=Time.unscaledTime;
+                    if(phase==TouchPhase.Canceled||now-began69>.26f||
+                       (point-start69).magnitude>Mathf.Max(9,Screen.height*.018f)){
+                        zoomFinger69=int.MinValue;last69=-10;
+                    }else if(release){
+                        zoomFinger69=int.MinValue;
+                        if(now-last69<.34f&&(point-prior69).magnitude<Screen.height*.072f){
+                            zoom69=!zoom69;last69=-10;
+                        }else{last69=now;prior69=point;}
+                    }
+                }
                 if (release) looking.Remove(id);
                 else
                 {

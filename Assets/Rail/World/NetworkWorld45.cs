@@ -118,6 +118,11 @@ namespace RailSim
                     WideLand68(m,area,d);
                 }
                 if(d==Junction45.Toe||d==Junction45.Yard){
+                    if(d==Junction45.Toe&&fork69==null){
+                        fork69=Protect69(m,grove45,ForkApproach69,false);
+                        grove69=Protect69(m,grove45,BranchReturn69,true);
+                        spur69=Protect69(m,spur45,BranchReturn69,true);
+                    }
                     var turn=Area("Стрелочный перевод "+d,d+100,104);
                     Turnout45(m,turn,d,d==Junction45.Yard);
                 }

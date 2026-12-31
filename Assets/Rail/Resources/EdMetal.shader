@@ -40,16 +40,24 @@ Shader "RailSim/EdMetal301"
                 o.fog=ComputeFogFactor(o.clip.z);return o;
             }
             half4 PS(I i):SV_Target {
-                half4 albedo=SAMPLE_TEXTURE2D(_Atlas431,sampler_Atlas431,i.uv);
+                // Keep sub-pixel printing and moving highlights stable on the driver's desk.
+                half4 albedo=SAMPLE_TEXTURE2D_BIAS(_Atlas431,sampler_Atlas431,i.uv,_Interior61*.45);
                 clip(albedo.a-.35h);
-                half3 n=normalize(i.n),eye=GetWorldSpaceNormalizeViewDir(i.w);
+                half3 n=SafeNormalize(i.n),eye=GetWorldSpaceNormalizeViewDir(i.w);
+                UNITY_BRANCH if(_Interior61>.5){
+                    half3 baseColor=i.paint.rgb;
+                    #ifndef UNITY_COLORSPACE_GAMMA
+                    baseColor=SRGBToLinear(baseColor);
+                    #endif
+                    Light daylight=GetMainLight();
+                    half skyLight=saturate(1-.90h*_NLAtmo.z-.42h*_NLAtmo.w-.24h*_NLAtmo.x);
+                    half3 fill=half3(.39,.43,.48)*skyLight+.09h+half3(.35,.32,.28)*_CabLight301.w;
+                    half3 diffuse=daylight.color*(.08h+.20h*abs(dot(n,daylight.direction)));
+                    return half4(baseColor*albedo.rgb*i.paint.a*(fill+diffuse+_Glow),1);
+                }
                 n*=dot(eye,n)<0?-1:1;
-                Light sun=GetMainLight();
-                UNITY_BRANCH if(_Interior61!=1.0)
-                    sun=GetMainLight(TransformWorldToShadowCoord(i.w));
-                // The outer shell is hidden in the driver's view. Give the interior
-                // stable diffuse daylight instead of sampling moving cascade tiles.
-                half3 direct=sun.color*lerp(sun.shadowAttenuation,0.28h,_Interior61);
+                Light sun=GetMainLight(TransformWorldToShadowCoord(i.w));
+                half3 direct=sun.color*sun.shadowAttenuation;
                 half day=(1-.94h*_NLAtmo.z-.55h*_NLAtmo.w)*(1-.37h*_NLAtmo.x);
                 half3 env=half3(.13,.16,.19)*day;
                 UNITY_BRANCH if(dot(_WorldSpaceCameraPos-i.w,_WorldSpaceCameraPos-i.w)<22500)

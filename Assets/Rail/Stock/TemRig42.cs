@@ -103,6 +103,23 @@ namespace RailSim
             }
             idle=AudioClip.Create("ТЭМ18ДМ • дизель",wave.Length,1,hz,false);idle.SetData(wave,0);return idle;
         }
+        SideSnow39[] winter69;
+        Material frost69;
+        internal void Snow69(bool show){
+            if(show&&winter69==null){
+                frost69=new Material(Resources.Load<Shader>("WindRain"));
+                frost69.SetFloat("_GlassSnow39",1);
+                winter69=new[]{
+                    new SideSnow39(Body,frost69,0,1.464f,2.69f,3.46f,-5.94f,-5.50f,0,.11f),
+                    new SideSnow39(Body,frost69,0,1.464f,2.69f,3.46f,-5.45f,-4.88f,0,.10f),
+                    new SideSnow39(Body,frost69,0,1.464f,2.69f,3.46f,-4.83f,-4.31f,0,.10f)};
+            }
+            if(winter69!=null)foreach(var pane in winter69)pane.Show(show);
+        }
+        internal void ReleaseSnow69(){
+            if(winter69!=null)foreach(var pane in winter69)pane.Dispose();
+            if(frost69)UnityEngine.Object.Destroy(frost69);
+        }
         internal TemRig42(Transform scene){
             Load();
             Body=new GameObject("ТЭМ18ДМ-1450").transform;Body.SetParent(scene,false);

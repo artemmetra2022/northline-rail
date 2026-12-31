@@ -10,6 +10,7 @@ namespace RailSim
         readonly Material shaftMaterial;
         readonly Mesh shaftMesh;
         readonly SideSnow39 sideWindows;
+        float sillCover69;
         readonly RailRoute rail;readonly Transform cab;readonly SceneLamps lamps=new SceneLamps();
         readonly Mesh glassMesh;readonly Mesh[] rainMeshes;static readonly int[] MeshSizes={48,64,88,136,192};readonly Texture2D wipe;readonly Color32[] pixels=new Color32[WindGlass.Cells];
         readonly Material glassMat,rainMat;readonly GameObject panes,field;readonly MeshFilter fieldFilter;
@@ -29,7 +30,7 @@ namespace RailSim
             shaft.SetActive(false);
             rail=route;this.cab=cab;driver39=cab.GetComponent<DriverCab>();
             panes=Node("Windshield water · two panes",cab,out var pm,out var pr);glassMat=new Material(Resources.Load<Shader>("WindRain"));
-            sideWindows=new SideSnow39(cab,glassMat,-.75f,1.49f,-.234f,.342f,-.226f,.98f);
+            sideWindows=new SideSnow39(cab,glassMat,-.75f,1.49f,-.234f,.342f,-.226f,.98f,.122f,.06f);
             glassMesh=GlassMesh();pm.sharedMesh=glassMesh;pr.sharedMaterial=glassMat;
             wipe=new Texture2D(GlassKinematics.Cols,GlassKinematics.Rows,TextureFormat.RGBA32,false,true){name="Wiper history",wrapMode=TextureWrapMode.Clamp,filterMode=FilterMode.Bilinear};
             glassMat.SetTexture("_Map",wipe);panes.SetActive(false);
@@ -119,7 +120,9 @@ namespace RailSim
             if(driver39&&driver39.NewCab39)driver39.Weather39(Mathf.Min(.25f,wetDt),covered?0:f.Rain,snow,ultra&&pressure<2);
             bool show=interior && cab.gameObject.activeInHierarchy && a.Glass.Visible && (!driver39||!driver39.NewCab39);
             bool falling=!covered&&a.Choice.Sky==WeatherKind.Snow && f.Rain>.018f;
-            Shader.SetGlobalFloat("_SideSnow39",falling?f.Rain:0);
+            // Use the simulation clock so snow does not grow while paused.
+            sillCover69=falling?Mathf.MoveTowards(sillCover69,f.Rain,Mathf.Clamp(wetDt,0,.25f)*.105f):0;
+            Shader.SetGlobalFloat("_SideSnow39",sillCover69);
             sideWindows.Show(falling && interior && (!driver39||!driver39.NewCab39));
             if(panes.activeSelf!=show)panes.SetActive(show);
             if(show && revision!=a.Glass.Revision && (unscaled-lastUpload>=.048f || revision<0))

@@ -67,8 +67,17 @@ namespace RailSim {
             distance=Mathf.Max(0,goal-s);
         }
         internal Aspect NextSignalR4(out float range){float front=Run.Front,tail=Run.Tail;int d=Run.CabSign39;float nose=d>0?front:tail;int m=GameBlock39.Next(nose,d,true);
+            if(d>0&&nose<MeetPlan.HighClear&&(m==int.MinValue||m>MeetPlan.HighClear)){
+                range=MeetPlan.HighClear-nose;return RailWorld.LoopAspect69(Run);
+            }
+            if(Run.Network&&d<0&&nose>RailWorld.BranchReturn69){
+                range=nose-RailWorld.BranchReturn69;return RailWorld.JunctionAspect69(Run,true);
+            }
             if(Run.Network&&d>0){
-                if(m==CapePlan.Exit){range=m-nose;return CorridorTraffic56.AspectFor(Run.CorridorTraffic,m,d,Run.Exit45);}
+                if(nose>=CapePlan.Exit&&nose<RailWorld.ForkApproach69){
+                    range=RailWorld.ForkApproach69-nose;return RailWorld.JunctionAspect69(Run,false);
+                }
+                if(m==CapePlan.Exit){range=m-nose;return CorridorTraffic56.AspectFor(Run.CorridorTraffic,m,d,RailWorld.JunctionAspect69(Run,false));}
                 if(m==int.MinValue){range=Mathf.Max(0,Run.LineEnd+60-nose);return Aspect.Stop;}
             }
             range=m==int.MinValue?0:(m-nose)*d;return m==int.MinValue?Aspect.Stop:CorridorTraffic56.AspectFor(Run.CorridorTraffic,m,d,GameBlock39.Head(m,d,true,Aspect.Clear,tail,front,false,false,0,0));}

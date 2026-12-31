@@ -12,8 +12,8 @@ Shader "Northline/WindRain"
    #pragma fragment Frag
    #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
    TEXTURE2D(_Map);SAMPLER(sampler_Map);float4 _NLAtmo,_NLWet;float _EdSideWet,_GlassSnow39,_SideSnow39;
-   struct V{float4 pos:SV_POSITION;float2 uv:TEXCOORD0;float side:TEXCOORD1;};
-   V Vert(float3 p:POSITION,float2 uv:TEXCOORD0,float2 id:TEXCOORD1){V o;o.pos=TransformObjectToHClip(p);o.uv=uv;o.side=id.x;return o;}
+   struct V{float4 pos:SV_POSITION;float2 uv:TEXCOORD0;float side:TEXCOORD1;float corner:TEXCOORD2;};
+   V Vert(float3 p:POSITION,float2 uv:TEXCOORD0,float2 id:TEXCOORD1){V o;o.pos=TransformObjectToHClip(p);o.uv=uv;o.side=id.x;o.corner=id.y;return o;}
    float Hash(float2 p){float3 v=frac(float3(p.xyx)*float3(.1031,.11369,.13787));v+=dot(v,v.yzx+19.19);return frac((v.x+v.y)*v.z);}
    half2 Drop(float2 uv,float2 scale,float time,float seed)
    {
@@ -46,10 +46,20 @@ Shader "Northline/WindRain"
     half alpha;
     if(_GlassSnow39>.5){
         if(i.side>1.5){
+            // Rounded gasket and a persistent uneven snow line on the sill.
+            float radius=max(.035,i.corner);
+            float2 q=abs(i.uv-.5)-(.5-radius);
+            float rim=radius-length(max(q,0))-min(max(q.x,q.y),0);
+            edge=smoothstep(.002,.026,rim);
+            float driftLine=Value39(float2(physical.x*8,i.side*17));
+            float bank=.035+.17*film+.085*driftLine+.10*pow(abs(2*i.uv.x-1),3);
+            float settled=1-smoothstep(bank-.08,bank+.055,i.uv.y);
+            float rimIce=1-smoothstep(.014,.14,rim);
+            film*=saturate(.07+.87*settled+.39*rimIce+.18*driftLine);
             float2 falling=physical+float2(.013,.18)*_NLWet.w;
             half flakes=Frost39(falling,float2(39,26),13);
             film*=.73h+.23h*flakes;
-            physical.y+=.003*sin(_NLWet.w*.45+physical.x*7);
+            physical.y+=.012*driftLine;
         }
         float drift=Value39(physical*float2(9,5)+13);
         half fine=Frost39(physical,float2(153,76),7),soft=Frost39(physical,float2(73,37),29);

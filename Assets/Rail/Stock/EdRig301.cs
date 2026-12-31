@@ -128,6 +128,8 @@ namespace RailSim
                 block.SetFloat("_Interior61",1);
                 r.SetPropertyBlock(block);
                 r.shadowCastingMode=ShadowCastingMode.Off;
+                r.receiveShadows=false;
+                r.allowOcclusionWhenDynamic=false;
             }
             if(id=="beams"||id=="tail"||id.StartsWith("g",StringComparison.Ordinal))
                 r.shadowCastingMode=ShadowCastingMode.Off;
@@ -376,22 +378,27 @@ namespace RailSim
                 case FleetView35.Collector40:t=Motor;p=new Vector3(3.49f,6.82f,1.26f);yaw-=49;angle=18;eye.fieldOfView=55;break;
                 default:return false;
             }
-            if(view==FleetView35.Cab&&closeUp!=0){
+            panelBlend69=view==FleetView35.Cab?Mathf.MoveTowards(panelBlend69,closeUp!=0?1:0,Time.unscaledDeltaTime*3.8f):0;
+            if(panelBlend69>0){
                 Vector3 aim=panelAim;
                 bool low=aim.y<.94f;
                 Vector3 from=aim+(low?new Vector3(0,.405f,-.235f):new Vector3(0,.151f,-.353f));
-                eye.nearClipPlane=.016f;
-                eye.fieldOfView=low?42:46;
-                eye.transform.SetPositionAndRotation(t.TransformPoint(from),t.rotation*Quaternion.LookRotation(aim+Vector3.up*.034f-from));
+                float blend=Mathf.SmoothStep(0,1,panelBlend69);
+                eye.nearClipPlane=Mathf.Lerp(.073f,.044f,blend);
+                eye.fieldOfView=Mathf.Lerp(eye.fieldOfView,low?42:46,blend);
+                var rotation=Quaternion.Slerp(Quaternion.Euler(angle+pitch,yaw,0),
+                    Quaternion.LookRotation(aim+Vector3.up*.034f-from),blend);
+                eye.transform.SetPositionAndRotation(t.TransformPoint(Vector3.Lerp(p,from,blend)),t.rotation*rotation);
                 return true;
             }
-            eye.nearClipPlane=.033f;
+            eye.nearClipPlane=view==FleetView35.Cab?.073f:.033f;
             eye.transform.SetPositionAndRotation(t.TransformPoint(p),t.rotation*Quaternion.Euler(angle+pitch,yaw,0));return true;
         }
         internal void Switch(FleetDrive35 r){
             if(r.SwitchEdCab()){nextText=0;Cancel();}
         }
         internal bool Rear=>drive.EdRearCab;
+        float panelBlend69;
         const float TapWindow=.29f;
         int closeUp,zone,lastZone,pending=-1;
         float expires,pressed;
@@ -399,7 +406,7 @@ namespace RailSim
         Vector2 down,lastTap,previous;
         Vector3 panelAim,hitAim;
         internal void Cancel(){
-            touch=-99;lastZone=closeUp=0;pending=-1;
+            touch=-99;lastZone=closeUp=0;panelBlend69=0;pending=-1;
         }
         internal void TickCab(FleetHost35 host,float dt){
             bool driving=host.Page==FleetPage35.Driving;

@@ -65,7 +65,7 @@ namespace RailSim {
     readonly MeshRenderer renderer;
 
     internal SideSnow39(Transform cab,Material weather,float centre,float offset,
-        float sill,float top,float rear,float front)
+        float sill,float top,float rear,float front,float rake=.04f,float corner=.075f)
     {
         var node=new GameObject("Снег на боковых стёклах",typeof(MeshFilter),typeof(MeshRenderer));
         node.transform.SetParent(cab,false);
@@ -76,9 +76,9 @@ namespace RailSim {
         {
             bool upper=i%4==1 || i%4==2;
             bool forward=i%4>=2;
-            vertices[i]=new Vector3(centre+(i<4?-offset:offset),upper?top:sill,forward?front:rear);
+            vertices[i]=new Vector3(centre+(i<4?-offset:offset),upper?top:sill,forward?front-(upper?rake:0):rear);
             uv[i]=new Vector2(forward?1:0,upper?1:0);
-            ids[i]=new Vector2(i<4?2:3,0);
+            ids[i]=new Vector2(i<4?2:3,corner);
         }
         mesh=new Mesh{name="Боковые окна",vertices=vertices,uv=uv,uv2=ids,
             triangles=new[]{0,1,2,0,2,3,4,5,6,4,6,7}};
@@ -99,7 +99,7 @@ namespace RailSim {
     }
  }
  internal sealed class WetPane39:IDisposable {
-    readonly SideSnow39 sides;readonly bool ed;
+    readonly SideSnow39 sides,quarter;readonly bool ed;
     WipeTrace39 trace;readonly WipeTrace39[] ends;int currentEnd;readonly List<Mesh> owned=new List<Mesh>();readonly Transform[] arm=new Transform[2],blade=new Transform[2];readonly Material mat;
     readonly Texture2D film;readonly MeshRenderer[] glass=new MeshRenderer[2];readonly Color32[] px=new Color32[WipeTrace39.W*WipeTrace39.H];
     float clock;int last=-1;bool wasSnow;
@@ -110,9 +110,10 @@ namespace RailSim {
         trace=new WipeTrace39(width,height,ed);ends=independentEnds?new[]{trace,new WipeTrace39(width,height)}:new[]{trace};if(!rubber){rubber=Art.Surface("Щётка • графитовая резина",new Color(.052f,.061f,.067f),.01f,.23f);
             steel=Art.Surface("Рычаг • воронёная сталь",new Color(.18f,.204f,.22f),.56f,.38f);boot=Art.Surface("Кожух привода",new Color(.082f,.094f,.099f),.08f,.32f);}
         mat=new Material(Resources.Load<Shader>("WindRain"));film=new Texture2D(WipeTrace39.W,WipeTrace39.H,TextureFormat.RGBA32,false,true){name="След работающей щётки",filterMode=FilterMode.Bilinear,wrapMode=TextureWrapMode.Clamp};mat.SetTexture("_Map",film);
-        sides=ermak?new SideSnow39(cab,mat,0,1.485f,2.88f,3.69f,6.91f,7.65f):vl10?new SideSnow39(cab,mat,0,1.336f,3.30f,3.96f,5.98f,6.65f):ed?new SideSnow39(cab,mat,0,1.52f,1.01f,2.09f,-1.28f,.42f):independentEnds
-            ?new SideSnow39(cab,mat,0,1.51f,1.17f,1.91f,-.59f,.69f)
-            :new SideSnow39(cab,mat,0,1.428f,1.08f,1.91f,-.40f,.66f);
+        sides=ermak?new SideSnow39(cab,mat,0,1.485f,2.88f,3.49f,6.89f,7.32f,0,.045f):vl10?new SideSnow39(cab,mat,0,1.336f,3.30f,3.96f,5.98f,6.65f,.075f,.085f):ed?new SideSnow39(cab,mat,0,1.52f,1.01f,2.09f,-1.28f,.42f,.085f,.052f):independentEnds
+            ?new SideSnow39(cab,mat,0,1.51f,1.17f,1.91f,-.59f,.69f,.10f,.066f)
+            :new SideSnow39(cab,mat,0,1.428f,1.08f,1.91f,-.40f,.66f,.11f,.09f);
+        if(ermak)quarter=new SideSnow39(cab,mat,0,1.485f,2.88f,3.48f,7.52f,7.98f,.30f,.045f);
         for(int side=0;side<2;side++){
             var frame=Child(cab,side==0?"Левое лобовое стекло":"Правое лобовое стекло",new Vector3(side==0?-outer:outer,bottom,z));frame.localScale=new Vector3(side==0?1:-1,1,1);
             if(ermak)frame.localRotation=Quaternion.Euler(-22.65f,0,0);
@@ -137,11 +138,12 @@ namespace RailSim {
     internal void Advance(float dt,float wet,bool snow,bool on){
         if(ends.Length==2)ends[currentEnd^1].Step(dt,wet,snow,false);trace.Step(dt,wet,snow,on);Pose();clock+=dt;
         sides.Show((snow||ed)&&wet>.018f);
+        quarter?.Show(snow&&wet>.018f);
         if(ed)mat.SetFloat("_EdSideWet",wet);
         if(wasSnow!=snow){mat.SetFloat("_GlassSnow39",snow?1:0);wasSnow=snow;}
         if(trace.Revision!=last && (clock>=.05f||last<0)){for(int i=0;i<px.Length;i++){var b=trace.Film[i];px[i]=new Color32(b,b,b,255);}film.SetPixels32(px);film.Apply(false,false);last=trace.Revision;clock=0;}
         for(int i=0;i<2;i++)glass[i].enabled=trace.Visible;
     }
-    public void Dispose(){sides.Dispose();foreach(var m in owned)if(m)UnityEngine.Object.Destroy(m);if(film)UnityEngine.Object.Destroy(film);if(mat)UnityEngine.Object.Destroy(mat);}
+    public void Dispose(){sides.Dispose();quarter?.Dispose();foreach(var m in owned)if(m)UnityEngine.Object.Destroy(m);if(film)UnityEngine.Object.Destroy(film);if(mat)UnityEngine.Object.Destroy(mat);}
  }
 }

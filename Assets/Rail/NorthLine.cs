@@ -372,6 +372,9 @@ namespace RailSim
             atmosphere.Step(previewDt,Page==ScreenMode.Menu?previewDt:sceneDt,oldSweep,cab.WipersEnabled);
             world.StationTime37(Run.Elapsed,eye.transform.position,Ultra);world.PassengerBoard(Run,metres);world.DispatchView(Run);world.RoadState38(Run.VisibleCrossing38);
             PositionCamera(metres);
+            bool lens69=IsCab&&!Walk.Active&&!Rider.Active&&Page==ScreenMode.Running;
+            if(lens69)eye.fieldOfView=InstrumentView?52:CabFocus?70:60;
+            ui.CabLens69(eye,lens69);
             if(Rider.Active&&Page==ScreenMode.Running)ui.PassengerValues48(Rider,Run.Kmh,Run.GoalName);
             if(view==View.Cab||Rider.Active)
                 motion48.Apply(eye,route,Rider.Active?world.CameraFocus39:metres,Run.Speed,Run.Return39,CabFocus,Page==ScreenMode.Running,false,false,Run.Meeting,Rider.Active);
