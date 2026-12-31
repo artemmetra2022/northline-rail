@@ -220,6 +220,7 @@ namespace RailSim
             railAudio.ResetSound();SetView((View)v.ViewIndex);CabFocus=v.CabFocus;yaw=v.Yaw;pitch=v.Pitch;
             if(CabFocus)eye.fieldOfView=70;
             cab.RestoreWipers(v.Wipers,v.Sweep);consist.Place(previousPosition,Run.PantographTravel,Run.Journey);consist.SetDoors(previousDoor);
+            if(Run.Meeting&&!Run.Traffic.Exited)otherTrain.Prepare();
             consist.SetDoorLights(Run.Doors);world.SelectService(Run.Journey);world.UpdateView(previousPosition,Ultra,Run.Red);
             PositionCamera(previousPosition);consist.UpdateDetail(eye.transform.position,Ultra);
             SaveMessage=backup?"Восстановлено из резервной копии. Рейс на паузе.":

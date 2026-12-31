@@ -101,7 +101,18 @@ namespace RailSim {
   }
   
  }
- static void SetLevel(Section s,int lod){if(lod==s.Level)return;s.Level=lod;var all=new[]{s.Hull,s.Base,s.Shoe,s.White,s.Red};var sh=lod<2?ShadowCastingMode.On:ShadowCastingMode.Off;foreach(var p in all){p.Detail(lod);p.Renderer.shadowCastingMode=sh;}foreach(var p in s.Trucks){p.Detail(lod);p.Renderer.shadowCastingMode=sh;}foreach(var p in s.Wheels){p.Detail(lod);p.Renderer.shadowCastingMode=lod==0?sh:ShadowCastingMode.Off;}}
+ static void ApplyLevel(Part part,int lod,ShadowCastingMode shadows){
+  part.Detail(lod);part.Renderer.shadowCastingMode=shadows;
+ }
+ static void SetLevel(Section s,int lod){
+  if(lod==s.Level)return;
+  s.Level=lod;
+  var sh=lod<2?ShadowCastingMode.On:ShadowCastingMode.Off;
+  ApplyLevel(s.Hull,lod,sh);ApplyLevel(s.Base,lod,sh);ApplyLevel(s.Shoe,lod,sh);
+  ApplyLevel(s.White,lod,sh);ApplyLevel(s.Red,lod,sh);
+  foreach(var p in s.Trucks)ApplyLevel(p,lod,sh);
+  foreach(var p in s.Wheels)ApplyLevel(p,lod,lod==0?sh:ShadowCastingMode.Off);
+ }
  internal void ShowCab38(bool show,bool rear,bool ultra,FleetDrive35 run,bool lamp,bool headlights,bool sweep,Aspect aspect,float dt,float rain39,bool snow39,Klub53 safety){
   int target=show?(rear?1:0):-1;
   if(target!=selectedCab){

@@ -93,6 +93,7 @@ namespace RailSim
             cab.ResetControlPanel();
             ResetPerformance();
             consist.Place(0,Run.PantographTravel,Run.Journey);
+            if(Run.Meeting)otherTrain.Prepare();
             world.SelectService(Run.Journey);
             world.UpdateView(0, Ultra, Run.Red);
             railAudio.ResetSound();

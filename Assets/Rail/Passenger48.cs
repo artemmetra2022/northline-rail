@@ -84,6 +84,9 @@ namespace RailSim
         GameObject floor48;
         Image shade48;
         float refresh48;
+        int hudCar48,hudCount48,hudSpeed48,hudLevel48,hudDoor48;
+        string hudStation48;
+        Text floorLabel48;
         internal void PassengerHud48(RectTransform page,Passenger48 passenger,Action leave,Action pause){
             passenger.Stick=Vector2.zero;refresh48=0;
             var info=Box(page,22,18,455,90,Panel).rectTransform;
@@ -106,23 +109,33 @@ namespace RailSim
                 248,Height-75,Width-565,45,17,Frost,true,Center);
             shade48=Box(page,-100,-100,Width+200,Height+200,Color.black,ShapeType.Plain);
             shade48.gameObject.SetActive(false);
+            floorLabel48=floor48.GetComponentInChildren<Text>(true);
+            hudCar48=hudDoor48=-1;hudStation48=null;
             PassengerValues48(passenger,0,"");
             refresh48=0;
         }
         internal void PassengerValues48(Passenger48 passenger,float speed,string station){
             if(!shade48||!passenger.Active)return;
             float fade=passenger.Fade;
-            shade48.gameObject.SetActive(fade>0);
+            if(shade48.gameObject.activeSelf!=(fade>0))shade48.gameObject.SetActive(fade>0);
             if(fade>0)shade48.color=new Color(.02f,.04f,.05f,fade);
             if(Time.unscaledTime<refresh48)return;
             refresh48=Time.unscaledTime+.09f;
             var p=passenger.Path;
-            car48.text=$"Вагон {p.Car+1} из {p.Count}"+(p.Double?(p.Upper?"    ·    2 этаж":"    ·    1 этаж"):"")+"    ·    "+Mathf.RoundToInt(speed)+" км/ч";
-            ride48.text="Автоведение   ·   "+station;
-            door48.transform.parent.gameObject.SetActive(!p.Continuous&&p.Adjacent>=0);
-            if(p.Adjacent>=0)door48.text="В вагон № "+(p.Adjacent+1);
-            floor48.SetActive(p.Double&&p.AtDoor);
-            if(p.Double&&p.AtDoor)floor48.GetComponentInChildren<Text>().text=p.Upper?"Вниз на 1 этаж":"Наверх на 2 этаж";
+            int kmh=Mathf.RoundToInt(speed),level=p.Double?(p.Upper?2:1):0;
+            if(hudCar48!=p.Car || hudCount48!=p.Count || hudSpeed48!=kmh || hudLevel48!=level){
+                hudCar48=p.Car;hudCount48=p.Count;hudSpeed48=kmh;hudLevel48=level;
+                car48.text=$"Вагон {p.Car+1} из {p.Count}"+(p.Double?(p.Upper?"    ·    2 этаж":"    ·    1 этаж"):"")+"    ·    "+kmh+" км/ч";
+                floorLabel48.text=p.Upper?"Вниз на 1 этаж":"Наверх на 2 этаж";
+            }
+            if(hudStation48!=station){hudStation48=station;ride48.text="Автоведение   ·   "+station;}
+            int adjacent=p.Continuous?-1:p.Adjacent;
+            if(hudDoor48!=adjacent || door48.transform.parent.gameObject.activeSelf!=(adjacent>=0)){
+                hudDoor48=adjacent;
+                door48.transform.parent.gameObject.SetActive(adjacent>=0);
+                if(adjacent>=0)door48.text="В вагон № "+(adjacent+1);
+            }
+            if(floor48.activeSelf!=(p.Double&&p.AtDoor))floor48.SetActive(p.Double&&p.AtDoor);
         }
     }
 }

@@ -47,17 +47,28 @@ namespace RailSim
             b.p[0]=a+Vector3.back*z;b.p[1]=a+Vector3.forward*z;b.p[2]=c+Vector3.forward*z;b.p[3]=c+Vector3.back*z;
             for(int j=0;j<4;j++)b.p[j+4]=b.p[j]+Vector3.down*.026f;b.mesh.vertices=b.p;b.mesh.RecalculateNormals();b.mesh.RecalculateBounds();
         }
+        bool cleared;
         internal void Present(FleetDrive35 run,float nose,float door,Vector3 eye,bool ultra)
         {
             bool serving=run.Phase==FleetPhase35.Start||run.Phase==FleetPhase35.Stop||run.Phase==FleetPhase35.Final;
             float ext=serving&&run.Stopped?Ease((door-.78f)/.22f):0f;
+            bool nearby=Mathf.Abs(run.DistanceToTarget)<135f;
+            if(!nearby && ext<=.002f){
+                if(!cleared){
+                    for(int i=0;i<cars.Length;i++)Plate(i,0,Vector3.zero);
+                    foreach(var actor in people)SetOn(actor.point.gameObject,false);
+                    cleared=true;
+                }
+                return;
+            }
+            cleared=false;
             for(int car=0;car<cars.Length;car++){
                 var v=cars[car];float offset=-spacing.DoorChain(0,slots==null?car:slots[car],v.DoorZ);
                 var stop=rail.At(run.Target-offset);var railAtDoor=rail.At(nose-offset);
                 var threshold=v.Body.TransformPoint(v.ThresholdLocal);
                 var dock=railAtDoor.Position+railAtDoor.Rotation*new Vector3(2.07f,PassengerFlow.Deck,0);
                 Plate(car,ext,v.Body.InverseTransformPoint(dock));
-                bool nearby=Mathf.Abs(run.DistanceToTarget)<135f;
+
                 for(int slot=0;slot<2;slot++){
                     int i=car*2+slot;var a=people[i];bool first=run.StopIndex==0,last=run.StopIndex==run.StopCount-1;
                     bool outbound=last||(!first&&slot==0);

@@ -25,6 +25,8 @@ namespace RailSim
         readonly MeshRenderer[] renderers = new MeshRenderer[Names.Length];
         readonly StockModel[] models;
         int detail = -1;
+        float lastDoor=float.NaN, lastRoll=float.NaN;
+        bool interiorVisible;
         bool disposed;
         internal Transform Body => nodes[0];
         internal float Length => Pitch;
@@ -106,19 +108,27 @@ namespace RailSim
             Body.SetPositionAndRotation((f.Position+r.Position)*.5f,Quaternion.LookRotation(f.Position-r.Position,up));
             nodes[2].SetPositionAndRotation(f.Position,f.Rotation);
             nodes[3].SetPositionAndRotation(r.Position,r.Rotation);
-            Quaternion spin=RollingStock.WheelSpin(rollMetres,WheelRadius);
-            for(int k=0;k<4;k++)nodes[4+k].localRotation=spin;
-            nodes[8].localPosition=LeafTravel(door01);
             Vector3 p=Body.InverseTransformPoint(eye);
             float distance=new Vector3(Mathf.Max(0,Mathf.Abs(p.x)-1.9f),Mathf.Max(0,Mathf.Abs(p.y-2.7f)-2.9f),Mathf.Max(0,Mathf.Abs(p.z)-13.8f)).magnitude;
             bool visible=distance<(ultra?950f:680f);
             if(root.activeSelf!=visible)root.SetActive(visible);
             if(!visible)return;
+            // Use absolute travel so restoring visibility also restores the exact pose.
+            if(lastRoll!=rollMetres){
+                Quaternion spin=RollingStock.WheelSpin(rollMetres,WheelRadius);
+                for(int k=0;k<4;k++)nodes[4+k].localRotation=spin;
+                lastRoll=rollMetres;
+            }
+            if(lastDoor!=door01){nodes[8].localPosition=LeafTravel(door01);lastDoor=door01;}
+            bool interiorNow=distance<(ultra?180f:102f);
+            if(detail<0 || interiorVisible!=interiorNow){
+                interiorVisible=interiorNow;
+                renderers[1].enabled=renderers[10].enabled=interiorNow;
+            }
             int next=VisualPlan.StockDetail(distance,detail,ultra,0);
             if(next!=detail){
                 for(int k=0;k<Names.Length;k++)filters[k].sharedMesh=models[next].Parts[k].Mesh;detail=next;
             }
-            renderers[1].enabled=renderers[10].enabled=distance<(ultra?180f:102f);
         }
         public void Dispose()
         {

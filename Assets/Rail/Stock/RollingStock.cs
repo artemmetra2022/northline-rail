@@ -107,11 +107,34 @@ namespace RailSim
             return result;
         }
 
+        Vector3 detailEye;
+        float detailPosition, detailTime, detailLoad;
+        bool detailReady, detailUltra, detailPending;
+        int detailGroup;
         public void UpdateDetail(Vector3 eye, bool ultra,int pressure=0)
         {
             float activePressure=detailPressure.Update(pressure,ultra,Time.unscaledTime);
-            foreach (Vehicle v in vehicles)
+            // Four interleaved groups, 15 Hz each. Never defer a camera jump or profile change.
+            float now=Time.unscaledTime;
+            bool all=!detailReady || ultra!=detailUltra || activePressure!=detailLoad ||
+                (detailEye-eye).sqrMagnitude>9f || Mathf.Abs(lastMetres-detailPosition)>3f;
+            bool still=(detailEye-eye).sqrMagnitude==0 && lastMetres==detailPosition;
+            if(!all && (now<detailTime || still && !detailPending))return;
+            if(still)all=true;
+            detailPending=!all;
+            if(all){
+                detailGroup=0;
+                detailTime=now+1f/60f;
+            }else{
+                detailTime=Mathf.Max(now,detailTime+1f/60f);
+            }
+            detailReady=true;detailUltra=ultra;detailLoad=activePressure;
+            detailEye=eye;detailPosition=lastMetres;
+            int first=all?0:detailGroup;
+            if(!all)detailGroup=(detailGroup+1)&3;
+            for(int i=first;i<vehicles.Length;i+=(all?1:4))
             {
+                var v=vehicles[i];
                 if (!v.Root.gameObject.activeSelf) continue;
                 // Body-space OBB avoids switching the end of a long coach right beside the camera.
                 Vector3 p = v.Body.InverseTransformPoint(eye);
@@ -168,7 +191,10 @@ namespace RailSim
 
         public void ShowLoco(bool visible)
         {
-            vehicles[0].Root.gameObject.SetActive(visible);
+            var root=vehicles[0].Root.gameObject;
+            if(root.activeSelf==visible)return;
+            root.SetActive(visible);
+            detailReady=false;
         }
 
         public void Place(float metres)=>Place(metres,collectorTravel35,collectorJourney35);

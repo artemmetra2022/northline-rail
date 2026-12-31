@@ -49,6 +49,12 @@ namespace RailSim
             }
             ix.AddRange(new[]{0,2,1,0,3,2,12,13,14,12,14,15});var m=new Mesh{name="Articulated coupling shank"};m.vertices=p;m.triangles=ix.ToArray();m.RecalculateNormals();m.RecalculateBounds();m.UploadMeshData(true);return m;
         }
+        internal void Prepare()
+        {
+            if(root!=null)return;
+            Build();
+            Hide();
+        }
         void Build()
         {
             root=new GameObject("Встречный №706");root.transform.SetParent(parent,false);proxy=LoadProxy();proxyMat=new Material(Resources.Load<Shader>("Corridor"));
@@ -109,7 +115,7 @@ namespace RailSim
             if(root==null)Build();if(!root.activeSelf)root.SetActive(true);bool moved=lastArc!=centreArc;lastArc=centreArc;
             for(int i=0;i<cars.Length;i++)
             {
-                var c=cars[i];float a=centreArc-c.Behind;var p=path(a);
+                var c=cars[i];float a=centreArc-c.Behind;var p=i==0?head:path(a);
                 float dist=Mathf.Max(0,(p.Position-eye).magnitude-(i==0?11.3f:13.6f));int level=VisualPlan.OpposingDetail(dist,c.Level,ultra,activePressure);
                 bool swap=level!=c.Level;
                 if(swap)

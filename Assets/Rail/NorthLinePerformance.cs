@@ -8,6 +8,7 @@ namespace RailSim
         readonly LiveFps34 liveFps34=new LiveFps34();
         public bool ShowLiveFPS {get;private set;}
         public string LiveFpsText34 {get;private set;}="— FPS";
+        readonly string[] fpsLabels=new string[1001];
         int lastLiveFps34=-2;
         void ClearLive34(){liveFps34.Boundary();lastLiveFps34=-2;LiveFpsText34="— FPS";}
         void SampleLive34(double dt){
@@ -15,7 +16,7 @@ namespace RailSim
             double f=liveFps34.Actual;
             int bucket=f<1?0:f>=999.5?1000:(int)Math.Round(f,MidpointRounding.AwayFromZero);
             if(bucket==lastLiveFps34)return;lastLiveFps34=bucket;
-            LiveFpsText34=bucket==0?"<1 FPS":bucket==1000?"1k+ FPS":bucket.ToString(System.Globalization.CultureInfo.InvariantCulture)+" FPS";
+            LiveFpsText34=fpsLabels[bucket]??(fpsLabels[bucket]=bucket==0?"<1 FPS":bucket==1000?"1k+ FPS":bucket.ToString(System.Globalization.CultureInfo.InvariantCulture)+" FPS");
         }
         public void ToggleLiveFPS34(){
             ShowLiveFPS=!ShowLiveFPS;PlayerPrefs.SetInt(LiveFpsKey34,ShowLiveFPS?1:0);PlayerPrefs.Save();ClearLive34();

@@ -94,6 +94,9 @@ namespace RailSim
         int settledCentre=int.MinValue,settledRadius,settledChunks;
 
         int lastBack61;
+        int checkedRow=int.MinValue;
+        JourneyId checkedJourney;
+        bool checkedNetwork, stationNearby;
         void UpdateFields(RearWindow61 rear,float focus, JourneyId journey, bool ultra, int pressure,HashSet<int> loaded)
         {
             int centre = Mathf.FloorToInt(focus / Step);
@@ -101,11 +104,16 @@ namespace RailSim
             float target = pressure>=2 ? 0 : ultra ? (pressure==1?185:375) : (pressure==1?95:180);
             // Retain a short platform verge even on the lowest frame budget.
             if(pressure>=2){
-                for(int n=-4;n<=4;n++){
-                    int start=(centre+n)*Step;
-                    if(Nearby(start,-1,journey,loaded!=null)!=Stop.None||
-                       Nearby(start,1,journey,loaded!=null)!=Stop.None){target=95;break;}
+                if(checkedRow!=centre || checkedJourney!=journey || checkedNetwork!=(loaded!=null)){
+                    checkedRow=centre;checkedJourney=journey;checkedNetwork=loaded!=null;
+                    stationNearby=false;
+                    for(int n=-4;n<=4;n++){
+                        int start=(centre+n)*Step;
+                        if(Nearby(start,-1,journey,checkedNetwork)!=Stop.None||
+                           Nearby(start,1,journey,checkedNetwork)!=Stop.None){stationNearby=true;break;}
+                    }
                 }
+                if(stationNearby)target=95;
             }
             fieldReach = Mathf.MoveTowards(fieldReach,target,Time.unscaledDeltaTime*250);
             int radius = Mathf.CeilToInt(Mathf.Max(target,fieldReach)/Step)+1;

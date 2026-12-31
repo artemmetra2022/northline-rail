@@ -46,6 +46,7 @@ namespace RailSim
                 new Vector3(0,-th,-z),new Vector3(0,-th,z),new Vector3(dx,dy-th,z),new Vector3(dx,dy-th,-z)};
             var m=new Mesh{name="Telescopic bridge top and edge"};m.vertices=p;m.triangles=new[]{0,1,2,0,2,3,7,6,5,7,5,4,0,3,7,0,7,4,1,5,6,1,6,2,2,6,7,2,7,3,0,4,5,0,5,1};m.RecalculateNormals();m.RecalculateBounds();m.UploadMeshData(true);return m;
         }
+        bool zoneCleared;
         internal void Present(Trip t,float trainCentre,float travel,float substep,Vector3 eye,bool ultra,float visualSeconds=0,int pressure=0)
         {
             // Cosmetic breathing continues during terminal dwell, but not under the pause overlay.
@@ -63,11 +64,15 @@ namespace RailSim
             var station=PassengerFlow.Nearest(t,trainCentre);
             float zone=station==PlatformStop.None?0:PassengerFlow.Clamp((374-Mathf.Abs(trainCentre-CapePlan.MarkOf(station)))/58f);
             float activePressure=detailPressure.Update(pressure,ultra,Time.unscaledTime);
+            if(zone<=0 && zoneCleared)return;
+            zoneCleared=zone<=0;
             contacts.Begin();
             for(int i=0;i<riders.Length;i++)
             {
                 var obj=riders[i];if(zone<=0){Hide(obj);contacts.Drop(i);continue;}
-                var p=PassengerFlow.Sample(t,station,i,trainCentre,substep);var basis=route.At(p.S);
+                var p=PassengerFlow.Sample(t,station,i,trainCentre,substep);
+                if(!p.Active){Hide(obj);contacts.Drop(i);continue;}
+                var basis=route.At(p.S);
                 var position=basis.Position+basis.Rotation*new Vector3(p.X,p.Y,0);var rotation=basis.Rotation;
                 if(i<PassengerFlow.Actors && p.X<2.02f)
                 {
@@ -78,7 +83,7 @@ namespace RailSim
                     rotation=Quaternion.Lerp(rotation,body.rotation,k);
                 }
                 float dist=(eye-position).magnitude,alpha=zone*PassengerFlow.Alpha(dist,ultra);
-                if(!p.Active || alpha<=.002f){Hide(obj);contacts.Drop(i);continue;}
+                if(alpha<=.002f){Hide(obj);contacts.Drop(i);continue;}
                 if(p.X>=2.31f && dist<58f)contacts.Put(i,basis.Position+basis.Rotation*new Vector3(p.X,1.076f,0),basis.Rotation,
                     alpha*PassengerFlow.Clamp((58-dist)/12f)*PassengerFlow.Clamp((p.X-2.31f)/.35f));else contacts.Drop(i);
                 int look39=(i*7+(int)station*11+p.Look)%assets.Length;var skin=assets[look39];int lod=VisualPlan.PassengerDetail(dist,obj.Level,ultra,activePressure);

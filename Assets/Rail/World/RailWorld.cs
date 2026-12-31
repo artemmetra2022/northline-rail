@@ -298,9 +298,18 @@ namespace RailSim
             foreach(var o in legacyVegetation)if(o.activeSelf==local)o.SetActive(!local);
             displayCode=displaySeconds=-1;
         }
+        string cachedGoal, cachedDeparture;
+        string DepartureLabel(string goal)
+        {
+            if(cachedDeparture==null || cachedGoal!=goal){
+                cachedGoal=goal;
+                cachedDeparture="ПУТЬ I  /  "+goal;
+            }
+            return cachedDeparture;
+        }
         public void PassengerBoard(Trip trip,float metres)
         {
-            if(pack37!=null&&Mathf.Abs(metres)<330)StationMessage37(trip.DoorsLocked?(trip.OriginServed?"ПУТЬ I  /  ОТПРАВЛЕНИЕ":"ПУТЬ I  /  "+trip.GoalName):"ПУТЬ I  /  ПОСАДКА",false);
+            if(pack37!=null&&Mathf.Abs(metres)<330)StationMessage37(trip.DoorsLocked?(trip.OriginServed?"ПУТЬ I  /  ОТПРАВЛЕНИЕ":DepartureLabel(trip.GoalName)):"ПУТЬ I  /  ПОСАДКА",false);
             if(!trip.Local || !forestBoard || Mathf.Abs(metres-ServicePlan.Halt)>290)return;
             string dest39=trip.Return39?"ОБРАТНЫЙ / СОСНОВАЯ":meeting?"№ 707  ·  СЕВЕРНЫЙ МЫС":coast?"№ 705  ·  СЕВЕРНЫЙ МЫС":"№ 703  ·  ОЗЁРНАЯ";
             if(forestHeading&&forestHeading.text!=dest39)forestHeading.text=dest39;

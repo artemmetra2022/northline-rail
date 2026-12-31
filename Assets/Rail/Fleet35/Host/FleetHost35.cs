@@ -26,7 +26,7 @@ namespace RailSim
         internal string Status{get;private set;}="";
         internal bool DiskReady=>disk!=null;
         internal float ConsistLength{get;private set;}
-        internal bool MeetingInView=>TrafficCamera56(out _)||!opposingFault&&Run!=null&&Run.OpposingActive&&Vl85Rig35.Available&&Mathf.Abs(Run.Position-Run.OpposingChain)<425f;
+        internal bool MeetingInView=>TrafficCamera56(out _)||!opposingFault&&Run!=null&&Run.OpposingActive&&opposing!=null&&Mathf.Abs(Run.Position-Run.OpposingChain)<425f;
         internal bool FreightOK=>Vl85Rig35.Available&&FreightRig35.Available&&Vl85Cab38.Available;
         internal bool PassengerOK=>DoubleDeckRig35.Available;
         EdRig301 unit301;Vl10Rig58 ten58;
@@ -158,6 +158,7 @@ namespace RailSim
                 if(Run.Rescue||Run.PickingUp)View=FleetView35.Detail;
                 if(Run.Duty==Duty40.Storm)Owner.BeginStorm40();
                 if(Run.Built&&!Run.FreeTem&&!Run.Ed)View=FleetView35.Train;
+                PrepareTraffic56();PrepareWest();
                 Present(1);Save(false);nextSave=Run.Elapsed+25;ui.Rebuild();
             }catch(Exception e)when(e is InvalidDataException||e is IOException||e is ArgumentException||e is InvalidOperationException){
                 Debug.LogWarning("Fleet035: "+e.Message);ClearVisuals();ReturnDepot("Данные состава не прошли проверку. Старая поездка сохранена.");
@@ -351,6 +352,18 @@ namespace RailSim
             Present(t);
         }
         internal string ViewName=>Extended39?RailCamera39.Name((Lens39)((int)View-6)):View==FleetView35.Cab?(Run!=null&&(Run.Return39||Run.Ed&&unit301.Rear)?"Кабина II":"Кабина I"):View==FleetView35.RearCab?"Кабина II":View==FleetView35.Station?"Станция":View==FleetView35.Train?"Состав":View==FleetView35.Meet?"Разъезд":Detail40;
+        void PrepareWest()
+        {
+            if(Run.OpposingActive && opposing==null && Vl85Rig35.Available){
+                try{westRoot=new GameObject("Встречный ВЛ85 • боковой путь").transform;westRoot.SetParent(scene,false);opposing=new Vl85Rig35(westRoot);opposing.SetWireRoute(rail,true);westRoot.gameObject.SetActive(false);}
+                catch(Exception e)when(e is InvalidDataException||e is IOException||e is ArgumentException||e is InvalidOperationException){
+                    // An optional traffic packet must not end a valid passenger duty or retry every frame.
+                    Debug.LogWarning("Fleet035 optional passing stock: "+e.Message);opposingFault=true;opposing?.Dispose();opposing=null;
+                    if(westRoot){westRoot.gameObject.SetActive(false);Destroy(westRoot.gameObject);westRoot=null;}
+                    if(View==FleetView35.Meet){View=FleetView35.Train;yaw=pitch=0;}
+                }
+            }
+        }
         void Present(float t){
             var r=Run;float s=Mathf.Lerp(prevS,r.Position,t),door=Mathf.Lerp(prevDoor,r.DoorTravel,t),a=Mathf.Lerp(prevA,r.PantographATravel,t),b=Mathf.Lerp(prevB,r.PantographBTravel,t);
             double begin57=NorthLine.Clock57;
@@ -360,7 +373,7 @@ namespace RailSim
                 if(r.Diesel)tem.Present(DrivePath,s,r,pos,cabin,!Owner.Conditions.HeadOff,Owner.Conditions.CabOn,Page==FleetPage35.Driving,Owner.Sound);
                 else if(r.Twin58)ten58.Present(DrivePath,s,pos,cabin&&!Walk.Active&&!Rider.Active,Rear38,!Owner.Conditions.HeadOff,Owner.Conditions.CabOn,
                     Owner.WipersActive,Page==FleetPage35.Driving?Mathf.Min(.1f,Time.unscaledDeltaTime):0,Owner.CabPrecip39,Owner.CabSnow39,a,b);
-                else {head.EastSiding=r.OnSiding;head.Present(DrivePath,s,s,pos,ultra,a,b);head.Headlights(!Owner.Conditions.HeadOff,r.RearDuty38);head.ShowCab38(cabin,View==FleetView35.RearCab,ultra,r,Owner.Conditions.CabOn,!Owner.Conditions.HeadOff,Owner.WipersActive,NextSignalR4(out _),Page==FleetPage35.Driving?Mathf.Min(.25f,Time.unscaledDeltaTime):0,Owner.CabPrecip39,Owner.CabSnow39,Safety);}
+                else {head.EastSiding=r.OnSiding;head.Present(DrivePath,s,s,pos,ultra,a,b);head.Headlights(!Owner.Conditions.HeadOff,r.RearDuty38);head.ShowCab38(cabin,View==FleetView35.RearCab,ultra,r,Owner.Conditions.CabOn,!Owner.Conditions.HeadOff,Owner.WipersActive,cabin?NextSignalR4(out _):default(Aspect),Page==FleetPage35.Driving?Mathf.Min(.25f,Time.unscaledDeltaTime):0,Owner.CabPrecip39,Owner.CabSnow39,Safety);}
                 if(r.Rescue)PlaceRecovery(s);
                 if(!r.Built)PresentFreight40(s,pos,ultra,a,b);
             }else if(r.Ed){
@@ -374,16 +387,7 @@ namespace RailSim
             double ai57=NorthLine.Clock57;NorthLine.stock57=ai57-begin57;
             if(View==FleetView35.Station&&!StationNear37){View=FleetView35.Train;yaw=pitch=0;}
             if(View==FleetView35.Meet&&!MeetingInView){View=FleetView35.Train;yaw=pitch=0;}
-            bool westNeeded=!opposingFault&&r.OpposingActive&&Vl85Rig35.Available&&Mathf.Abs(s-r.OpposingChain)<(ultra?850:470);
-            if(westNeeded&&opposing==null){
-                try{westRoot=new GameObject("Встречный ВЛ85 • боковой путь").transform;westRoot.SetParent(scene,false);opposing=new Vl85Rig35(westRoot);opposing.SetWireRoute(rail,true);}
-                catch(Exception e)when(e is InvalidDataException||e is IOException||e is ArgumentException||e is InvalidOperationException){
-                    // An optional late-instantiated traffic packet must not end a valid passenger duty or retry every frame.
-                    Debug.LogWarning("Fleet035 optional passing stock: "+e.Message);opposingFault=true;westNeeded=false;opposing?.Dispose();opposing=null;
-                    if(westRoot){westRoot.gameObject.SetActive(false);Destroy(westRoot.gameObject);westRoot=null;}
-                    if(View==FleetView35.Meet){View=FleetView35.Train;yaw=pitch=0;}ui.Refresh();
-                }
-            }
+            bool westNeeded=!opposingFault&&r.OpposingActive&&opposing!=null&&Mathf.Abs(s-r.OpposingChain)<(ultra?850:470);
             if(westNeeded&&opposing!=null){
                 if(!westRoot.gameObject.activeSelf)westRoot.gameObject.SetActive(true);
                 float ch=Mathf.Lerp(prevOpp,r.OpposingChain,t);opposing.Present(westPath,-MeetPlan.Arc(ch),Mathf.Lerp(prevOppDist,r.OpposingDistance,t),pos,ultra,1,0);opposing.Headlights(true,false);
@@ -396,8 +400,9 @@ namespace RailSim
             NorthLine.world57=NorthLine.Clock57-path57;
             bool doorOpen=!r.DoorsLocked;
             bool transfer=r.Built&&r.Formation.Hauled>0&&r.Formation.Wagons==0;
-            world.FleetSigns35(!r.PassengerService,spacing.LeadEnd(s),Tail40(s),!r.PassengerService?"ПРОХОД БЕЗ ОСТАНОВКИ":r.Ed?(doorOpen?"ПОСАДКА • ЭД4М":"ЭД4М • №6201"):doorOpen?"ПОСАДКА • ДВУХЭТАЖНЫЙ":"ДВУХЭТАЖНЫЙ • ПО РАСПИСАНИЮ",r.Return39,transfer,r.Network?r.Terminus45:null);
-            world.FleetSignals39(r,spacing.LeadEnd(s),Tail40(s));world.RoadState38(r.VisibleCrossing38,r.Duty==Duty40.Crossing?r.RoadClear01:-1);PositionCam(s);
+            float lead=spacing.LeadEnd(s),tail=Tail40(s);
+            world.FleetSigns35(!r.PassengerService,lead,tail,!r.PassengerService?"ПРОХОД БЕЗ ОСТАНОВКИ":r.Ed?(doorOpen?"ПОСАДКА • ЭД4М":"ЭД4М • №6201"):doorOpen?"ПОСАДКА • ДВУХЭТАЖНЫЙ":"ДВУХЭТАЖНЫЙ • ПО РАСПИСАНИЮ",r.Return39,transfer,r.Network?r.Terminus45:null);
+            world.FleetSignals39(r,lead,tail);world.RoadState38(r.VisibleCrossing38,r.Duty==Duty40.Crossing?r.RoadClear01:-1);PositionCam(s);
             if(Rider.Active&&Page==FleetPage35.Driving)ui.PassengerValues48(Rider,r.Kmh,r.TargetName);
             if(cabin||Rider.Active)
                 motion48.Apply(eye,rail,Rider.Active?world.CameraFocus39:s,r.Speed,Rear38||r.Return39,Focus38||FocusR4,

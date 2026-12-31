@@ -33,7 +33,12 @@ namespace RailSim
                         for (int i = 0; i < wagons.Length; i++)
                             wagons[i] = new FreightRig35(root,i % 2 == 0 ? "Tank" : "Gondola");
                     }
-                    else passenger = new OpposingStock(root,rail,finishes);
+                    else
+                    {
+                        passenger = new OpposingStock(root,rail,finishes);
+                        passenger.Prepare();
+                    }
+                    Hide();
                 }
                 catch
                 {
@@ -128,10 +133,29 @@ namespace RailSim
             if (traffic == null) return;
             for (int i = 0; i < traffic.Count; i++) previousTraffic56[i] = traffic.Train(i).Nose;
         }
+        // Populate both slots per kind once, before the first driving frame.
+        void PrepareTraffic56()
+        {
+            if (Run.CorridorTraffic == null) return;
+            for (int slot = 0; slot < trafficVisuals56.Length; slot++)
+            {
+                int kind = slot / 2;
+                if (trafficFault56[kind] || trafficVisuals56[slot] != null) continue;
+                try { trafficVisuals56[slot] = new TrafficVisual56(scene,rail,old,kind == 0); }
+                catch (Exception error) when (error is IOException || error is InvalidDataException ||
+                    error is ArgumentException || error is InvalidOperationException)
+                {
+                    trafficFault56[kind] = true;
+                    Debug.LogWarning("Подготовка ИИ-поезда: " + error.Message);
+                }
+            }
+        }
         void PresentTraffic56(Vector3 eye, bool ultra, float interpolation)
         {
             var traffic = Run.CorridorTraffic;
             if (traffic == null) return;
+            bool singleCamera = Camera.allCamerasCount == 1;
+            var forward = this.eye.transform.forward;
             for (int i = 0; i < traffic.Count; i++)
             {
                 var state = traffic.Train(i);
@@ -147,7 +171,7 @@ namespace RailSim
                 // Skip only trains well behind the camera. Dispatch continues in FixedUpdate.
                 float behind=Mathf.Abs(head-tail)*.5f+245f;
                 trafficWanted56[i]=world.VisibleTraffic61(head,tail)&&offset.sqrMagnitude<reach*reach &&
-                    (Camera.allCamerasCount!=1||Vector3.Dot(offset,this.eye.transform.forward)>-behind);
+                    (!singleCamera||Vector3.Dot(offset,forward)>-behind);
             }
             foreach (var visual in trafficVisuals56)
                 if (visual != null && visual.Service >= 0 && !trafficWanted56[visual.Service]) visual.Hide();
