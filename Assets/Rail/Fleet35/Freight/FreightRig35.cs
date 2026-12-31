@@ -51,7 +51,7 @@ namespace RailSim
         sealed class Part {internal Material Paint;internal Mesh[] Levels=new Mesh[3];}
         static readonly Dictionary<string,Part[]> mobileParts=new Dictionary<string,Part[]>();
         static readonly Dictionary<string,Material> paints=new Dictionary<string,Material>();
-        static Mesh ReadLevel(System.IO.BinaryReader input,string name)
+        static Mesh ReadLevel(System.IO.BinaryReader input,string name,bool keepReadable)
         {
             int count=input.ReadInt32();
             var vertices=new Vector3[count];var normals=new Vector3[count];var uv=new Vector2[count];
@@ -63,7 +63,8 @@ namespace RailSim
             var triangles=new int[input.ReadInt32()];
             for(int i=0;i<triangles.Length;i++)triangles[i]=input.ReadUInt16();
             var mesh=new Mesh{name=name,vertices=vertices,normals=normals,uv=uv,triangles=triangles};
-            mesh.UploadMeshData(true);
+            // Keep only the tiny wheel and bogie LOD2 sources readable for combining.
+            if(!keepReadable)mesh.UploadMeshData(true);
             return mesh;
         }
         static Part[] LoadParts(string name)
@@ -85,7 +86,7 @@ namespace RailSim
                         paints[key]=paint;
                     }
                     var part=parts[i]=new Part{Paint=paint};
-                    for(int l=0;l<3;l++)part.Levels[l]=ReadLevel(input,name+l);
+                    for(int l=0;l<3;l++)part.Levels[l]=ReadLevel(input,name+l,l==2&&(name=="Front"||name=="Axle0"));
                 }
             }
             Resources.UnloadAsset(data);
@@ -105,6 +106,58 @@ namespace RailSim
             }
             return pivot;
         }
+        // LOD2 only. Bake both trucks at the source pivots, retaining their
+        // original UVs and one submesh per paint. Shared by cars of equal base.
+        sealed class RunningGear {
+            internal Mesh Mesh;
+            internal Material[] Paint;
+        }
+        static readonly Dictionary<float,RunningGear> gearCache=new Dictionary<float,RunningGear>();
+        readonly GameObject distantGear;
+        int gearStart;
+        float lastFill=-1f;
+
+        GameObject BuildDistantGear()
+        {
+            if(!gearCache.TryGetValue(halfbase,out var gear)||!gear.Mesh||!gear.Paint[0]){
+                var batches=new Dictionary<Material,List<CombineInstance>>();
+                void Add(string name,Vector3 position){
+                    foreach(var part in LoadParts(name)){
+                        var mesh=part.Levels[2];
+                        if(mesh.GetIndexCount(0)==0)continue;
+                        if(!batches.TryGetValue(part.Paint,out var list))
+                            batches.Add(part.Paint,list=new List<CombineInstance>());
+                        list.Add(new CombineInstance{mesh=mesh,transform=Matrix4x4.Translate(position)});
+                    }
+                }
+                for(int i=0;i<2;i++){
+                    var pivot=new Vector3(0,0,i==0?halfbase:-halfbase);
+                    Add("Front",pivot);
+                    for(int j=0;j<2;j++)Add("Axle0",pivot+new Vector3(0,radius,offsets[i*2+j]));
+                }
+                var groups=new CombineInstance[batches.Count];
+                var materials=new Material[batches.Count];
+                int index=0;
+                foreach(var batch in batches){
+                    var group=new Mesh();
+                    group.CombineMeshes(batch.Value.ToArray(),true,true);
+                    groups[index]=new CombineInstance{mesh=group};
+                    materials[index++]=batch.Key;
+                }
+                var combined=new Mesh{name="Freight running gear LOD2"};
+                combined.CombineMeshes(groups,false,false);
+                combined.RecalculateBounds();
+                combined.UploadMeshData(true);
+                foreach(var group in groups)UnityEngine.Object.Destroy(group.mesh);
+                gearCache[halfbase]=gear=new RunningGear{Mesh=combined,Paint=materials};
+            }
+            var proxy=new GameObject("Running gear LOD2");
+            proxy.SetActive(false);
+            proxy.transform.SetParent(Body,false);
+            proxy.AddComponent<MeshFilter>().sharedMesh=gear.Mesh;
+            proxy.AddComponent<MeshRenderer>().sharedMaterials=gear.Paint;
+            return proxy;
+        }
         readonly bool mobile;
         internal FreightRig35(Transform parent,string key)
         {
@@ -114,11 +167,13 @@ namespace RailSim
                 root=new GameObject(key).transform;root.SetParent(parent,false);
                 Body=Mount(key,root);
                 if(key=="Gondola-12-7023-02")coal=Mount("Coal",Body);
+                gearStart=meshes.Count;
                 for(int i=0;i<2;i++)bogie[i]=Mount("Front",root);
                 for(int i=0;i<4;i++){
                     axles[i]=Mount("Axle0",bogie[i/2]);
                     axles[i].localPosition=new Vector3(0,radius,offsets[i]);
                 }
+                distantGear=BuildDistantGear();
                 return;
             }
             var model=Assets(key);root=new GameObject(key=="Tank"?"Цистерна УВЗ":"Полувагон").transform;root.SetParent(parent,false);var table=new Dictionary<string,Transform>();
@@ -144,10 +199,26 @@ namespace RailSim
             if(show!=root.gameObject.activeSelf)root.gameObject.SetActive(show);if(!show)return;
             float near=ultra?43f:28f,far=ultra?122f:86f;
             int next=detail<0?(distance<near?0:distance<far?1:2):detail==0?(distance>far+8?2:distance>near+6?1:0):detail==1?(distance<near-6?0:distance>far+8?2:1):distance<near-6?0:distance<far-8?1:2;
-            if(next!=detail){foreach(var m in meshes)m.Filter.sharedMesh=m.Detail[next];detail=next;}
-            bogie[0].SetPositionAndRotation(front.Position,front.Rotation);bogie[1].SetPositionAndRotation(rear.Position,rear.Rotation);
-            var spin=RollingStock.WheelSpin(rollMetres,radius);for(int i=0;i<4;i++)axles[i].localRotation=spin;
-            if(coal){
+            bool baked=mobile&&next==2;
+            if(next!=detail){
+                if(mobile && (detail==2)!=baked){
+                    distantGear.SetActive(baked);
+                    for(int i=0;i<2;i++)bogie[i].gameObject.SetActive(!baked);
+                }
+                int count=baked?gearStart:meshes.Count;
+                for(int i=0;i<count;i++)meshes[i].Filter.sharedMesh=meshes[i].Detail[next];
+                detail=next;
+            }
+            if(!baked){
+                bogie[0].SetPositionAndRotation(front.Position,front.Rotation);
+                bogie[1].SetPositionAndRotation(rear.Position,rear.Rotation);
+                if(next!=2){
+                    var spin=RollingStock.WheelSpin(rollMetres,radius);
+                    for(int i=0;i<4;i++)axles[i].localRotation=spin;
+                }
+            }
+            if(coal&&lastFill!=fill01){
+                lastFill=fill01;
                 float a=Mathf.Clamp01(fill01);bool showCoal=a>.007f;
                 if(coal.gameObject.activeSelf!=showCoal)coal.gameObject.SetActive(showCoal);
                 // Author's near mound: y=2.551..2.774. Slide the whole mass within the open bed, not through its underside.
