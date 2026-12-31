@@ -26,7 +26,6 @@ Shader "RailSim/Flora29"
                 float3 position:POSITION;
                 float3 normal:NORMAL;
                 float2 uv:TEXCOORD0;
-                float2 tile:TEXCOORD1;
                 half4 color:COLOR;
                 UNITY_VERTEX_INPUT_INSTANCE_ID
             };
@@ -52,10 +51,7 @@ Shader "RailSim/Flora29"
                 local.xz+=wind*local.y*local.y*float2(.85,.51);
                 o.world=TransformObjectToWorld(local);o.clip=TransformWorldToHClip(o.world);
                 o.normal=TransformObjectToWorldNormal(a.normal);
-                float index=floor(a.tile.x+.5);
-                float2 cell=float2(fmod(index,8.0),floor(index/8.0));
-                float2 coord=frac(a.uv)*.994+.003;
-                o.uv=float2((cell.x+coord.x)/8.0,1.0-(cell.y+coord.y)/8.0);
+                o.uv=a.uv;
                 o.fog=ComputeFogFactor(o.clip.z);
                 float rnd=frac(sin(dot(root.xz,float2(12.9898,78.233)))*43758.5453);
                 o.variety=saturate(rnd*.78+a.position.y*.22);
@@ -72,18 +68,22 @@ Shader "RailSim/Flora29"
                 half3 ambient=max(SampleSH(n),half3(.16,.18,.22)*(1-.52h*_NLAtmo.w-.92h*_NLAtmo.z));
                 half diffuse=.16h+.72h*saturate(dot(n,sun.direction));
                 half3 albedo=rgba.rgb*p.color.rgb*(1-.12h*_NLWet.x);
-                half green=saturate((albedo.g-min(albedo.r,albedo.b))*12.0h);
-                half leaf=green*p.color.a;
-                half lum=dot(albedo,half3(.24h,.65h,.11h));
-                // Retain cool dark conifers alongside ochre and copper birches.
-                half variety=p.variety;
-                half3 gold=lerp(half3(1.72h,.39h,.061h),half3(2.12h,1.24h,.14h),variety);
-                albedo=lerp(albedo,lum*gold,_NLSeason.y*leaf);
-                albedo=lerp(albedo,lum*half3(.81h,1.49h,.32h),_NLSeason.x*leaf*.87h);
-                albedo=lerp(albedo,lum*half3(.67h,.53h,.42h),_NLSeason.z*leaf);
-                half shelf=saturate(.48h+.50h*abs(n.y)+.3h*variety);
-                half powder=smoothstep(.43h,.89h,_NLSnowCover*shelf+.22h*lum);
-                albedo=lerp(albedo,half3(.64h,.73h,.83h)*(.54h+.55h*lum),powder*green);
+                // With zero seasonal weights and no snow all four blends are identities.
+                UNITY_BRANCH if(any(_NLSeason.xyz!=0) || _NLSnowCover>0)
+                {
+                    half green=saturate((albedo.g-min(albedo.r,albedo.b))*12.0h);
+                    half leaf=green*p.color.a;
+                    half lum=dot(albedo,half3(.24h,.65h,.11h));
+                    // Retain cool dark conifers alongside ochre and copper birches.
+                    half variety=p.variety;
+                    half3 gold=lerp(half3(1.72h,.39h,.061h),half3(2.12h,1.24h,.14h),variety);
+                    albedo=lerp(albedo,lum*gold,_NLSeason.y*leaf);
+                    albedo=lerp(albedo,lum*half3(.81h,1.49h,.32h),_NLSeason.x*leaf*.87h);
+                    albedo=lerp(albedo,lum*half3(.67h,.53h,.42h),_NLSeason.z*leaf);
+                    half shelf=saturate(.48h+.50h*abs(n.y)+.3h*variety);
+                    half powder=smoothstep(.43h,.89h,_NLSnowCover*shelf+.22h*lum);
+                    albedo=lerp(albedo,half3(.64h,.73h,.83h)*(.54h+.55h*lum),powder*green);
+                }
                 half3 lit=albedo*(ambient+diffuse*sun.color*sun.shadowAttenuation+NLExtra(p.world,n));
                 return half4(MixFog(lit,p.fog),1);
             }
@@ -113,7 +113,6 @@ Shader "RailSim/Flora29"
                 float3 position:POSITION;
                 float3 normal:NORMAL;
                 float2 uv:TEXCOORD0;
-                float2 tile:TEXCOORD1;
                 UNITY_VERTEX_INPUT_INSTANCE_ID
             };
             struct ShadowV {float4 clip:SV_POSITION;float2 uv:TEXCOORD0;};
@@ -139,10 +138,7 @@ Shader "RailSim/Flora29"
                 #else
                 o.clip.z=max(o.clip.z,o.clip.w*UNITY_NEAR_CLIP_VALUE);
                 #endif
-                float index=floor(a.tile.x+.5);
-                float2 cell=float2(fmod(index,8.0),floor(index/8.0));
-                float2 coord=frac(a.uv)*.994+.003;
-                o.uv=float2((cell.x+coord.x)/8.0,1.0-(cell.y+coord.y)/8.0);
+                o.uv=a.uv;
                 return o;
             }
             half4 ShadowFrag(ShadowV p):SV_Target

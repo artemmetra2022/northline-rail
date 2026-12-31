@@ -57,23 +57,33 @@ Shader "Northline/Afternoon"
                 float3 cloud = lerp(float3(1.18,1.13,1.03),float3(.65,.72,.81),smoothstep(.52,.84,detail));
                 sky = lerp(sky,cloud,cover * .94);
                 float cloudiness=_NLAtmo.x,night=_NLAtmo.z,dusk=_NLAtmo.w;
-                float3 twilight=lerp(float3(.79,.345,.19),float3(.074,.10,.245),smoothstep(0,.82,y));
-                twilight+=float3(1,.35,.12)*(.24*pow(alignment,16)+2.4*smoothstep(.9997,.99996,alignment));
-                float3 dark=lerp(float3(.035,.056,.103),float3(.005,.011,.036),smoothstep(0,.68,y));
-                float stars=frac(sin(dot(floor(dir.xz/(y+.24)*155),float2(12.9898,78.233)))*43758.5453);
-                dark+=smoothstep(.9983,.9998,stars)*smoothstep(.08,.38,y)*.42;
-                dark+=float3(.49,.62,.91)*(.028*pow(alignment,45)+1.55*smoothstep(.99984,.99997,alignment));
-                sky=sky*(1-night-dusk)+twilight*dusk+dark*night;
-                float3 overcast=lerp(float3(.52,.61,.68),float3(.25,.32,.40),smoothstep(0,.62,y));
-                overcast*=.64+.57*smoothstep(.28,.79,detail);
-                overcast*=1-.42*dusk-.89*night;
-                sky=lerp(sky,overcast,cloudiness*(.73+.22*_NLAtmo.y));
+                sky*=1-night-dusk;
+                UNITY_BRANCH if(dusk!=0){
+                    float3 twilight=lerp(float3(.79,.345,.19),float3(.074,.10,.245),smoothstep(0,.82,y));
+                    twilight+=float3(1,.35,.12)*(.24*pow(alignment,16)+2.4*smoothstep(.9997,.99996,alignment));
+                    sky+=twilight*dusk;
+                }
+                UNITY_BRANCH if(night!=0){
+                    float3 dark=lerp(float3(.035,.056,.103),float3(.005,.011,.036),smoothstep(0,.68,y));
+                    float stars=frac(sin(dot(floor(dir.xz/(y+.24)*155),float2(12.9898,78.233)))*43758.5453);
+                    dark+=smoothstep(.9983,.9998,stars)*smoothstep(.08,.38,y)*.42;
+                    dark+=float3(.49,.62,.91)*(.028*pow(alignment,45)+1.55*smoothstep(.99984,.99997,alignment));
+                    sky+=dark*night;
+                }
+                UNITY_BRANCH if(cloudiness!=0){
+                    float3 overcast=lerp(float3(.52,.61,.68),float3(.25,.32,.40),smoothstep(0,.62,y));
+                    overcast*=.64+.57*smoothstep(.28,.79,detail);
+                    overcast*=1-.42*dusk-.89*night;
+                    sky=lerp(sky,overcast,cloudiness*(.73+.22*_NLAtmo.y));
+                }
                 if (_NLUltraLighting > .5)
                 {
                     // A second cloud deck moves more slowly above the broken low clouds.
                     float2 highUV = dir.xz / (y + .095) * float2(.063,.19);
                     highUV += _NLWet.w * float2(.00018,-.00007);
-                    float veil = smoothstep(.44,.81,SAMPLE_TEXTURE2D(_Noise,sampler_Noise,highUV).r);
+                    float veil=0;
+                    UNITY_BRANCH if(dusk+night<1 && cloudiness!=1)
+                        veil = smoothstep(.44,.81,SAMPLE_TEXTURE2D(_Noise,sampler_Noise,highUV).r);
                     float clear = 1 - cloudiness;
                     float day = saturate(1 - dusk - night);
                     float sunward = pow(alignment, 12);

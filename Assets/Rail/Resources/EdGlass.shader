@@ -41,14 +41,17 @@ Shader "RailSim/EdGlass301"
                 Light sun=GetMainLight(TransformWorldToShadowCoord(i.w));
                 half3 direct=sun.color*sun.shadowAttenuation;
                 half day=(1-.94h*_NLAtmo.z-.55h*_NLAtmo.w)*(1-.37h*_NLAtmo.x);
-                half3 env=SAMPLE_TEXTURECUBE(_Sky301,sampler_Sky301,reflect(-eye,n)).rgb*day;
-                half f=pow(1-saturate(dot(n,eye)),4);
+                half3 reflected=reflect(-eye,n);
+                half3 env=SAMPLE_TEXTURECUBE(_Sky301,sampler_Sky301,reflected).rgb*day;
+                half grazing=1-saturate(dot(n,eye));
+                half square=grazing*grazing;
+                half f=square*square;
                 half3 tint=i.paint.rgb;
                 #ifndef UNITY_COLORSPACE_GAMMA
                 tint=SRGBToLinear(tint);
                 #endif
 
-                half glint=pow(saturate(dot(reflect(-eye,n),sun.direction)),384);
+                half glint=pow(saturate(dot(reflected,sun.direction)),384);
                 half3 reflectance=env*.53h+tint*.3h+direct*glint*1.52h;
                 return half4(MixFog(reflectance,i.fog),.10h+.38h*f+.13h*glint);
 

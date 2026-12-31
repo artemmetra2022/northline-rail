@@ -14,9 +14,14 @@ float3 ApplyWind(float3 ws, float2 uv)
     float2 offset = dir * sway * _WindStrength;
 
     float2 away = ws.xz - _TrainPos.xz;
-    float dist = length(away);
-    float gust = saturate(1 - dist / max(_TrainRadius, 0.01)) * _TrainStrength;
-    offset += away / max(dist, 0.01) * gust * (0.8 + 0.2 * sin(_Time.y * 17 + ws.x * 5));
+    float radius = max(_TrainRadius, 0.01);
+    float d2 = dot(away,away);
+    [branch] if (_TrainStrength != 0 && d2 < radius*radius)
+    {
+        float dist = sqrt(d2);
+        float gust = saturate(1 - dist / radius) * _TrainStrength;
+        offset += away / max(dist, 0.01) * gust * (0.8 + 0.2 * sin(_Time.y * 17 + ws.x * 5));
+    }
 
     ws.xz += offset * bend;
     ws.y -= dot(offset, offset) * bend * 0.3;

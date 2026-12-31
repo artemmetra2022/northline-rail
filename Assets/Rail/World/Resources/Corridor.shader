@@ -133,7 +133,7 @@ Shader "RailSim/Corridor"
                         tileUV=quadrant+(.03125+frac(scanUV)*.4375);
                         // Fade photo before the footprint outgrows its gutter.
                         // No frac() derivative discontinuity or cross-class atlas bleed.
-                        float dmax=max(length(dx),length(dy));
+                        float dmax=sqrt(max(dot(dx,dx),dot(dy,dy)));
                         scanFade*=saturate((.03125-dmax)/.015625);
                         scanDetail*=saturate((.015625-dmax)/.0078125);
                         float guard=min(1.0,(16.0/1024.0)/max(dmax,0.00001));dx*=guard;dy*=guard;
@@ -232,7 +232,8 @@ Shader "RailSim/Corridor"
                         half3 reflected=reflect(-view,n);
                         half skyBand=smoothstep(-.06h,.30h,reflected.y);
                         half3 reflectedSky=lerp(skyReflection*.56h,skyReflection,skyBand);
-                        half fresnel=.036h+.86h*pow(horizon,4.0h);
+                        half horizon2=horizon*horizon;
+                        half fresnel=.036h+.86h*(horizon2*horizon2);
                         reflectedSky+=half3(.17h,.14h,.10h)*(1-skyBand)*(1-_NLAtmo.z);
                         base=lerp(base,reflectedSky,fresnel);
                     }else base=lerp(base,skyReflection,horizon*horizon*.64h);
@@ -322,7 +323,10 @@ Shader "RailSim/Corridor"
                 half3 lit = base * (ambient + diffuse * direct + NLExtra(p.world,n));
                 if(kind>.886h && kind<.916h)lit+=half3(2.0h,1.43h,.70h)*_NLWet.y;
                 else if(kind>.814h && kind<.837h)lit+=half3(.69h,.40h,.16h)*_NLWet.y;
-                if(wet>.01h)lit+=half3(.20h,.28h,.34h)*wet*pow(1-saturate(dot(n,view)),3.0h)*(.32h+.68h*(1-_NLAtmo.z));
+                if(wet>.01h){
+                    half rim=1-saturate(dot(n,view));
+                    lit+=half3(.20h,.28h,.34h)*wet*(rim*rim*rim)*(.32h+.68h*(1-_NLAtmo.z));
+                }
                 if (sparkle > 0)
                 {
                     half3 h = SafeNormalize(sun.direction + view);

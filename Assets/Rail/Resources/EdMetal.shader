@@ -40,9 +40,13 @@ Shader "RailSim/EdMetal301"
                 o.fog=ComputeFogFactor(o.clip.z);return o;
             }
             half4 PS(I i):SV_Target {
+                half4 albedo=SAMPLE_TEXTURE2D(_Atlas431,sampler_Atlas431,i.uv);
+                clip(albedo.a-.35h);
                 half3 n=normalize(i.n),eye=GetWorldSpaceNormalizeViewDir(i.w);
                 n*=dot(eye,n)<0?-1:1;
-                Light sun=GetMainLight(TransformWorldToShadowCoord(i.w));
+                Light sun=GetMainLight();
+                UNITY_BRANCH if(_Interior61!=1.0)
+                    sun=GetMainLight(TransformWorldToShadowCoord(i.w));
                 // The outer shell is hidden in the driver's view. Give the interior
                 // stable diffuse daylight instead of sampling moving cascade tiles.
                 half3 direct=sun.color*lerp(sun.shadowAttenuation,0.28h,_Interior61);
@@ -50,14 +54,14 @@ Shader "RailSim/EdMetal301"
                 half3 env=half3(.13,.16,.19)*day;
                 UNITY_BRANCH if(dot(_WorldSpaceCameraPos-i.w,_WorldSpaceCameraPos-i.w)<22500)
                     env=SAMPLE_TEXTURECUBE(_Sky301,sampler_Sky301,reflect(-eye,n)).rgb*day;
-                half f=pow(1-saturate(dot(n,eye)),4);
+                half grazing=1-saturate(dot(n,eye));
+                half square=grazing*grazing;
+                half f=square*square;
                 half3 tint=i.paint.rgb;
                 #ifndef UNITY_COLORSPACE_GAMMA
                 tint=SRGBToLinear(tint);
                 #endif
 
-                half4 albedo=SAMPLE_TEXTURE2D(_Atlas431,sampler_Atlas431,i.uv);
-                clip(albedo.a-.35h);
                 tint*=albedo.rgb;
                 float2 uv=i.loc.xz+float2(i.loc.y*.83,i.loc.y*.04);
                 half3 m=SAMPLE_TEXTURE2D(_Relief301,sampler_Relief301,uv*2.3).rgb;

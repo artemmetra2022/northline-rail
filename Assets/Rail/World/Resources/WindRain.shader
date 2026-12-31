@@ -39,6 +39,8 @@ Shader "Northline/WindRain"
     float2 mapuv=float2(i.side>.5?1-i.uv.x:i.uv.x,i.uv.y);
     // Side panes have no wiper mask.
     half film=i.side>1.5 ? (_GlassSnow39>.5?_SideSnow39:_EdSideWet) : SAMPLE_TEXTURE2D(_Map,sampler_Map,mapuv).r;
+    // Dry glass contributes zero opacity in both weather modes.
+    clip(film>0 ? 1.0 : -1.0);
     float2 physical=i.uv;physical.x+=i.side*2.7;
     half edge=smoothstep(0,.026,min(min(i.uv.x,1-i.uv.x),min(i.uv.y,1-i.uv.y)));
     half alpha;
@@ -54,6 +56,8 @@ Shader "Northline/WindRain"
         half ridge=saturate((.27-i.uv.y)*2.8+.16*drift);
         alpha=film*edge*(ridge*ridge*.40h+drift*drift*.095h+(fine*.48h+soft*.63h)*(.32h+.88h*drift));
         clip(alpha-.012h);return half4(lerp(half3(.59,.71,.79),half3(.98,.995,1),saturate(fine*.50h+soft*.43h+ridge*.24h+drift*.32h))*(1-.32h*_NLAtmo.z),saturate(alpha));}
+    // Even the brightest possible drop cannot reach the existing alpha threshold here.
+    clip(film*.48h*edge-.008h);
     half2 drops=Drop(physical,float2(39,12),_NLWet.w*.26,5)+.60h*Drop(physical,float2(65,24),_NLWet.w*.07,36);
     alpha=saturate(drops.x)*film*.48h*edge;clip(alpha-.009h);
     half3 tint=lerp(half3(.24,.34,.41),half3(.83,.91,.96),saturate(drops.y*1.5h+.18h));tint*=1-.43h*_NLAtmo.z;

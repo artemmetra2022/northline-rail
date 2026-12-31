@@ -33,11 +33,14 @@ Shader "Northline/FieldRain"
    }
    V Vert(A x)
    {
-    V o;float id=x.id.x+1;float3 span=float3(38,17,38),eye=_NLRainEye.xyz;
+    V o=(V)0;float id=x.id.x+1;float3 span=float3(38,17,38),eye=_NLRainEye.xyz;
+    // All four vertices share an ID. Collapse invisible quads before rasterization.
+    o.clip=float4(0,0,0,1);
+    bool leaf=_NLSeason.y>.015 && fmod(id,4.0)<.5;
+    if((_NLRainBudget.x>0 && id>=_NLRainBudget.x) || (!leaf && _NLAtmo.y==0))return o;
     float3 seed=float3(Hash(id*2.1),Hash(id*4.3),Hash(id*7.7))*span;
     float t=_NLRainEye.w;float3 flow=float3(.95,-(9.8+Hash(id)*4.4),.35);
     if(_NLSnow39>.5){flow=float3(.43,-1.15-.61*Hash(id),.15);seed.x+=.22*sin(t*1.35+id);seed.z+=.13*cos(t+id);}
-    bool leaf=_NLSeason.y>.015 && fmod(id,4.0)<.5;
     float spin=t*2.7+id;
     if(leaf){
       flow=float3(1.48,-.79-.81*Hash(id),.46);
@@ -46,6 +49,8 @@ Shader "Northline/FieldRain"
     // World-space periodic lattice: camera travel does not drag precipitation.
     float3 delta=frac((seed+flow*t-eye)/span+.5)*span-span*.5;
     float3 centre=eye+delta;float d=length(delta);
+    if(d<=1.6 || d>=18.8)return o;
+    if(NLBoreDepth49(centre)>0 || UnderCover(centre))return o;
     float3 across=normalize(cross(float3(0,1,0),delta)+float3(.0001,0,0));
     float3 wp=centre+across*(x.uv.x-.5)*(.019+.008*Hash(id*6))+normalize(flow)*(x.uv.y-.5)*(.22+.12*Hash(id*5));
     if(_NLSnow39>.5){float q=.052+.046*Hash(id);wp=centre+across*(x.uv.x-.5)*q+float3(0,1,0)*(x.uv.y-.5)*q;}
@@ -68,8 +73,7 @@ Shader "Northline/FieldRain"
       // Other IDs remain available for rain during autumn showers.
     }
     if(_NLRainBudget.x>0)o.alpha*=saturate(_NLRainBudget.x-id);
-    if(NLBoreDepth49(centre)>0 || UnderCover(centre))o.alpha=0;
-    o.light=saturate(NLHead(centre,float3(0,1,0)));return o;
+    if(leaf || _NLSnow39<=.5)o.light=saturate(NLHead(centre,float3(0,1,0)));return o;
    }
    half4 Frag(V i):SV_Target
    {

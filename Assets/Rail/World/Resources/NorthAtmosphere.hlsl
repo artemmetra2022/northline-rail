@@ -19,15 +19,18 @@ float4 _NLStationLamp0,_NLStationLamp1,_NLStationLamp2;
 half NLLamp(float3 p,half3 n,float4 light)
 {
  float3 v=light.xyz-p;float d2=dot(v,v),radius=light.w;
+ [branch] if(v.y<=0 || d2*radius>=1)return 0;
  half a=saturate(1-d2*radius);half above=saturate(v.y*1.7);
  return a*a*above*(.18h+.82h*saturate(dot(n,v*rsqrt(max(d2,.2)))));
 }
 half NLCone(float3 p,half3 n,float3 origin,float3 direction,half strength)
 {
  float3 d=p-origin;float forward=dot(d,direction);
+ [branch] if(strength==0 || forward<=0 || forward>=156)return 0;
  float d2=dot(d,d);float side2=max(0,d2-forward*forward);
  half edge=saturate(1-side2/max(1.0,forward*forward*.1056));
  half reach=saturate((156-forward)/55)*saturate(forward*.7);
+ [branch] if(edge==0)return 0;
  half incident=saturate(dot(n,-d*rsqrt(max(.2,d2))));
  return strength*reach*edge*edge*(.22h+.78h*incident)*(1+1.6h*_NLFogDensity);
 }

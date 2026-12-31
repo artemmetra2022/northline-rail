@@ -15,7 +15,12 @@ namespace RailSim
                 for(int l=0;l<VegAsset.Levels;l++)
                 {
                     var m=assets.Meshes[spec,l];
-                    Check(m.vertices.Length>0&&m.uv.Length==m.vertices.Length&&m.uv2.Length==m.vertices.Length,"mesh stream");
+                    Check(m.vertices.Length>0&&m.uv.Length==m.vertices.Length,"mesh stream");
+                    foreach(var coord in m.uv){
+                        float u=coord.x*8f,vv=(1f-coord.y)*8f;
+                        Check(u>=0&&u<8&&vv>=0&&vv<8&&u-(int)u>=.0029f&&u-(int)u<=.9971f&&
+                            vv-(int)vv>=.0029f&&vv-(int)vv<=.9971f,"atlas gutter");
+                    }
                     Check(assets.TriangleCount(spec,l)==(l==1?6:l==2?4:m.triangles.Length/3),"triangle budget");
                     if(l==0)Check(assets.TriangleCount(spec,l)<=new[]{2520,1646,1942,3562,4598,360,304,72}[spec],"hard near budget");
                     var box=VegPlan.Envelope(new VegPlan.Plant(0,20,1,0,1,spec),Vector3.zero);

@@ -47,7 +47,11 @@ namespace UnityEngine
                 f.Write(m.vertices.Length);f.Write(m.triangles.Length);
                 for(int i=0;i<m.vertices.Length;i++)
                 {
-                    var p=m.vertices[i];var n=m.normals[i];var c=m.colors32[i];var uv=m.uv[i];var tile=m.uv2[i];
+                    var p=m.vertices[i];var n=m.normals[i];var c=m.colors32[i];var uv=m.uv[i];
+                    // Preserve the original dump format for the independent atlas renderer.
+                    float x=uv.x*8f,y=(1f-uv.y)*8f;
+                    var tile=new Vector2((int)x+8*(int)y,0);
+                    uv=new Vector2(System.Math.Max(0f,(x-(int)x-.003f)/.994f),System.Math.Max(0f,(y-(int)y-.003f)/.994f));
                     f.Write(p.x);f.Write(p.y);f.Write(p.z);f.Write(n.x);f.Write(n.y);f.Write(n.z);f.Write(c.r);f.Write(c.g);f.Write(c.b);f.Write(c.a);f.Write(uv.x);f.Write(uv.y);f.Write(tile.x);f.Write(tile.y);
                 }
                 foreach(int i in m.triangles)f.Write(i);
