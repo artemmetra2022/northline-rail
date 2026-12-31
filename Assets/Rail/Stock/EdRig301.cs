@@ -46,6 +46,7 @@ namespace RailSim
         internal Transform Coach(int i)=>i<0?null:cars[i].walk;
         internal Transform LitEnd(bool second)=>cars[second?cars.Length-1:0].body;
         Car Active=>cars[Rear?cars.Length-1:0];
+        internal Transform FreeLensFrame69=>closeUp==0&&panelBlend69==0?Active.desk:null;
         sealed class Car
         {
             internal bool motor,head,flip,touch;

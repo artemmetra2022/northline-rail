@@ -87,6 +87,25 @@ namespace RailSim
             hit=ray.origin+d*ray.direction;distance=d;return true;
         }
 
+        internal int FocusPoint69(Camera eye,Vector2 point,float scale,out Vector3 aim,out bool low){
+            aim=default;low=false;
+            var picked=Pick(eye,point,scale);
+            if(picked==CabControl.None){
+                if(NewCab39&&ep39!=null&&ep39.Display69(eye,point,out aim))return DeskCount;
+                return -1;
+            }
+            for(int i=0;i<DeskCount;i++){
+                if(!ProjectDeskTarget(i,eye,scale,out var kind,out _)||kind!=picked)continue;
+                low=NewCab39||i<2;
+                if(NewCab39&&ep39!=null)aim=ep39.Grip69(i);
+                else if(i==0)aim=throttle.TransformPoint(DeskMechanics30.PowerGripLocal);
+                else if(i==1)aim=brakeHandle.TransformPoint(DeskMechanics30.BrakeGripLocal);
+                else aim=deskKeys[i-2].Cap.TransformPoint(new Vector3(0,0,KeyFaceZ));
+                return i;
+            }
+            return -1;
+        }
+
         CabControl Pick(Camera eye,Vector2 point,float scale)
         {
             if(eye==null||!(scale>0)||!InsideDeskSafeArea(point))return CabControl.None;

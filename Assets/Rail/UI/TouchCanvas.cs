@@ -236,6 +236,7 @@ namespace RailSim
         public void ReadInput()
         {
             if (Screen.safeArea != screenArea) Rebuild();
+            if(last69>=0&&!second69&&Time.unscaledTime-last69>.29f)FlushTap69();
             // Recover continuous controls if the OS drops an Ended event.
             foreach(var region in controls){
                 if(region.Release==null||!region.Owner.HasValue)continue;
@@ -270,26 +271,103 @@ namespace RailSim
             foreach (var activeControl in active.Values){activeControl.Owner=null;activeControl.Release?.Invoke();}
             CancelWorldInputs();
             active.Clear();
-            looking.Clear();EndPair39();zoomFinger69=int.MinValue;last69=-10;
+            looking.Clear();EndPair39();ResetLens69();frame69=null;
         }
 
-        // Only taps left unclaimed by HUD widgets and 3D controls reach this gesture.
-        int zoomFinger69=int.MinValue;
+        // Store the target in the moving cab's frame, not at a fixed world position.
+        Transform frame69;
+        DriverCab passenger69;
+        FleetHost35 fleet69;
+        Camera eye69;
+        Vector3 aim69,from69;
+        Quaternion rotation69;
+        bool rear69,zoom69,low69,second69,captured69;
+        int zoomFinger69=int.MinValue,pendingSlot69=-1,pendingId69;
         Vector2 start69,prior69;
         float began69,last69=-10,blend69;
-        bool zoom69;
-        internal void CabLens69(Camera eye,bool cab){
-            if(!cab){
-                last69=-10;zoom69=false;blend69=0;zoomFinger69=int.MinValue;return;
+        void ResetLens69(){
+            zoomFinger69=int.MinValue;last69=-10;pendingSlot69=-1;
+            second69=zoom69=captured69=false;blend69=0;
+        }
+        internal void CabLens69(Camera eye,Transform frame,DriverCab passenger,FleetHost35 fleet,bool rear){
+            if(!frame||frame!=frame69||rear!=rear69||passenger69!=passenger)ResetLens69();
+            frame69=frame;eye69=eye;passenger69=passenger;fleet69=fleet;rear69=rear;
+            if(!frame)return;
+            blend69=Mathf.MoveTowards(blend69,zoom69?1:0,Time.unscaledDeltaTime*3.8f);
+            if(blend69<=0)return;
+            float blend=Mathf.SmoothStep(0,1,blend69);
+            eye.nearClipPlane=Mathf.Lerp(eye.nearClipPlane,.044f,blend);
+            eye.fieldOfView=Mathf.Lerp(eye.fieldOfView,low69?42f:46f,blend);
+            var t=eye.transform;
+            t.SetPositionAndRotation(Vector3.Lerp(t.position,frame.TransformPoint(from69),blend),
+                Quaternion.Slerp(t.rotation,frame.rotation*rotation69,blend));
+        }
+        int Pick69(Vector2 p,out Vector3 hit,out bool low){
+            if(fleet69&&(fleet69.Run==null||fleet69.Run.Ed)){hit=default;low=false;return -1;}
+            if(passenger69)return passenger69.FocusPoint69(eye69,p,canvas.scaleFactor,out hit,out low);
+            return fleet69.FocusPoint69(p,out hit,out low);
+        }
+        void ToggleLens69(Vector2 p){
+            if(zoom69){zoom69=false;return;}
+            var ray=eye69.ScreenPointToRay(p);
+            var origin=frame69.InverseTransformPoint(eye69.transform.position);
+            var dir=frame69.InverseTransformDirection(ray.direction);
+            Vector3 forward=rear69?Vector3.back:Vector3.forward;
+            int slot=Pick69(p,out var hit,out low69);
+            if(slot>=0)aim69=frame69.InverseTransformPoint(hit);
+            else{
+                // Unlabelled gauges: intersect the sloping desk or its upright fascia.
+                float forwardDot=Vector3.Dot(dir,forward);
+                float depth=Mathf.Min(.98f/Mathf.Max(.1f,forwardDot),.54f/Mathf.Max(.1f,-dir.y));
+                low69=dir.y<-.52f;
+                aim69=origin+dir*Mathf.Min(depth,1.35f);
+                if(forwardDot<.45f||dir.y>-.16f){
+                    // Side windows and distant views have no panel to move through.
+                    from69=origin;rotation69=Quaternion.LookRotation(dir,Vector3.up);
+                    zoom69=true;return;
+                }
             }
-            blend69=Mathf.MoveTowards(blend69,zoom69?1:0,Time.unscaledDeltaTime*3.6f);
-            if(blend69>0)eye.fieldOfView*=Mathf.Lerp(1,.54f,Mathf.SmoothStep(0,1,blend69));
+            // Same two viewing angles and lens settings as the ED4M desk.
+            from69=aim69+Vector3.up*(low69?.405f:.151f)-forward*(low69?.235f:.353f);
+            rotation69=Quaternion.LookRotation(aim69+Vector3.up*.034f-from69,Vector3.up);
+            zoom69=true;
+        }
+        // Only a short press on a physical control needs to wait for the second tap.
+        // Confirm that the same control is still under the finger before dispatch.
+        void FlushTap69(){
+            int slot=pendingSlot69;
+            pendingSlot69=-1;last69=-10;
+            if(slot<0||!frame69||Pick69(prior69,out _,out _)!=slot)return;
+            if(WorldPointer(pendingId69,prior69,TouchPhase.Began,canvas.scaleFactor))
+                WorldPointer(pendingId69,prior69,TouchPhase.Ended,canvas.scaleFactor);
+        }
+        bool Tap69(int id,Vector2 point,TouchPhase phase){
+            if(id!=zoomFinger69||phase==TouchPhase.Began)return false;
+            float now=Time.unscaledTime;
+            if(phase==TouchPhase.Canceled||now-began69>=(captured69?.17f:.29f)||
+               (point-start69).magnitude>Mathf.Max(6,Screen.height*.012f)){
+                zoomFinger69=int.MinValue;second69=false;last69=-10;pendingSlot69=-1;
+                return false;
+            }
+            if(phase!=TouchPhase.Ended)return true;
+            zoomFinger69=int.MinValue;
+            looking.Remove(id);
+            if(captured69)WorldPointer(id,point,TouchPhase.Canceled,canvas.scaleFactor);
+            if(second69){
+                second69=false;pendingSlot69=-1;last69=-10;
+                ToggleLens69(start69);
+            }else{
+                prior69=start69;last69=now;pendingId69=id;
+                pendingSlot69=captured69?Pick69(start69,out _,out _):-1;
+            }
+            return true;
         }
         void Pointer(int id, Vector2 point, TouchPhase phase)
         {
             if (phase == TouchPhase.Began)
             {
-                if(Input.touchCount>1||looking.Count!=0||active.Count!=0){zoomFinger69=int.MinValue;last69=-10;}
+                bool single=Input.touchCount<=1&&looking.Count==0&&active.Count==0&&zoomFinger69==int.MinValue;
+                if(!single){zoomFinger69=int.MinValue;second69=false;pendingSlot69=-1;last69=-10;}
                 if(cameraList && !RectTransformUtility.RectangleContainsScreenPoint(cameraList,point))
                     CloseCameraList();
                 int first=cameraList?firstCameraButton:0;
@@ -298,7 +376,7 @@ namespace RailSim
                     var region = controls[i];
                     if (!region.Target.gameObject.activeInHierarchy ||
                         !RectTransformUtility.RectangleContainsScreenPoint(region.Target, point)) continue;
-                    last69=-10;zoomFinger69=int.MinValue;
+                    last69=-10;pendingSlot69=-1;zoomFinger69=int.MinValue;
                     if (region.Owner.HasValue) return;
                     region.Owner = id;
                     region.PressedAt = Time.unscaledTime;
@@ -309,14 +387,25 @@ namespace RailSim
                 {
                     if(cameraList)return;
                     bool blocked=ObscuresCab(point);if(blocked&&PairEnabled39)return;
-                    if (!blocked && WorldPointer(id,point,phase,canvas.scaleFactor)) return;
-                    if(!blocked&&Input.touchCount<=1&&looking.Count==0&&active.Count==0){
-                        zoomFinger69=id;start69=point;began69=Time.unscaledTime;
+                    bool observe=frame69&&!blocked&&single;
+                    if(observe){
+                        second69=Time.unscaledTime-last69<=.29f&&(point-prior69).magnitude<Screen.height*.069f;
+                        if(!second69&&last69>=0)FlushTap69();
                     }
+                    bool caught=!blocked&&WorldPointer(id,point,phase,canvas.scaleFactor);
+                    // The ED4M has its own panel zones and deferred key handler.
+                    if(caught&&fleet69&&fleet69.Run!=null&&fleet69.Run.Ed){
+                        second69=false;last69=-10;return;
+                    }
+                    if(observe&&frame69){
+                        zoomFinger69=id;start69=point;began69=Time.unscaledTime;captured69=caught;
+                    }
+                    if(caught)return;
                     looking[id] = point;
                 }
             }
 
+            if(Tap69(id,point,phase))return;
             bool release = phase == TouchPhase.Ended || phase == TouchPhase.Canceled;
             if (active.TryGetValue(id, out Region hit))
             {
@@ -351,22 +440,10 @@ namespace RailSim
             else if (phase!=TouchPhase.Began && WorldPointer(id,point,phase,canvas.scaleFactor)) return;
             else if (looking.TryGetValue(id, out Vector2 prior))
             {
-                if(id==zoomFinger69){
-                    float now=Time.unscaledTime;
-                    if(phase==TouchPhase.Canceled||now-began69>.26f||
-                       (point-start69).magnitude>Mathf.Max(9,Screen.height*.018f)){
-                        zoomFinger69=int.MinValue;last69=-10;
-                    }else if(release){
-                        zoomFinger69=int.MinValue;
-                        if(now-last69<.34f&&(point-prior69).magnitude<Screen.height*.072f){
-                            zoom69=!zoom69;last69=-10;
-                        }else{last69=now;prior69=point;}
-                    }
-                }
                 if (release) looking.Remove(id);
                 else
                 {
-                    if(!PairEnabled39||looking.Count==1&&pairA39<0)Pan((point-prior)/canvas.scaleFactor);
+                    if(!zoom69&&(!PairEnabled39||looking.Count==1&&pairA39<0))Pan((point-prior)/canvas.scaleFactor);
                     looking[id] = point;
                 }
             }

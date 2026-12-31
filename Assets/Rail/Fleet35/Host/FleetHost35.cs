@@ -404,7 +404,11 @@ namespace RailSim
             float lead=spacing.LeadEnd(s),tail=Tail40(s);
             world.FleetSigns35(!r.PassengerService,lead,tail,!r.PassengerService?"ПРОХОД БЕЗ ОСТАНОВКИ":r.Ed?(doorOpen?"ПОСАДКА • ЭД4М":"ЭД4М • №6201"):doorOpen?"ПОСАДКА • ДВУХЭТАЖНЫЙ":"ДВУХЭТАЖНЫЙ • ПО РАСПИСАНИЮ",r.Return39,transfer,r.Network?r.Terminus45:null);
             world.FleetSignals39(r,lead,tail);world.RoadState38(r.VisibleCrossing38,r.Duty==Duty40.Crossing?r.RoadClear01:-1);PositionCam(s);
-            ui.CabLens69(eye,cabin&&!Walk.Active&&!Rider.Active&&Page==FleetPage35.Driving);
+            Transform frame69=null;
+            if(cabin&&!Walk.Active&&!Rider.Active&&Page==FleetPage35.Driving){
+                frame69=r.Ed?unit301.FreeLensFrame69:r.Twin58?ten58.Body(Rear38):r.Diesel?tem.Body:IsFreight?head.CabTransform38:desk.transform;
+            }
+            ui.CabLens69(eye,frame69,IsFreight?null:desk,this,r.Diesel&&Rear38);
             if(Rider.Active&&Page==FleetPage35.Driving)ui.PassengerValues48(Rider,r.Kmh,r.TargetName);
             if(cabin||Rider.Active)
                 motion48.Apply(eye,rail,Rider.Active?world.CameraFocus39:s,r.Speed,Rear38||r.Return39,Focus38||FocusR4,

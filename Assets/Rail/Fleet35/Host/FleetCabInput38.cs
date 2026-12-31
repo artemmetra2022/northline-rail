@@ -61,7 +61,32 @@ namespace RailSim {
         readonly Dictionary<int,Finger38> fingers38=new Dictionary<int,Finger38>();
         static readonly string[] help38={"Штурвал: тяга ↑↓","Кран поезда: тормоз ↑↓","Кран локомотива: тормоз ↑↓","Реверс","Токоприёмник секции I","Токоприёмник секции II","Тифон: нажми или удерживай","Фары","Освещение кабины","Щётки","Экстренное торможение / сброс","РБ • подтверждение бдительности","Свисток","Отпуск тормоза локомотива","Главный выключатель","Компрессор","МСУД • сменить страницу"};
         static readonly string[] target38={"Wheel","Brake","Aux","Reverse","PantoA","PantoB","Horn","Light","Dome","Wiper","Emergency","RB","Whistle62","Release62","Breaker62","Compressor62","Screen62"};
-        internal bool Project38(VlKey38 key,out Vector2 p,out float radius){
+        internal bool Project38(VlKey38 key,out Vector2 p,out float radius)=>Project38(key,out p,out radius,out _);
+        internal int FocusPoint69(Vector2 point,out Vector3 aim,out bool low){
+            aim=default;low=false;int slot=-1;float best=1.00001f;
+            for(int i=0;i<target38.Length;i++){
+                var key=(VlKey38)i;
+                if(!Project38(key,out var pixel,out float radius,out var pos))continue;
+                float cost=(point-pixel).magnitude/radius;
+                if(cost>=best)continue;
+                best=cost;slot=i;aim=pos;
+                low=key<=VlKey38.Reverse||Run.Diesel||Run.Ermak&&key!=VlKey38.Screen62;
+            }
+            if(slot<0&&Run.Ermak){
+                // The original KLUB face sits beside the MSUD page selector.
+                Vector3 centre=ten58.Body(Rear38).TransformPoint(new Vector3(.7136f,2.879f,7.948f));
+                var pixel=eye.WorldToScreenPoint(centre);
+                if(pixel.z>.07f){
+                    float focal=eye.pixelHeight/(2*Mathf.Tan(eye.fieldOfView*Mathf.Deg2Rad*.5f));
+                    if((point-new Vector2(pixel.x,pixel.y)).magnitude<.118f*focal/pixel.z){
+                        aim=centre;return target38.Length;
+                    }
+                }
+            }
+            return slot;
+        }
+        bool Project38(VlKey38 key,out Vector2 p,out float radius,out Vector3 pos){
+            pos=default;
             p=default;radius=0;if(key==VlKey38.RB&&!Safety.Active)return false;if(!IsCab38||Page!=FleetPage35.Driving)return false;
             if(key>VlKey38.RB&&!Run.Ermak)return false;
             if(Run.Diesel){if(key>VlKey38.Aux)return false;}
@@ -69,7 +94,6 @@ namespace RailSim {
             Vector3 local=Vector3.zero;
             switch(key){case VlKey38.Brake:local+=new Vector3(-.072f,0,-.077f);break;case VlKey38.Aux:local+=new Vector3(-.075f,0,-.097f);break;
               case VlKey38.Reverse:local+=new Vector3(-.072f,.096f,-.084f);break;case VlKey38.Wheel:local.y+=.012f;break;}
-            Vector3 pos;
             if(Run.Twin58){if(!ten58.Anchor(Rear38,(int)key,out pos))return false;}
             else pos=Run.Diesel?tem.Lever(Rear38,(int)key):head.CabAnchor38(target38[(int)key],local);Vector3 sp=eye.WorldToScreenPoint(pos);
             if(sp.z<.07f||sp.x<0||sp.y<0||sp.x>Screen.width||sp.y>Screen.height)return false;

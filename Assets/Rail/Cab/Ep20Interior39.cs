@@ -79,6 +79,20 @@ namespace RailSim {
         var pos=new Vector3(x,.949f,.735f)+Quaternion.Euler(22,0,0)*new Vector3(0,up,-depth);
         var t=Label("",pos,w,h,22);t.color=new Color(.65f,.99f,.85f);return t;
     }
+    internal bool Display69(Camera eye,Vector2 point,out Vector3 target){
+        var ray=eye.ScreenPointToRay(point);
+        var tilt=Quaternion.Euler(22,0,0);
+        Vector3 origin=Root.TransformPoint(new Vector3(0,.949f,.735f)+tilt*Vector3.back*.05f);
+        var plane=new Plane(Root.rotation*tilt*Vector3.forward,origin);
+        target=default;
+        if(!plane.Raycast(ray,out float distance))return false;
+        Vector3 local=Quaternion.Inverse(Root.rotation*tilt)*(ray.GetPoint(distance)-origin);
+        if(local.y<.05f||local.y>.32f||Mathf.Abs(local.x)>.87f)return false;
+        float x=local.x<-.45f?-.65f:local.x<.18f?local.x:local.x<.51f?.36f:.666f;
+        target=origin+Root.rotation*tilt*new Vector3(x,.183f,0);
+        return true;
+    }
+    internal Vector3 Grip69(int slot)=>targets[slot].TransformPoint(localGrip[slot]);
     internal bool Project(int slot,Camera eye,float scale,out CabControl kind,out DeskPatch30 patch){
         kind=CabControl.None;patch=default;if(slot<0||slot>=targets.Length||!Root.gameObject.activeInHierarchy||!eye||!(scale>0))return false;
         Vector3 c=targets[slot].TransformPoint(localGrip[slot]);Vector3 sp=eye.WorldToScreenPoint(c);if(sp.z<=eye.nearClipPlane||!Screen.safeArea.Contains(new Vector2(sp.x,sp.y)))return false;
