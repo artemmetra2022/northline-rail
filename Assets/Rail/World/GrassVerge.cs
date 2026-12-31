@@ -86,17 +86,22 @@ namespace RailSim
         const int Step = 25, Reach = 16, Rows = 2 * Reach + 1;
         sealed class Field
         {
-            internal Mesh mesh;
+            internal Mesh mesh,outer;
             internal GameObject obj;
             internal bool active;
             internal int density61;
             internal int row = int.MinValue;
         }
         readonly Field[] fields = new Field[Rows * 2];
-        readonly List<Vector3> roots = new List<Vector3>();
-        readonly List<Vector2> uv = new List<Vector2>();
-        readonly List<Vector2> fieldCoords = new List<Vector2>();
-        readonly List<int> indices = new List<int>();
+        // Spatial bins share one generator/PRNG. Each half can be culled independently.
+        sealed class MeadowBuffer68 {
+            internal readonly List<Vector3> roots = new List<Vector3>();
+            internal readonly List<Vector2> uv = new List<Vector2>();
+            internal readonly List<Vector2> fieldCoords = new List<Vector2>();
+            internal readonly List<int> indices = new List<int>();
+            internal void Reset(){roots.Clear();uv.Clear();fieldCoords.Clear();indices.Clear();}
+        }
+        readonly MeadowBuffer68 inner68=new MeadowBuffer68(),outer68=new MeadowBuffer68();
         internal void Probe57(bool show)=>owner.gameObject.SetActive(show);
         readonly Transform owner;
         readonly Material blades;
@@ -159,21 +164,20 @@ namespace RailSim
                     if (f == null)
                     {
                         f = fields[first+j] = new Field();
-                        f.obj = new GameObject("Meadow strip",typeof(MeshFilter),typeof(MeshRenderer));
+                        f.obj = new GameObject("Meadow strip");
                         f.obj.transform.SetParent(owner,false);
                         f.obj.layer = owner.gameObject.layer;
-                        f.mesh = new Mesh { name = "Windblown meadow" };
-                        f.mesh.MarkDynamic();
-                        f.obj.GetComponent<MeshFilter>().sharedMesh = f.mesh;
-                        var renderer = f.obj.GetComponent<MeshRenderer>();
-                        renderer.sharedMaterial = blades;
-                        renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                        f.mesh=FieldMesh68(f.obj);
+                        var child=new GameObject("Outer meadow");
+                        child.transform.SetParent(f.obj.transform,false);
+                        child.layer=f.obj.layer;
+                        f.outer=FieldMesh68(child);
                     }
                     float behind=rear.Behind(row*Step+Step*.5f);
                     int density=behind<100?100:behind<200?70:35;
                     if (f.row == row&&f.density61==density) continue;
                     f.density61=density;
-                    BuildField(f.mesh, row*Step, j==0 ? -1 : 1, journey,density);
+                    BuildField(f, row*Step, j==0 ? -1 : 1, journey,density);
                     f.row = row;
                     if(!f.active){f.active=true;f.obj.SetActive(true);}
                     budget--;
@@ -244,9 +248,18 @@ namespace RailSim
             }
         }
 
-        void BuildField(Mesh mesh, int start, int side, JourneyId journey,int density)
+        Mesh FieldMesh68(GameObject go){
+            var mesh=new Mesh{name="Windblown meadow"};
+            mesh.MarkDynamic();
+            go.AddComponent<MeshFilter>().sharedMesh=mesh;
+            var renderer=go.AddComponent<MeshRenderer>();
+            renderer.sharedMaterial=blades;
+            renderer.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
+            return mesh;
+        }
+        void BuildField(Field field, int start, int side, JourneyId journey,int density)
         {
-            roots.Clear(); uv.Clear(); indices.Clear(); fieldCoords.Clear();
+            inner68.Reset();outer68.Reset();
             var rng = new System.Random(unchecked(start*3917 + side*8317 + 177));
             float Next() => (float)rng.NextDouble();
             bool split=fieldNetwork&&start>=Junction45.Toe;
@@ -295,11 +308,12 @@ namespace RailSim
                     Vector3 axis = new Vector3(Mathf.Cos(angle),0,Mathf.Sin(angle));
                     Vector3 cross = new Vector3(-axis.z,0,axis.x);
                     float spread = band<0 ? .145f : band==0 ? .19f : band==1 ? .35f : .52f;
-                    int firstVertex=roots.Count;
-                    Blade(point,axis*spread,cross*(spread*.55f),h);
-                    Blade(point,cross*spread,-axis*spread,h*.82f);
-                    if (band<=0) Blade(point,(axis+cross)*(.6f*spread),axis*spread,h*.68f);
-                    for (int v=firstVertex; v<roots.Count; v++) fieldCoords.Add(new Vector2(0,d));
+                    var buffer=band==2?outer68:inner68;
+                    int firstVertex=buffer.roots.Count;
+                    Blade(buffer,point,axis*spread,cross*(spread*.55f),h);
+                    Blade(buffer,point,cross*spread,-axis*spread,h*.82f);
+                    if (band<=0) Blade(buffer,point,(axis+cross)*(.6f*spread),axis*spread,h*.68f);
+                    for (int v=firstVertex; v<buffer.roots.Count; v++) buffer.fieldCoords.Add(new Vector2(0,d));
                 }
             }
             // Trace the wall between the rail clearance and open ground.
@@ -323,27 +337,34 @@ namespace RailSim
                         if(edge>13&&d>4790&&d<5950)continue;
                         var root=Point(edge)-Vector3.up*.04f;
                         float h=.24f+.39f*Next();
-                        int before=roots.Count;
-                        Blade(root,Vector3.forward*.14f,Vector3.right*(.09f*sign),h);
-                        Blade(root,Vector3.right*.13f,Vector3.forward*(Next()*.19f-.095f),h*.8f);
-                        for(int i=before;i<roots.Count;i++)fieldCoords.Add(new Vector2(0,d));
+                        int before=inner68.roots.Count;
+                        Blade(inner68,root,Vector3.forward*.14f,Vector3.right*(.09f*sign),h);
+                        Blade(inner68,root,Vector3.right*.13f,Vector3.forward*(Next()*.19f-.095f),h*.8f);
+                        for(int i=before;i<inner68.roots.Count;i++)inner68.fieldCoords.Add(new Vector2(0,d));
                     }
                 }
             }
+            Upload68(field.mesh,inner68);
+            Upload68(field.outer,outer68);
+        }
+        static void Upload68(Mesh mesh,MeadowBuffer68 buffer){
+            var roots=buffer.roots;
             mesh.Clear();
+            if(roots.Count==0)return;
             if(roots.Count>65535&&mesh.indexFormat!=UnityEngine.Rendering.IndexFormat.UInt32)
                 mesh.indexFormat=UnityEngine.Rendering.IndexFormat.UInt32;
             mesh.SetVertices(roots);
-            mesh.SetUVs(0,uv);
-            mesh.SetUVs(1,fieldCoords);
-            mesh.SetTriangles(indices,0);
+            mesh.SetUVs(0,buffer.uv);
+            mesh.SetUVs(1,buffer.fieldCoords);
+            mesh.SetTriangles(buffer.indices,0);
             var bounds = mesh.bounds;
             bounds.Expand(new Vector3(4,2,4));
             mesh.bounds = bounds;
         }
 
-        void Blade(Vector3 p, Vector3 span, Vector3 lean, float h)
+        static void Blade(MeadowBuffer68 buffer,Vector3 p, Vector3 span, Vector3 lean, float h)
         {
+            var roots=buffer.roots;var uv=buffer.uv;var indices=buffer.indices;
             int i = roots.Count;
             roots.Add(p-span*.45f); roots.Add(p+span*.45f); roots.Add(p+lean+Vector3.up*h);
             uv.Add(new Vector2(h,0)); uv.Add(new Vector2(h,0)); uv.Add(new Vector2(h,1));
@@ -352,7 +373,7 @@ namespace RailSim
 
         internal void Dispose()
         {
-            foreach (var f in fields) if (f != null) Object.Destroy(f.mesh);
+            foreach (var f in fields) if (f != null){Object.Destroy(f.mesh);Object.Destroy(f.outer);}
         }
 
         static int Chunk(int d)=>VegPlan.Start+((d-VegPlan.Start)/VegPlan.Chunk)*VegPlan.Chunk;

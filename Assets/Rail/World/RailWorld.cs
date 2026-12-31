@@ -182,17 +182,29 @@ namespace RailSim
             UpdateView(0,true,false);
         }
 
+        void WideLand68(SceneryMesh m,Transform parent,int d){
+            // The outer strips are static and small. Retain them under the same
+            // area switch so a reverse start cannot reveal gaps during LOD recovery.
+            for(int zone=1;zone<=5;zone++){
+                Countryside.Section(m,route,d,dressed:surfaceReady,replaceTrees:ReplacementForest,zone68:zone);
+                m.Flush(parent,"Рельеф "+zone,corridor);
+            }
+        }
+
         void BuildChunk(SceneryMesh m,SceneryMesh reserve,int d,bool extra)
         {
                 var part = Area("Line " + d, d+50, 50);
                 bool site=d<=ServicePlan.DeckEnd+3 && d+100>=ServicePlan.DeckStart-2;
                 bool siding=d+100>=MeetPlan.LowJoin-16&&d<=MeetPlan.HighJoin+16;
-                Countryside.Section(m,route,d,site?reserve:null,d==3550?reserve:null,siding?passingReserve:null,surfaceReady,ReplacementForest);
-                if(passingReserve.HasGeometry)Cover(passingReserve.Flush(part,"Passing reserve trees",corridor).gameObject);
-                if(d==3550){oldPortal=reserve.Flush(part,"Legacy end portal",corridor).gameObject;}
-                if(reserve!=null && reserve.HasGeometry)legacyVegetation.Add(reserve.Flush(part,"Optional forest edge",corridor).gameObject);
-                var ground61=m.Flush(part,"Land and forest",corridor);
-                if(!site&&!siding&&d!=3550)Remember61(ground61,d,false,x=>Countryside.Section(x,route,d,dressed:surfaceReady,replaceTrees:ReplacementForest));
+                if(d>=Junction45.Toe)WideLand68(m,part,d);
+                else {
+                    Countryside.Section(m,route,d,site?reserve:null,d==3550?reserve:null,siding?passingReserve:null,surfaceReady,ReplacementForest);
+                    if(passingReserve.HasGeometry)Cover(passingReserve.Flush(part,"Passing reserve trees",corridor).gameObject);
+                    if(d==3550){oldPortal=reserve.Flush(part,"Legacy end portal",corridor).gameObject;}
+                    if(reserve!=null && reserve.HasGeometry)legacyVegetation.Add(reserve.Flush(part,"Optional forest edge",corridor).gameObject);
+                    var ground61=m.Flush(part,"Land and forest",corridor);
+                    if(!site&&!siding&&d!=3550)Remember61(ground61,d,false,x=>Countryside.Section(x,route,d,dressed:surfaceReady,replaceTrees:ReplacementForest));
+                }
                 shore.Build(part,route,d);
                 if(!extra || d<CapePlan.Exit)
                 {

@@ -160,11 +160,13 @@ Shader "RailSim/Corridor"
                     }
                     if(soil && bank<.99h)
                     {
-                        half3 grass=SAMPLE_TEXTURE2D(_GrassGround,sampler_GrassGround,p.world.xz*.25).rgb;
                         half coverage = p.groundUvFade.z;
                         if (_NLUltraLighting > .5)
                             coverage = max(coverage, .85h*saturate((520.0-distance(p.world,_WorldSpaceCameraPos.xyz))*.005));
-                        base=lerp(base,grass,.48h*(1-bank)*coverage);
+                        [branch] if(coverage>0){
+                            half3 grass=SAMPLE_TEXTURE2D_GRAD(_GrassGround,sampler_GrassGround,p.world.xz*.25,wx.xz*.25,wy.xz*.25).rgb;
+                            base=lerp(base,grass,.48h*(1-bank)*coverage);
+                        }
                     }
                     half detail=p.groundUvFade.z;
                     base*=.43h+1.12h*scan.r;

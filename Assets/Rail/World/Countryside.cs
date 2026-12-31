@@ -9,6 +9,9 @@ namespace RailSim
         // Separate lattice beyond the junction. The old terrain retains its
         // exact sample points. Both roads share rows at equal chainage.
         static readonly float[] North=NorthWidths();
+        static readonly int[] edges68={0,System.Array.IndexOf(North,-900f),
+            System.Array.IndexOf(North,-320f),System.Array.IndexOf(North,320f),
+            System.Array.IndexOf(North,900f),North.Length-1};
         static float[] NorthWidths(){
             var widths=new System.Collections.Generic.SortedSet<float>(Widths);
             for(int i=-2004;i<=2004;i+=12)widths.Add(i);
@@ -158,7 +161,7 @@ namespace RailSim
             colour.a=(byte)(65+System.Math.Round(bank*7));return colour;
         }
 
-        internal static void Section(SceneryMesh m, RailRoute route, int start, SceneryMesh reserve=null, SceneryMesh endPortal=null, SceneryMesh passing=null, bool dressed=false,bool replaceTrees=false)
+        internal static void Section(SceneryMesh m, RailRoute route, int start, SceneryMesh reserve=null, SceneryMesh endPortal=null, SceneryMesh passing=null, bool dressed=false,bool replaceTrees=false,int zone68=0)
         {
             var random = new System.Random(start + 5216);var lattice=dressed?grids.GetValue(route,createGrid):null;
             for (int d = start; d < start + 100; d += 10)
@@ -166,7 +169,12 @@ namespace RailSim
                 TrackPose a = route.At(d), b = route.At(d+10);
                 bool wide=d>=Junction45.Toe;var lanes=wide?North:Widths;
                 var landA=lattice?.Get(route,d,wide);var landB=lattice?.Get(route,d+10,wide);
-                for (int i = 0; i < lanes.Length-1; i++)
+                // Retain every original triangle. Shared lattice positions avoid seams.
+                int lo=0,hi=lanes.Length-1;
+                if(wide && start>=Junction45.Toe && zone68!=0){
+                    lo=edges68[zone68-1];hi=edges68[zone68];
+                }
+                for (int i = lo; i < hi; i++)
                 {
                     float x = lanes[i], next = lanes[i+1];
                     float radius = Mathf.Abs((x + next) / 2);
@@ -176,6 +184,7 @@ namespace RailSim
                         landA.C[i],landB.C[i],landB.C[i+1],landA.C[i+1]);
                     else m.Face(Ground(a,x,d),Ground(b,x,d+10),Ground(b,next,d+10),Ground(a,next,d),Paint(colour,Stone));
                 }
+                if(zone68!=0 && zone68!=3)continue;
                 if((d>=4790 && d<5950) || (d >= 2280 && d < 2790))
                 {
                     Vector3 left = Vector3.right * 12 + Vector3.down * 1.6f;
@@ -184,6 +193,7 @@ namespace RailSim
                         b.Position + b.Rotation * right,a.Position + a.Rotation * right, WaterColour);
                 }
             }
+            if(zone68!=0 && zone68!=3)return;
             for (int i = 0; i < 145; i++)
             {
                 int side = random.Next(2) == 0 ? 1 : -1;

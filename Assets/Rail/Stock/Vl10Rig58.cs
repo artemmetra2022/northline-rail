@@ -67,7 +67,12 @@ namespace RailSim {
                 m.mainTexture=tex;
             }
             // Bogie alpha encodes finish. Applying the window cutoff erases wheels.
-            m.SetFloat("_Clip",type!=2||texture==0?0:texture==5?.075f:.42f);
+            float cutoff=type!=2||texture==0?0:texture==5?.075f:.42f;
+            m.SetFloat("_Clip",cutoff);
+            // Write solid desk/walls before scenery. The glass uses its own shader.
+            if(cab)m.renderQueue=cutoff==0?1980:1990;
+            if(run.Ermak && cab)
+                m.EnableKeyword(cutoff==0?"NL_DESK_SOLID":"NL_DESK_CUTOUT");
             m.SetFloat("_Cab",cab?1:0);
             if(run.Ermak)m.SetFloat("_Ermak62",1);
             return m;

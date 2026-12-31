@@ -115,8 +115,7 @@ namespace RailSim
                 var m=extraBuilder;
                 var area=Area("Северная линия "+d,d+50,50);
                 if(d>=6050){
-                    Countryside.Section(m,route,d,dressed:surfaceReady,replaceTrees:ReplacementForest);
-                    Remember61(m.Flush(area,"Лес и насыпь",corridor),d,false,x=>Countryside.Section(x,route,d,dressed:surfaceReady,replaceTrees:ReplacementForest));
+                    WideLand68(m,area,d);
                 }
                 if(d==Junction45.Toe||d==Junction45.Yard){
                     var turn=Area("Стрелочный перевод "+d,d+100,104);
