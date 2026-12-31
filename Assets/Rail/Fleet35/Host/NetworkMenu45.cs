@@ -30,8 +30,8 @@ namespace RailSim
     {
         bool routes45,back45,via45;
         int origin45,train45;
-        static readonly string[] codes45={"EDDDDDD","VAUBUPNFUTCGUBP","M",Ed301.Short,Ed301.Local,"LAUBUPNFUTCGUBP","KAUBUPNFUTCGUBP"};
-        static readonly string[] names45={"ЭП20 · 6 ваг.","ВЛ85 · 14 ваг.","ТЭМ18ДМ","ЭД4М · 4 ваг.","ЭД4М · 6 ваг.","ВЛ10 · 14 ваг.","2ЭС5К · 14 ваг."};
+        static readonly string[] codes45={"EDDDDDD","VAUBUPNFUTCGUBP","M",Ed301.Short,Ed301.Local,"LAUBUPNFUTCGUBP","KAUBUPNFUTCGUBP","SDDDDDD"};
+        static readonly string[] names45={"ЭП20 · 6 ваг.","ВЛ85 · 14 ваг.","ТЭМ18ДМ","ЭД4М · 4 ваг.","ЭД4М · 6 ваг.","ВЛ10 · 14 ваг.","2ЭС5К · 14 ваг.","ЧС4Т · 6 ваг."};
         void Routes45(RectTransform p)
         {
             float y=(Height-720)*.5f,w=Width-104;
@@ -40,17 +40,17 @@ namespace RailSim
             string title=back45?to+"  →  "+from:from+"  →  "+to;
             float km=FleetDrive35.Distance45(origin45,via45)/1000f;
             Stage(p,"ДЕПО    /    СЕВЕРНАЯ ЛИНИЯ    /    16 МАРШРУТОВ",title,
-                $"{km:0.0} км    ·    "+(train45==0||plan.Ed?"С остановками на всех станциях":"Без промежуточных остановок")+"    ·    Разовый рейс без сохранения");
+                $"{km:0.0} км    ·    "+(plan.Coaches>0?"С остановками на всех станциях":"Без промежуточных остановок")+"    ·    Разовый рейс без сохранения");
             void Choice(string name,float x,float top,float width,bool chosen,System.Action tap,int font=21)
             {
                 Key35(p,name,x,y+top,width,76,()=>{tap();Rebuild();},chosen?Sea:Slate,chosen?Ink:Light,font);
             }
-            float a=(w-72)/7,b=(w-36)/4,c=(w-12)/2;
+            float a=(w-12*(codes45.Length-1))/codes45.Length,b=(w-36)/4,c=(w-12)/2;
             for(int i=0;i<codes45.Length;i++){int j=i;Choice(names45[i],52+i*(a+12),187,a,i==train45,()=>train45=j,16);}
             Label(p,back45?"КУДА":"ОТКУДА",54,y+276,w,32,16,Muted,true);
             for(int i=0;i<4;i++){int j=i;Choice(FleetDrive35.StationName(i),52+i*(b+12),311,b,i==origin45,()=>origin45=j);}
             Label(p,(back45?"ОТКУДА":"КУДА")+"    /    СТРЕЛКА № 1",54,y+398,w,33,16,Muted,true);
-            Choice("Влево    ·    Берёзовая Роща    ·    "+(train45==0||plan.Ed?"II":"I"),52,434,c,!via45,()=>via45=false);
+            Choice("Влево    ·    Берёзовая Роща    ·    "+(plan.Coaches>0?"II":"I"),52,434,c,!via45,()=>via45=false);
             Choice("Отклонение вправо    ·    Каменка",64+c,434,c,via45,()=>via45=true);
             bool ok=host.CanBuild(plan);
             Label(p,!ok?"Нет модели выбранного состава":!string.IsNullOrEmpty(host.Status)?host.Status:
@@ -59,7 +59,7 @@ namespace RailSim
             if(plan.Ermak&&ok)Key35(p,"Холодный пуск",Width-310,y+522,252,62,
                 ()=>host.Depart45(plan,origin45,via45,back45,false,true),Slate,Sea,19);
             void Start45(bool observer)=>host.Depart45(plan,origin45,via45,back45,observer);
-            Key35(p,"←   В депо",52,y+598,b,84,()=>{routes45=false;Rebuild();},Slate,Light);
+            Key35(p,"←   В депо",52,y+598,b,84,BackFromRoutes,Slate,Light);
             Key35(p,"Сменить направление",64+b,y+598,b,84,()=>{back45=!back45;Rebuild();},Slate,Sea,18);
             Key35(p,"Наблюдатель",76+2*b,y+598,b,84,ok?(System.Action)(()=>Start45(true)):null,Slate,Light);
             Key35(p,"Вести поезд",88+3*b,y+598,b,84,ok?(System.Action)(()=>Start45(false)):null,ok?Orange:Slate,Ink);

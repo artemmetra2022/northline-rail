@@ -1,0 +1,121 @@
+using UnityEngine;
+using static RailSim.SceneryMesh;
+
+namespace RailSim {
+    public sealed partial class RailWorld {
+        // One static mesh using the same rail profile and surface atlas as the line.
+        internal Mesh BuildGallery(Transform root,RailRoute path){
+            var owned=new System.Collections.Generic.List<Mesh>();
+            var m=new SceneryMesh(owned,65000);
+            TrackWorks.Line(m,path,-100,false,false);
+            TrackWorks.Line(m,path,0,false,false);
+            m.Frame(path.At(0));
+            Color32 graphite=Paint(0x243740),iron=Paint(0x455860),blue=Paint(0x22676A);
+            Color32 gold=Paint(0xE9A43D),ivory=Paint(0xE3DEBF),brick=Paint(0x995841,Stone);
+            Color32 glow=Paint(0xFFEBBB,Fixture),dark=Paint(0x18272C),stone=Paint(0x777F7D,Stone);
+            void Bar(float x,float y,float z,float u,float v,float w,float size,Color32 paint){
+                m.Beam(m.Point(x,y,z),m.Point(u,v,w),size,size,paint);
+            }
+            // Concrete inspection apron with recessed bed, drainage and twin safety lines.
+            m.Box(10,-.58f,-29,49,.55f,133,graphite);
+            for(int i=-15;i<=5;i++){
+                float z=i*6;
+                for(int j=-2;j<6;j++){
+                    float x=j>=0?4.7f+j*6:-4.7f+(j+1)*6;
+                    m.Box(x,-.244f,z,5.977f,.32f,5.97f,Paint(((i+j)&1)==0?0x777E7B:0x808682,Stone));
+                }
+                for(int k=-1;k<=1;k+=2){
+                    m.Box(k*2.15f,-.076f,z,.095f,.012f,5.98f,gold);
+                    m.Box(k*2.32f,-.075f,z,.035f,.014f,5.98f,ivory);
+                    m.Box(k*3.48f,-.076f,z,.25f,.014f,5.98f,graphite);
+                    for(int j=0;j<20;j++)m.Box(k*3.48f,-.066f,z-2.9f+j*.30f,.23f,.012f,.056f,iron);
+                    for(int j=0;j<6;j++)m.Box(k*1.78f,-.072f,z-2.75f+j,.16f,.018f,.49f,j%2==0?gold:dark);
+                }
+            }
+            // Tall glazed bays with lintels, painted dado and riveted uprights.
+            for(int i=-11;i<=3;i++){
+                float z=i*8;
+                m.Box(-12,5,z,.38f,11,8,brick);
+                m.Box(-11.72f,1,z,.22f,2.4f,blue);
+                m.Box(-11.56f,2.1f,z,.12f,.1f,8,ivory);
+                for(int j=0;j<3;j++){
+                    float c=z-2.35f+j*2.35f;
+                    m.Box(-11.71f,5.6f,c,.26f,5.8f,2.19f,graphite);
+                    m.Box(-11.54f,5.6f,c,.08f,5.48f,1.96f,Paint((i+j)%3==0?0xA8CFD4:0xC6DCD6,Window));
+                    for(int l=1;l<5;l++)m.Box(-11.47f,2.85f+l*1.1f,c,.07f,.055f,2,iron);
+                    m.Box(-11.46f,5.6f,c,.08f,5.55f,.054f,iron);
+                    m.Box(-11.45f,2.75f,c,.42f,.16f,2.3f,stone);
+                }
+                float end=z-4;
+                // Keep the near wall open to the inspection camera.
+                {
+                    float x=-10.8f;
+                    m.Box(x,5,end,.46f,10,.21f,iron);
+                    m.Box(x+.3f,5,end,.11f,10,.5f,graphite);
+                    m.Box(x,.66f,end,.91f,1.56f,.92f,stone);
+                    for(int l=0;l<6;l++)m.Box(x+.47f,.2f+.21f*l,end,.03f,.21f,.8f,l%2==0?gold:dark);
+                    Bar(x,6.6f,end,x+2.25f,9,end,.21f,iron);
+                }
+                m.Box(2,9.3f,end,26,.24f,.27f,graphite);
+                for(int j=-5;j<7;j++){
+                    float x=j*2;
+                    Bar(x,9.33f,end,x+1,10.7f,end,.12f,iron);
+                    Bar(x+1,10.7f,end,x+2,9.33f,end,.12f,iron);
+                }
+                for(int j=-2;j<=2;j++){
+                    float x=5*j;
+                    m.Box(x,10.85f,z,4.96f,.20f,8,j%2==0?iron:Paint(0xCBD9D6,Window));
+                    m.Box(x,8.52f,z,.5f,.19f,4.5f,graphite);
+                    m.Box(x,8.4f,z,.4f,.075f,4.4f,glow);
+                    for(int q=-1;q<=1;q+=2)Bar(x,8.55f,z+q*1.8f,x,10.85f,z+q*1.8f,.035f,iron);
+                }
+                // Cabinets and cable trays on the service side.
+                m.Box(-9.85f,1.02f,z,.93f,2.24f,2.05f,Paint(0x597379));
+                for(int k=0;k<2;k++){
+                    float c=z-.51f+k*1.02f;
+                    m.Box(-9.365f,1.06f,c,.05f,2,.97f,Paint(0x95A7A2));
+                    m.Box(-9.31f,1.02f,c+.34f,.06f,.29f,.05f,graphite);
+                    for(int l=0;l<5;l++)m.Box(-9.33f,1.6f+l*.06f,c,.04f,.025f,.62f,iron);
+                }
+                m.Box(-10.2f,2.43f,z,.14f,.13f,8,Paint(0xAB4931));
+                m.Box(-10.2f,2.66f,z,.12f,.1f,8,ivory);
+                m.Box(-7,.04f,z,.065f,.13f,8,iron);
+                m.Box(-5.4f,.04f,z,.065f,.13f,8,iron);
+            }
+            var wall=path.At(0).Rotation*Quaternion.Euler(0,-90,0);
+            for(int i=0;i<3;i++){
+                float z=8-i*24;
+                m.Box(-10.74f,6.37f,z,.18f,1.42f,7.2f,graphite);
+                m.Box(-10.62f,5.73f,z,.08f,.095f,7.2f,gold);
+                var sign=new TrackPose(m.Point(-10.59f,6.4f,z),wall);
+                FitBoard39(Label(root,sign,0,0,0,"СОСНОВАЯ   /   07",.16f,Color.white),6.8f,1.08f);
+            }
+            // Overhead travelling cranes, service walkways, trolley and hook block.
+            for(int i=0;i<3;i++){
+                float z=-35+i*18;
+                m.Box(1,7.63f,z,24,.82f,.66f,gold);
+                for(int j=-10;j<13;j++){
+                    m.Box(j,7.63f,z+.36f,.072f,.79f,.11f,Paint(0xAC6227));
+                    m.Box(j,8.47f,z+.35f,.04f,.91f,.04f,gold);
+                }
+                m.Box(1,8.92f,z+.35f,24,.055f,.055f,gold);
+                m.Box(1,8.12f,z,24,.14f,1.04f,graphite);
+                m.Box(-5.8f,7.05f,z,1.53f,.52f,1.06f,iron);
+                for(int k=-1;k<=1;k+=2)Bar(-5.8f+k*.42f,6.84f,z,-5.8f+k*.14f,5.04f,z,.04f,dark);
+                m.Box(-5.8f,4.92f,z,.63f,.44f,.38f,gold);
+                Bar(-5.8f,4.72f,z,-5.8f,4.32f,z,.09f,dark);
+                Bar(-5.8f,4.32f,z,-5.54f,4.49f,z,.09f,dark);
+            }
+            // End doors and a high band of clerestory lights.
+            m.Box(1,5,-91,28,12,.45f,brick);
+            for(int i=-1;i<=1;i++){
+                float x=i*7;
+                m.Box(x,3.54f,-90.69f,6.5f,7.5f,.34f,graphite);
+                for(int j=0;j<18;j++)m.Box(x,j*.4f,-90.47f,6.15f,.37f,.14f,j==9||j==10?glow:blue);
+                m.Box(x,8.9f,-90.55f,6.2f,1.88f,.11f,glow);
+            }
+            var part=m.Flush(root,"Цех • крановые пути и остекление",corridor,false);
+            return part.GetComponent<MeshFilter>().sharedMesh;
+        }
+    }
+}

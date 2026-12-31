@@ -16,8 +16,13 @@ namespace RailSim
         internal void Bind(FleetHost35 h){host=h;game=h.Owner;Setup();}
         protected override bool PairEnabled39=>host&&!host.Rider.Active&&host.Extended39&&host.Page==FleetPage35.Driving;
         protected override void Pair39(Vector2 delta,float spread)=>host.Pair39(delta,spread);
-        protected override void Pan(Vector2 d)=>host.Look(d);
+        protected override void Pan(Vector2 d){
+            if(InGallery){swipeDepot+=d;return;}
+            host.Look(d);
+        }
         protected override void Draw(RectTransform page){
+            swipeDepot=Vector2.zero;
+            if(!InGallery)host.CloseGallery();
             if(host.Page==FleetPage35.Pause){
                 if(graphicsPanel){GraphicsDialog(page);return;}
                 if(weatherPanel){EnvironmentDialog(page);return;}
@@ -49,36 +54,6 @@ namespace RailSim
             Label(p,section,70,top+30,Width-135,32,17,Sea,true);
             Label(p,title,68,top+62,Width-135,67,49,Light,true);
             Label(p,sub,70,top+132,Width-135,42,19,Muted);
-        }
-        void Depot(RectTransform p){
-            Stage(p,"NORTHLINE    /    ПАРК","Служебное депо","Выберите рейс или соберите свой поезд в конструкторе.");
-            float top=(Height-720)*.5f;float w=(Width-104)*.5f;
-            Key35(p,"ЭД4М-0431",Width-632,top+48,226,77,()=>{builder41=true;slot41=5;selected41=4;previous41=null;var code=PlayerPrefs.GetString(LayoutKey41+5,Ed301.Local);draft41=new Consist41(Ed301.Valid(code)?code:Ed301.Local);selected41=draft41.Count-1;Rebuild();},Orange,Ink,21);
-            Key35(p,"Новые маршруты   /   112   ›",Width-392,top+48,350,77,()=>{routes45=true;Rebuild();},Sea,Ink,21);
-            Label(p,Vl10Rig58.Credit,Width-596,top+126,550,72,16,Sea,false,TextAnchor.MiddleRight);
-            Card(p,42,top+201,w,FleetJourney35.Freight);Card(p,62+w,top+201,w,FleetJourney35.Passenger);
-            Key35(p,"←   В меню",42,top+615,156,76,host.Leave,Slate,Light,19);
-            Key35(p,"ВЛ85 + Чижик",210,top+615,209,76,host.StartRecovery,Slate,Light,20);
-            Key35(p,"ТЭМ18ДМ  /  4",431,top+615,208,76,()=>{temMenu=true;Rebuild();},Orange,Ink,20);
-            Key35(p,"Сценарии  /  6",651,top+615,203,76,()=>{missionMenu=true;Rebuild();},Slate,Light,20);
-            Key35(p,"Конструктор  ›",866,top+615,Width-908,76,OpenBuilder41,Sea,Ink,23);
-            if(!string.IsNullOrEmpty(host.Status))Label(p,host.Status,43,top+580,Width-86,32,16,Orange);
-        }
-        void Card(RectTransform parent,float x,float y,float w,FleetJourney35 k){
-            bool f=k==FleetJourney35.Freight,ok=f?host.FreightOK:host.PassengerOK;Color accent=f?Orange:Sea;
-            var p=Box(parent,x,y,w,377,Slate).rectTransform;
-            Box(p,0,20,5,85,accent,ShapeType.Plain);
-            Label(p,f?"ГРУЗОВОЙ   /   801":"ПАССАЖИРСКИЙ   /   709",23,16,w-42,31,16,accent,true);
-            Label(p,f?"ВЛ85-079":"ЭП20 + два этажа",22,51,w-38,56,35,Light,true);
-            Label(p,f?"14 вагонов • 6 полувагонов под уголь":"6 двухэтажных • посадка во все вагоны",23,113,w-40,41,20,Light);
-            Label(p,f?"Уголь: Озёрная → Северный Мыс":"Сосновая → Поляна → Озёрная → Мыс",23,164,w-40,35,18,Muted);
-            if(!f&&ok)Key35(p,host.Owner.ModernEp39?"Кабина: новая  ›":"Кабина: старая  ›",21,200,w-42,72,()=>{host.Owner.NextEp39();Rebuild();},Panel,Sea,19);
-            else Label(p,ok?"5,4 км   ·   место встречи на разъезде":"Нужен личный пакет моделей 0.3.5",23,205,w-40,36,17,ok?accent:Red,true);
-            float btn=(w-64)/3;
-            Key35(p,"Новый рейс",20,273,btn,75,ok?(Action)(()=>host.Choose(k,false)):null,ok?accent:Panel,ok?Ink:Muted);
-            Key35(p,"Наблюдать",32+btn,273,btn,75,ok?(Action)(()=>host.Choose39(k,false,true)):null,Slate,ok?accent:Muted,19);
-            bool saved=ok&&host.HasSave(k);
-            Key35(p,saved?"Продолжить":host.HasShort(k)?"Запись 0.3.5":"Нет записи",44+2*btn,273,btn,75,saved?(Action)(()=>host.Choose(k,true)):null,Panel,saved?Light:Muted);
         }
         void Confirm(RectTransform p){
             Stage(p,"ДЕПО   /   СОХРАНЕНИЕ","Начать заново?",host.HasSave(host.Pending)?"Будет заменена только запись этого рейса. Остальные не изменятся.":"Старая запись короткого состава останется для 0.3.5. Начать отдельный рейс с длинным составом?");

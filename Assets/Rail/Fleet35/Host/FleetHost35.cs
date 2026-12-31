@@ -232,6 +232,7 @@ namespace RailSim
         void SnapPrevious(){if(Run==null)return;SnapshotTraffic56();prevS=Run.Position;prevDoor=Run.DoorTravel;prevA=Run.PantographATravel;prevB=Run.PantographBTravel;prevOpp=Run.OpposingChain;prevOppDist=Run.OpposingDistance;}
         void Update(){
             if(!active||Owner.Background64)return;Owner.Energy61(Page==FleetPage35.Driving);ui.ReadInput();
+            if(ui.InGallery)ui.GalleryInput();
             if(Page==FleetPage35.Pause)ui.RefreshDisplay34();
             if(Input.GetKeyDown(KeyCode.Escape)){if(ui.ClosePausePanel())return;
                 switch(Page){case FleetPage35.Depot:Leave();return;case FleetPage35.Confirm:Confirm(false);return;case FleetPage35.Result:ToDepot();return;default:if(Controls){ToggleControls();return;}Pause();return;}
@@ -347,6 +348,7 @@ namespace RailSim
         }
         partial void SourceMix39(float s,bool cabin,ref bool handled);
         void LateUpdate(){
+            if(active&&!Owner.Background64&&ui.InGallery)GalleryFrame();
             if(!active||Owner.Background64||Run==null||!(Page==FleetPage35.Driving||Page==FleetPage35.Pause||Page==FleetPage35.Result))return;
             float t=Page==FleetPage35.Driving?Mathf.Clamp01((Time.time-Time.fixedTime)/Time.fixedDeltaTime):1;
             Present(t);
@@ -529,6 +531,7 @@ namespace RailSim
             SnapPrevious();sound.ResetSound();Owner.FleetBoundary35();Present(1);Save(false);nextSave=Run.Elapsed+25;ui.Rebuild();
         }
         void ClearVisuals(){
+            CloseGallery();
             if(rail!=null){rail.Branch45=rail.Yard45=false;rail.WireEnd45=PantographGeometry35.CoastWireEnd;}
             if(world)world.SelectNetwork45(false,false);
             Rider.End();Walk.End();
