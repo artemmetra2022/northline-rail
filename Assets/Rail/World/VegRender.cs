@@ -141,15 +141,27 @@ namespace RailSim
             bool shadows=ultra&&pressure<2;
             // Beyond 2x, extend the forest using the cheapest distant meshes.
             float lodScale = Mathf.Min(2f, ViewSettings39.Scale);
-            // Group by 200 m longitudinal regions and species/LOD. Engine instancing culls
-            // each actual aggregate bound, rather than one giant whole-line cloud.
-            for(int bucket=lo;bucket<=hi;bucket+=2*VegPlan.Chunk)
+            // Coalesce distant stands only after single-camera culling. Count raw
+            // instances first, so even one species/LOD can never exceed 1023.
+            float maxSq=(range+140f)*(range+140f);
+            int endBucket;
+            for(int bucket=lo;bucket<=hi;bucket=endBucket+VegPlan.Chunk)
             {
+                endBucket=bucket;
+                int count=cache.TryGetValue(bucket,out var first65)?first65.plants.Count:0;
+                int span=cull && Mathf.Abs(bucket-metres)>650 ? 4 : 2;
+                for(int step=1;step<span && bucket+step*VegPlan.Chunk<=hi;step++){
+                    int candidate=bucket+step*VegPlan.Chunk;
+                    if(cache.TryGetValue(candidate,out var next65))count+=next65.plants.Count;
+                    if(count>1023)break;
+                    endBucket=candidate;
+                }
                 for(int i=0;i<VegAsset.Species;i++)for(int l=0;l<VegAsset.Levels;l++)draws[i,l].Clear();
-                for(int d=bucket;d<=Mathf.Min(bucket+VegPlan.Chunk,hi);d+=VegPlan.Chunk)
+                for(int d=bucket;d<=endBucket;d+=VegPlan.Chunk)
                 {
                     if(network&&d>=VegPlan.CoastEnd&&!networkChunks.Contains(d))continue;
                     if(!cache.TryGetValue(d,out var stand)||stand.plants.Count==0)continue;
+                    if(stand.bounds.SqrDistance(eye)>maxSq)continue;
                     // 72 m is the largest near-tree LOD threshold before distance scaling.
                     if(cull&&!GeometryUtility.TestPlanesAABB(planes,stand.bounds)&&
                        (!shadows||stand.bounds.SqrDistance(eye)>72f*72f*lodScale*lodScale))continue;
@@ -159,7 +171,7 @@ namespace RailSim
                         float behind=rear.Behind(p.D);
                         if(behind>=400)continue;
                         var sq=(pose.Root-eye).sqrMagnitude;
-                        if(sq>(range+140)*(range+140))continue;
+                        if(sq>maxSq)continue;
                         float distance=Mathf.Sqrt(sq);
                         float growth=1;
                         if(p.Shrub){
@@ -191,7 +203,7 @@ namespace RailSim
                 {
                     var batch=draws[i,l];
                     if(batch.Count==0)continue;
-                    // Upper bound from two 100m chunks is well below Unity's 1023-instance cap.
+                    // The group limit is enforced before collecting visible instances.
                     var rp=new RenderParams(assets.Material){worldBounds=drawBounds[i,l],layer=renderLayer,shadowCastingMode=i<5&&l==0&&shadows?ShadowCastingMode.On:ShadowCastingMode.Off,receiveShadows=true,lightProbeUsage=LightProbeUsage.Off};
                     Graphics.RenderMeshInstanced(rp,assets.Meshes[i,l],0,batch);
                     DrawCalls++;

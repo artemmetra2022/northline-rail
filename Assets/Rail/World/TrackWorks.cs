@@ -48,6 +48,13 @@ namespace RailSim
             for (int i = 0; i < 160; i++)
             {
                 m.Frame(route.At(start + (i + .5f) * .625f));
+                // The distant sleeper keeps its exact top face, pitch and ballast footprint.
+                if(m.lowWire61){
+                    m.Face(m.Point(-1.355f,-.17f,-.125f),m.Point(-1.355f,-.17f,.125f),
+                           m.Point(1.355f,-.17f,.125f),m.Point(1.355f,-.17f,-.125f),
+                           i%7==0?Paint(0x8B8479,TrackScan35.Tie):TrackScan35.Finish(Grey,TrackScan35.Tie));
+                    continue;
+                }
                 m.Box(0,-.224f,0,2.71f,.108f,.25f, i % 7 == 0 ? Paint(0x8B8479, TrackScan35.Tie) : TrackScan35.Finish(Grey, TrackScan35.Tie));
             }
             if(overhead)for (int d = start; d < start + 100; d += 50)

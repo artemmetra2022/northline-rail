@@ -27,6 +27,39 @@ namespace RailSim
             Tunnel49.Shelter(active?spur45:null);
             AlignPoints45();lastView=float.NegativeInfinity;
         }
+        readonly List<MeshRenderer> bore65=new List<MeshRenderer>(3);
+        Camera boreView65;
+        // A ray to the buried lining must cross a mouth. Project the entire
+        // renderer bounds onto the portal's normal and lateral axes, with padding.
+        static bool Through65(TrackPose mouth,float sign,Vector3 eye,Bounds box){
+            var right=mouth.Rotation*Vector3.right;
+            var inward=mouth.Rotation*Vector3.forward*sign;
+            var from=eye-mouth.Position;
+            float outside=-Vector3.Dot(from,inward);
+            if(outside<0)return false;
+            float lateral=Mathf.Abs(Vector3.Dot(from,right));
+            if(lateral<=12)return true;
+            var offset=box.center-mouth.Position;
+            float radius=box.extents.magnitude;
+            float depth=Vector3.Dot(offset,inward)-radius;
+            if(depth<=0)return true;
+            // Min lateral displacement at the mouth, after perspective division.
+            return (lateral-12)*depth<=outside*(12+Mathf.Abs(Vector3.Dot(offset,right))+radius);
+        }
+        void UpdateBore65(Vector3 eye){
+            if(!active45||bore65.Count==0)return;
+            if(!boreView65||!boreView65.isActiveAndEnabled)boreView65=Camera.main;
+            bool single=!free61 && boreView65 && Camera.allCamerasCount==1 &&
+                !boreView65.stereoEnabled && !boreView65.orthographic;
+            var a=spur45.At(Tunnel49.Start);var b=spur45.At(Tunnel49.End);
+            var axis=(b.Position-a.Position).normalized;
+            var lateral=Vector3.Cross(Vector3.up,axis);
+            bool inside=Mathf.Abs(Vector3.Dot(eye-a.Position,lateral))<60;
+            foreach(var wall in bore65){
+                bool show=!single||inside||Through65(a,1,eye,wall.bounds)||Through65(b,-1,eye,wall.bounds);
+                if(wall.enabled!=show)wall.enabled=show;
+            }
+        }
         void AlignPoints45(){
             for(int i=0;i<2;i++)for(int j=0;j<2;j++)
                 if(blades45[i,j])blades45[i,j].SetActive((i==0?branch45:yard45)==(j==1));
@@ -34,7 +67,20 @@ namespace RailSim
 
         // Permanent meshes are shared across restarts. Prioritise the whole
         // formation on reverse starts, then stream one remote section per frame.
+        Transform pendingBore65;
+        int pendingStart65;
+        void BuildBore65(Transform area,int start){
+            Tunnel49.Bore(extraBuilder,spur45,start);
+            var lining=extraBuilder.Flush(area,"Свод, кабельные линии и освещение",corridor);
+            if(start>Tunnel49.Start && start+100<Tunnel49.End)bore65.Add(lining);
+        }
         void Stream45(float s,bool ultra){
+            // Drain the single pending job even if every track chunk is already loaded.
+            if(active45 && pendingBore65){
+                streamed65++;lastChunk65=pendingStart65;
+                BuildBore65(pendingBore65,pendingStart65);
+                pendingBore65=null;
+            }
             if(!active45||loaded45.Count>=(VegPlan.NetworkEnd-CapePlan.Exit)/100)return;
             float radius=(ultra?1460:895)*ViewSettings39.Scale,nearest=radius+120;
             int next=0;
@@ -44,9 +90,14 @@ namespace RailSim
                 float dist=Mathf.Abs(Focus39(s)-d-50);
                 if(dist<nearest){nearest=dist;next=d;}
             }
-            if(next!=0)Add45(next);
+            if(next!=0 && (streamed65==0 || nearest<420)){
+                bool far=Mathf.Abs(Focus39(s)-next-50)>320;
+                float farClip=(ultra?1430f:810f)*ViewSettings39.Scale;
+                Add45(next,far,nearest>farClip+60);
+            }
         }
-        void Add45(int d){
+        void Add45(int d,bool far=false,bool deferBore=false){
+            streamed65++;lastChunk65=d;
             buildParent=network45;
             try{
                 var m=extraBuilder;
@@ -62,6 +113,7 @@ namespace RailSim
                 bool fork=d>=Junction45.Toe&&d<Junction45.Toe+200;
                 bool yard=d>=Junction45.Yard&&d<Junction45.Yard+200;
                 if(!fork&&!yard&&d<7250){
+                    m.lowWire61=far;
                     TrackWorks.Line(m,grove45,d,false,d<Junction45.Yard);
                     if(d>=6850){
                         TrackWorks.Line(m,west45,d,false,false);
@@ -73,7 +125,8 @@ namespace RailSim
                             TrackWorks.Line(x,west45,d,false,false);
                             for(int k=0;k<100;k+=50)Portal45(x,d+k,west45);
                         }
-                    });
+                    },far);
+                    m.lowWire61=false;
                 }
                 if(d>=5850&&d<7750){
                     if(d>=Tunnel49.Start&&d<Tunnel49.End){
@@ -87,11 +140,14 @@ namespace RailSim
                             FitBoard39(Label(area,pose,0,9.78f,-.37f,"КАМЕНСКИЙ   •   500 м",.105f,Color.white),5.24f,.62f);
                             m.Flush(area,"Портал Каменского тоннеля",corridor);
                         }
-                        Tunnel49.Bore(m,spur45,d);
-                        m.Flush(area,"Свод, кабельные линии и освещение",corridor);
+                        if(deferBore && !pendingBore65){
+                            pendingBore65=area;pendingStart65=d;
+                        }else BuildBore65(area,d);
                     }
+                    m.lowWire61=far;
                     TrackWorks.Line(m,spur45,d);
-                    Remember61(m.Flush(area,"Ветка на Каменку",corridor),d,true,x=>TrackWorks.Line(x,spur45,d));
+                    Remember61(m.Flush(area,"Ветка на Каменку",corridor),d,true,x=>TrackWorks.Line(x,spur45,d),far);
+                    m.lowWire61=false;
                 }
                 // The low, dry ballast fringe uses the same ground triangles as the
                 // authored meadow. Keep these small details in the near culling group.
@@ -107,7 +163,7 @@ namespace RailSim
                 if(d==6950)Station45(m,false);
                 if(d==7450)Station45(m,true);
                 loaded45.Add(d);lastView=float.NegativeInfinity;
-            }finally{buildParent=null;}
+            }finally{extraBuilder.lowWire61=false;buildParent=null;}
         }
 
         static Vector3 Local45(TrackPose p,float x,float y)=>p.Position+p.Rotation*new Vector3(x,y,0);

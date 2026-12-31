@@ -44,6 +44,7 @@ namespace RailSim
                     corridor.SetVector("_SurfaceMaps29",new Vector4(1,ultra?.92f:.72f,range,1));
                 }
             }
+            UpdateBore65(eye);
             crossingVis?.Update(eye,ultra,pressure);pack37?.Update(eye,ultra,pressure);
             workers?.Present(metres,eye,selectedJourney,ultra,pressure,visualSeconds);
             shore?.Update(Focus39(metres),ultra,pressure,rear61);
@@ -59,39 +60,59 @@ namespace RailSim
         sealed class Strip61 {
             internal MeshFilter filter;
             internal bool coarse,wire,absent;
+            internal Mesh spare;
             internal float centre;
             internal System.Action<SceneryMesh> build;
         }
         readonly List<Strip61> strips61=new List<Strip61>();
         SceneryMesh scratch61;
-        void Remember61(MeshRenderer r,int d,bool wire,System.Action<SceneryMesh> build){
-            strips61.Add(new Strip61{filter=r.GetComponent<MeshFilter>(),centre=d+50,wire=wire,build=build});
+        // Keep only a handful of alternate LODs for camera reversals near a boundary.
+        readonly Queue<Strip61> recent65=new Queue<Strip61>(6);
+        internal int streamed65, rebuilt65, reused65, lastChunk65;
+        internal double streamMs65;
+        void Remember61(MeshRenderer r,int d,bool wire,System.Action<SceneryMesh> build,bool coarse=false){
+            strips61.Add(new Strip61{filter=r.GetComponent<MeshFilter>(),centre=d+50,wire=wire,build=build,coarse=coarse});
         }
         void Stream61(float focus){
-            int budget=1;
+            int budget=streamed65==0?1:0;
             foreach(var strip in strips61){
                 var filter=strip.filter;
                 float back=rear61.Behind(strip.centre),dist=Mathf.Abs(strip.centre-focus);
                 if(back>550&&strip.absent)continue;
                 if(back>550){
                     if(budget>0){
+                        if(strip.spare)continue; // bounded by recent65, retain both levels together
                         var old61=filter.sharedMesh;strip.absent=true;budget--;filter.sharedMesh=null;meshes.Remove(old61);Destroy(old61);
                     }
                     continue;
                 }
                 bool coarse=strip.wire&&dist>(strip.coarse?240:320);
                 if(!strip.absent&&coarse==strip.coarse)continue;
-                if(dist>240&&budget<=0)continue;
+                if(!strip.absent && strip.spare){
+                    var current=filter.sharedMesh;
+                    filter.sharedMesh=strip.spare;strip.spare=current;
+                    strip.coarse=coarse;reused65++;continue;
+                }
+                // Restore missing foreground geometry immediately. A visible full-detail
+                // mesh can wait for its downgrade while a new chunk is being prepared.
+                if(budget<=0 && (dist>240 || !strip.absent&&coarse))continue;
                 var old=filter.sharedMesh;
                 if(old&&!filter.gameObject.activeInHierarchy)continue;
                 if(!old&&dist>220&&!filter.gameObject.activeInHierarchy)continue;
                 if(scratch61==null)scratch61=new SceneryMesh(meshes);
                 budget--;
                 scratch61.lowWire61=coarse;
+                rebuilt65++;lastChunk65=(int)strip.centre-50;
                 strip.build(scratch61);
                 var fresh=scratch61.Take61(filter.name);
                 filter.sharedMesh=fresh;strip.coarse=coarse;strip.absent=false;
-                if(old){meshes.Remove(old);Destroy(old);}
+                if(old){
+                    if(recent65.Count==6){
+                        var victim=recent65.Dequeue();
+                        meshes.Remove(victim.spare);Destroy(victim.spare);victim.spare=null;
+                    }
+                    strip.spare=old;recent65.Enqueue(strip);
+                }
             }
         }
         readonly RearWindow61 rear61=new RearWindow61();
@@ -262,6 +283,7 @@ namespace RailSim
         void AddExtra(int d)
         {
             if(!extraChunks.Add(d))return;
+            streamed65++;lastChunk65=d;
             buildParent=extensionRoot;BuildChunk(extraBuilder,null,d,true);buildParent=null;
         }
         void StreamExtra(float metres,bool ultra)
@@ -332,6 +354,8 @@ namespace RailSim
 
         public void UpdateView(float metres, bool ultra, bool redSignal)
         {
+            double start65=Time.realtimeSinceStartupAsDouble;
+            streamed65=rebuilt65=reused65=0;lastChunk65=-1;
             int priorCount=extraChunks.Count;StreamExtra(metres,ultra);Stream45(metres,ultra);
             bool initial = float.IsNegativeInfinity(lastView);
             if (initial || lastRed != redSignal)
@@ -342,7 +366,9 @@ namespace RailSim
                 }
                 lastRed = redSignal;
             }
-            float cs=Focus39(metres);Stream61(cs);if(priorCount==extraChunks.Count&&Mathf.Abs(lastView-metres)<10&&Mathf.Abs(lastCamera39-cs)<10&&drawRev39==ViewSettings39.Revision&&ultra==lastUltra)return;
+            float cs=Focus39(metres);Stream61(cs);
+            streamMs65=(Time.realtimeSinceStartupAsDouble-start65)*1000;
+            if(priorCount==extraChunks.Count&&Mathf.Abs(lastView-metres)<10&&Mathf.Abs(lastCamera39-cs)<10&&drawRev39==ViewSettings39.Revision&&ultra==lastUltra)return;
             lastCamera39=cs;drawRev39=ViewSettings39.Revision;
             lastView = metres;
             lastUltra = ultra;

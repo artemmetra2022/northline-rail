@@ -11,6 +11,13 @@ namespace RailSim
         const int Radius=38, Slots=2*Radius+1, Strips=4;
         readonly Patch[] patches=new Patch[Slots*Strips];
         readonly GameObject prefab;
+        readonly Plane[] planes65=new Plane[6];
+        Camera camera65;
+        float patchRadius65;
+        bool Outside65(Vector3 point){
+            for(int i=0;i<6;i++)if(planes65[i].GetDistanceToPoint(point)<-patchRadius65)return true;
+            return false;
+        }
         readonly RailRoute route;
         float tallRange=-1,midXL,farXL,farRange,denseRange,extraWeight,fieldReach;
         static readonly int Ranges=Shader.PropertyToID("_NLGrassRanges");
@@ -67,6 +74,12 @@ namespace RailSim
             prefab=Resources.Load<GameObject>("GrassPack/Verge");
             if(!prefab||!ground||!blades)
                 throw new System.InvalidOperationException("GrassPack: run Northline/Prepare rendering");
+            // All Verge layers are rooted at the tile origin and cast no shadows.
+            // Include the rotated duplicate, longitudinal stretch, wind and snow.
+            foreach(var filter in prefab.GetComponentsInChildren<MeshFilter>(true)){
+                var bounds=filter.sharedMesh.bounds;
+                patchRadius65=Mathf.Max(patchRadius65,(bounds.center.magnitude+bounds.extents.magnitude)*2f+5f);
+            }
             terrain.SetTexture("_GrassGround",ground.GetTexture("_BaseMap"));
         }
 
@@ -433,6 +446,9 @@ namespace RailSim
             UpdateFields(rear,focus,journey,ultra,pressure,loaded);
             Shader.SetGlobalVector(Ranges,new Vector4(farRange,denseRange,tallRange,1+.22f*extraWeight));
             float reach=Mathf.Max(farRange,farXL)+12;
+            if(!camera65||!camera65.isActiveAndEnabled)camera65=Camera.main;
+            bool cull65=patchRadius65>0 && camera65 && !camera65.stereoEnabled && Camera.allCamerasCount==1;
+            if(cull65)GeometryUtility.CalculateFrustumPlanes(camera65,planes65);
             foreach(var p in patches){
                 if(p==null)continue;
                 if(!p.valid||(network&&p.chunk>=VegPlan.CoastEnd&&!loaded.Contains(p.chunk))){
@@ -440,7 +456,12 @@ namespace RailSim
                 }
                 float back=rear.Behind(p.chain);
                 if(back>=300){p.Show(false);continue;}
-                float d=(p.position-eye).magnitude;
+                float sq=(p.position-eye).sqrMagnitude;
+                if(sq>=reach*reach){p.Show(false);continue;}
+                // Reject only whole shadowless tiles beyond the padded frustum.
+                // Re-evaluate layers before drawing on the first frame back in view.
+                if(cull65 && Outside65(p.position)){p.Show(false);continue;}
+                float d=Mathf.Sqrt(sq);
                 if(back>100)d+=Mathf.SmoothStep(0,1,(back-100)/200)*105;
                 p.Show(d<reach);
                 if(d>=reach)continue;

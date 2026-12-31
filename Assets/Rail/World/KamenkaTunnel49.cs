@@ -65,13 +65,19 @@ namespace RailSim
             m.Triangle(a,b,c,tint);
         }
         internal static void Hill(SceneryMesh m,RailRoute line,int start){
+            // Roll the two cross sections without changing triangle order or the tree surface.
+            var prev=new Vector3[37];
+            var next=new Vector3[37];
+            var pose=line.At(start);
+            for(int j=0;j<37;j++)prev[j]=Ridge(pose,start,j-18);
             for(int s=start;s<start+100;s+=5){
-                var a=line.At(s);var b=line.At(s+5);
-                for(int j=-18;j<18;j++){
-                    var p=Ridge(a,s,j);var q=Ridge(b,s+5,j);
-                    var r=Ridge(b,s+5,j+1);var t=Ridge(a,s,j+1);
-                    Rock(m,p,q,r);Rock(m,p,r,t);
+                pose=line.At(s+5);
+                for(int j=0;j<37;j++)next[j]=Ridge(pose,s+5,j-18);
+                for(int j=0;j<36;j++){
+                    Rock(m,prev[j],next[j],next[j+1]);
+                    Rock(m,prev[j],next[j+1],prev[j+1]);
                 }
+                var swap=prev;prev=next;next=swap;
             }
         }
         static Vector3 Arch(TrackPose pose,int k,float radius,float dz=0){

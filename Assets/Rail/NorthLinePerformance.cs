@@ -66,6 +66,7 @@ namespace RailSim
         internal void Energy61(bool driving){
             if(Background64)return;
             screenRequest34.Poll();
+            if(driving)ObserveDisplay65();
             float now=Time.realtimeSinceStartup;
             if(now>=nextHeat61){
                 nextHeat61=now+3;
@@ -152,7 +153,7 @@ namespace RailSim
             governor.Configure(Adaptive,configuredCap64,displayHz);meter.Boundary(true);ClearLive34();
             sky.Apply(Ultra,RenderPressure);
         }
-        void StopPerformance(bool clear=false){SuspendTest57();ClearLive34();meter.Boundary(clear);governor.BreakEvidence();}
+        void StopPerformance(bool clear=false){priorGc65=-1;observed65=null;priorTarget65=-1;SuspendTest57();ClearLive34();meter.Boundary(clear);governor.BreakEvidence();}
         void CheckCadence59(double now){
             if(now>=nextDisplayPoll)
             {
@@ -252,15 +253,43 @@ namespace RailSim
         Sample57 bucket59=new Sample57();
         int windows59;
         double active59;
+        // Keep only transitions. Mode, app-visible cadence and window vote are distinct.
+        readonly string[] changes65=new string[24];
+        int events65,priorTarget65=-1,priorMode65=-1,priorHeat65=-2,priorWindow65=-1;
+        double priorHz65,priorRate65;
+        MobileDisplayState34 observed65;
+        void ObserveDisplay65(){
+            var s=screenRequest34.State;
+            if(ReferenceEquals(s,observed65))return;
+            observed65=s;
+            if(s.ActiveHz<=0||s.Status==DisplayRequestStatus34.Pending || s.Target!=ActiveCap61)return;
+            if(s.Target==priorTarget65 && s.ModeId==priorMode65 && s.WindowModeId==priorWindow65 &&
+                s.ThermalStatus==priorHeat65 && Math.Abs(s.ActiveHz-priorHz65)<.5 &&
+                Math.Abs(s.WindowRate-priorRate65)<.5)return;
+            priorTarget65=s.Target;priorMode65=s.ModeId;priorWindow65=s.WindowModeId;
+            priorHz65=s.ActiveHz;priorRate65=s.WindowRate;priorHeat65=s.ThermalStatus;
+            changes65[events65++%changes65.Length]=
+                $"{active59:0.0} с · цель окна {s.Target} · запрос {s.ChosenModeId}/{s.ChosenHz:0.#} · окно {s.WindowModeId}/{s.WindowRate:0.#} · режим {s.ModeId}/{s.ModeHz:0.#} · доступно {s.ActiveHz:0.#} Гц · нагрев {s.ThermalStatus} · {s.Status}";
+        }
+        void AppendDisplay65(System.Text.StringBuilder b){
+            b.AppendLine("Android · изменения во время движения (ID/Гц, время обнаружения)");
+            for(int i=Math.Max(0,events65-changes65.Length);i<events65;i++)b.AppendLine(changes65[i%changes65.Length]);
+        }
+        int priorGc65=-1;
         // A bounded ranking. Store context only for stalls that make it into the list.
         struct Stall63 {
             internal double at,ms;
             internal float metres;
             internal string train,lens;
+            internal double stream,cpu,gpu,hz;
+            internal int loaded,built,reused,chunk,gc;
         }
         readonly Stall63[] stalls63=new Stall63[5];
         int count63;
-        void Observe63(double dt,float metres){
+        void Observe63(double dt,float metres,double cpu,double gpu){
+            int gc=GC.CollectionCount(0);
+            int collections=priorGc65<0?0:Math.Max(0,gc-priorGc65);
+            priorGc65=gc;
             if(dt<.05)return;
             int k=0;
             while(k<count63&&dt*1000<=stalls63[k].ms)k++;
@@ -269,16 +298,20 @@ namespace RailSim
             for(int j=count63-1;j>k;j--)stalls63[j]=stalls63[j-1];
             stalls63[k]=new Stall63{
                 at=active59,ms=dt*1000,metres=metres,
+                cpu=cpu,gpu=gpu,hz=screenRequest34.State.ActiveHz,gc=collections,
+                stream=world.streamMs65,loaded=world.streamed65,built=world.rebuilt65,
+                reused=world.reused65,chunk=world.lastChunk65,
                 train=enabled?Run.Journey.ToString():fleet35.Run.Built?fleet35.Run.Formation.Engine:fleet35.Run.Kind.ToString(),
                 lens=enabled?view.ToString():fleet35.ViewName
             };
         }
-        internal string Stalls63(){
+        internal string Stalls63(bool details=false){
             if(count63==0)return "Кадров от 50 мс пока нет.";
             var b=new System.Text.StringBuilder();
             for(int i=0;i<count63;i++){
                 var v=stalls63[i];
                 b.AppendLine($"{(int)v.at/60:D2}:{v.at%60:00.0}    {v.ms:0.0} мс    {v.metres:0} м    {v.train}  ·  {v.lens}");
+                if(details)b.AppendLine($"  Подгрузка {v.stream:0.00} мс · новых {v.loaded} · перестроено {v.built} · из кэша {v.reused} · участок {v.chunk} · GC {v.gc} · CPU/GPU {v.cpu:0.0}/{v.gpu:0.0} мс · {v.hz:0.#} Гц");
             }
             return b.ToString();
         }
@@ -287,7 +320,7 @@ namespace RailSim
         void Record59(double dt,double cpu,double gpu,float at){
             if(dt<=0)return;
             bucket59.Add(dt,cpu,gpu);
-            active59+=dt;Observe63(dt,at);
+            active59+=dt;Observe63(dt,at,cpu,gpu);
             if(bucket59.wall<10)return;
             var state=screenRequest34.State;
             var v=new Interval59{sample=bucket59,seconds=active59,hz=ReportedCadence34(),
@@ -299,9 +332,13 @@ namespace RailSim
             bucket59=new Sample57();
         }
         internal string History59(bool full){
-            if(windows59==0)return "Первый замер появится через 10 секунд езды."+(full?"\n"+Stalls63():"");
+            if(windows59==0)return "Первый замер появится через 10 секунд езды."+(full?"\n"+Stalls63(true):"");
             var b=new System.Text.StringBuilder();
-            if(full)b.AppendLine(SystemInfo.deviceModel).AppendLine("Долгие кадры за сеанс (от 50 мс)").AppendLine(Stalls63());
+            if(full)b.AppendLine(SystemInfo.deviceModel).AppendLine("Долгие кадры за сеанс (от 50 мс)").AppendLine(Stalls63(true));
+            if(full){
+                b.AppendLine("Участок −1 = нет сборки. CPU/GPU — последние доступные данные, 0 = нет замера.");
+                AppendDisplay65(b);
+            }
             var pct=history59[(windows59-1)%history59.Length].battery;
             if(first59.battery>=0&&pct>=0)b.AppendLine($"Заряд {first59.battery*100:0}% → {pct*100:0}%   ·   расход {(first59.battery-pct)*100:0.#} п.п.");
             b.AppendLine("Начало сеанса").AppendLine(first59.Describe()).AppendLine();
