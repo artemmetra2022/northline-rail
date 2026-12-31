@@ -88,12 +88,12 @@ namespace RailSim {
                 m.Box(-10.2f,2.66f,z,.12f,.1f,8,ivory);
 
             }
-            var wall=path.At(0).Rotation*Quaternion.Euler(0,-90,0);
+            var signRotation=path.At(0).Rotation*Quaternion.Euler(0,-90,0);
             for(int i=0;i<3;i++){
                 float z=8-i*24;
                 m.Box(-10.74f,6.37f,z,.18f,1.42f,7.2f,graphite);
                 m.Box(-10.62f,5.73f,z,.08f,.095f,7.2f,gold);
-                var sign=new TrackPose(m.Point(-10.59f,6.4f,z),wall);
+                var sign=new TrackPose(m.Point(-10.59f,6.4f,z),signRotation);
                 FitBoard39(Label(root,sign,0,0,0,"СОСНОВАЯ   /   07",.16f,Color.white),6.8f,1.08f);
             }
             // Overhead travelling cranes, service walkways, trolley and hook block.
