@@ -9,6 +9,8 @@ namespace RailSim
     public sealed class MobileDisplay : IDisposable
     {
         int target=60;
+        int batteryTenths=-1000;
+        internal int BatteryTenths=>Volatile.Read(ref batteryTenths);
         bool foreground=true,disposed;
         MobileDisplayState34 state=new MobileDisplayState34(60,DisplayRequestStatus34.Unavailable);
         public MobileDisplayState34 State=>Volatile.Read(ref state);
@@ -59,6 +61,21 @@ namespace RailSim
         // State below is read/written exclusively on the Android UI thread except epoch
         // and the lifecycle flags, protected by gate. The callback never calls Unity APIs.
         double nextPoll;
+        long nextBattery;
+        // Read the sticky intent on the existing UI callback. No persistent receiver.
+        void SampleBattery(AndroidJavaObject activity){
+            long now=System.Diagnostics.Stopwatch.GetTimestamp();
+            if(now<nextBattery)return;
+            nextBattery=now+8L*System.Diagnostics.Stopwatch.Frequency;
+            int value=-1000;
+            try{
+                using(var filter=new AndroidJavaObject("android.content.IntentFilter","android.intent.action.BATTERY_CHANGED"))
+                using(var intent=activity.Call<AndroidJavaObject>("registerReceiver",new object[]{null,filter})){
+                    if(intent!=null)value=intent.Call<int>("getIntExtra","temperature",-1000);
+                }
+            }catch(Exception){ /* Optional on vendor builds. */ }
+            Volatile.Write(ref batteryTenths,value>=-400&&value<=1000?value:-1000);
+        }
         readonly object gate=new object();
         int epoch,queued;
         int appliedEpoch=-1,appliedDisplay=-1,appliedWidth,appliedHeight,appliedWindow,appliedRotation=-1,attempts;
@@ -133,7 +150,7 @@ namespace RailSim
                 using(var attrs=window.Call<AndroidJavaObject>("getAttributes"))
                 {
                     int identity=WindowIdentity(window);
-                    if(!visible){Release(window,attrs,identity);appliedEpoch=-1;return new MobileDisplayState34(cap,DisplayRequestStatus34.Background,sdk);}
+                    if(visible)SampleBattery(activity);else {nextBattery=0;Volatile.Write(ref batteryTenths,-1000);Release(window,attrs,identity);appliedEpoch=-1;return new MobileDisplayState34(cap,DisplayRequestStatus34.Background,sdk);}
                     using(var display=decor.Call<AndroidJavaObject>("getDisplay"))
                     {
                         if(display==null)return new MobileDisplayState34(cap,DisplayRequestStatus34.Pending,sdk,detail:"Window not attached");

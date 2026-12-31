@@ -129,6 +129,16 @@ namespace RailSim
             C(h.Drive(120,false)==30,"critical cap");
             h.Sample(0,60);h.BreakSamples();h.Sample(0,180);
             C(h.Drive(120,false)==30,"background gap cannot cool by itself");
+            h.Select(HeatControl64.Balanced);
+            h.Sample(2,0,399);C(h.Drive(120,false)==120,"keep high cadence");
+            h.Sample(2,3,400);C(h.Drive(120,false)==90&&h.Drive(60,false)==60,"warm battery");
+            h.Sample(2,6,380);h.Sample(2,9);
+            for(int t=12;t<57;t+=3)h.Sample(2,t,380);
+            C(h.BatteryWarm,"missing temperature interrupts recovery");
+            h.Sample(2,57,380);C(h.Drive(120,false)==120,"battery recovered");
+            h.Sample(4,60,410);C(h.Drive(120,false)==30,"critical wins");
+            h.Select(HeatControl64.Off);h.Sample(2,63,410);
+            C(h.Drive(120,false)==120,"battery opt out");
             h.Select(99);
             C(h.Mode==HeatControl64.Off,"invalid preference");
             C(HeatControl64.Presentation(120,false,false,false)==30,"menu");

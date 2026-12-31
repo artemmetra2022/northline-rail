@@ -6,18 +6,31 @@ namespace RailSim
         public const int Off=0, Balanced=1, Saving=2;
         public int Mode {get; private set;}
         int limit=120;
+        public bool BatteryWarm {get;private set;}
+        double batteryCool=-1,lastBattery=-1;
         double coolStart=-1, lastSample=-1;
         public void Select(int mode)
         {
             Mode=mode==Balanced || mode==Saving ? mode : Off;
-            limit=120;
+            limit=120;BatteryWarm=false;
             BreakSamples();
         }
-        public void BreakSamples(){coolStart=lastSample=-1;}
-        public void Sample(int status,double now)
+        public void BreakSamples(){lastBattery=batteryCool=coolStart=lastSample=-1;}
+        public void Sample(int status,double now,int battery=-1000)
         {
+            // Separate hysteresis so cooling never cancels a stricter OS limit.
+            if(lastBattery<0 || now<lastBattery || now-lastBattery>6)batteryCool=-1;
+            lastBattery=now;
+            if(Mode==Balanced){
+                if(battery>=400 && battery<=1000)BatteryWarm=true;
+                if(!BatteryWarm || battery>380 || battery< -400)batteryCool=-1;
+                else {
+                    if(batteryCool<0)batteryCool=now;
+                    if(now-batteryCool>=45){BatteryWarm=false;batteryCool=-1;}
+                }
+            }
             // Missing reports and time in the background are not evidence of cooling.
-            if(status<0 || status>6){BreakSamples();return;}
+            if(status<0 || status>6){coolStart=lastSample=-1;return;}
             if(lastSample<0 || now<lastSample || now-lastSample>6)coolStart=-1;
             lastSample=now;
             if(status>=3){
@@ -31,6 +44,7 @@ namespace RailSim
         public int Drive(int selected,bool eco)
         {
             int cap=RenderBudget.ValidRate(selected);
+            if(BatteryWarm)cap=System.Math.Min(cap,90);
             if(eco || Mode==Saving)cap=System.Math.Min(cap,60);
             if(Mode==Balanced || eco || Mode==Saving)cap=System.Math.Min(cap,limit);
             return cap;

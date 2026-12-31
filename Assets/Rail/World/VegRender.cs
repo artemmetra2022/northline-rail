@@ -46,8 +46,8 @@ namespace RailSim
         }
         readonly List<int> stale=new List<int>();
         // One set of reusable instance arrays per spatial bucket. No per-tree GameObjects.
-        readonly Bounds[,] drawBounds=new Bounds[VegAsset.Species,VegAsset.Levels];
-        readonly List<Matrix4x4>[,] draws=new List<Matrix4x4>[VegAsset.Species,VegAsset.Levels];
+        readonly Bounds[,] drawBounds=new Bounds[VegAsset.Species,VegAsset.Levels+1];
+        readonly List<Matrix4x4>[,] draws=new List<Matrix4x4>[VegAsset.Species,VegAsset.Levels+1];
         readonly struct PlantPose
         {
             internal readonly VegPlan.Plant Plant;internal readonly Vector3 Root;internal readonly Matrix4x4 Matrix;
@@ -64,7 +64,7 @@ namespace RailSim
             try
             {
                 assets=new VegAsset();
-                for(int i=0;i<VegAsset.Species;i++)for(int l=0;l<VegAsset.Levels;l++)draws[i,l]=new List<Matrix4x4>(256);
+                for(int i=0;i<VegAsset.Species;i++)for(int l=0;l<=VegAsset.Levels;l++)draws[i,l]=new List<Matrix4x4>(256);
                 Ready=true;
             }
             catch(Exception e){Debug.LogWarning("Flora29 unavailable: "+e.Message);}
@@ -100,6 +100,18 @@ namespace RailSim
                 }
             }
             cache[chunk]=new Stand(dst,assets);
+        }
+        // Extra slot holds only off-camera LOD0 casters, preserving visible shadows.
+        void Submit(int species,int slot,int layer,bool shadows){
+            var batch=draws[species,slot];
+            if(batch.Count==0)return;
+            bool only=slot==VegAsset.Levels;
+            var casting=only?ShadowCastingMode.ShadowsOnly:
+                species<5&&slot==0&&shadows?ShadowCastingMode.On:ShadowCastingMode.Off;
+            var rp=new RenderParams(assets.Material){worldBounds=drawBounds[species,slot],
+                layer=layer,shadowCastingMode=casting,receiveShadows=!only,lightProbeUsage=LightProbeUsage.Off};
+            Graphics.RenderMeshInstanced(rp,assets.Meshes[species,only?0:slot],0,batch);
+            batch.Clear();DrawCalls++;
         }
         internal void Update(RearWindow61 rear,float metres,Vector3 eye,JourneyId journey,bool ultra,int pressure=0,HashSet<int> networkChunks=null)
         {
@@ -141,22 +153,14 @@ namespace RailSim
             bool shadows=ultra&&pressure<2;
             // Beyond 2x, extend the forest using the cheapest distant meshes.
             float lodScale = Mathf.Min(2f, ViewSettings39.Scale);
-            // Coalesce distant stands only after single-camera culling. Count raw
-            // instances first, so even one species/LOD can never exceed 1023.
+            // Batch surviving instances, not raw plants. Keep smaller spatial groups
+            // when Unity is responsible for multi-camera visibility.
             float maxSq=(range+140f)*(range+140f);
             int endBucket;
             for(int bucket=lo;bucket<=hi;bucket=endBucket+VegPlan.Chunk)
             {
-                endBucket=bucket;
-                int count=cache.TryGetValue(bucket,out var first65)?first65.plants.Count:0;
-                int span=cull && Mathf.Abs(bucket-metres)>650 ? 4 : 2;
-                for(int step=1;step<span && bucket+step*VegPlan.Chunk<=hi;step++){
-                    int candidate=bucket+step*VegPlan.Chunk;
-                    if(cache.TryGetValue(candidate,out var next65))count+=next65.plants.Count;
-                    if(count>1023)break;
-                    endBucket=candidate;
-                }
-                for(int i=0;i<VegAsset.Species;i++)for(int l=0;l<VegAsset.Levels;l++)draws[i,l].Clear();
+                int span=cull?(Mathf.Abs(bucket-metres)>650?8:4):2;
+                endBucket=Math.Min(hi,bucket+(span-1)*VegPlan.Chunk);
                 for(int d=bucket;d<=endBucket;d+=VegPlan.Chunk)
                 {
                     if(network&&d>=VegPlan.CoastEnd&&!networkChunks.Contains(d))continue;
@@ -182,12 +186,17 @@ namespace RailSim
                         }
                         int l=VegPlan.Lod(distance/lodScale,ultra,p.Shrub,pressure);
                         if(behind>100)l=Mathf.Max(l,behind>200?2:1);
-                        var batch=draws[p.Species,l];
+
                         // Conservative tight bound of rotated mesh's horizontal extent (including wind).
                         var e=assets.Extents[p.Species,l];
                         float radius=e.x*p.Height*p.Width;
                         float bottom=e.y*p.Height,top=e.z*p.Height;
-                        if(cull&&!(shadows&&p.Species<5&&l==0)&&Outside(pose.Root,radius,bottom,top))continue;
+                        if(cull&&Outside(pose.Root,radius,bottom,top)){
+                            if(!shadows||p.Species>=5||l!=0)continue;
+                            l=VegAsset.Levels;
+                        }
+                        var batch=draws[p.Species,l];
+                        if(batch.Count>=511)Submit(p.Species,l,renderLayer,shadows);
                         Matrix4x4 matrix=pose.Matrix;
                         if(p.Shrub)matrix.m11*=growth;
                         if(behind>350)matrix.m11*=Mathf.SmoothStep(0,1,(400-behind)/50);
@@ -199,15 +208,8 @@ namespace RailSim
                         drawBounds[p.Species,l]=group;batch.Add(matrix);Instances++;
                     }
                 }
-                for(int i=0;i<VegAsset.Species;i++)for(int l=0;l<VegAsset.Levels;l++)
-                {
-                    var batch=draws[i,l];
-                    if(batch.Count==0)continue;
-                    // The group limit is enforced before collecting visible instances.
-                    var rp=new RenderParams(assets.Material){worldBounds=drawBounds[i,l],layer=renderLayer,shadowCastingMode=i<5&&l==0&&shadows?ShadowCastingMode.On:ShadowCastingMode.Off,receiveShadows=true,lightProbeUsage=LightProbeUsage.Off};
-                    Graphics.RenderMeshInstanced(rp,assets.Meshes[i,l],0,batch);
-                    DrawCalls++;
-                }
+                for(int i=0;i<VegAsset.Species;i++)for(int l=0;l<=VegAsset.Levels;l++)
+                    Submit(i,l,renderLayer,shadows);
             }
         }
         public void Dispose(){Ready=false;cache.Clear();assets?.Dispose();}

@@ -25,6 +25,7 @@ namespace RailSim
         readonly PerformanceMeter meter=new PerformanceMeter();
         readonly LoadGovernor governor=new LoadGovernor();
         readonly FrameTiming[] timingBuffer=new FrameTiming[1];
+        int focusEvents66;
         bool unfocused,suspended;double nextDisplayPoll,displayHz;
         public bool Adaptive{get;private set;}
         const string EcoKey63="Northline.EcoMode.v1";
@@ -70,7 +71,7 @@ namespace RailSim
             float now=Time.realtimeSinceStartup;
             if(now>=nextHeat61){
                 nextHeat61=now+3;
-                heat64.Sample(screenRequest34.State.ThermalStatus,now);
+                heat64.Sample(screenRequest34.State.ThermalStatus,now,screenRequest34.BatteryTenths);
             }
             int cap=ActiveCap61;
             int fps=HeatControl64.Presentation(cap,driving,Paused64,false);
@@ -80,7 +81,7 @@ namespace RailSim
         }
         internal void Focus64(bool focused){
             if(unfocused == !focused)return;
-            unfocused=!focused;DisplayForeground34();
+            focusEvents66++;unfocused=!focused;DisplayForeground34();
         }
         internal void Suspend64(bool paused){
             if(suspended==paused)return;
@@ -237,7 +238,8 @@ namespace RailSim
             public Sample57 sample;
             public double seconds,hz;
             public float position,scale,battery;
-            public int thermal,cap,pressure;
+            public int thermal,cap,pressure,temp,selected,control,focusChanges;
+            public bool warm;
             public bool? saving;
             public bool eco;
             public string Describe(){
@@ -325,6 +327,7 @@ namespace RailSim
             var state=screenRequest34.State;
             var v=new Interval59{sample=bucket59,seconds=active59,hz=ReportedCadence34(),
                 position=at,scale=sky.BaseScale59,thermal=state.ThermalStatus,
+                temp=screenRequest34.BatteryTenths,selected=FrameCap,control=HeatMode64,warm=heat64.BatteryWarm,focusChanges=focusEvents66,
                 battery=SystemInfo.batteryLevel,eco=Eco63,cap=ActiveCap61,pressure=RenderPressure,saving=state.PowerSave};
             if(windows59==0)first59=v;
             if(windows59==0||bucket59.Fps<low59.sample.Fps)low59=v;
@@ -348,7 +351,10 @@ namespace RailSim
                 b.AppendLine("Журнал за последние 30 минут. Статус нагрева Android от 0 до 6.");
                 for(int i=Math.Max(0,windows59-history59.Length);i<windows59;i++){
                     var row=history59[i%history59.Length];
-                    b.AppendLine(row.Describe()).AppendLine((row.battery>=0?$"Заряд {row.battery*100:0}%   ":"")+$"Ступень {row.pressure}   пик {row.sample.worst:0.0} мс   >33 мс {row.sample.slow}/{row.sample.frames}");
+                    b.AppendLine(row.Describe()).AppendLine((row.battery>=0?$"Заряд {row.battery*100:0}%   ":"")+$"Графика {row.pressure}   пик {row.sample.worst:0.0} мс   >33 мс {row.sample.slow}/{row.sample.frames}");
+                    string temp=row.temp==-1000?"—":(row.temp/10f).ToString("0.0")+" °C";
+                    string mode=row.control==1?"баланс":row.control==2?"экономия":"выкл";
+                    b.AppendLine($"АКБ {temp} · контроль {mode} · выбрано {row.selected} · защита АКБ {(row.warm?"вкл":"выкл")} · смен фокуса {row.focusChanges}");
                 }
             }
             return b.ToString();
