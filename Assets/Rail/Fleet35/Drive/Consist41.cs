@@ -13,8 +13,10 @@ namespace RailSim
         public int Wagons=>Count-Hauled;
         internal const float Mass10=184000f,Length10=33.542f;
         internal const float Mass62=192000f,Length62=35.008f;
+        public const float MassChs=126000f,LengthChs=19.826f;
+        public bool Chs=>Code[0]=='S';
         public bool Ermak=>Code[0]=='K';
-        public bool Twin58=>Ermak||VL10;
+        public bool Twin58=>Chs||Ermak||VL10;
         public bool VL10=>Code[0]=='L';
         public bool Ed=>Code[0]=='H';
         public int Engines=>Ed?0:1+Hauled;
@@ -26,11 +28,11 @@ namespace RailSim
         internal float Offset(int i)=>offsets[i];
         public int Count=>Code.Length-1;
         public bool Tem=>Code[0]=='M';
-        public float LeadLength=>Ermak?Length62:VL10?Length10:Ed?Ed301.Head:Tem?FleetDrive35.TemLength:FleetProfile36.Lead(VL);
+        public float LeadLength=>Chs?LengthChs:Ermak?Length62:VL10?Length10:Ed?Ed301.Head:Tem?FleetDrive35.TemLength:FleetProfile36.Lead(VL);
         public bool VL=>Code[0]=='V';
         public bool Cargo=>Wagons>Coaches;
-        public int SpeedLimit=>Tem?60:Twin58||HasVL||Cargo?85:100;
-        public string Engine=>Ermak?"2ЭС5К-165":VL10?"ВЛ10-1773":Ed?"ЭД4М":Tem?"ТЭМ18ДМ":VL?"ВЛ85":"ЭП20";
+        public int SpeedLimit=>Tem?60:Chs&&!Cargo&&!HasVL?100:Twin58||HasVL||Cargo?85:100;
+        public string Engine=>Chs?"ЧС4Т-285":Ermak?"2ЭС5К-165":VL10?"ВЛ10-1773":Ed?"ЭД4М":Tem?"ТЭМ18ДМ":VL?"ВЛ85":"ЭП20";
         public string Service=>Ed?"Пригородный № 6201":Hauled>0&&Wagons==0?"Перегонка локомотивов":Coaches==0?(Count==0?"Одиночный локомотив":"Грузовой"):Cargo?"Смешанный":"Пассажирский";
         public char Car(int index)=>Code[index+1];
         internal float CarMass(int index)=>weights[index];
@@ -39,7 +41,7 @@ namespace RailSim
         public static bool Valid(string code)
         {
             if(Ed301.Valid(code))return true;
-            if(string.IsNullOrEmpty(code)||code.Length>Limit+1||(code[0]!='V'&&code[0]!='E'&&code[0]!='M'&&code[0]!='L'&&code[0]!='K'))return false;
+            if(string.IsNullOrEmpty(code)||code.Length>Limit+1||(code[0]!='V'&&code[0]!='E'&&code[0]!='M'&&code[0]!='L'&&code[0]!='K'&&code[0]!='S'))return false;
             for(int i=1;i<code.Length;i++)if("DTGCEVABPFNU".IndexOf(code[i])<0)return false;
             return true;
         }
@@ -61,7 +63,7 @@ namespace RailSim
                 BrakeForce=Mass*.99f;
                 return;
             }
-            Mass=Ermak?Mass62:VL10?Mass10:Tem?FleetDrive35.TemMass:VL?FleetProfile36.VL85Mass:FleetProfile36.EP20Mass;
+            Mass=Chs?MassChs:Ermak?Mass62:VL10?Mass10:Tem?FleetDrive35.TemMass:VL?FleetProfile36.VL85Mass:FleetProfile36.EP20Mass;
             BrakeForce=Mass*(Twin58||Tem||VL?.98f:1.04f);
             for(int i=0;i<Count;i++){
                 char c=Car(i);
@@ -95,7 +97,7 @@ namespace RailSim
         }
         internal double Grade(float s)
         {
-            double total=Ermak?Mass62*.5*(Line.Grade(s+8.67f)+Line.Grade(s-8.67f)):VL10?Mass10*.5*(Line.Grade(s+8.536f)+Line.Grade(s-8.536f)):VL?FleetProfile36.VL85Mass*.5*(Line.Grade(s+11.3662f)+Line.Grade(s-11.3662f)):
+            double total=Chs?MassChs*Line.Grade(s):Ermak?Mass62*.5*(Line.Grade(s+8.67f)+Line.Grade(s-8.67f)):VL10?Mass10*.5*(Line.Grade(s+8.536f)+Line.Grade(s-8.536f)):VL?FleetProfile36.VL85Mass*.5*(Line.Grade(s+11.3662f)+Line.Grade(s-11.3662f)):
                 (Ed?Ed301.Mass('H'):Tem?FleetDrive35.TemMass:FleetProfile36.EP20Mass)*Line.Grade(s);
             for(int i=0;i<Count;i++){
                 float centre=s-offsets[i];
@@ -108,11 +110,13 @@ namespace RailSim
     public sealed partial class FleetDrive35
     {
         public Consist41 Formation {get;private set;}
+        internal bool Chs=>Formation!=null&&Formation.Chs;
         internal bool Ermak=>Formation!=null&&Formation.Ermak;
-        internal bool Twin58=>Ermak||VL10;
+        internal bool Twin58=>Chs||Ermak||VL10;
         internal bool VL10=>Formation!=null&&Formation.VL10;
         internal PantographGeometry35.ContactSample Vl10Contact(bool rear,float centre,float lift){
             float sign=rear?-1:1;
+            if(Chs)return PantographGeometry35.ContactAt(JourneyId.Meet707,centre,lift,WireEnd,Diverging,4.96233f,rear?-3.733f:3.773f);
             if(Ermak)return PantographGeometry35.ContactAt(JourneyId.Meet707,centre+sign*8.67f,lift,WireEnd,Diverging,4.26f,sign*4.22f);
             return PantographGeometry35.ContactAt(JourneyId.Meet707,centre+sign*8.536f,lift,WireEnd,Diverging,3.788f,sign*3.654f);
         }

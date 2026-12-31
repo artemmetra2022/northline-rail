@@ -115,6 +115,18 @@ static class MissionProof40
         k62.EdBreaker=true;
         for(int i=0;i<150;i++)k62.Step(true,false);
         Check(k62.Speed>0&&k62.Peak62>0,"Ermak front collector");
+        var chs=FleetDrive35.FromConsist(new Consist41("S"));
+        Check(chs.Chs&&chs.MassKg==126000&&chs.LeadLength==Consist41.LengthChs,"CHS4T dimensions");
+        Check(new Consist41("SDDD").Coaches==3,"CHS4T passenger consist");
+        chs.EdValve(1);chs.SetPower(1);chs.EdBreaker=false;
+        for(int i=0;i<130;i++)chs.Step(true,true);
+        Check(chs.Stopped&&chs.EffectiveTraction==0,"CHS4T main breaker");
+        chs.EdBreaker=true;chs.SetPower(1);
+        for(int i=0;i<150;i++)chs.Step(chs.Vl10Contact(false,chs.Position,chs.PantographATravel).InContact,
+            chs.Vl10Contact(true,chs.Position,chs.PantographBTravel).InContact);
+        Check(chs.ContactA&&chs.ContactB&&chs.Speed>0,"CHS4T collectors");
+        chs.EdValve(6);
+        Check(chs.Emergency,"CHS4T emergency");
         var ten=FleetDrive35.FromConsist(new Consist41("L"));
         Check(ten.VL10&&ten.Kind==FleetJourney35.Freight&&ten.LeadLength==Consist41.Length10&&ten.MassKg==184000,"VL10 dimensions");
         ten.SetBrake(0);ten.SetPower(1);

@@ -104,7 +104,7 @@ namespace RailSim
         internal float EdHandle=>EdStep/6f;
         internal string EdLabel=>Ermak&&EdStep==4?"VА":valveLabels[EdStep];
         internal void EdValve(int step){
-            if(!(Ed||Ermak)||Observer39||Finished||step<0||step>6)return;
+            if(!(Ed||Chs||Ermak)||Observer39||Finished||step<0||step>6)return;
             if(step==6){if(!Emergency)ToggleEmergency();return;}
             if(Emergency){if(!Stopped)return;ToggleEmergency();}
             edValve=step;

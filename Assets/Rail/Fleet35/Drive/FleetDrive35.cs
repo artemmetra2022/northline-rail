@@ -71,7 +71,7 @@ namespace RailSim
         public float PantographBTravel=>pantoB/(float)PantographTicks;
         public bool ContactA=>contactA&&raiseA&&pantoA==PantographTicks;
         public bool ContactB=>Freight&&contactB&&raiseB&&pantoB==PantographTicks;
-        public bool TractionAvailable=>(!(Ed||Ermak)||EdBreaker)&&!Cold62&&!Hold40&&!Finished&&phase==FleetPhase35.Running&&DoorsLocked&&direction!=0&&!emergency&&(Diesel?EngineRunning:ContactA||ContactB);
+        public bool TractionAvailable=>(!(Ed||Chs||Ermak)||EdBreaker)&&!Cold62&&!Hold40&&!Finished&&phase==FleetPhase35.Running&&DoorsLocked&&direction!=0&&!emergency&&(Diesel?EngineRunning:ContactA||ContactB);
         public float EffectiveTraction=>TractionAvailable&&brake<.08f&&cylinder<.14f&&aux38<.08f&&auxCylinder38<.14f?power:0;
         float aux38,auxCylinder38; bool rearDuty38;
         public float Aux38=>aux38;public float AuxCylinder38=>auxCylinder38;
@@ -127,7 +127,7 @@ namespace RailSim
                     float minimum=.1f;
                     if((Network||Built&&PassengerService)&&Speed*desired<.9f){
                         double resistance=MassKg*9.81*(.0018+JobGrade()*desired);
-                        minimum=Math.Max(minimum,(float)(resistance/(Diesel?290000:Ermak?348000:VL10?307000:Freight?340000:214000))+.09f);
+                        minimum=Math.Max(minimum,(float)(resistance/(Diesel?290000:Chs?300000:Ermak?348000:VL10?307000:Freight?340000:214000))+.09f);
                     }
                     SetBrake(0);SetPower(Math.Min(1,Math.Max(minimum,e*.5f)));
                 }
@@ -342,10 +342,10 @@ namespace RailSim
             contactA=hasContactA&&raiseA&&pantoA==PantographTicks;contactB=Freight&&hasContactB&&raiseB&&pantoB==PantographTicks;
             // Reservoir and cylinder are dimensionless indicators for the game.
             if(Cold62&&EdBreaker&&EdCompressor&&(contactA||contactB)&&air>=.75f&&edValve==1)Cold62=false;
-            if(Ed||Ermak)StepEdValve();
+            if(Ed||Chs||Ermak)StepEdValve();
             float aim=emergency||Cold62?1:brake;float prior=cylinder;
-            cylinder=Approach(cylinder,aim,StepSeconds*(emergency?4.5f:aim>cylinder?1.4f:(Ed||Ermak)&&edValve==0?3.6f:2.2f));
-            air=Unit(air+StepSeconds*(Cold62?(EdBreaker&&EdCompressor&&(contactA||contactB)?.039f:0):(Ed||Ermak)&&!EdCompressor?0:aim<.15f?.036f:.007f)-Math.Max(0,cylinder-prior)*(emergency?.28f:.19f));
+            cylinder=Approach(cylinder,aim,StepSeconds*(emergency?4.5f:aim>cylinder?1.4f:(Ed||Chs||Ermak)&&edValve==0?3.6f:2.2f));
+            air=Unit(air+StepSeconds*(Cold62?(EdBreaker&&EdCompressor&&(contactA||contactB)?.039f:0):(Ed||Chs||Ermak)&&!EdCompressor?0:aim<.15f?.036f:.007f)-Math.Max(0,cylinder-prior)*(emergency?.28f:.19f));
             if(Freight)auxCylinder38=Approach(auxCylinder38,aux38,StepSeconds*1.6f);
             if(OpposingActive)OpposingStep();
             if(Duty==Duty40.Late&&Serving&&StepJob())return;
@@ -353,9 +353,10 @@ namespace RailSim
             if(Hold40){speed=power=acceleration=0;edValve=-1;brake=1;StepJob();return;}
             double mass=MassKg,velocity=speed;
             double grade=JobGrade();
-            double engine=(Ed?EdForce:Diesel?290000:Ermak?348000:VL10?307000:Freight?340000:214000)*Climate.Tractive(Diesel,Ed?EdDemand:EffectiveTraction);
+            double engine=(Ed?EdForce:Diesel?290000:Chs?300000:Ermak?348000:VL10?307000:Freight?340000:214000)*Climate.Tractive(Diesel,Ed?EdDemand:EffectiveTraction);
+            if(Chs&&EdSand>0)engine+=.6*Math.Max(0,300000*EffectiveTraction-engine);
             if(Ed&&EdSand>0)engine+=.6*Math.Max(0,EdForce*EdDemand-engine);
-            engine=Math.Min(engine,(Ed?LiveMotors*940000:Diesel?900000:Ermak?6.56e6:VL10?4.6e6:Freight?8.3e6:4.8e6)*(Ed?EdDemand:EffectiveTraction)/Math.Max(1,Math.Abs(velocity)));
+            engine=Math.Min(engine,(Ed?LiveMotors*940000:Diesel?900000:Chs?5.1e6:Ermak?6.56e6:VL10?4.6e6:Freight?8.3e6:4.8e6)*(Ed?EdDemand:EffectiveTraction)/Math.Max(1,Math.Abs(velocity)));
             if(HelperLive)engine*=2;
             if(Duty==Duty40.Storm)engine*=.8;
             double drive=engine*direction-mass*9.81*grade;

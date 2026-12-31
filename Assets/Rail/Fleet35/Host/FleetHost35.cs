@@ -247,7 +247,7 @@ namespace RailSim
                 cinema39.MouseLook(ref yaw,ref pitch);
             }else if(Rider.Ready()&&Walk.KeysReady()&&cinema39.DrivingKeysReady()){
                 if(Input.GetKey(KeyCode.W))Run.SetPower(Run.Power+Time.deltaTime);if(Input.GetKey(KeyCode.S))Run.SetPower(Run.Power-Time.deltaTime);
-                if(Run.Ed||Run.Ermak){
+                if(Run.Ed||Run.Chs||Run.Ermak){
                     if(Input.GetKeyDown(KeyCode.D))Run.EdValve(Run.EdStep+1);
                     if(Input.GetKeyDown(KeyCode.A))Run.EdValve(Run.EdStep-1);
                 }else {
@@ -294,7 +294,7 @@ namespace RailSim
             else Run.SetLoaded(!Run.Loaded);
             ui.Refresh();}
         internal void Reverse(){if(Page!=FleetPage35.Driving||Run.Ed&&!CanReverseR4)return;if(IsFreight){Key38(VlKey38.Reverse);return;}Run.SetReverser(Run.Ed?(Run.Direction==1?0:Run.Direction==0?-1:1):Run.Direction<0?1:-1);ui.Refresh();}
-        internal void Horn(){if(Page==FleetPage35.Driving){Owner.SignalWalker();if(Owner.Sound){if(Run.Ed)unit301.Signal(false);else sound.Horn();}}}
+        internal void Horn(){if(Page==FleetPage35.Driving){Owner.SignalWalker();if(Owner.Sound){if(Run.Chs)ten58.SignalChs(false);else if(Run.Ed)unit301.Signal(false);else sound.Horn();}}}
         internal void ToggleControls(){if(Page!=FleetPage35.Driving)return;if(!IsFreight){FocusPassengerR4();return;}Desk38();}
         internal int CameraIndex => View==FleetView35.RearCab?0:(int)View;
         internal string CameraLabel(int n)
@@ -375,6 +375,7 @@ namespace RailSim
                 else if(r.Twin58)ten58.Present(DrivePath,s,pos,cabin&&!Walk.Active&&!Rider.Active,Rear38,!Owner.Conditions.HeadOff,Owner.Conditions.CabOn,
                     Owner.WipersActive,Page==FleetPage35.Driving?Mathf.Min(.1f,Time.unscaledDeltaTime):0,Owner.CabPrecip39,Owner.CabSnow39,a,b);
                 else {head.EastSiding=r.OnSiding;head.Present(DrivePath,s,s,pos,ultra,a,b);head.Headlights(!Owner.Conditions.HeadOff,r.RearDuty38);head.ShowCab38(cabin,View==FleetView35.RearCab,ultra,r,Owner.Conditions.CabOn,!Owner.Conditions.HeadOff,Owner.WipersActive,cabin?NextSignalR4(out _):default(Aspect),Page==FleetPage35.Driving?Mathf.Min(.25f,Time.unscaledDeltaTime):0,Owner.CabPrecip39,Owner.CabSnow39,Safety);}
+                if(r.Chs)ten58.RollChs(Owner.Sound&&Page==FleetPage35.Driving,cabin);
                 if(r.Rescue)PlaceRecovery(s);
                 if(!r.Built)PresentFreight40(s,pos,ultra,a,b);
             }else if(r.Ed){
@@ -486,7 +487,7 @@ namespace RailSim
                 bool rearShoe=IsFreight&&!r.PantographACommand&&r.PantographBCommand;
                 cinema39.Place((Lens39)((int)View-6),eye,rail,s,r.Reverse,r.LineEnd,true,true,spacing.LeadLength,r.Ed?unit301.Motor:Saloon41?coaches[0].Body:null,Saloon41,yaw,pitch,Page==FleetPage35.Driving,
                     r.Ed?unit301.Head:r.Twin58?ten58.Body(rearShoe):r.Diesel?tem.Body:!IsFreight?old.CoachBody(0):rearShoe?head.RearBody:head.Body,
-                    r.Ermak?4.22f:r.Twin58?Vl10Rig58.Shoe:!IsFreight?PantographGeometry35.StripZ:rearShoe?-Vl85Rig35.ShoeZ:Vl85Rig35.ShoeZ);return;
+                    r.Chs?3.75f:r.Ermak?4.22f:r.Twin58?Vl10Rig58.Shoe:!IsFreight?PantographGeometry35.StripZ:rearShoe?-Vl85Rig35.ShoeZ:Vl85Rig35.ShoeZ);return;
             }
             Vector3 center;Quaternion rot;float range,az,el;
             if(View==FleetView35.Station){var pt=rail.At(r.ShuntRequested37?r.ShuntCentre37:20);

@@ -114,9 +114,10 @@ namespace RailSim
             Choice("ТЭМ18ДМ",228,112,plan.Tem,()=>Edit41("M"+tail,plan.Ed?2:k));
             Choice("ЭД4М",344,77,plan.Ed,()=>Edit41(Ed301.Local,4));
             Choice("2ЭС5К",425,91,plan.Ermak,()=>Edit41("K"+tail,plan.Ed?2:k));
+            Choice("ЧС4Т",520,76,plan.Chs,()=>Edit41("S"+tail,plan.Ed?2:k));
             for(int i=0;i<Defaults41.Length;i++){
                 int slot=i;
-                Choice("Схема "+(slot+1),522+115*i,111,i==slot41,()=>Load41(slot));
+                Choice("Схема "+(slot+1),600+99*i,95,i==slot41,()=>Load41(slot));
             }
             for(int i=0;i<Consist41.Limit;i++)Wagon41(p,i);
             void Add(int i,string title,char type){
@@ -153,7 +154,7 @@ namespace RailSim
             Label(p,plan.Ed?"Вагонов "+(plan.Count+1):"Локомотивов "+plan.Engines+"   /   Вагонов "+plan.Wagons,758,559,338,40,19,Light,true,TextAnchor.MiddleRight);
             Key35(p,"В депо",0,616,211,79,CloseBuilder41,Slate,Light,23);
             if(plan.Ed){if(host.EdSlot(plan)!=null)Key35(p,"Продолжить №6201",230,616,480,79,()=>{Save41();builder41=false;host.ResumeEd(plan);},Sea,Ink,22);else Label(p,"Отдельное автосохранение",220,616,510,79,19,Muted,false,C);}
-            else if(plan.Twin58)Label(p,plan.Ermak?Vl10Rig58.Credit62:Vl10Rig58.Credit,216,616,516,79,16,Sea,true,C);
+            else if(plan.Twin58)Label(p,plan.Chs?"ЧС4Т-285  ·  126 т  ·  Vladimir Agafonov (vold)":plan.Ermak?Vl10Rig58.Credit62:Vl10Rig58.Credit,216,616,516,79,16,Sea,true,C);
             else Label(p,"Схемы сохраняются автоматически.\nПрогресс рейса не сохраняется.",220,616,510,79,19,Muted,false,C);
             Key35(p,plan.Ed?"Новый рейс №6201":"Отправиться в рейс",737,616,359,79,ready?()=>{Save41();builder41=false;host.DriveBuilt(plan);}:null,
                 ready?Orange:Slate,ready?Ink:Muted,24);

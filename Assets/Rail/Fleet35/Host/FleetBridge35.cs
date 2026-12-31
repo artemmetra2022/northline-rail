@@ -63,7 +63,7 @@ namespace RailSim
             }
             if(Run.Twin58){
                 var face=ten58.Body(Run.RearDuty38);
-                return new HeadlightFrame39(face.TransformPoint(Run.Ermak?new Vector3(0,4.24f,7.42f):new Vector3(0,4.295f,7.40f)),
+                return new HeadlightFrame39(face.TransformPoint(Run.Chs?new Vector3(0,4.2f,9.1f):Run.Ermak?new Vector3(0,4.24f,7.42f):new Vector3(0,4.295f,7.40f)),
                     face.TransformDirection(new Vector3(0,-.055f,1).normalized));
             }
             if(Run.Diesel){

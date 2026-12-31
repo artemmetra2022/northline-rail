@@ -105,18 +105,19 @@ namespace RailSim {
     float clock;int last=-1;bool wasSnow;
     static Material rubber,steel,boot;
     static Transform Child(Transform par,string name,Vector3 pos){var t=new GameObject(name).transform;t.SetParent(par,false);t.localPosition=pos;return t;}
-    internal WetPane39(Transform cab,float outer,float bottom,float z,float width,float height,bool independentEnds=false,bool ed431=false,bool vl10=false,bool ermak=false){
-        ed=ed431||vl10||ermak;
+    internal WetPane39(Transform cab,float outer,float bottom,float z,float width,float height,bool independentEnds=false,bool ed431=false,bool vl10=false,bool ermak=false,bool chs=false){
+        ed=ed431||vl10||ermak||chs;
         trace=new WipeTrace39(width,height,ed);ends=independentEnds?new[]{trace,new WipeTrace39(width,height)}:new[]{trace};if(!rubber){rubber=Art.Surface("Щётка • графитовая резина",new Color(.052f,.061f,.067f),.01f,.23f);
             steel=Art.Surface("Рычаг • воронёная сталь",new Color(.18f,.204f,.22f),.56f,.38f);boot=Art.Surface("Кожух привода",new Color(.082f,.094f,.099f),.08f,.32f);}
         mat=new Material(Resources.Load<Shader>("WindRain"));film=new Texture2D(WipeTrace39.W,WipeTrace39.H,TextureFormat.RGBA32,false,true){name="След работающей щётки",filterMode=FilterMode.Bilinear,wrapMode=TextureWrapMode.Clamp};mat.SetTexture("_Map",film);
-        sides=ermak?new SideSnow39(cab,mat,0,1.485f,2.88f,3.49f,6.89f,7.32f,0,.045f):vl10?new SideSnow39(cab,mat,0,1.336f,3.30f,3.96f,5.98f,6.65f,.075f,.085f):ed?new SideSnow39(cab,mat,0,1.52f,1.01f,2.09f,-1.28f,.42f,.085f,.052f):independentEnds
+        sides=chs?new SideSnow39(cab,mat,0,1.27f,3.37f,3.92f,8.13f,8.6f,.04f,.04f):ermak?new SideSnow39(cab,mat,0,1.485f,2.88f,3.49f,6.89f,7.32f,0,.045f):vl10?new SideSnow39(cab,mat,0,1.336f,3.30f,3.96f,5.98f,6.65f,.075f,.085f):ed?new SideSnow39(cab,mat,0,1.52f,1.01f,2.09f,-1.28f,.42f,.085f,.052f):independentEnds
             ?new SideSnow39(cab,mat,0,1.51f,1.17f,1.91f,-.59f,.69f,.10f,.066f)
             :new SideSnow39(cab,mat,0,1.428f,1.08f,1.91f,-.40f,.66f,.11f,.09f);
         if(ermak)quarter=new SideSnow39(cab,mat,0,1.485f,2.88f,3.48f,7.52f,7.98f,.30f,.045f);
         for(int side=0;side<2;side++){
             var frame=Child(cab,side==0?"Левое лобовое стекло":"Правое лобовое стекло",new Vector3(side==0?-outer:outer,bottom,z));frame.localScale=new Vector3(side==0?1:-1,1,1);
-            if(ermak)frame.localRotation=Quaternion.Euler(-22.65f,0,0);
+            if(chs)frame.localRotation=Quaternion.Euler(-19.5f,side==0?-6:6,0);
+            else if(ermak)frame.localRotation=Quaternion.Euler(-22.65f,0,0);
             else if(vl10)frame.localRotation=Quaternion.Euler(-16.5f,side==0?-9f:9f,0);
             else if(ed)frame.localRotation=Quaternion.Euler(-14.35f,0,0);
             var sheet=Child(frame,"Осадки • поверхность стекла",Vector3.zero);var mesh=new Mesh{name="Плоскость стеклоочистителя"};

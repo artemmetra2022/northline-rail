@@ -42,6 +42,7 @@ namespace RailSim {
             run=r;
             finish=Resources.Load<Shader>(Path+"Finish");
             try{
+                if(r.Chs){LoadChs(parent);return;}
                 Read();
                 metal=Paint(501,new Color(.35f,.31f,.29f));
                 carbon=Paint(502,new Color(.12f,.13f,.13f));
@@ -174,6 +175,7 @@ namespace RailSim {
         }
         internal void Present(Func<float,TrackPose> track,float s,Vector3 eye61,bool inCab,bool rear,bool lights,bool dome,
             bool wipers,float dt,float rain,bool snow,float a,float b){
+            if(run.Chs){PresentChs(track,s,eye61,inCab,rear,lights,dome,wipers,dt,rain,snow,a,b);return;}
             for(int i=0;i<2;i++){
                 var u=sections[i];bool back=i!=0,inside=inCab&&rear==back;
                 if(run.Ermak){
@@ -248,6 +250,11 @@ namespace RailSim {
             }
         }
         internal void Seat(Camera eye,bool rear,bool focus,float yaw,float pitch){
+            if(run.Chs){
+                var seat=Body(rear);eye.fieldOfView=focus?69:64;eye.nearClipPlane=.018f;
+                eye.transform.SetPositionAndRotation(seat.TransformPoint(new Vector3(.80f,3.726f,8.183f)),
+                    seat.rotation*Quaternion.Euler((focus?36:8)+pitch,yaw,0));return;
+            }
             if(run.Ermak){
                 var body=Body(rear);eye.fieldOfView=focus?69:64;eye.nearClipPlane=.021f;
                 eye.transform.SetPositionAndRotation(body.TransformPoint(focus?new Vector3(.805f,3.32f,7.045f):new Vector3(.815f,3.33f,6.86f)),
@@ -259,6 +266,7 @@ namespace RailSim {
         }
         static readonly int[] keys={51,52,28,43,34,35,0,31,19,60,0,0};
         internal bool Anchor(bool rear,int key,out Vector3 pos){
+            if(run.Chs)return AnchorChs(rear,key,out pos);
             int id=run.Ermak?keys62[key]:keys[key];pos=Vector3.zero;
             if(id==0)return false;
             if(run.Ermak&&rear&&(id==64||id==65))id=129-id;
@@ -268,6 +276,7 @@ namespace RailSim {
             pos=t.TransformPoint(pos);return true;
         }
         public void Dispose(){
+            if(chTex!=null)foreach(var tex in chTex)if(tex)Object.Destroy(tex);
             foreach(var u in sections)u.pane?.Dispose();
             foreach(var m in meshes)if(m)Object.Destroy(m);
             foreach(var m in materials.Values)if(m)Object.Destroy(m);

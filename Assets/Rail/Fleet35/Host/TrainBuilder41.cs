@@ -23,7 +23,7 @@ namespace RailSim
             hauledVL=null;hauledEP=null;coachSlots41=cargoSlots41=null;
         }
         internal bool CanBuild(Consist41 plan)=>
-            plan.Ed?EdRig301.Available:plan.Fits&&(!plan.Ermak||Vl10Rig58.ErmakReady)&&(!plan.VL10||Vl10Rig58.Available)&&(!plan.Tem||TemRig42.Available)&&(!plan.HasVL||Vl85Rig35.Available)&&(!plan.VL||Vl85Cab38.Available)&&
+            plan.Ed?EdRig301.Available:plan.Fits&&(!plan.Chs||Vl10Rig58.ChsReady)&&(!plan.Ermak||Vl10Rig58.ErmakReady)&&(!plan.VL10||Vl10Rig58.Available)&&(!plan.Tem||TemRig42.Available)&&(!plan.HasVL||Vl85Rig35.Available)&&(!plan.VL||Vl85Cab38.Available)&&
             (!plan.Cargo||FreightRig35.Available)&&(plan.Coaches==0||PassengerOK);
         internal void DriveBuilt(Consist41 plan){
             if(Page==FleetPage35.Depot&&CanBuild(plan))Begin(FleetDrive35.FromConsist(plan));
