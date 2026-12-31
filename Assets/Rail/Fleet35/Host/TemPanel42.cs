@@ -61,7 +61,7 @@ namespace RailSim
             Job(2,"ЛЕСНАЯ ПОЛЯНА   /   5 км/ч у сцепки","Буксировка Чижика",
                 "Сдайте назад к трамваю и сцепитесь.\nДоставьте «Чижик» к платформе. Лимит 40 км/ч.",Duty40.Regular,Resources.Load<GameObject>("Chizhik018"));
             Job(3,"РАЗЪЕЗД   /   2 ПУТИ","Сбор вагонов",
-                "Заберите два вагона с первого пути. Переведите\nстрелку, заберите вторую пару и сдайте все четыре.",Duty40.Shunt,FreightRig35.Available);
+                "Заберите три вагона с первого пути. Переведите\nстрелку, заберите ещё три и сдайте все шесть.",Duty40.Shunt,FreightRig35.Available);
             Key35(page,"←   В депо",42,top+615,260,76,()=>{temMenu=false;Rebuild();},Slate,Light);
             Key35(page,"Свободная поездка",322,top+615,Width-661,76,available?()=>{freePicker=true;Rebuild();}:null,available?Orange:Slate,Ink,23);
             Key35(page,"Конструктор  ›",Width-319,top+615,277,76,()=>{temMenu=false;builder41=true;Load41(4);},Sea,Ink,22);

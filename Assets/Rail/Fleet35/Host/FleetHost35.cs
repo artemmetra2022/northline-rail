@@ -202,8 +202,8 @@ namespace RailSim
                 if(Run.Rescue&&!Run.Coupled)path.Park(spacing.LastEnd(FleetDrive35.Pickup)-.5f,FleetDrive35.Pickup-spacing.LeadLength*.5f+.5f);
                 if(Run.Duty==Duty40.Assist&&Run.PickingUp)path.Park(spacing.LastEnd(Run.PickupMark)-.5f,Run.PickupMark-spacing.LeadLength*.5f+.5f);
                 if(Run.Duty==Duty40.Shunt&&Run.PickingUp){
-                    float edge=Run.JobTarget-spacing.LeadLength*.5f-Run.WagonCount40/2*25.92f;
-                    path.Park(edge-26.5f,edge+.5f,Run.OnSiding?MeetPlan.Spacing:0);
+                    float edge=Run.JobTarget-spacing.LeadLength*.5f-FleetProfile36.Span(Run.WagonCount40);
+                    path.Park(Run.JobTarget-spacing.LeadLength*.5f-FleetProfile36.Span(Run.WagonCount40+3)-.5f,edge+.5f,Run.OnSiding?MeetPlan.Spacing:0);
                 }
                 Walk.Start(path,Run.Ed?unit301.Rear:Rear38);
             }

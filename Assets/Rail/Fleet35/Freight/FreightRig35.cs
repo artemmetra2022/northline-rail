@@ -45,9 +45,82 @@ namespace RailSim
             if(key=="Gondola"){var normal=Resources.Load<Texture2D>(prefix+"Normal");if(!normal)throw new InvalidOperationException("Missing normal atlas: "+prefix);material.SetTexture("_BumpMap",normal);material.EnableKeyword("_NORMALMAP");}
             var item=new ResourceSet{Levels=levels,Material=material};Shared[key]=item;return item;
         }
+        // Mobile GLB conversion. Per material: three meshes, each with interleaved
+        // float position, normal, UV and 16-bit triangle indices.
+        const string Folder="WagonMobile/";
+        sealed class Part {internal Material Paint;internal Mesh[] Levels=new Mesh[3];}
+        static readonly Dictionary<string,Part[]> mobileParts=new Dictionary<string,Part[]>();
+        static readonly Dictionary<string,Material> paints=new Dictionary<string,Material>();
+        static Mesh ReadLevel(System.IO.BinaryReader input,string name)
+        {
+            int count=input.ReadInt32();
+            var vertices=new Vector3[count];var normals=new Vector3[count];var uv=new Vector2[count];
+            for(int i=0;i<count;i++){
+                vertices[i]=new Vector3(input.ReadSingle(),input.ReadSingle(),input.ReadSingle());
+                normals[i]=new Vector3(input.ReadSingle(),input.ReadSingle(),input.ReadSingle());
+                uv[i]=new Vector2(input.ReadSingle(),input.ReadSingle());
+            }
+            var triangles=new int[input.ReadInt32()];
+            for(int i=0;i<triangles.Length;i++)triangles[i]=input.ReadUInt16();
+            var mesh=new Mesh{name=name,vertices=vertices,normals=normals,uv=uv,triangles=triangles};
+            mesh.UploadMeshData(true);
+            return mesh;
+        }
+        static Part[] LoadParts(string name)
+        {
+            if(mobileParts.TryGetValue(name,out var parts)&&parts[0].Paint&&parts[0].Levels[0])return parts;
+            var data=Resources.Load<TextAsset>(Folder+name);
+            if(!data)throw new InvalidOperationException("Missing wagon part "+name);
+            using(var input=new System.IO.BinaryReader(new System.IO.MemoryStream(data.bytes))){
+                parts=new Part[input.ReadInt32()];
+                for(int i=0;i<parts.Length;i++){
+                    string key=input.ReadString();
+                    if(!paints.TryGetValue(key,out var paint)||!paint){
+                        var texture=Resources.Load<Texture2D>(Folder+key);
+                        if(!texture)throw new InvalidOperationException("Missing wagon texture "+key);
+                        paint=Art.Surface(key,Color.white,.04f,.26f);
+                        paint.SetTexture("_BaseMap",texture);
+                        paint.SetFloat("_Cull",(float)CullMode.Off);
+                        paint.enableInstancing=true;
+                        paints[key]=paint;
+                    }
+                    var part=parts[i]=new Part{Paint=paint};
+                    for(int l=0;l<3;l++)part.Levels[l]=ReadLevel(input,name+l);
+                }
+            }
+            Resources.UnloadAsset(data);
+            return mobileParts[name]=parts;
+        }
+        Transform Mount(string name,Transform parent)
+        {
+            var pivot=new GameObject(name).transform;
+            pivot.SetParent(parent,false);
+            foreach(var part in LoadParts(name)){
+                var child=new GameObject(part.Paint.name);
+                child.transform.SetParent(pivot,false);
+                var filter=child.AddComponent<MeshFilter>();
+                filter.sharedMesh=part.Levels[0];
+                child.AddComponent<MeshRenderer>().sharedMaterial=part.Paint;
+                meshes.Add(new Record{Filter=filter,Detail=part.Levels});
+            }
+            return pivot;
+        }
+        readonly bool mobile;
         internal FreightRig35(Transform parent,string key)
         {
             var profile=FreightDimensions35.Profile(key);Length=profile.Length;radius=profile.Radius;halfbase=profile.HalfBase;offsets=profile.Offsets;
+            if(key!="Tank"&&key!="Gondola"){
+                mobile=true;
+                root=new GameObject(key).transform;root.SetParent(parent,false);
+                Body=Mount(key,root);
+                if(key=="Gondola-12-7023-02")coal=Mount("Coal",Body);
+                for(int i=0;i<2;i++)bogie[i]=Mount("Front",root);
+                for(int i=0;i<4;i++){
+                    axles[i]=Mount("Axle0",bogie[i/2]);
+                    axles[i].localPosition=new Vector3(0,radius,offsets[i]);
+                }
+                return;
+            }
             var model=Assets(key);root=new GameObject(key=="Tank"?"Цистерна УВЗ":"Полувагон").transform;root.SetParent(parent,false);var table=new Dictionary<string,Transform>();
             for(int i=0;i<model.Levels[0].Parts.Length;i++)
             {
@@ -80,7 +153,8 @@ namespace RailSim
                 // Author's near mound: y=2.551..2.774. Slide the whole mass within the open bed, not through its underside.
                 // Full height reuses the unmodified source; tiny volumes contract around its centre.
                 if(showCoal){float spread=Mathf.Sqrt(a);coal.localScale=new Vector3(.80f+.20f*spread,.20f+.80f*spread,.66f+.34f*spread);
-                    coal.localPosition=new Vector3(0,Mathf.Lerp(CoalFloor35,2.550794f,a)-2.550794f*coal.localScale.y,0);}
+                    float bottom=mobile?3.222158f:2.550794f;
+                    coal.localPosition=new Vector3(0,Mathf.Lerp(mobile?1.54f:CoalFloor35,bottom,a)-bottom*coal.localScale.y,0);}
             }
         }
         const float CoalFloor35=1.274f; // Vertical ray intersections on the actual gondola deck: y=1.271m.

@@ -30,8 +30,8 @@ namespace RailSim
     {
         bool routes45,back45,via45;
         int origin45,train45;
-        static readonly string[] codes45={"EDDDDDD","VCTCTCTCTCTCT","M",Ed301.Short,Ed301.Local,"LCTCTCTCTCTCT","KCTCTCTCTCTCT"};
-        static readonly string[] names45={"ЭП20 · 6 ваг.","ВЛ85 · 12 ваг.","ТЭМ18ДМ","ЭД4М · 4 ваг.","ЭД4М · 6 ваг.","ВЛ10 · 12 ваг.","2ЭС5К · 12 ваг."};
+        static readonly string[] codes45={"EDDDDDD","VAUBUPNFUTCGUBP","M",Ed301.Short,Ed301.Local,"LAUBUPNFUTCGUBP","KAUBUPNFUTCGUBP"};
+        static readonly string[] names45={"ЭП20 · 6 ваг.","ВЛ85 · 14 ваг.","ТЭМ18ДМ","ЭД4М · 4 ваг.","ЭД4М · 6 ваг.","ВЛ10 · 14 ваг.","2ЭС5К · 14 ваг."};
         void Routes45(RectTransform p)
         {
             float y=(Height-720)*.5f,w=Width-104;

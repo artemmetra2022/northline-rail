@@ -41,7 +41,7 @@ namespace RailSim
                 route[i] = new TrafficDispatch56.Leg(block, start, end, refuge, dwell,
                     block==WestPoints||block==EastPoints ? MeetPlan.ThrowTicks : 0);
             }
-            return new TrafficDispatch56.Service(depart * 50, freight ? 110 : 79, freight ? 305 : 360, freight, route);
+            return new TrafficDispatch56.Service(depart * 50, freight ? 127 : 79, freight ? 305 : 360, freight, route);
         }
 
         internal static TrafficDispatch56 Create(bool returning=false) => new TrafficDispatch56(low.Length, returning?returnTimetable:timetable);

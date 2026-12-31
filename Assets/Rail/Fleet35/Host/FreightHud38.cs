@@ -56,7 +56,7 @@ namespace RailSim {
         bool standard=!r.Rescue&&!r.CustomJob&&!r.Built&&!r.FreeTem;
         bool special=r.Network||r.Duty==Duty40.Storm;
         if(standard)Set(route38,"801  /  "+(r.Return39?"Сосновая":r.StopIndex==1?"Озёрная":"Северный Мыс")+"   "+Fmt(r.DistanceToTarget*r.CabSign39));
-        if(standard&&!special)Set(progress38,"12 вагонов  ·  "+Mathf.RoundToInt(r.MassKg/1000f)+" т  ·  "+(r.Loaded?"с грузом":"порожний"));
+        if(standard&&!special)Set(progress38,"14 вагонов  ·  "+Mathf.RoundToInt(r.MassKg/1000f)+" т  ·  "+(r.Loaded?"с грузом":"порожний"));
         Set(sec38,(r.Ermak?"215 "+Mathf.RoundToInt(r.Aux38*100)+"%  ":"")+(host.Rear38?"II":"I")+" · РЕВ: "+VlDirection38.Name(host.LocalGear38)+" · "+(host.LocalMotion38==0?"СТОЯНКА":("ХОД: "+VlDirection38.Name(host.LocalMotion38))));
         if(r.Rescue){
             Set(route38,r.Coupled?"Лесная Поляна  ·  "+Fmt(r.TowGap):"До сцепки  ·  "+Mathf.Abs(r.TowGap).ToString("0.0")+" м");
@@ -80,7 +80,7 @@ namespace RailSim {
             Set(route38,r.TargetName+"   "+distance);
             string hint=r.MissionTitle+"  ·  "+Mathf.RoundToInt(r.MassKg/1000f)+" т";
             if(r.PickingUp&&Mathf.Abs(gap)<25)hint="Перед касанием • не более 3 км/ч";
-            else if(r.Duty==Duty40.Shunt)hint="Манёвры  ·  "+r.WagonCount40+" / 4 вагонов  ·  путь "+(r.OnSiding?"II":"I");
+            else if(r.Duty==Duty40.Shunt)hint="Манёвры  ·  "+r.WagonCount40+" / 6 вагонов  ·  путь "+(r.OnSiding?"II":"I");
             if(r.Duty==Duty40.Double)hint=(r.HelperLive?"2 × ВЛ85":"ВЛ85 №2 без тяги")+"  ·  "+Mathf.RoundToInt(r.MassKg/1000f)+" т";
             if(r.Duty==Duty40.Crossing&&r.Stage40<2)hint="До переезда "+Mathf.RoundToInt(r.RoadGap)+" м от носа";
             if(r.Duty==Duty40.Crossing&&r.Stage40==1)hint="Эвакуация  ·  "+Mathf.RoundToInt(r.RoadClear01*100)+"%";

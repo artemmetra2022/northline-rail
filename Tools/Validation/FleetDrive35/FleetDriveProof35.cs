@@ -37,7 +37,7 @@ internal static class FleetDriveProof35
     {
         CabMigrate38(Path.Combine(dir,"cab038"));
         var d=new FleetDrive35(FleetJourney35.Freight);
-        Q(!d.Loaded&&d.MassKg==960000&&d.Direction==1&&d.Phase==FleetPhase35.Running,"freight initial");
+        Q(!d.Loaded&&d.MassKg==1132000&&d.Direction==1&&d.Phase==FleetPhase35.Running,"freight initial");
         d.SetLoaded(true);Q(!d.Loaded,"off-stop load ignored");
         Step(d,100,true,false);Q(d.ContactA&&!d.ContactB,"A feedback");
         Step(d,1,false,true);Q(!d.ContactA&&d.ContactB,"B feedback");
@@ -146,7 +146,7 @@ internal static class FleetDriveProof35
                         Q(d.Loaded==beforeLoaded&&d.MassKg==beforeMass,"mass held until operation completed");
                         Q(d.Power==0&&d.EffectiveTraction==0&&d.Acceleration==0,"stationary cargo transfer");
                     }else{
-                        Q(d.Loaded==loading&&d.MassKg==(loading?1380000:960000)&&d.CargoFill01==(loading?1:0),"last tick commits mass/fill");
+                        Q(d.Loaded==loading&&d.MassKg==(loading?1552000:1132000)&&d.CargoFill01==(loading?1:0),"last tick commits mass/fill");
                     }
                 }
                 Q(d.Speed==0&&Math.Abs(d.Position-old)<.00001f,"immobile service");
@@ -155,7 +155,7 @@ internal static class FleetDriveProof35
                 {
                     if(kind==FleetJourney35.Freight){
                         Q(d.ServiceProgress==.5f&&d.CargoFill01==.5f,"half transfer at 2 sec");
-                        Q(d.Loaded!=loading&&d.MassKg==(loading?960000:1380000),"half transfer committed mass unchanged");
+                        Q(d.Loaded!=loading&&d.MassKg==(loading?1132000:1552000),"half transfer committed mass unchanged");
                         var forged=d.Capture();forged[96]=(byte)(loading?1:0);
                         Q(!FleetDrive35.Restore(forged,kind,out _),"premature mass commit rejected");
                     }
@@ -205,7 +205,7 @@ internal static class FleetDriveProof35
         Epoch(dir,ref d,"completed");
         Console.WriteLine($"{kind}: complete {d.Position:F3}m, {d.Elapsed:F2}s, {d.Score}/100, max {max:F2} km/h, {d.EnergyKwh:F2} kWh; {passes} overlapping encounter ticks, sep {minSeparation:F3}m, {d.OpposingDistance:F2}m sidetrack traversal.");
         Console.WriteLine(string.Join("\n",seenStops));
-        if(kind==FleetJourney35.Freight)Console.WriteLine($"Empty/loaded matched traction acceleration: {emptyAcc:F4} → {loadedAcc:F4} m/s²; 960 → 1380 game tonnes.");
+        if(kind==FleetJourney35.Freight)Console.WriteLine($"Empty/loaded matched traction acceleration: {emptyAcc:F4} → {loadedAcc:F4} m/s²; 1132 → 1552 game tonnes.");
     }
     static void Journal(string dir)
     {
@@ -237,7 +237,7 @@ internal static class FleetDriveProof35
     static void Profiles(){
         int[] signals={48,1940,3050,4020};int[] next={1940,3050,4020,5450};
         foreach(bool freight in new[]{true,false}){
-            float lead=freight?44.8732f:22f,trail=freight?200.3932f:186.95f;
+            float lead=freight?44.8732f:22f,trail=freight?234.4692f:186.95f;
             Q(Math.Abs(FleetProfile36.Length(freight)-trail)<.001f&&Math.Abs(FleetProfile36.Lead(freight)-lead)<.001f,"real full length");
             for(int i=0;i<signals.Length;i++){
                 for(float s=signals[i]-lead*.5f-3;s<=next[i]+trail+5;s+=2.75f){
@@ -253,7 +253,7 @@ internal static class FleetDriveProof35
             Q(FleetProfile36.Occupies(MeetPlan.HighClear+trail-.25f,MeetPlan.HighClear-.25f,MeetPlan.LowClear,MeetPlan.HighClear),"siding still occupied by tail");
             Q(!FleetProfile36.Occupies(MeetPlan.HighClear+trail+.25f,MeetPlan.HighClear+.25f,MeetPlan.LowClear,MeetPlan.HighClear),"siding clear");
         }
-        Q(FleetProfile36.Mass(false,false)==522000f&&FleetProfile36.Mass(true,false)==960000f&&FleetProfile36.Mass(true,true)==1380000f,"profile mass independently specified");
+        Q(FleetProfile36.Mass(false,false)==522000f&&FleetProfile36.Mass(true,false)==1132000f&&FleetProfile36.Mass(true,true)==1552000f,"profile mass independently specified");
         Console.WriteLine("PASS 2 full geometry profiles, 4 block signals each, rear boundary on either side, permanent buffer stop and siding tail clearance.");
     }
     public static int Main(string[] args)

@@ -50,7 +50,7 @@ namespace RailSim
                     coaches[d++]=new DoubleDeckRig35(scene);
                 }else{
                     cargoSlots41[f]=i;
-                    cargo[f++]=new FreightRig35(scene,plan.Car(i)=='T'?"Tank":"Gondola");
+                    cargo[f++]=new FreightRig35(scene,FleetProfile36.Model(plan.Car(i)));
                 }
             }
             spacing=new FleetSpacing35(plan);ConsistLength=spacing.Length;
@@ -69,7 +69,7 @@ namespace RailSim
                 coaches[i].Present(mainPath,spacing.Centre(s,coachSlots41[i]),s,pos,ultra,door,true);
             for(int i=0;i<cargo.Length;i++){
                 int k=cargoSlots41[i];
-                cargo[i].Present(mainPath,spacing.Centre(s,k),s,pos,ultra,Run.Formation.Car(k)=='C');
+                cargo[i].Present(mainPath,spacing.Centre(s,k),s,pos,ultra,Run.Formation.Car(k)=='C'||Run.Formation.Car(k)=='U');
             }
         }
         bool Saloon41=>Run!=null&&Run.PassengerService;

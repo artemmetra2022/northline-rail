@@ -54,7 +54,7 @@ namespace RailSim
             get {
                 float rear=Position-TemLength*.5f;
                 if(Rescue)return rear-(Coupled?34.2f:0);
-                if(Duty==Duty40.Shunt)return rear-WagonCount40/2*(FleetProfile36.TankPitch+FleetProfile36.GondolaPitch);
+                if(Duty==Duty40.Shunt)return rear-FleetProfile36.Span(WagonCount40);
                 return rear-(Hooked40?(TowVL?FleetProfile36.FreightLead:FleetProfile36.PassengerGap+Line.LocoLength+4*27.1f):0);
             }
         }

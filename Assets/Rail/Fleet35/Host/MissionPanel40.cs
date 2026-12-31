@@ -24,8 +24,8 @@ namespace RailSim
                 Button(card,()=>{missionMenu=false;host.StartMission(job);});
             }
             Card40(Duty40.Assist,"ВЛ85 + ЭП20","Отбуксируйте неисправный ЭП20 на Озёрную.");
-            Card40(Duty40.Double,"2 × ВЛ85   •   12 вагонов","Подключите второй ВЛ85 и везите груз на Мыс.");
-            Card40(Duty40.Shunt,"ВЛ85   •   разъезд","Соберите по два вагона с путей I и II. Сдайте в парк.");
+            Card40(Duty40.Double,"2 × ВЛ85   •   14 вагонов","Подключите второй ВЛ85 и везите груз на Мыс.");
+            Card40(Duty40.Shunt,"ВЛ85   •   разъезд","Соберите по три вагона с путей I и II. Сдайте в парк.");
             Card40(Duty40.Crossing,"ВЛ85   •   175-й метр","Остановитесь у машины и вызовите помощь.");
             Card40(Duty40.Storm,"ВЛ85   •   гроза","Погрузка на Озёрной. Мокрые рельсы, до 55 км/ч.");
             Card40(Duty40.Late,"ЭП20   •   +45 с","За "+FleetDrive35.LateBudget/60+" минут обслужите все станции без превышений.");
@@ -55,7 +55,7 @@ namespace RailSim
                 spacing=FleetSpacing35.Passenger(Run.LeadLength,RollingStock.LocoLength,27.1f,27.1f,27.1f,27.1f);
                 cargo=System.Array.Empty<FreightRig35>();
             }else{
-                cargo=new FreightRig35[Run.Duty==Duty40.Shunt?4:FleetProfile36.FreightCount];
+                cargo=new FreightRig35[Run.Duty==Duty40.Shunt?6:FleetProfile36.FreightCount];
                 var pitch=new float[cargo.Length];
                 for(int i=0;i<cargo.Length;i++){
                     cargo[i]=new FreightRig35(scene,FleetProfile36.FreightAsset(i));pitch[i]=cargo[i].Length;
@@ -72,7 +72,7 @@ namespace RailSim
         float Tail40(float s)
         {
             if(Run.Rescue&&!Run.Coupled || Run.Duty==Duty40.Assist&&!Run.Hooked40)return s-Run.LeadLength*.5f;
-            if(Run.Duty==Duty40.Shunt)return s-Run.LeadLength*.5f-Run.WagonCount40/2*(FleetProfile36.TankPitch+FleetProfile36.GondolaPitch);
+            if(Run.Duty==Duty40.Shunt)return s-Run.LeadLength*.5f-FleetProfile36.Span(Run.WagonCount40);
             return spacing.LastEnd(s);
         }
         void PresentFreight40(float s,Vector3 pos,bool ultra,float a,float b)
@@ -91,9 +91,9 @@ namespace RailSim
             }
             for(int i=0;i<cargo.Length;i++){
                 bool parked=Run.Duty==Duty40.Shunt&&i>=Run.WagonCount40;
-                float at=parked?(i<2?FleetDrive35.FirstPair:FleetDrive35.SecondPair):s;
-                var path=parked?(i<2?mainPath:sidingPath):DrivePath;
-                float roll=Run.Duty==Duty40.Shunt?at-(i<2?FleetDrive35.FirstPair:FleetDrive35.SecondPair):s;
+                float at=parked?(i<3?FleetDrive35.FirstPair:FleetDrive35.SecondPair):s;
+                var path=parked?(i<3?mainPath:sidingPath):DrivePath;
+                float roll=Run.Duty==Duty40.Shunt?at-(i<3?FleetDrive35.FirstPair:FleetDrive35.SecondPair):s;
                 cargo[i].Present(path,spacing.Centre(at,i),roll,pos,ultra,Run.CargoFill01);
             }
         }

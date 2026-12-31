@@ -6,7 +6,7 @@ namespace RailSim
     internal sealed partial class FleetPanel35
     {
         const string LayoutKey41="rail.depot.layout.";
-        static readonly string[] Defaults41={"EDDD","VTCGTC","EDDTG","VEVE","MVE"};
+        static readonly string[] Defaults41={"EDDD","VABNPUFT","EDDBPNU","VEVE","MVE"};
         bool builder41;
         int slot41,selected41;
         Consist41 draft41,previous41;
@@ -44,16 +44,17 @@ namespace RailSim
 
         void Wagon41(RectTransform parent,int i){
             bool filled=i<draft41.Count,focus=i==selected41;
-            float x=184*(i%6),y=166+94*(i/6);
+            float x=157*(i%7),y=166+94*(i/7);
             Color bg=focus?Sea:filled?Slate:Panel,ink=focus?Ink:Light;
             var card=Box(parent,x,y,176,86,bg).rectTransform;
+            card.localScale=new Vector3(.86f,1,1);
             if(!filled){
                 Label(card,(i+1).ToString("00"),0,0,176,86,22,Muted,true,C);
                 return;
             }
             Button(card,()=>{selected41=i;Rebuild();});
             char car=draft41.Car(i);
-            string title=draft41.Ed?(car=='R'?"Моторный":car=='H'?"Головной":"Прицепной"):car=='E'?"ЭП20":car=='V'?"ВЛ85":car=='D'?"Двухэтажный":car=='T'?"Цистерна":car=='C'?"Уголь":"Порожний";
+            string title=draft41.Ed?(car=='R'?"Моторный":car=='H'?"Головной":"Прицепной"):car=='E'?"ЭП20":car=='V'?"ВЛ85":car=='D'?"Двухэтажный":car=='B'?"Крытый":car=='P'?"Хоппер":car=='A'?"TCL-1":car=='F'?"TCL-4":car=='N'?"12-7023":car=='U'?"12-7023 уголь":car=='T'?"Цистерна":car=='C'?"Уголь":"Порожний";
             Label(card,(i+1).ToString("00"),8,4,30,30,17,focus?Ink:Muted,true,C);
             Label(card,title,0,51,176,31,18,ink,true,C);
             Color shell=car=='D'?(focus?Light:Sea):Orange;
@@ -82,7 +83,7 @@ namespace RailSim
                 Box(card,49,10,86,29,shell);
                 Box(card,84,6,16,5,ink,ShapeType.Plain);
             }else{
-                if(car=='C')Box(card,49,9,86,21,Ink);
+                if(car=='C'||car=='U')Box(card,49,9,86,21,Ink);
                 Box(card,41,17,102,22,shell,ShapeType.Plain);
                 for(int j=0;j<6;j++)Box(card,46+18*j,18,2,20,Ink,ShapeType.Plain);
             }
@@ -120,7 +121,7 @@ namespace RailSim
             for(int i=0;i<Consist41.Limit;i++)Wagon41(p,i);
             void Add(int i,string title,char type){
                 bool ok=n<Consist41.Limit;
-                Key35(p,"+ "+title,i*184,356,176,72,ok?()=>Edit41(plan.Code+type,n):null,ok?Slate:Panel,
+                Key35(p,"+ "+title,(i%6)*184,354+41*(i/6),176,38,ok?()=>Edit41(plan.Code+type,n):null,ok?Slate:Panel,
                     ok?(Consist41.IsEngine(type)?Orange:Sea):Muted,18);
             }
             if(plan.Ed){
@@ -130,6 +131,8 @@ namespace RailSim
             }else{
             Add(0,"ЭП20",'E');Add(1,"ВЛ85",'V');Add(2,"Двухэтажный",'D');
             Add(3,"Цистерна",'T');Add(4,"Порожний",'G');Add(5,"С углём",'C');
+            Add(6,"Крытый",'B');Add(7,"Хоппер",'P');Add(8,"TCL-1",'A');
+            Add(9,"TCL-4",'F');Add(10,"12-7023",'N');Add(11,"12-7023 уголь",'U');
             void Tool(int i,string title,bool ok,Action tap,Color fg){
                 Key35(p,title,i*222,440,208,72,ok?tap:null,ok?Slate:Panel,ok?fg:Muted,20);
             }

@@ -21,7 +21,7 @@ namespace RailSim
         string outcome;
         public int Stage40=>stage;
         public bool OnSiding=>Duty==Duty40.Shunt && stage>=2;
-        public int WagonCount40=>Built?Formation.Wagons:Duty==Duty40.Shunt?(stage==0?0:stage<3?2:4):FleetProfile36.FreightCount;
+        public int WagonCount40=>Built?Formation.Wagons:Duty==Duty40.Shunt?(stage==0?0:stage<3?3:6):FleetProfile36.FreightCount;
         public bool Hooked40=>Duty==Duty40.Assist && stage==1;
         public bool HelperOn=>Duty==Duty40.Double && stage==1;
         public bool HelperLive=>HelperOn && helperContact;
@@ -93,7 +93,7 @@ namespace RailSim
                 switch(Duty){
                     case Duty40.Assist:return TowVL?(stage==0?"ВЛ85 • сцепка":CapePlan.Name):stage==0?"ЭП20 • сцепка":"Озёрная";
                     case Duty40.Double:return stage==0?"Сосновая":CapePlan.Name;
-                    case Duty40.Shunt:return stage==0?"Путь I • 2 вагона":stage==1?"За стрелкой":stage==2?"Путь II • 2 вагона":"Парк • 4 вагона";
+                    case Duty40.Shunt:return stage==0?"Путь I • 3 вагона":stage==1?"За стрелкой":stage==2?"Путь II • 3 вагона":"Парк • 6 вагонов";
                     case Duty40.Crossing:return stage<2?"Переезд":"За переездом";
                     default:return Names[Location39];
                 }
@@ -105,7 +105,7 @@ namespace RailSim
                 switch(Duty){
                     case Duty40.Assist:return TowVL?(stage==0?"Сцепить ВЛ85":"Отцепить ВЛ85"):stage==0?"Сцепить ЭП20":"Отцепить ЭП20";
                     case Duty40.Double:return stage==0?"Включить ВЛ85 №2":"Сдать груз";
-                    case Duty40.Shunt:return PickingUp?"Сцепить пару":stage==1?"Перевести стрелку":"Сдать вагоны";
+                    case Duty40.Shunt:return PickingUp?"Сцепить группу":stage==1?"Перевести стрелку":"Сдать вагоны";
                     case Duty40.Crossing:return stage==0?"Вызвать помощь":stage==1?"Эвакуация…":"Завершить";
                     default:return "";
                 }
@@ -130,11 +130,11 @@ namespace RailSim
                 case Duty40.Assist:stage=2;EndJob(TowVL?"Неисправный ВЛ85 доставлен на Северный Мыс.":"ЭП20 с пассажирскими вагонами доставлен на Озёрную.");break;
                 case Duty40.Double:
                     if(stage==0){stage++;direction=1;}
-                    else EndJob("Два ВЛ85 доставили 12 гружёных вагонов на Северный Мыс.");
+                    else EndJob("Два ВЛ85 доставили 14 гружёных вагонов на Северный Мыс.");
                     break;
                 case Duty40.Shunt:
                     if(stage==1){stage++;direction=-1;}
-                    else EndJob("Четыре вагона собраны с двух путей и сданы в парк.");
+                    else EndJob("Шесть вагонов собраны с двух путей и сданы в парк.");
                     break;
                 case Duty40.Crossing:
                     if(stage==0)stage++;
@@ -184,7 +184,7 @@ namespace RailSim
             get {
                 switch(Duty){
                     case Duty40.Assist:return LeadMass+(Hooked40?TowVL?FleetProfile36.VL85Mass:FleetProfile36.EP20Mass+4*FleetProfile36.CoachMass:0);
-                    case Duty40.Shunt:return LeadMass+WagonCount40/2*(FleetProfile36.TankMass+FleetProfile36.GondolaTare);
+                    case Duty40.Shunt:return LeadMass+FleetProfile36.PayloadMass(WagonCount40,false);
                     case Duty40.Double:return FleetProfile36.Mass(true,true)+FleetProfile36.VL85Mass;
                     default:return Built?Formation.Mass:FleetProfile36.Mass(Freight,loaded);
                 }

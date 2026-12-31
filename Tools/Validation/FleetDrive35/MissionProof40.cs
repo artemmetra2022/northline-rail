@@ -39,7 +39,7 @@ static class MissionProof40
         }
         Console.WriteLine($"{job} {r.Elapsed:F1}s / {r.Position:F2} m / {r.Score} pts / {r.Notice}");
         Check(r.Complete&&!r.CanTurn39&&!saves.Save(r),job+" completion, stage "+r.Stage40);
-        if(job==Duty40.Shunt)Check(seen==15&&r.WagonCount40==4,"collect both pairs");
+        if(job==Duty40.Shunt)Check(seen==15&&r.WagonCount40==6,"collect both groups");
         if(job==Duty40.Crossing)Check(seen==7&&r.RoadClear01==1,"evacuation");
         if(job==Duty40.Late)Check(r.StopIndex==3&&r.DoorsLocked&&r.Elapsed<=FleetDrive35.LateBudget&&r.DelaySeconds<=0,"timetable");
         if(job==Duty40.Storm)Check(r.CargoHandled&&!r.Loaded,"night delivery");
@@ -82,7 +82,7 @@ static class MissionProof40
     }
     static void Builder(FleetSave35 saves)
     {
-        foreach(var bad in new[]{null,"","D","VA","ETTTTTTTTTTTTT"})
+        foreach(var bad in new[]{null,"","D","VX","ETTTTTTTTTTTTTTT"})
             Check(!Consist41.Valid(bad),"invalid saved layout");
         var cold=FleetDrive35.NetworkRun(new Consist41("KCTCTCTCTCTCT"),0,true,false,false);
         cold.Prepare62();
@@ -148,7 +148,7 @@ static class MissionProof40
         Check(oversize.TooLong&&!oversize.Fits,"track end");
         try{FleetDrive35.FromConsist(oversize);throw new Exception("too long accepted");}
         catch(ArgumentException){}
-        foreach(string code in new[]{"K","KDDD","KCTCTCTCTCTCT","L","LCTCTCTCTCTCT","LDDD","LVE","M","MVE","MDTG","MCCCCCC","VEVE","EE","EV","VV","VE","EDEVCTD","VETDVE","VVVVVVV","EEEEEEEEEEEEE","E","V","EDDDDDD","VDTDC","VCTCTCTCTCTCT","EDTG","EG","VC","VDDDDDD","ETCCCCCCCCCCC"}){
+        foreach(string code in new[]{"KAUBUPNFUTCGUBP","VAUBUPNFUTCGUBP","LAUBUPNFUTCGUBP","EDDBPNU","K","KDDD","KCTCTCTCTCTCT","L","LCTCTCTCTCTCT","LDDD","LVE","M","MVE","MDTG","MCCCCCC","VEVE","EE","EV","VV","VE","EDEVCTD","VETDVE","VVVVVVV","EEEEEEEEEEEEE","E","V","EDDDDDD","VDTDC","VCTCTCTCTCTCT","EDTG","EG","VC","VDDDDDD","ETCCCCCCCCCCC"}){
             var plan=new Consist41(code);
             var r=FleetDrive35.FromConsist(plan);
             Check(r.OneOff&&!saves.Save(r)&&r.MassKg==plan.Mass&&r.MaxKmh==Math.Min(plan.SpeedLimit,CapePlan.Limit(r.Position)),"formation physics");

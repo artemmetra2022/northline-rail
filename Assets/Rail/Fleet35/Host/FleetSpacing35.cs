@@ -16,7 +16,7 @@ namespace RailSim
             for(int i=0;i<plan.Count;i++)offsets[i]=plan.Offset(i);
         }
         FleetSpacing35(float lead,float firstGap,float[] lengths){
-            if(!Valid(lead)||lengths==null||lengths.Length>12)throw new ArgumentException("Fleet lead/pitches");
+            if(!Valid(lead)||lengths==null||lengths.Length>Consist41.Limit)throw new ArgumentException("Fleet lead/pitches");
             LeadLength=lead;offsets=new float[lengths.Length];float end=lead*.5f+firstGap;
             for(int i=0;i<lengths.Length;i++){float pitch=lengths[i];if(!Valid(pitch))throw new ArgumentException("Fleet pitch");offsets[i]=end+pitch*.5f;end+=pitch;}
             Length=end+lead*.5f;

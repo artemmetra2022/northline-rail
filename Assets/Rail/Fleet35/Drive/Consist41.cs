@@ -6,7 +6,7 @@ namespace RailSim
     // Except for fixed electric units, the first symbol is powered. All following vehicles, including engines, are hauled.
     public sealed class Consist41
     {
-        public const int Limit=12;
+        public const int Limit=14;
         public readonly string Code;
         public readonly float Length,Mass,BrakeForce;
         public readonly int Coaches,Outside,Hauled;
@@ -40,7 +40,7 @@ namespace RailSim
         {
             if(Ed301.Valid(code))return true;
             if(string.IsNullOrEmpty(code)||code.Length>Limit+1||(code[0]!='V'&&code[0]!='E'&&code[0]!='M'&&code[0]!='L'&&code[0]!='K'))return false;
-            for(int i=1;i<code.Length;i++)if("DTGCEV".IndexOf(code[i])<0)return false;
+            for(int i=1;i<code.Length;i++)if("DTGCEVABPFNU".IndexOf(code[i])<0)return false;
             return true;
         }
 
@@ -70,7 +70,7 @@ namespace RailSim
                 if(previous=='E')Length+=FleetProfile36.PassengerGap;
                 if(c=='E')Length+=FleetProfile36.PassengerGap;
                 if((previous=='V'||previous=='L'||previous=='K')&&c=='D')Length+=FleetProfile36.PassengerGap;
-                float pitch=IsEngine(c)?FleetProfile36.Lead(c=='V'):FleetProfile36.Pitch(c!='D',c=='T'?0:1);
+                float pitch=IsEngine(c)?FleetProfile36.Lead(c=='V'):c=='D'?FleetProfile36.CoachPitch:FleetProfile36.CarPitch(c);
                 offsets[i]=Length-lead*.5f+pitch*.5f;
                 Length+=pitch;
                 float weight,force;
@@ -83,10 +83,10 @@ namespace RailSim
                     // Platform begins at -185. Keep the entrance inside it even at -3 m stop error.
                     if(Outside==0&&offsets[i]-12.42859f>180)Outside=i+1;
                     weight=FleetProfile36.CoachMass;force=weight*1.02f;
-                }else if(c=='T'){
-                    weight=FleetProfile36.TankMass;force=weight*.9f;
+                }else if("TABPF".IndexOf(c)>=0){
+                    weight=FleetProfile36.FixedMass(c);force=weight*.9f;
                 }else{
-                    float coal=c=='C'?FleetProfile36.CoalPerCar:0;
+                    float coal=c=='C'||c=='U'?FleetProfile36.CoalPerCar:0;
                     weight=FleetProfile36.GondolaTare+coal;
                     force=FleetProfile36.GondolaTare*.94f+coal*.74f;
                 }
@@ -118,7 +118,7 @@ namespace RailSim
         }
         public bool Built=>Formation!=null;
         public bool PassengerService=>Built?Formation.Coaches>0:!Freight;
-        public float Tail=>Built?Front-Formation.Length:Diesel?DieselTail:FleetProfile36.Tail(Freight,Position);
+        public float Tail=>Built?Front-Formation.Length:Diesel?DieselTail:Duty==Duty40.Shunt?Position-LeadLength*.5f-FleetProfile36.Span(WagonCount40):FleetProfile36.Tail(Freight,Position);
         public static FleetDrive35 FromConsist(Consist41 plan)
         {
             if(plan==null||!plan.Fits)throw new ArgumentException("Check track and platform clearance",nameof(plan));

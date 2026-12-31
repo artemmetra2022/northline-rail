@@ -29,9 +29,9 @@ namespace RailSim
                     if (freight)
                     {
                         locomotive = new Vl85Rig35(root);
-                        wagons = new FreightRig35[4];
+                        wagons = new FreightRig35[6];
                         for (int i = 0; i < wagons.Length; i++)
-                            wagons[i] = new FreightRig35(root,i % 2 == 0 ? "Tank" : "Gondola");
+                            wagons[i] = new FreightRig35(root,FleetProfile36.Model("ABNPUF"[i]));
                     }
                     else
                     {
@@ -79,9 +79,10 @@ namespace RailSim
                     locomotive.EastSiding=CorridorTraffic56.InLoop(Service);
                     locomotive.Present(freightPath,arc - locomotive.Length * .5f,nose,eye,ultra,1,0);
                     float behind = locomotive.Length;
-                    foreach (var wagon in wagons)
+                    for(int i=0;i<wagons.Length;i++)
                     {
-                        wagon.Present(freightPath,arc - behind - wagon.Length * .5f,nose,eye,ultra,false);
+                        var wagon=wagons[i];
+                        wagon.Present(freightPath,arc - behind - wagon.Length * .5f,nose,eye,ultra,i==4);
                         behind += wagon.Length;
                     }
                 }
@@ -96,7 +97,7 @@ namespace RailSim
             {
                 passenger?.Dispose();
                 locomotive?.Dispose();
-                if (wagons != null) foreach (var wagon in wagons) wagon?.Dispose();
+                if (wagons != null) foreach(var wagon in wagons) wagon?.Dispose();
                 if (root) { root.gameObject.SetActive(false); UnityEngine.Object.Destroy(root.gameObject); }
             }
         }
