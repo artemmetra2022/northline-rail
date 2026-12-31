@@ -123,8 +123,26 @@ namespace RailSim
         void StepCorridorTraffic()
         {
             if (CorridorTraffic == null) return;
-            CorridorTraffic56.Player(CorridorTraffic, Tail, Front);
+            // Do not admit a fresh AI route inside the player's braking distance.
+            // Already granted routes retain ownership until their last axle clears.
+            float approach=18f+Speed*Speed/.96f+Math.Abs(Speed)*1.5f;
+            bool west=Stopped?Return39:Speed<0;
+            CorridorTraffic56.Player(CorridorTraffic, Tail-(west?approach:0), Front+(west?0:approach));
             CorridorTraffic.Step();
+        }
+        double ApproachTraffic(double velocity,double next)
+        {
+            if(CorridorTraffic==null||next==0)return next;
+            int sign=Math.Sign(next);
+            float gap=CorridorTraffic56.Limit(CorridorTraffic,Tail,Front,sign);
+            if(float.IsPositiveInfinity(gap))return next;
+            // Smooth approach to the stop line, including a one-tick allowance.
+            double available=Math.Max(0,gap-2-Math.Abs(velocity)*StepSeconds);
+            double permitted=Math.Sqrt(.96*available);
+            if(Math.Abs(next)<=permitted)return next;
+            double decel=Math.Abs(velocity)*Math.Abs(velocity)/(2*Math.Max(.1,available));
+            double coast=Math.Max(0,Math.Abs(velocity)-Math.Min(1.05,Math.Max(.48,decel))*StepSeconds);
+            return sign*Math.Min(Math.Abs(next),Math.Max(permitted,coast));
         }
         double GuardTrafficMovement(double delta)
         {

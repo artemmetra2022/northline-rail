@@ -118,7 +118,7 @@ namespace RailSim
                 float want=Math.Min(AdvisoryKmh,MaxKmh-2f)/3.6f;
                 if(CorridorTraffic!=null){
                     float gap=CorridorTraffic56.Limit(CorridorTraffic,Tail,Front,desired);
-                    want=Math.Min(want,(float)Math.Sqrt(.9*Math.Max(0,gap)));
+                    want=Math.Min(want,(float)Math.Sqrt(.84*Math.Max(0,gap-3)));
                 }
                 float e=want-Speed*CabSign39;
                 if(want==0||e<-.18f){SetPower(0);SetBrake(want==0?1:Math.Min(.95f,Math.Max(.14f,-e*.48f)));}
@@ -372,6 +372,7 @@ namespace RailSim
             if(velocity!=0&&velocity*next<=0&&Math.Abs(drive)<=resistance)next=0;
             if(velocity!=0&&velocity*next<0&&drive*velocity>=0)next=0;
             if(Math.Abs(next)<.0008&&Math.Abs(drive)<=resistance)next=0;
+            next=ApproachTraffic(velocity,next);
             double movement=(velocity+next)*.5*StepSeconds;
             double safeMovement=GuardTrafficMovement(movement);
             if(safeMovement!=movement)next=0;
