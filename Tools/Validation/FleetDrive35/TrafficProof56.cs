@@ -115,7 +115,7 @@ static class TrafficProof56
             }
             Console.WriteLine($"PASS fleet corridor {run.Formation?.Engine ?? "ЭП20"}: meet, follower, journal, no shared-track overlap; end {run.Position:F2} m; siding wait and tail release proved");
         }
-        foreach (string code in new[]{"ECCCCCC","VCTCTCTCTCTCT","M"})
+        foreach (string code in new[]{"ECCCCCC","VCTCTCTCTCTCT","M","KAUBUPNFUTCGUBP","LAUBUPNFUTCGUBP"})
         foreach (bool branch in new[]{false,true})
             foreach (bool back in new[]{false,true})
             foreach (int origin in new[]{0,1,2,3})
@@ -123,10 +123,16 @@ static class TrafficProof56
                 var network=FleetDrive35.NetworkRun(new Consist41(code),origin,branch,back,true);
                 network.EnableCorridorTraffic();
                 Check(network.CorridorTraffic!=null,"network dispatch disabled");
-                for (int tick=0; tick<100000&&!network.Finished; tick++) network.Step(true,true);
+                for (int tick=0; tick<100000&&!network.Finished; tick++)
+                {
+                    float before=network.SpeedKmh;
+                    network.Step(true,true);
+                    if(network.Position>3000&&network.Position<6100&&!network.Finished)
+                        Check(before-network.SpeedKmh<.5f,"abrupt stop at turnout");
+                }
                 Check(network.Complete,$"network run stalled at {network.Position:F2}, {code}, origin {origin}, branch {branch}, return {back}");
             }
-        Console.WriteLine("PASS traffic on 48 north-junction runs: electric passenger, electric freight and diesel; both routes, directions and all origins");
+        Console.WriteLine("PASS traffic on 80 north-junction runs: electric passenger, electric freight and diesel; both routes, directions and all origins");
         var dispatch=CorridorTraffic56.Create();
         bool stop=false, threw=false, heldAtEntry=false;
         for (int i=0; i<55000; i++)
