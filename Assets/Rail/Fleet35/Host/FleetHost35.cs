@@ -117,6 +117,7 @@ namespace RailSim
         {
             if((Page!=FleetPage35.Pause && Page!=FleetPage35.Result) || Run==null)return;
             var fresh=Run.Network?FleetDrive35.NetworkRun(Run.Formation,Run.Origin45,Run.Diverging,Run.Return39,Run.Observer39):Run.FreeTem?FleetDrive35.FreeRide(Run.FreeStart):Run.Built?FleetDrive35.FromConsist(Run.Formation):Run.Diesel?FleetDrive35.TemJob(Run.Duty,Run.TowVL):Run.Rescue?FleetDrive35.Recovery():Run.OneOff?FleetDrive35.Mission(Run.Duty):new FleetDrive35(IsFreight?FleetJourney35.Freight:FleetJourney35.Passenger);
+            if(Run.FromShed)fresh.StartInShed();
             if(Run.Cold62)fresh.Prepare62();
             Begin(fresh);
         }
@@ -130,7 +131,7 @@ namespace RailSim
                 if(IsFreight){
                     if(Run.Diesel)tem=new TemRig42(scene);
                     else if(Run.Twin58)ten58=new Vl10Rig58(scene,Run);
-                    else {head=new Vl85Rig35(scene);head.SetWireLimits(PantographGeometry35.MinWire,Run.WireEnd);head.SetWireRoute(rail,false);}
+                    else {head=new Vl85Rig35(scene);head.SetWireLimits(Run.FromShed?PantographGeometry35.ShedWire:PantographGeometry35.MinWire,Run.WireEnd);head.SetWireRoute(rail,false);}
                     if(Run.Built)Build41();
                     else if(Run.Rescue)
                     {
@@ -157,7 +158,8 @@ namespace RailSim
                 Page=FleetPage35.Driving;Rear38=Run.FreeTem?Run.Reverse:Run.RearDuty38;Focus38=false;View=Rear38?FleetView35.RearCab:FleetView35.Cab;FocusR4=ZoomR4=false;yaw=pitch=0;SnapPrevious();sound.ResetSound();Owner.FleetBoundary35();
                 if(Run.Rescue||Run.PickingUp)View=FleetView35.Detail;
                 if(Run.Duty==Duty40.Storm)Owner.BeginStorm40();
-                if(Run.Built&&!Run.FreeTem&&!Run.Ed)View=FleetView35.Train;
+                if(Run.Built&&!Run.FreeTem&&!Run.Ed&&!Run.FromShed)View=FleetView35.Train;
+                if(Run.FromShed)shedExit=world.OpenShed(scene,rail);
                 PrepareTraffic56();PrepareWest();
                 Present(1);Save(false);nextSave=Run.Elapsed+25;ui.Rebuild();
             }catch(Exception e)when(e is InvalidDataException||e is IOException||e is ArgumentException||e is InvalidOperationException){
@@ -366,7 +368,9 @@ namespace RailSim
                 }
             }
         }
+        RailWorld.ShedExit shedExit;
         void Present(float t){
+            shedExit?.Show(Run);
             var r=Run;float s=Mathf.Lerp(prevS,r.Position,t),door=Mathf.Lerp(prevDoor,r.DoorTravel,t),a=Mathf.Lerp(prevA,r.PantographATravel,t),b=Mathf.Lerp(prevB,r.PantographBTravel,t);
             double begin57=NorthLine.Clock57;
             bool ultra=Owner.Ultra&&Owner.RenderPressure<2;var pos=eye.transform.position;
@@ -531,6 +535,7 @@ namespace RailSim
             SnapPrevious();sound.ResetSound();Owner.FleetBoundary35();Present(1);Save(false);nextSave=Run.Elapsed+25;ui.Rebuild();
         }
         void ClearVisuals(){
+            shedExit?.Dispose();shedExit=null;
             CloseGallery();
             if(rail!=null){rail.Branch45=rail.Yard45=false;rail.WireEnd45=PantographGeometry35.CoastWireEnd;}
             if(world)world.SelectNetwork45(false,false);

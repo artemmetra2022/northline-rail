@@ -4,14 +4,25 @@ using static RailSim.SceneryMesh;
 namespace RailSim {
     public sealed partial class RailWorld {
         // One static mesh using the same rail profile and surface atlas as the line.
-        internal Mesh BuildGallery(Transform root,RailRoute path){
+        internal Mesh BuildGallery(Transform root,RailRoute path,bool live=false){
             var owned=new System.Collections.Generic.List<Mesh>();
             var m=new SceneryMesh(owned,65000);
-            for(int start=-200;start<=0;start+=100){
+            var datum=path.At(live?FleetDrive35.ShedCentre:0);
+            for(int start=live?-750:-200;start<=(live?-450:0);start+=100){
                 TrackWorks.Line(m,path,start,false,false);
-                TrackWorks.CloseDetails(m,path,start);
+                if(!live||start>=-550)TrackWorks.CloseDetails(m,path,start);
+                if(live)for(int d=start;d<start+100;d+=50){
+                    var a=path.At(d);var b=path.At(d+50);
+                    float x=Catenary.Stagger(d);
+                    Catenary.Wires(m,a.Position+a.Rotation*new Vector3(x,6.1f,0),
+                        b.Position+b.Rotation*new Vector3(-x,6.1f,0));
+                    m.Frame(a);
+                    m.Box(x,8.35f,0,.09f,1.8f,.09f,Paint(0x515B62,Steel));
+                    m.Box(0,9.23f,0,22,.17f,.22f,Paint(0x26373C));
+                    m.Box(x,7.66f,0,.18f,.34f,.18f,Paint(0x754F39));
+                }
             }
-            m.Frame(path.At(0));
+            m.Frame(datum);
             Color32 graphite=Paint(0x243740),iron=Paint(0x455860),blue=Paint(0x22676A);
             Color32 gold=Paint(0xE9A43D),ivory=Paint(0xE3DEBF),brick=Paint(0x995841,Stone);
             Color32 glow=Paint(0xFFEBBB,Fixture),dark=Paint(0x18272C),stone=Paint(0x777F7D,Stone);
@@ -19,8 +30,21 @@ namespace RailSim {
                 m.Beam(m.Point(x,y,z),m.Point(u,v,w),size,size,paint);
             }
             // Concrete inspection apron with recessed bed, drainage and twin safety lines.
-            m.Box(0,-.58f,-64,26,.55f,196,graphite);
-            for(int i=-26;i<=5;i++){
+            m.Box(0,-.58f,live?-140:-64,26,.55f,live?368:196,graphite);
+            if(live){
+                m.Box(0,-1.34f,57,96,1.1f,46,Paint(0x797E63,Stone));
+                for(int sign=-1;sign<=1;sign+=2){
+                    m.Box(sign*5,-.32f,57,6,.45f,46,stone);
+                    m.Box(sign*3,-.08f,57,.1f,.04f,46,gold);
+                    for(int i=0;i<9;i++){
+                        float z=37+i*5;
+                        m.Box(sign*7,.45f,z,.09f,1.3f,.09f,iron);
+                        m.Box(sign*7,1.06f,z,.09f,.09f,5.02f,gold);
+                        m.Box(sign*7,.56f,z,.06f,.06f,5.02f,iron);
+                    }
+                }
+            }
+            for(int i=live?-53:-26;i<=5;i++){
                 float z=i*6;
                 for(int j=-2;j<2;j++){
                     float x=j>=0?4.7f+j*6:-4.7f+(j+1)*6;
@@ -35,10 +59,10 @@ namespace RailSim {
                 }
             }
             // Tall glazed bays with lintels, painted dado and riveted uprights.
-            for(int i=-19;i<=4;i++){
+            for(int i=live?-39:-19;i<=4;i++){
                 float z=i*8;
                 float end=z-4;
-                var origin=path.At(0);
+                var origin=datum;
                 for(int wall=0;wall<2;wall++){
                     if(wall==1)m.Frame(new TrackPose(origin.Position+origin.Rotation*new Vector3(0,0,2*z),
                         origin.Rotation*Quaternion.Euler(0,180,0)));
@@ -88,7 +112,7 @@ namespace RailSim {
                 m.Box(-10.2f,2.66f,z,.12f,.1f,8,ivory);
 
             }
-            var signRotation=path.At(0).Rotation*Quaternion.Euler(0,-90,0);
+            var signRotation=datum.Rotation*Quaternion.Euler(0,-90,0);
             for(int i=0;i<3;i++){
                 float z=8-i*24;
                 m.Box(-10.74f,6.37f,z,.18f,1.42f,7.2f,graphite);
@@ -113,10 +137,24 @@ namespace RailSim {
                 Bar(-5.8f,5.42f,z,-5.54f,5.59f,z,.09f,dark);
             }
             // End doors and a high band of clerestory lights.
-            foreach(float end in new[]{-155f,34f}){
+            foreach(float end in new[]{live?-315f:-155f,34f}){
                 float facing=end<0?1:-1;
-                m.Box(0,5,end,26,12,.45f,brick);
+                bool gate=live&&end>0;
+                if(gate){
+                    for(int side=-1;side<=1;side+=2){
+                        m.Box(side*8.15f,5,end,9.7f,12,.45f,brick);
+                        m.Box(side*3.35f,3.8f,end,.24f,7.8f,.8f,graphite);
+                        for(int i=0;i<12;i++)
+                            m.Box(side*3.34f,.27f+i*.52f,end-.43f,.27f,.5f,.08f,i%2==0?gold:dark);
+                    }
+                    m.Box(0,9.55f,end,6.65f,2.9f,.45f,brick);
+                    m.Box(0,8.06f,end,7.2f,.21f,.9f,graphite);
+                    m.Box(0,7.95f,end-.47f,5,.1f,.1f,glow);
+                    m.Box(3.92f,3.7f,end-1.42f,1.05f,2.1f,.24f,dark);
+                    FitBoard39(Label(root,datum,0,9.3f,end-.27f,"07    /    СОСНОВАЯ",.17f,Color.white),6,.95f);
+                }else m.Box(0,5,end,26,12,.45f,brick);
                 for(int i=-1;i<=1;i++){
+                    if(gate&&i==0)continue;
                     float x=i*7;
                     m.Box(x,3.54f,end+facing*.31f,6.5f,7.5f,.34f,graphite);
                     for(int j=0;j<18;j++)m.Box(x,j*.4f,end+facing*.53f,6.15f,.37f,.14f,j==9||j==10?glow:blue);
@@ -125,6 +163,63 @@ namespace RailSim {
             }
             var part=m.Flush(root,"Цех • крановые пути и остекление",corridor,false);
             return part.GetComponent<MeshFilter>().sharedMesh;
+        }
+    }
+}
+
+namespace RailSim {
+    public sealed partial class RailWorld {
+        internal ShedExit OpenShed(Transform parent,RailRoute path)=>new ShedExit(this,parent,path);
+        internal sealed class ShedExit {
+            readonly Transform root,left,right;
+            readonly GameObject red,green;
+            readonly System.Collections.Generic.List<Mesh> parts=new System.Collections.Generic.List<Mesh>();
+            internal ShedExit(RailWorld world,Transform parent,RailRoute path){
+                root=new GameObject("Сосновая • выпуск на линию").transform;
+                root.SetParent(parent,false);
+                parts.Add(world.BuildGallery(root,path,true));
+                var datum=path.At(FleetDrive35.ShedCentre);
+                var m=new SceneryMesh(parts,1200);
+                m.Frame(datum);
+                Transform Door(int sign){
+                    float x=sign*1.63f;
+                    m.Box(x,2.96f,33.12f,3.26f,5.86f,.18f,Paint(0x254751));
+                    for(int j=0;j<15;j++){
+                        bool window=j==8||j==9;
+                        m.Box(x,.24f+j*.389f,33,3.07f,.365f,.09f,window?Paint(0x9CC8CF,Window):Paint(0x317B78));
+                    }
+                    m.Box(sign*.09f,2.96f,32.91f,.13f,5.84f,.12f,Paint(0xFFB63D));
+                    m.Box(x,1.7f,32.91f,3.06f,.13f,.095f,Paint(0xF5D79C));
+                    for(int j=0;j<4;j++){
+                        float u=sign*(.62f+j*.53f);
+                        for(int k=-1;k<=1;k+=2)
+                            m.Beam(m.Point(u,2.5f,32.85f),m.Point(u-sign*.3f,2.5f+k*.33f,32.85f),.085f,.085f,Paint(0xFAD28B));
+                    }
+                    return m.Flush(root,"Створка",world.corridor,false).transform;
+                }
+                left=Door(-1);right=Door(1);
+                GameObject Signal(float y,int colour){
+                    m.Box(3.92f,y,32.38f,.62f,.62f,.2f,Paint(colour,Fixture));
+                    return m.Flush(root,"Выходной огонь",world.corridor,false).gameObject;
+                }
+                red=Signal(4.12f,0xFF3019);green=Signal(3.28f,0x43FF90);
+                axis=datum.Rotation*Vector3.right;
+            }
+            readonly Vector3 axis;
+            internal void Show(FleetDrive35 run){
+                bool visible=run.Tail<50;
+                if(root.gameObject.activeSelf!=visible)root.gameObject.SetActive(visible);
+                if(!visible)return;
+                float t=Mathf.Clamp01((run.Elapsed-1)/5);
+                var travel=axis*(3.52f*Mathf.SmoothStep(0,1,t));
+                left.localPosition=-travel;right.localPosition=travel;
+                if(red.activeSelf!=run.GateLocked)red.SetActive(run.GateLocked);
+                if(green.activeSelf==run.GateLocked)green.SetActive(!run.GateLocked);
+            }
+            internal void Dispose(){
+                foreach(var mesh in parts)if(mesh)Object.Destroy(mesh);
+                if(root)Object.Destroy(root.gameObject);
+            }
         }
     }
 }

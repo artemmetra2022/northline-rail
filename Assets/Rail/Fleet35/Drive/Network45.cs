@@ -13,7 +13,15 @@ namespace RailSim
         internal float LineEnd=>Network?networkStops[networkStops.Length-1]:CapePlan.End;
         internal float WireEnd=>Network?LineEnd+150:PantographGeometry35.CoastWireEnd;
         internal string Terminus45=>Names[Return39?0:Names.Length-1];
-        internal float Progress45=>(Return39?LineEnd-Position:Position-Stops[0])/(LineEnd-Stops[0]);
+        internal const int ShedCentre=-430;
+        internal bool FromShed {get;private set;}
+        internal bool GateLocked=>FromShed&&Elapsed<6;
+        internal void StartInShed(){
+            if(!Network||Return39||Origin45!=0||ticks!=0)return;
+            FromShed=true;position=ShedCentre;phase=FleetPhase35.Running;
+            power=0;brake=1;
+        }
+        internal float Progress45=>FromShed&&Position<0?0:(Return39?LineEnd-Position:Position-Stops[0])/(LineEnd-Stops[0]);
         internal float Mark45(int i)=>(Stops[i]-Stops[0])/(LineEnd-Stops[0]);
         internal static float Distance45(int origin,bool branch)=>
             (branch?Junction45.Kamenka:Junction45.Grove)-passengerStops[origin];

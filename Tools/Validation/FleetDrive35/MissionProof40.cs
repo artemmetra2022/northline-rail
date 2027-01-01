@@ -280,6 +280,25 @@ static class MissionProof40
             Check(PantographGeometry35.ContactAt(JourneyId.Meet707,d,1,7750,true).InContact,"tunnel collector");
         }
         Check(2*Junction45.East(6150)>140&&2*Junction45.East(6650)>580,"diverging routes");
+        foreach(string stock in new[]{"EDDDDDD","SDDDDDD","VAUBUPNFUTCGUBP","LAUBUPNFUTCGUBP","KAUBUPNFUTCGUBP","M",Ed301.Short,Ed301.Local}){
+            var outbound=FleetDrive35.NetworkRun(new Consist41(stock),0,false,false,true);
+            Check(outbound.Position==0&&!outbound.FromShed,"platform start");
+            outbound.StartInShed();
+            Check(outbound.GateLocked&&outbound.Tail> -745&&outbound.Front< -398,"shed clearance "+stock);
+            for(int frame=0;frame<300;frame++){
+                outbound.Step(true,true);
+                Check(outbound.Stopped&&outbound.Position==FleetDrive35.ShedCentre,"gate interlock");
+            }
+            Check(!outbound.GateLocked,"gate open");
+            for(int frame=0;frame<16000&&!outbound.Finished&&outbound.Position<5;frame++){
+                bool shoe=PantographGeometry35.ContactAt(JourneyId.Meet707,outbound.Position,1,outbound.WireEnd).InContact;
+                Check(shoe,"shed wire");
+                outbound.Step(shoe,shoe);
+                if(outbound.PassengerService&&!outbound.DoorsLocked)break;
+            }
+            Check(outbound.PassengerService?!outbound.DoorsLocked&&Math.Abs(outbound.Position)<=3:outbound.Position>=5,
+                "Sosnovaya dispatch "+stock+" "+outbound.Position+" "+outbound.Notice);
+        }
         Console.WriteLine("Track separation at 6.65 km: "+(2*Junction45.East(6650))+" m");
         int count=0;
         foreach(string code in new[]{"EDDDDDD","VCTCTCTCTCTCT","M","LCTCTCTCTCTCT","KCTCTCTCTCTCT"})
@@ -288,6 +307,7 @@ static class MissionProof40
         foreach(bool back in new[]{false,true})
         foreach(bool snow in new[]{false,true}){
             var r=FleetDrive35.NetworkRun(new Consist41(code),origin,spur,back,true);
+            if(origin!=0||back){r.StartInShed();Check(!r.FromShed,"non-depot origin");}
             r.Climate=snow?Weather(Season.Winter,WeatherKind.Snow):Weather(Season.Summer,WeatherKind.Clear);
             Check(r.Observer39&&r.OneOff&&r.Progress45==0,"network launch");
             Check(r.Yard45==(!spur&&code[0]!='E'),"station track");

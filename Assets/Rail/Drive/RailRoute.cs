@@ -51,6 +51,10 @@ namespace RailSim
 
         public TrackPose At(float metres)
         {
+            if(metres< -Origin){
+                var start=poses[0];
+                return new TrackPose(start.Position+start.Rotation*Vector3.forward*(metres+Origin),start.Rotation);
+            }
             float sample = Mathf.Clamp(metres + Origin, 0, poses.Length - 1);
             int i = Mathf.Min((int)sample, poses.Length - 2);
             TrackPose a = poses[i], b = poses[i + 1];

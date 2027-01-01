@@ -71,7 +71,7 @@ namespace RailSim
         public float PantographBTravel=>pantoB/(float)PantographTicks;
         public bool ContactA=>contactA&&raiseA&&pantoA==PantographTicks;
         public bool ContactB=>Freight&&contactB&&raiseB&&pantoB==PantographTicks;
-        public bool TractionAvailable=>(!(Ed||Chs||Ermak)||EdBreaker)&&!Cold62&&!Hold40&&!Finished&&phase==FleetPhase35.Running&&DoorsLocked&&direction!=0&&!emergency&&(Diesel?EngineRunning:ContactA||ContactB);
+        public bool TractionAvailable=>(!(Ed||Chs||Ermak)||EdBreaker)&&!GateLocked&&!Cold62&&!Hold40&&!Finished&&phase==FleetPhase35.Running&&DoorsLocked&&direction!=0&&!emergency&&(Diesel?EngineRunning:ContactA||ContactB);
         public float EffectiveTraction=>TractionAvailable&&brake<.08f&&cylinder<.14f&&aux38<.08f&&auxCylinder38<.14f?power:0;
         float aux38,auxCylinder38; bool rearDuty38;
         public float Aux38=>aux38;public float AuxCylinder38=>auxCylinder38;
@@ -180,7 +180,7 @@ namespace RailSim
         public float Target=>JobTarget;
         public float DistanceToTarget=>Target-Position;
         public string TargetName=>JobLocation;
-        public float MaxKmh=>Rescue?(Coupled?Math.Min(40,CapePlan.Limit(Position)):5):Math.Min(CapePlan.Limit(Position),DutyLimit);
+        public float MaxKmh=>FromShed&&Position<0?(Position< -340?15:25):Rescue?(Coupled?Math.Min(40,CapePlan.Limit(Position)):5):Math.Min(CapePlan.Limit(Position),DutyLimit);
         // Conservative GAME driver hint only. Looks ahead to board restrictions
         // and the required stop; it never applies brakes or controls the vehicle.
         static readonly float[] advisoryMarks={360,1180,1610,2220,2650,3160,4540,5030};
@@ -223,6 +223,7 @@ namespace RailSim
         public string Notice
         {
             get {
+                if(GateLocked)return Elapsed<1?"Цех 07  •  Подготовка выезда":"Открываются ворота  •  Дождитесь зелёного";
                 if(Diesel&&aux38>.01f&&!Finished&&!emergency)return "Тормоз локомотива • "+Math.Round(100*aux38)+"%";
                 if(Diesel&&!EngineRunning&&!Finished)return "Запустите дизель • тяга на нуле";
                 if(Rescue)
@@ -237,6 +238,8 @@ namespace RailSim
                     if(!Coupled)return "Сдайте назад к трамваю • до 5 км/ч";
                     return TowGap<0?"Вернитесь к метке":"Остановитесь у метки • допуск 3 м";
                 }
+                if(FromShed&&!Finished&&!emergency&&!Cold62&&Position< -340&&(Diesel||ContactA||ContactB))
+                    return Kmh>16?"Снизьте скорость  •  15 км/ч":"Выезд разрешён  •  До 15 км/ч";
                 if(Duty!=Duty40.Regular){var hint=JobNotice();if(hint!=null)return hint;}
                 if(Failed)return "Граница маршрута пройдена. Рейс завершён.";
                 if(Complete&&Network)return "Рейс завершён • "+Terminus45;
@@ -266,7 +269,7 @@ namespace RailSim
         }
         static float Unit(float x)=>float.IsNaN(x)||float.IsInfinity(x)?0:Math.Max(0,Math.Min(1,x));
         static float Approach(float from,float target,float step)=>from<target?Math.Min(target,from+step):Math.Max(target,from-step);
-        public void SetPower(float value){if((!Observer39||driver39)&&!Finished)power=Serving||emergency?0:Unit(value);}
+        public void SetPower(float value){if((!Observer39||driver39)&&!Finished)power=GateLocked||Serving||emergency?0:Unit(value);}
         public void SetBrake(float value){if((!Observer39||driver39)&&!Finished){edValve=-1;brake=Unit(value);}}
         public void SetReverser(int next)
         {if((!Observer39||driver39)&&!Finished&&Stopped&&power==0&&next>=-1&&next<=1)direction=next;}
@@ -335,7 +338,7 @@ namespace RailSim
         {
             if(Finished)return;
             if(Ed)hasContactA=CheckEdContact();
-            StepCorridorTraffic();Pilot39();RoadInputs38(out bool roadRequest,out bool roadOccupied);CrossingState38.Step(roadRequest,roadOccupied);
+            StepCorridorTraffic();if(!GateLocked)Pilot39();RoadInputs38(out bool roadRequest,out bool roadOccupied);CrossingState38.Step(roadRequest,roadOccupied);
             if(ticks<int.MaxValue)ticks++;
             pantoA=Math.Max(0,Math.Min(PantographTicks,pantoA+(raiseA?1:-1)));
             pantoB=Freight?Math.Max(0,Math.Min(PantographTicks,pantoB+(raiseB?1:-1))):0;
@@ -349,6 +352,7 @@ namespace RailSim
             if(Freight)auxCylinder38=Approach(auxCylinder38,aux38,StepSeconds*1.6f);
             if(OpposingActive)OpposingStep();
             if(Duty==Duty40.Late&&Serving&&StepJob())return;
+            if(GateLocked){power=0;brake=1;edValve=-1;return;}
             if(Serving){Service();return;}
             if(Hold40){speed=power=acceleration=0;edValve=-1;brake=1;StepJob();return;}
             double mass=MassKg,velocity=speed;
@@ -398,10 +402,10 @@ namespace RailSim
             if(FreeTem){FreeStep();return;}
             if(Duty!=Duty40.Regular&&StepJob())return;
             if((position-Target)*CabSign39>StopTolerance&&!overshot){overshot=true;if(overruns<int.MaxValue)overruns++;}
-            if(position<-46||position>LineEnd+26)
+            if(position<(FromShed?ShedCentre-8:-46)||position>LineEnd+26)
             {failed=true;phase=FleetPhase35.Complete;speed=0;power=0;edValve=-1;brake=1;contactA=contactB=false;return;}
             if(Stopped&&Math.Abs(position-Target)<=StopTolerance)
-            {phase=stop==Stops.Length-1?FleetPhase35.Final:FleetPhase35.Stop;power=0;edValve=-1;brake=1;dwell=0;cargoAction=false;if(Return39&&Freight||Built&&!PassengerService)Depart();}
+            {phase=FromShed&&stop==0?FleetPhase35.Start:stop==Stops.Length-1?FleetPhase35.Final:FleetPhase35.Stop;power=0;edValve=-1;brake=1;dwell=0;cargoAction=false;if(Return39&&Freight||Built&&!PassengerService)Depart();}
         }
 
         // Snapshot payload has a fixed schema. FleetSave35 independently authenticates
