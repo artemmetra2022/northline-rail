@@ -130,7 +130,7 @@ namespace RailSim
             var report=Label(p,game.Results57(false),32,243,496,278,17,Frost);
             report.horizontalOverflow=HorizontalWrapMode.Wrap;
             report.lineSpacing=1.12f;
-            Label(p,"Плюс FPS — прирост при снижении нагрузки.\nПрочерк — устройство не вернуло время.",12,536,536,62,17,Muted,false,Center);
+            Label(p,"В сравнении STP плюс означает прирост со STP.\nПрочерк — устройство не вернуло время.",12,536,536,62,17,Muted,false,Center);
             Key(p,"Назад",22,611,166,60,()=>TryCloseGraphics(),Slate,Frost,20);
             if(game.HasTest57){
                 var copied=Label(p,"",200,580,338,28,15,Sea,false,Center);

@@ -451,7 +451,7 @@ namespace RailSim
                 b.AppendLine(configStp).AppendLine($"STP   {temporal:0.0} FPS");
                 b.AppendLine($"Разница   {temporal-baseline:+0.0;-0.0;0} FPS   ({100*(temporal/baseline-1):+0.0;-0.0;0}%)");
                 if(Mathf.Abs(end57-start57)>2)b.AppendLine("Поезд двигался. Повторите на стоянке.");
-                if(full)for(int j=0;j<4;j++)b.AppendLine($"Этап {j+1}   "+passes57[j]);
+                if(full)for(int j=0;j<4;j++)b.AppendLine($"Этап {j+1}  {(j==0||j==3?"Auto":"STP")}   "+passes57[j]);
                 return b.ToString();
             }
             if(total57.frames==0)return b.Append("Ожидание замеров").ToString();
