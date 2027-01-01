@@ -82,6 +82,46 @@ namespace RailSim {
             if(run.Ermak)m.SetFloat("_Ermak62",1);
             return m;
         }
+        MeshRenderer repeater;
+        int displayed=-1;
+        // The two banks face the driver and assistant. Use a single draw for the active pair.
+        void BuildRepeater(){
+            var node=Child(sections[0].cab,"АЛСН • повторитель");
+            var mesh=new Mesh{name="АЛСН • линзы"};meshes.Add(mesh);
+            var vertices=new Vector3[34];var triangles=new int[96];
+            for(int bank=0;bank<2;bank++){
+                int side=bank*2-1,k=bank*17;
+                var centre=new Vector3(side*(run.Chs?.013f:.012f),0,0);
+                var rotation=Quaternion.Euler(0,-side*(run.Chs?34f:39f),0);
+                vertices[k]=centre;
+                for(int j=0;j<16;j++){
+                    float a=j*Mathf.PI/8;
+                    vertices[k+1+j]=centre+rotation*new Vector3(Mathf.Cos(a),Mathf.Sin(a),0)*(run.Chs?.012f:.015f);
+                    int n=bank*48+j*3;
+                    triangles[n]=k;triangles[n+1]=k+1+(j+1)%16;triangles[n+2]=k+1+j;
+                }
+            }
+            mesh.vertices=vertices;mesh.triangles=triangles;mesh.RecalculateNormals();mesh.UploadMeshData(true);
+            node.gameObject.AddComponent<MeshFilter>().sharedMesh=mesh;
+            repeater=node.gameObject.AddComponent<MeshRenderer>();
+            repeater.shadowCastingMode=ShadowCastingMode.Off;
+            var glow=Paint(-8900,Color.white);glow.SetFloat("_Cab",1);glow.SetFloat("_Lamp",2.4f);
+            glow.renderQueue=1981;repeater.sharedMaterial=glow;
+        }
+        internal void Repeat(bool rear,Aspect aspect){
+            if(run.Ermak)return;
+            if(!repeater)BuildRepeater();
+            int key=(rear?16:0)+(int)aspect;
+            if(displayed==key)return;
+            displayed=key;
+            var node=repeater.transform;node.SetParent(sections[rear?1:0].cab,false);
+            bool green=aspect==Aspect.Clear,yellow=aspect==Aspect.Caution,redLight=aspect==Aspect.Stop;
+            node.localRotation=Quaternion.Euler(run.Chs?-22:-17,0,0);
+            node.localPosition=run.Chs
+                ?new Vector3(.008f,green?3.715f:yellow?3.684f:redLight?3.620f:3.589f,green?8.975f:yellow?8.9875f:redLight?9.0135f:9.026f)
+                :new Vector3(.0021f,green?3.8025f:yellow?3.7566f:redLight?3.6704f:3.6292f,green?7.072f:yellow?7.086f:redLight?7.1125f:7.125f);
+            repeater.sharedMaterial.SetColor("_Tint",green?new Color(.015f,1,.08f):yellow?new Color(1,.55f,.01f):redLight?new Color(1,.012f,.004f):Color.white);
+        }
         void Read(){
             using(var src=new MemoryStream(Resources.Load<TextAsset>(StockPath62+"stock").bytes))
             using(var z=new GZipStream(src,CompressionMode.Decompress))
@@ -107,6 +147,21 @@ namespace RailSim {
                         int n=b.ReadInt32();
                         var indices=new int[n];
                         for(int k=0;k<n;k++)indices[k]=b.ReadUInt16();
+                        if(!run.Ermak&&id==68&&texture==34){
+                            // Only the ten faces sharing the raised star's tip; the body uses the same atlas.
+                            var apex=new Vector3(.01672f,2.54241f,7.74009f)-p.position;
+                            bool Tip(int index){
+                                int o=index*32;
+                                var point=new Vector3(BitConverter.ToSingle(bytes,o),BitConverter.ToSingle(bytes,o+4),BitConverter.ToSingle(bytes,o+8));
+                                return (point-apex).sqrMagnitude<.000001f;
+                            }
+                            var shell=new List<int>(n);
+                            for(int k=0;k<n;k+=3){
+                                if(Tip(indices[k])||Tip(indices[k+1])||Tip(indices[k+2]))continue;
+                                shell.Add(indices[k]);shell.Add(indices[k+1]);shell.Add(indices[k+2]);
+                            }
+                            if(shell.Count==n-30)indices=shell.ToArray();
+                        }
                         mesh.SetTriangles(indices,j,false);
                     }
                     mesh.RecalculateBounds();

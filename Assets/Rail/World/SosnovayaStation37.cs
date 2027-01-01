@@ -13,6 +13,11 @@ namespace RailSim
         internal bool TramOnDuty;
         ChizhikController tram018;
 
+        // In the station prefab the interior submeshes follow the complete shell and roof.
+        // Leave the recovery tram and its shared meshes untouched.
+        readonly System.Collections.Generic.List<(MeshRenderer renderer,Material[] full,Material[] shell)> tramSections=
+            new System.Collections.Generic.List<(MeshRenderer,Material[],Material[])>(3);
+        bool tramInterior=true;
         void PlaceChizhik()
         {
             // Track II: the shunter reaches 41.44 m, the buffer stop is at 94 m.
@@ -28,13 +33,34 @@ namespace RailSim
             tram.name = "Чижик №018 · маршрут 59";
             tram018 = tram.GetComponent<ChizhikController>();
             tram018.SetLights(true,true,false);
+            foreach(var renderer in tram.GetComponentsInChildren<MeshRenderer>(true)){
+                var filter=renderer.GetComponent<MeshFilter>();
+                if(!filter||!filter.sharedMesh)continue;
+                var mesh=filter.sharedMesh;
+                int count=mesh.name=="Section_C"&&mesh.subMeshCount==31?19:
+                    (mesh.name=="Section_A"||mesh.name=="Section_B")&&mesh.subMeshCount==42?29:0;
+                if(count==0)continue;
+                var full=renderer.sharedMaterials;
+                if(full.Length!=mesh.subMeshCount)continue;
+                var shell=new Material[count];Array.Copy(full,shell,count);
+                tramSections.Add((renderer,full,shell));
+            }
         }
 
         void UpdateChizhik(Vector3 eye,float metres)
         {
             if (!tram018) return;
             var tram = tram018.gameObject;
-            bool visible = !TramOnDuty && (eye-tram.transform.position).sqrMagnitude < 180f*180f;
+            float distance2=(eye-tram.transform.position).sqrMagnitude;
+            float limit=tram.activeSelf?180f:165f;
+            bool visible=!TramOnDuty&&distance2<limit*limit;
+            float near=tramInterior?72f:60f;
+            bool interior=visible&&distance2<near*near;
+            if(interior!=tramInterior){
+                tramInterior=interior;
+                foreach(var part in tramSections)part.renderer.sharedMaterials=interior?part.full:part.shell;
+                tram018.SetLights(true,interior,false);
+            }
             if (tram.activeSelf != visible) tram.SetActive(visible);
             if (!visible) return;
             // A short greeting as the locomotive passes the tram.

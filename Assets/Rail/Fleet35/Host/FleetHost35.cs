@@ -39,7 +39,7 @@ namespace RailSim
         FleetSave35 disk;FleetPanel35 ui;RailWorld world;RollingStock old;DriverCab desk;RailRoute rail;Camera eye;RailAudio sound;
         FleetSpacing35 spacing;
         Vl85Rig35 stationMotor37;bool stationFault37;Func<float,TrackPose> stationPath37;
-        internal bool StationNear37=>Run!=null&&world.HasStation37&&Mathf.Abs(Run.Position)<260;
+        internal bool StationNear37=>Run!=null&&world.HasStation37&&Mathf.Abs(Run.Position)<260&&Run.Position<=Crossing38.Site+5f;
         internal bool StationShuntReady37=>StationNear37&&!stationFault37&&Vl85Rig35.Available&&Run.ShuntAvailable37;
         internal void RequestStationShunt37(){
             if(Page!=FleetPage35.Driving||!StationShuntReady37)return;
@@ -48,7 +48,12 @@ namespace RailSim
         internal void ShowStation37(){if(Page==FleetPage35.Driving&&StationNear37){ResetPassengerLookR4();if(IsFreight){Focus38=false;ui.CancelCaptures();}View=View==FleetView35.Station?FleetView35.Train:FleetView35.Station;yaw=pitch=0;ui.Refresh();}}
         void StationPresentation37(float s,Vector3 eyePos,bool ultra,float frame){
             if(!world.HasStation37)return;var r=Run;
-            if(Mathf.Abs(s)>460f){if(stationMotor37!=null&&stationMotor37.Root.gameObject.activeSelf)stationMotor37.Root.gameObject.SetActive(false);return;}
+            if(s>Crossing38.Site+5f||s< -460f){
+                if(stationMotor37!=null){
+                    stationMotor37.Dispose();stationMotor37=null;stationPath37=null;
+                }
+                return;
+            }
             if(stationMotor37==null&&!stationFault37&&Vl85Rig35.Available)try{
                 stationPath37=world.StationTrack37;stationMotor37=new Vl85Rig35(scene);stationMotor37.SetWireLimits(-300,100);
             }catch(Exception e)when(e is InvalidDataException||e is ArgumentException||e is IOException||e is InvalidOperationException){stationFault37=true;Debug.LogWarning("Станционный ВЛ85: "+e.Message);}
@@ -381,6 +386,11 @@ namespace RailSim
                 else if(r.Twin58)ten58.Present(DrivePath,s,pos,cabin&&!Walk.Active&&!Rider.Active,Rear38,!Owner.Conditions.HeadOff,Owner.Conditions.CabOn,
                     Owner.WipersActive,Page==FleetPage35.Driving?Mathf.Min(.1f,Time.unscaledDeltaTime):0,Owner.CabPrecip39,Owner.CabSnow39,a,b);
                 else {head.EastSiding=r.OnSiding;head.Present(DrivePath,s,s,pos,ultra,a,b);head.Headlights(!Owner.Conditions.HeadOff,r.RearDuty38);head.ShowCab38(cabin,View==FleetView35.RearCab,ultra,r,Owner.Conditions.CabOn,!Owner.Conditions.HeadOff,Owner.WipersActive,cabin?NextSignalR4(out _):default(Aspect),Page==FleetPage35.Driving?Mathf.Min(.25f,Time.unscaledDeltaTime):0,Owner.CabPrecip39,Owner.CabSnow39,Safety);}
+                if(r.Twin58&&!r.Ermak&&cabin&&!Walk.Active&&!Rider.Active){
+                    var indication=r.FromShed&&r.Front<FleetDrive35.ShedCentre+27
+                        ?(r.GateLocked?Aspect.Stop:Aspect.Clear):NextSignalR4(out _);
+                    ten58.Repeat(Rear38,indication);
+                }
                 if(r.Chs)ten58.RollChs(Owner.Sound&&Page==FleetPage35.Driving,cabin);
                 if(r.Rescue)PlaceRecovery(s);
                 if(!r.Built)PresentFreight40(s,pos,ultra,a,b);
