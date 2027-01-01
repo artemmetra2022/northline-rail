@@ -272,7 +272,7 @@ namespace RailSim
         public void SetPower(float value){if((!Observer39||driver39)&&!Finished)power=GateLocked||Serving||emergency?0:Unit(value);}
         public void SetBrake(float value){if((!Observer39||driver39)&&!Finished){edValve=-1;brake=Unit(value);}}
         public void SetReverser(int next)
-        {if((!Observer39||driver39)&&!Finished&&Stopped&&power==0&&next>=-1&&next<=1)direction=next;}
+        {if((!Observer39||driver39)&&!Finished&&Stopped&&power==0&&next>=-1&&next<=1&&(!LeavingShed72||next>=0))direction=next;}
         public void ToggleEmergency()
         {
             if(Finished)return;
@@ -402,7 +402,9 @@ namespace RailSim
             if(FreeTem){FreeStep();return;}
             if(Duty!=Duty40.Regular&&StepJob())return;
             if((position-Target)*CabSign39>StopTolerance&&!overshot){overshot=true;if(overruns<int.MaxValue)overruns++;}
-            if(position<(FromShed?ShedCentre-8:-46)||position>LineEnd+26)
+            bool terminal72=ExtendedLine&&Front>=ForestSignals72.Mast(ExtensionStops==2,false)-1;
+            if(terminal72)position=ForestSignals72.Mast(ExtensionStops==2,false)-1-LeadLength*.5;
+            if(terminal72||position<(FromShed?ShedCentre-8:-46)||position>LineEnd+26)
             {failed=true;phase=FleetPhase35.Complete;speed=0;power=0;edValve=-1;brake=1;contactA=contactB=false;return;}
             if(Stopped&&Math.Abs(position-Target)<=StopTolerance)
             {phase=FromShed&&stop==0?FleetPhase35.Start:stop==Stops.Length-1?FleetPhase35.Final:FleetPhase35.Stop;power=0;edValve=-1;brake=1;dwell=0;cargoAction=false;

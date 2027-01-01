@@ -34,6 +34,7 @@ namespace RailSim
             if(plan.Ed){
                 spacing=new FleetSpacing35(plan);ConsistLength=plan.Length;
                 unit301=new EdRig301(scene,Run);
+                boarding=new FleetBoarding35(scene,rail,null,Owner.FleetSkins35(),spacing,null,unit301,plan);
                 return;
             }
             hauledVL=new Vl85Rig35[plan.Count];hauledEP=new RollingStock[plan.Count];

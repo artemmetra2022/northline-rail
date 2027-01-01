@@ -17,10 +17,14 @@ namespace RailSim
         internal string Terminus45=>Names[Return39?0:Names.Length-1];
         internal const int ShedCentre=-730;
         internal bool FromShed {get;private set;}
+        internal bool LeavingShed72=>FromShed&&Position<ShedCentre+42;
         internal bool GateLocked=>FromShed&&Elapsed<6;
         internal void StartInShed(){
             if(!Network||Return39||Origin45!=0||ticks!=0)return;
+            // Car 0 is the powered end, irrespective of the last gallery/cab,
+            // multiple-unit symmetry, or a locomotive hauled at the other end.
             FromShed=true;position=ShedCentre;phase=FleetPhase35.Running;
+            EdRearCab=false;rearDuty38=false;direction=1;
             power=0;brake=1;
         }
         internal float Progress45=>FromShed&&Position<0?0:(Return39?LineEnd-Position:Position-Stops[0])/(LineEnd-Stops[0]);

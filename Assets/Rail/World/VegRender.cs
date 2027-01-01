@@ -70,13 +70,19 @@ namespace RailSim
             catch(Exception e){Debug.LogWarning("Flora29 unavailable: "+e.Message);}
         }
         JourneyId cachedService;
-        bool cachedNetwork;
+        bool cachedNetwork,warm72=true;
+        internal void Restart72(){
+            // Gallery, walk camera and last platform may have different culling planes.
+            // Do not discard a complete stand if the route did not change.
+            view=null;readyLo=readyHi=-1;warm72=true;
+        }
         RailRoute ridge49;
         void Add(int chunk)
         {
             var src=VegPlan.Build(chunk,cachedNetwork);var dst=new List<PlantPose>(src.Count);var rays=VegPlan.SightRays(route,chunk);
             foreach(var p in src)
             {
+                if(p.D< -350f && (Mathf.Abs(p.X)<22f || p.D>Tunnel49.DepotIn-10 && p.D<Tunnel49.DepotOut+10 && Mathf.Abs(p.X)<55f))continue;
                 if(!VegPlan.Clear(p.D,p.X,p.Shrub,cachedService,network:cachedNetwork)||
                    !VegPlan.FootprintClear(p,cachedService))continue;
                 if(cachedNetwork&&p.D>=5550&&!VegPlan.OpenGround(p.D,p.X,VegPlan.Envelope(p,Vector3.zero).extents.x+1.75f))continue;
@@ -113,7 +119,7 @@ namespace RailSim
             Graphics.RenderMeshInstanced(rp,assets.Meshes[species,only?0:slot],0,batch);
             batch.Clear();DrawCalls++;
         }
-        internal void Update(RearWindow61 rear,float metres,Vector3 eye,JourneyId journey,bool ultra,int pressure=0,HashSet<int> networkChunks=null)
+        internal void Update(RearWindow61 rear,float metres,Vector3 eye,JourneyId journey,bool ultra,int pressure=0,HashSet<int> networkChunks=null,bool shed=false)
         {
             if(!Ready)return;
             bool network=networkChunks!=null;
@@ -121,19 +127,20 @@ namespace RailSim
                 cache.Clear();readyLo=readyHi=-1;cachedService=journey;cachedNetwork=network;
             }
             int end=VegPlan.End(journey,network);
-            int centre=VegPlan.Start+Mathf.FloorToInt((metres-VegPlan.Start)/VegPlan.Chunk)*VegPlan.Chunk;
             int range=ultra?1000:700;if(pressure>1)range-=200;range=ViewSettings39.Vegetation(range); // preserve the 100 m cache lattice
-            int lo=Mathf.Max(VegPlan.Start,centre-range),hi=Mathf.Min(end-VegPlan.Chunk,centre+range);
+            var w=new StandWindow72(metres,range,shed?-1050:VegPlan.Start,end,VegPlan.Chunk);
+            int centre=w.Centre,lo=w.Low,hi=w.High;
             while(lo<centre&&rear.Behind(lo+50)>=450)lo+=VegPlan.Chunk;
             while(hi>centre&&rear.Behind(hi+50)>=450)hi-=VegPlan.Chunk;
-            if(lo!=readyLo||hi!=readyHi){
+            if(warm72||lo!=readyLo||hi!=readyHi||!cache.ContainsKey(centre)){
                 readyLo=readyHi=-1;
                 // Warm-start current and immediately visible corridor after restore; two surrounding chunks per frame.
-                if(!cache.ContainsKey(centre))
+                if(warm72||!cache.ContainsKey(centre))
                 {
                     for(int d=Mathf.Max(lo,centre-300);d<=Mathf.Min(hi,centre+300);d+=VegPlan.Chunk)
                         if(!cache.ContainsKey(d))Add(d);
                 }
+                warm72=false;
                 int budget=2;
                 for(int r=0;r<=range&&budget>0;r+=VegPlan.Chunk)
                 {
@@ -143,7 +150,7 @@ namespace RailSim
                 }
                 stale.Clear();foreach(var k in cache.Keys)if(rear.Behind(k+50)>=450||k<lo-200||k>hi+200||k>=end)stale.Add(k);
                 foreach(int k in stale)cache.Remove(k);
-                if(budget>0){readyLo=lo;readyHi=hi;}
+                if(budget>0&&cache.ContainsKey(centre)){readyLo=lo;readyHi=hi;}
             }
             DrawCalls=0;Instances=0;
             if(!view||!view.isActiveAndEnabled)view=Camera.main;

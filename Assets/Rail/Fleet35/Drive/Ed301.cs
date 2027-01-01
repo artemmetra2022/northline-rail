@@ -12,6 +12,20 @@ namespace RailSim
         internal static float Radius(bool motor)=>motor?.525f:.4785f;
         internal static float Axle(bool motor)=>motor?1.30f:1.20f;
         internal static float Door(bool head,int end)=>head?(end<0?-9.197f:5.604f):9.226f*end;
+        // Coach() removes the rear head's 180° rotation. Keep the same chainage
+        // and the same +X platform in either driving direction.
+        internal static float Vestibule72(int entry,int count){
+            int car=entry/2,flip=car==count?-1:1;
+            return flip*Door(car==0||car==count,flip*((entry&1)==0?1:-1));
+        }
+        internal static float DoorOffset72(Consist41 plan,int entry)=>
+            (entry<2?0:plan.Offset(entry/2-1))-Vestibule72(entry,plan.Count);
+        internal static bool Crossing72(bool stopped,FleetDoor35 state,float travel,bool serving)=>
+            serving&&stopped&&state==FleetDoor35.Open&&travel>=.999f;
+        internal static bool OnDeck72(float z,float target)=>
+            target==Junction45.Olkhovo?Math.Abs(z-Junction45.OakCentre)<101f:
+            target==Junction45.Yelovaya?Math.Abs(z-Junction45.FirCentre)<156.5f:
+            z>=target-185&&z<=target+17;
         // +Z is away from the driver. Use the same angles for rendering and picking.
         internal static float PowerAngle(float power)=>-26+8*Notch(power);
         internal static float BrakeAngle(float brake)=>72-100*(int)(brake*6+.5f)/6f;
@@ -123,7 +137,7 @@ namespace RailSim
 
         internal bool SwitchEdCab()
         {
-            if (!Ed || !Stopped || Power != 0 || Observer39 || Emergency || !DoorsLocked || Finished)
+            if (!Ed || LeavingShed72 || !Stopped || Power != 0 || Observer39 || Emergency || !DoorsLocked || Finished)
                 return false;
             EdRearCab = !EdRearCab;
             SetReverser(EdRearCab ? -1 : 1);

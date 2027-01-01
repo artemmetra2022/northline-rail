@@ -65,6 +65,17 @@ namespace RailSim
                     for(int i=0;i<n;i++)uv[i]=new Vector2(br.ReadUInt16(),br.ReadUInt16())/65535f;
                     for(int i=0;i<m;i++)idx[i]=n<65536?br.ReadUInt16():br.ReadInt32();
                     var mesh=new Mesh{name="ТЭМ18ДМ • "+name,indexFormat=n<65536?IndexFormat.UInt16:IndexFormat.UInt32};
+                    if(name=="Glass"){
+                        bool Centre(int k){
+                            var p=v[idx[k]]+pivot;
+                            return Mathf.Abs(p.x)>1.46f&&p.z> -5.48f&&p.z< -4.85f;
+                        }
+                        var keep=new List<int>(m);
+                        for(int j=0;j<m;j+=3)if(!(Centre(j)&&Centre(j+1)&&Centre(j+2))){
+                            keep.Add(idx[j]);keep.Add(idx[j+1]);keep.Add(idx[j+2]);
+                        }
+                        idx=keep.ToArray();
+                    }
                     mesh.vertices=v;mesh.normals=normals;mesh.uv=uv;mesh.triangles=idx;mesh.UploadMeshData(true);
                     result.Add(name,new Part{mesh=mesh,pivot=pivot});
                 }
@@ -123,6 +134,8 @@ namespace RailSim
         internal TemRig42(Transform scene){
             Load();
             Body=new GameObject("ТЭМ18ДМ-1450").transform;Body.SetParent(scene,false);
+            SideVent72.Install(Body,1.461f,2.681f,3.473f,-5.464f,-4.856f,-.42f);
+            Extinguisher39.Put(Body,new Vector3(-.60f,1.68f,-5.82f),Quaternion.Euler(0,68,0),.64f);
             foreach(var pair in parts){
                 string id=pair.Key;var go=new GameObject(id);nodes.Add(id,go.transform);
                 go.transform.SetParent(Body,false);go.transform.localPosition=pair.Value.pivot;

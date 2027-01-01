@@ -13,7 +13,7 @@ namespace RailSim.Editor
         const string PrivateMarker35="Assets/Rail/Resources/PrivateFleet035Ready.txt";
         static readonly string[] Lod35={"","Mid","Far"};
         static readonly string[] FreightMaps35={"Tank35Color","Tank35Metal","Gondola35Color","Gondola35Metal","Gondola35Normal"};
-        const string Scan35="Assets/Rail/World/Resources/TrackScan35/";
+        const string Way71="Assets/Rail/World/Resources/Track71/";
         static readonly string[] TankRoles35={"Body","Front","Rear","Axle0","Axle1","Axle2","Axle3"};
         static readonly string[] DoubleRoles35={"Body","Interior","Front","Rear","Axle0","Axle1","Axle2","Axle3","DoorR","DoorL","UpperInterior"};
         static readonly string[] VlRoles35={"BodyA","BodyB","BogieA0","BogieA1","BogieA2","BogieB0","BogieB1","BogieB2","AxleA0_0","AxleA0_1","AxleA1_0","AxleA1_1","AxleA2_0","AxleA2_1","AxleB0_0","AxleB0_1","AxleB1_0","AxleB1_1","AxleB2_0","AxleB2_1","PantBaseA","PantBaseB","ShoeA","ShoeB","WhiteLampA","RedLampA","WhiteLampB","RedLampB"};
@@ -50,8 +50,34 @@ namespace RailSim.Editor
             if(all||ModelPresent35("Vl85Private35/VL85")||File.Exists(vlPath+"VL85Atlas.png")){
                 Stock35("Vl85Private35/VL85",VlRoles35,VlSlots35);Map35(vlPath+"VL85Atlas",4096,2048);
             }
-            if(all||Any35(Scan35+"TrackScanColour.png",Scan35+"TrackScanRelief.png")){
-                Map35(Scan35+"TrackScanColour",1024,1024);Map35(Scan35+"TrackScanRelief",1024,1024);
+            ValidateTrack71();
+        }
+        static void ValidateTrack71(){
+            // Catch a manual overlay that forgot to delete superseded assets.
+            if(Directory.Exists(World+"TrackScan35")
+               ||Directory.Exists(World+"Forest70")&&Directory.GetFiles(World+"Forest70","*.bytes").Length!=0
+               ||File.Exists("Assets/StreamingAssets/forest70.pak"))
+                throw new BuildFailedException("Mixed railway assets. Install Track71 in a fresh working copy.");
+            Need<Shader>(World+"Forest70/ForestSurface.shader");
+            // Both station decks, all three rail maps, both procedural atlases
+            // and every station texture belong in a normal offline player.
+            foreach(string name in new[]{"Quarry","Tooling","RailBed","RailSlope","RailFinish"})
+                Map35(Way71+name,1024,1024);
+            foreach(string site in new[]{"Oak","Fir"}){
+                var packet=Need<TextAsset>(Way71+site+".bytes");
+                var bytes=packet.bytes;
+                if(bytes.Length<64||bytes[0]!=31||bytes[1]!=139)
+                    throw new BuildFailedException("Invalid track packet: "+site);
+                using(var file=new MemoryStream(bytes,false))
+                using(var zip=new System.IO.Compression.GZipStream(file,System.IO.Compression.CompressionMode.Decompress))
+                using(var reader=new BinaryReader(zip)){
+                    if(reader.ReadUInt32()!=0x31374c4e || reader.ReadByte()!=(site=="Oak"?13:12))
+                        throw new BuildFailedException("Incorrect track resource version: "+site);
+                }
+                for(int i=0;i<(site=="Oak"?7:6);i++){
+                    bool signs=i==(site=="Oak"?2:1);
+                    Need<Texture2D>(Way71+site+i+(signs?".png":".jpg"));
+                }
             }
         }
         static void ValidateCab38(){

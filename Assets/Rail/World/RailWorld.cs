@@ -53,7 +53,7 @@ namespace RailSim
             if(probe57!=1)grass.Update(rear61,Focus39(metres),eye,selectedJourney,ultra,pressure,active45?loaded45:null);
             double next57=NorthLine.Clock57;
             NorthLine.grass57=next57-start57;
-            if(ReplacementForest&&probe57!=2)flora.Update(rear61,Focus39(metres),eye,selectedJourney,ultra,pressure,active45?loaded45:null);
+            if(ReplacementForest&&probe57!=2)flora.Update(rear61,Focus39(metres),eye,selectedJourney,ultra,pressure,active45?loaded45:null,shedTrees72);
             NorthLine.trees57=NorthLine.Clock57-next57;
         }
         // Keep only a rebuild recipe and the original transform for an evicted mesh.
@@ -124,6 +124,7 @@ namespace RailSim
             if(before!=rear61.Sign||free61!=outside)lastCamera39=float.NegativeInfinity;
             free61=outside;
         }
+        bool shedTrees72;
         int probe57;
         internal void Probe57(int effect){
             probe57=effect;grass?.Probe57(effect!=1);
@@ -144,7 +145,7 @@ namespace RailSim
             var gravel=Resources.Load<Texture2D>("Surfaces29/Ballast29");var floor=Resources.Load<Texture2D>("Surfaces29/Floor29");
             surfaceReady=gravel && floor;
             if(surfaceReady){corridor.SetTexture("_Ballast29",gravel);corridor.SetTexture("_Floor29",floor);corridor.SetVector("_SurfaceMaps29",new Vector4(1,.92f,145,1));}
-            TrackScan35.Bind(corridor);corridor.SetTexture("_Water39",Resources.Load<Texture2D>("Environment39/LakeWave39"));
+            TrackFinish71.Bind(corridor);corridor.SetTexture("_Water39",Resources.Load<Texture2D>("Environment39/LakeWave39"));
             grass=new GrassVerge(route,transform,corridor);
             flora=new VegRender(route,transform,corridor);shore=new CoastDressing(meshes,corridor);workers=TrackWorkers34.TryCreate(route,transform);
             lettering = new Material(Resources.Load<Shader>("StationType"));
@@ -334,6 +335,7 @@ namespace RailSim
         }
         public void SelectService(JourneyId service)
         {
+            flora?.Restart72();lastView=float.NegativeInfinity;
             rear61.Reset();lastCamera39=float.NegativeInfinity;CameraFocus39=float.NaN;StationMessage37("СОСНОВАЯ  /  ПУТЬ I",false);selectedJourney=service;bool changed=coast!=CapePlan.Coastal(service) || meeting!=(service==JourneyId.Meet707);coast=CapePlan.Coastal(service);meeting=service==JourneyId.Meet707;
             if(coast)EnsureExtension();if(meeting)EnsureLoop();if(loopRoot!=null)loopRoot.gameObject.SetActive(meeting);
             foreach(var o in defaultCover)if(o.activeSelf==meeting)o.SetActive(!meeting);foreach(var p in frogs)SelectFrog(p,meeting);
@@ -503,6 +505,7 @@ namespace RailSim
             return h;
         }
         internal void FleetSignals39(FleetDrive35 r,float front,float tail){
+            ForestLights72(r);
             var traffic=r.CorridorTraffic;
             if(meeting&&loopRoot!=null){
                 highPoints.Set(r.OnSiding?0:traffic!=null?1-CorridorTraffic56.SidingPoints(traffic,false):1);
@@ -551,7 +554,6 @@ namespace RailSim
             foreach (Mesh mesh in meshes)
                 Destroy(mesh);
             foreach(var mat in stock70)Destroy(mat);
-            foreach(var texture in maps70.Values)Destroy(texture);
             Destroy(corridor);
             Destroy(lettering);
             signalPalette?.Dispose();

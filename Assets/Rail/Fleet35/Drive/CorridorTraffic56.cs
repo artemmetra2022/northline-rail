@@ -76,7 +76,7 @@ namespace RailSim
             return following != int.MinValue && Occupied(traffic, next, following) ? Aspect.Caution : original;
         }
 
-        static bool Occupied(TrafficDispatch56 traffic, int a, int b)
+        internal static bool Occupied(TrafficDispatch56 traffic, int a, int b)
         {
             float from = Math.Min(a,b), to = Math.Max(a,b);
             for (int i = 0; i < low.Length; i++)

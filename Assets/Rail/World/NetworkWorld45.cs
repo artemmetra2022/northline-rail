@@ -29,7 +29,6 @@ namespace RailSim
             if(network45)network45.gameObject.SetActive(active);
             if(forest70)forest70.gameObject.SetActive(extension70>0);
             if(stoneBuffer70)stoneBuffer70.SetActive(extension70==0);
-            if(oakStop70)oakStop70.SetActive(extension70==1);
             Tunnel49.Shelter(active?spur45:null);
             AlignPoints45();lastView=float.NegativeInfinity;
         }
@@ -224,7 +223,7 @@ namespace RailSim
             int index=yard?1:0;
             var other=yard?west45:spur45;
             float sign=yard?-1:1,rail=.797f*sign;
-            var steel=Paint(0xB9BDB9,Steel);
+            var steel=Paint(0xC0C6C9,TrackFinish71.Crown);
             for(int d=toe;d<toe+200;d+=50)Portal45(m,d,other);
             for(int i=0;i<200;i++){
                 var a=grove45.At(toe+i);var b=grove45.At(toe+i+1);
@@ -234,19 +233,19 @@ namespace RailSim
                 void Bed(float x,float y,float next,float high){
                     var p=Local45(a,x,y);var q=Local45(b,x,high);
                     var r=Local45(b,next,high);var t=Local45(a,next,y);
-                    m.Face(p,q,r,t,Paint(0x716C5B,TrackScan35.Bed));
+                    m.Face(p,q,r,t,Paint(0x7F7871,TrackFinish71.Bed));
                 }
                 if(mid<5.4f){
                     float l=yard?-gap-1.74f:-1.74f,r=yard?1.74f:gap+1.74f;
                     Bed(l,-.24f,r,-.24f);
                     {
-                        m.Face(Local45(a,l-1,-.79f),Local45(b,l-1,-.79f),Local45(b,l,-.24f),Local45(a,l,-.24f),Paint(0x756D67,Gravel));
-                        m.Face(Local45(a,r,-.24f),Local45(b,r,-.24f),Local45(b,r+1,-.79f),Local45(a,r+1,-.79f),Paint(0x756D67,Gravel));
+                        m.Face(Local45(a,l-1,-.79f),Local45(b,l-1,-.79f),Local45(b,l,-.24f),Local45(a,l,-.24f),Paint(0x7F7871,TrackFinish71.Bed));
+                        m.Face(Local45(a,r,-.24f),Local45(b,r,-.24f),Local45(b,r+1,-.79f),Local45(a,r+1,-.79f),Paint(0x7F7871,TrackFinish71.Bed));
                     }
                 }else {
                     foreach(var line in new[]{grove45,other}){
                         var pa=line.At(toe+i);var pb=line.At(toe+i+1);
-                        void Strip(float l,float ly,float r,float ry)=>m.Face(Local45(pa,l,ly),Local45(pb,l,ly),Local45(pb,r,ry),Local45(pa,r,ry),Paint(0x716C5B,TrackScan35.Bed));
+                        void Strip(float l,float ly,float r,float ry)=>m.Face(Local45(pa,l,ly),Local45(pb,l,ly),Local45(pb,r,ry),Local45(pa,r,ry),Paint(0x7F7871,TrackFinish71.Bed));
                         Strip(-2.65f,-.79f,-1.62f,-.24f);Strip(-1.62f,-.24f,1.62f,-.24f);Strip(1.62f,-.24f,2.65f,-.79f);
                     }
                 }
@@ -265,7 +264,7 @@ namespace RailSim
                 float s=toe+(i+.5f)*.625f;
                 var a=grove45.At(s);var b=other.At(s);
                 float dx=Vector3.Dot(b.Position-a.Position,a.Rotation*Vector3.right);
-                var tie=Paint(0x938C80,TrackScan35.Tie);
+                var tie=Paint(0x9A9489,TrackFinish71.Tie);
                 m.Frame(a);
                 if(Mathf.Abs(dx)<3.15f)m.Box(dx*.5f,-.22f,0,2.8f+Mathf.Abs(dx),.11f,.26f,tie);
                 else {m.Box(0,-.22f,0,2.71f,.11f,.26f,tie);m.Frame(b);m.Box(0,-.22f,0,2.71f,.11f,.26f,tie);}

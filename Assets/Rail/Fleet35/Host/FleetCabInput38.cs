@@ -20,11 +20,11 @@ namespace RailSim {
         internal string CabHint38=>Time.unscaledTime<noteEnd38?CabNote38:"";
         internal void Note38(string s){CabNote38=s;noteEnd38=Time.unscaledTime+2.4f;}
         internal void CabSwitch38(){
-            if(Run.Diesel&&Page==FleetPage35.Driving){
+            if(Run.Diesel&&Page==FleetPage35.Driving&&!Run.LeavingShed72){
                 Rear38=!Rear38;SelectCamera(0);
             }else if(CabChange38)Turn39();
         }
-        internal void Desk38(){if(Page!=FleetPage35.Driving||!IsFreight)return;ui.CancelCaptures();Focus38=!IsCab38||!Focus38;View=Rear38?FleetView35.RearCab:FleetView35.Cab;yaw=pitch=0;Present(1);ui.Rebuild();}
+        internal void Desk38(){if(Page!=FleetPage35.Driving||!IsFreight)return;ui.CancelCaptures();assistant72=false;Focus38=!IsCab38||!Focus38;View=Rear38?FleetView35.RearCab:FleetView35.Cab;yaw=pitch=0;Present(1);ui.Rebuild();}
         internal void Centre38(){if(!IsCab38)return;ui.CancelCaptures();yaw=pitch=0;PositionCam(Run.Position);}
         internal void Cycle38(){
             ui.CancelCaptures();Focus38=false;yaw=pitch=0;
@@ -106,8 +106,20 @@ namespace RailSim {
             float focal=eye.pixelHeight/(2*Mathf.Tan(eye.fieldOfView*Mathf.Deg2Rad*.5f));radius=Mathf.Clamp(focal*physical/sp.z,22,Mathf.Max(28,eye.pixelHeight*.095f));return true;
         }
         internal bool VentTap58(Vector2 point){
-            if(Page!=FleetPage35.Driving||Run==null||!Run.VL10||!IsCab38||ten58==null||Walk.Active||Rider.Active)return false;
-            if(!ten58.TapVent58(Rear38,eye.ScreenPointToRay(point),out bool opened))return false;
+            if(Page!=FleetPage35.Driving||Run==null||(!IsCab38&&!CabR4)||Walk.Active||Rider.Active)return false;
+            var ray=eye.ScreenPointToRay(point);
+            bool opened;
+            if(Run.Chs){
+                if(!SideVent72.Hit(ten58.Body(Rear38),ray,0,1.26f,3.35f,3.96f,8.1f,8.69f,out int side))return false;
+                ten58.WindowChs(Rear38,side==0);return true;
+            }
+            if(Run.VL10){
+                if(!ten58.TapVent58(Rear38,ray,out opened))return false;
+            }else{
+                Transform frame=Run.Ed?unit301.FreeLensFrame69:Run.Ermak?ten58.Body(Rear38):
+                    Run.Diesel?tem.Body:IsFreight?head.CabTransform38:desk.transform;
+                if(!SideVent72.Tap(frame,ray,out opened))return false;
+            }
             Note38(opened?"Форточка открыта":"Форточка закрыта");
             return true;
         }

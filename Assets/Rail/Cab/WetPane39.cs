@@ -64,9 +64,13 @@ namespace RailSim {
     readonly Mesh mesh;
     readonly MeshRenderer renderer;
 
+    readonly Transform host72;
+    SideVent72 sash72;
+    bool linked72;
     internal SideSnow39(Transform cab,Material weather,float centre,float offset,
         float sill,float top,float rear,float front,float rake=.04f,float corner=.075f)
     {
+        host72=cab;
         var node=new GameObject("Снег на боковых стёклах",typeof(MeshFilter),typeof(MeshRenderer));
         node.transform.SetParent(cab,false);
         var vertices=new Vector3[8];
@@ -91,7 +95,10 @@ namespace RailSim {
         renderer.enabled=false;
     }
 
-    internal void Show(bool snow) => renderer.enabled=snow;
+    internal void Show(bool snow){
+        if(snow&&!linked72){sash72=host72.GetComponent<SideVent72>();linked72=true;}
+        renderer.enabled=snow&&(!sash72||!sash72.AnyOpen);
+    }
     public void Dispose()
     {
         if(renderer)UnityEngine.Object.Destroy(renderer.gameObject);

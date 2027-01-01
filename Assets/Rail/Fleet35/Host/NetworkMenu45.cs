@@ -37,6 +37,12 @@ namespace RailSim
     internal sealed partial class FleetPanel35
     {
         bool routes45,back45,via45;
+        Consist41 custom72;
+        // A new visit never inherits the last train's departure end.
+        void OpenRoutes72(int preset,Consist41 built=null){
+            train45=preset;custom72=built;origin45=0;back45=false;via45=ForestData70.Available;
+            extension70=via45?2:0;routes45=true;builder41=false;Rebuild();
+        }
         int origin45,train45,extension70;
         static readonly string[] codes45={"EDDDDDD","VAUBUPNFUTCGUBP","M",Ed301.Short,Ed301.Local,"LAUBUPNFUTCGUBP","KAUBUPNFUTCGUBP","SDDDDDD"};
         static readonly string[] names45={"ЭП20 · 6 ваг.","ВЛ85 · 14 ваг.","ТЭМ18ДМ","ЭД4М · 4 ваг.","ЭД4М · 6 ваг.","ВЛ10 · 14 ваг.","2ЭС5К · 14 ваг.","ЧС4Т · 6 ваг."};
@@ -51,7 +57,7 @@ namespace RailSim
         {
             routePage45=p;
             float y=(Height-720)*.5f,w=Width-104;
-            var plan=new Consist41(codes45[train45]);
+            var plan=custom72??new Consist41(codes45[train45]);
             bool extended=ForestData70.Available;
             if(!extended){
                 extension70=0;
@@ -70,7 +76,12 @@ namespace RailSim
                 Key35(p,name,x,y+top,width,76,()=>{tap();Rebuild();},chosen?Sea:Slate,chosen?Ink:Light,font);
             }
             float a=(w-12*(codes45.Length-1))/codes45.Length,b=(w-36)/4,c=(w-12*(origins-1))/origins;
-            for(int i=0;i<codes45.Length;i++){int j=i;Choice(names45[i],52+i*(a+12),187,a,i==train45,()=>train45=j,16);}
+            if(custom72==null){
+                for(int i=0;i<codes45.Length;i++){int j=i;Choice(names45[i],52+i*(a+12),187,a,i==train45,()=>train45=j,16);}
+            }else{
+                Key35(p,"‹  Изменить состав",52,y+187,274,76,()=>{builder41=true;routes45=false;Rebuild();},Slate,Sea,19);
+                Label(p,plan.Engine+"   ·   "+plan.Service+"   ·   "+plan.Code,346,y+187,w-294,76,23,Light,true);
+            }
             Label(p,back45?"КУДА":shed?"ОТКУДА    /    ЦЕХ 07   →   СОСНОВАЯ":"ОТКУДА",54,y+276,w,32,16,Muted,true);
             for(int i=0;i<origins;i++){int j=i;Choice(FleetDrive35.NetworkName(i),52+i*(c+12),311,c,i==origin45,()=>origin45=j,origins>4?17:21);}
             Label(p,(back45?"ОТКУДА":"КУДА")+"    /    СТРЕЛКА № 1",54,y+398,w,33,16,Muted,true);

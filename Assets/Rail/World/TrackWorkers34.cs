@@ -21,6 +21,8 @@ namespace RailSim
         // Pairs are kept away from catenary foundations (every 50 m), signals/boards,
         // station decks and the old portal. Both remain on rendered land for all journeys.
         internal static readonly Site[] Sites={
+            // Maintenance pair beyond the doors, between the yellow line and guard rail.
+            new Site(-687,-4.30f,-95,1,false),new Site(-683,-4.76f,148,.98f,false),
             new Site(320,-5.30f,-120,1f,false),new Site(324,-5.65f,146,.99f,false),
             new Site(920,-5.35f,-109,1.02f,false),new Site(924,-5.75f,156,.98f,false),
             new Site(1730,-5.45f,-130,.99f,false),new Site(1734,-5.75f,135,1.02f,false),
@@ -118,7 +120,7 @@ namespace RailSim
             }
             for(int i=0;i<locations.Length;i++)
             {
-                var s=WorkerSites34.Sites[i];locations[i]=Countryside.Surface(route,s.X,s.S);rotations[i]=route.At(s.S).Rotation*Quaternion.Euler(0,s.Yaw,0);
+                var s=WorkerSites34.Sites[i];locations[i]=s.S<0?route.At(s.S).Position+route.At(s.S).Rotation*new Vector3(s.X,-.094f,0):Countryside.Surface(route,s.X,s.S);rotations[i]=route.At(s.S).Rotation*Quaternion.Euler(0,s.Yaw,0);
             }
             // Separate contact pool, same proven depth-tested shader; station passengers are untouched.
             contacts=new PassengerContacts(root.transform);

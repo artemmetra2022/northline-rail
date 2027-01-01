@@ -104,6 +104,7 @@ namespace RailSim {
                 var u=sections[i];u.body=Child(ch[0],"Кабина "+(i+1));
                 u.body.localRotation=Quaternion.Euler(0,180*i,0);
                 u.cab=Child(u.body,"Стёкла");
+                Extinguisher39.Put(u.cab,new Vector3(-1.07f,2.28f,7.52f),Quaternion.Euler(0,68,0),.64f);
                 u.pane=new WetPane39(u.cab,1.22f,3.36f,9.12f,1.17f,.61f,chs:true);
             }
             signalCh=ch[0].gameObject.AddComponent<AudioSource>();rollCh=ch[0].gameObject.AddComponent<AudioSource>();

@@ -108,6 +108,23 @@ namespace RailSim
                     mesh.SetIndexBufferParams(indices,IndexFormat.UInt32);
                     var indexData=new int[indices];
                     Buffer.BlockCopy(faces,0,indexData,0,faces.Length);
+                    if(name=="room"&&parts>3&&mats[3]==glass){
+                        // The cab pack has a single monolithic pane per side. Remove
+                        // its triangles only (not the windscreen) before GPU upload.
+                        // Other submesh start indices and all vertex data stay intact.
+                        bool Side(int index){
+                            int o=36*index;
+                            float x=BitConverter.ToSingle(vertices,o),y=BitConverter.ToSingle(vertices,o+4),z=BitConverter.ToSingle(vertices,o+8);
+                            return Mathf.Abs(x)>1.52f&&y>.97f&&y<2.13f&&z> -1.30f&&z<.446f;
+                        }
+                        int at=sub[3].indexStart,end=at+sub[3].indexCount;
+                        for(int i=at;i<end;i+=3){
+                            int a=indexData[i],c=indexData[i+1],d=indexData[i+2];
+                            if(Side(a)&&Side(c)&&Side(d))continue;
+                            indexData[at++]=a;indexData[at++]=c;indexData[at++]=d;
+                        }
+                        sub[3]=new SubMeshDescriptor(sub[3].indexStart,at-sub[3].indexStart);
+                    }
                     mesh.SetIndexBufferData(indexData,0,0,indices);
                     mesh.SetSubMeshes(sub);
                     mesh.RecalculateBounds();
@@ -224,6 +241,9 @@ namespace RailSim
         void Desk(Car c){
             c.desk=Part(c.body,"desk",0,Ed301.Floor,Ed301.DeskZ);
             c.room=Part(c.desk,"room");
+            var window=SideVent72.Install(c.room,1.512f,1.01f,2.09f,-.711f,-.206f,.48f);
+            window.Fixed(-1.28f,-.711f,-.206f,.42f);
+            Extinguisher39.Put(c.room,new Vector3(-1.15f,.04f,-1f),Quaternion.Euler(0,68,0),.64f);
             c.power=Part(c.desk,"power",.482f,.869f,.075f);
             c.reverse=Part(c.desk,"rev",.3f,.882f,.078f);
             c.brake=Part(c.desk,"brake",1.325f,.985f,-.103f);

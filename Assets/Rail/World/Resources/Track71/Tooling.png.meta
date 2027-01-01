@@ -1,5 +1,5 @@
 fileFormatVersion: 2
-guid: 30da95cfe232642f7ddbfa4163e45d53
+guid: 357d3210715d51b18177863d84d97b4d
 TextureImporter:
   internalIDToNameTable: []
   externalObjects: {}
@@ -23,7 +23,7 @@ TextureImporter:
     wrapV: 1
     wrapW: 1
   nPOTScale: 0
-  alphaUsage: 1
+  alphaUsage: 0
   alphaIsTransparency: 0
   textureType: 0
   textureShape: 1
@@ -33,10 +33,7 @@ TextureImporter:
     maxTextureSize: 1024
     textureFormat: -1
     textureCompression: 1
-    compressionQuality: 85
+    compressionQuality: 90
     crunchedCompression: 0
     allowsAlphaSplitting: 0
     overridden: 0
-  userData:
-  assetBundleName:
-  assetBundleVariant:

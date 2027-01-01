@@ -38,7 +38,7 @@ namespace RailSim {
         internal bool Pointer709(int id,Vector2 p,TouchPhase phase,float scale)=>FacingR4&&(Run.Ed?unit301.Pointer(this,eye,id,p,phase):desk&&desk.DirectR4(this,eye,id,p,phase,scale));
         internal void ClearPointer709(){unit301?.Cancel();if(desk)desk.ClearDirectInput();}
         void ResetPassengerLookR4(){if(Run!=null&&!IsFreight){ui.CancelCaptures();FocusR4=ZoomR4=false;}}
-        internal void FocusPassengerR4(){if(!Driving709)return;bool want=!FocusR4||!CabR4;ui.CancelCaptures();View=FleetView35.Cab;FocusR4=want;ZoomR4=false;yaw=want&&!Run.Ed?NorthLine.DeskYaw30:0;pitch=0;PositionCam(Run.Position);ui.Rebuild();}
+        internal void FocusPassengerR4(){if(!Driving709)return;bool want=!FocusR4||!CabR4;ui.CancelCaptures();assistant72=false;View=FleetView35.Cab;FocusR4=want;ZoomR4=false;yaw=want&&!Run.Ed?NorthLine.DeskYaw30:0;pitch=0;PositionCam(Run.Position);ui.Rebuild();}
         internal void CenterR4(){if(!Driving709)return;ui.CancelCaptures();ZoomR4=false;yaw=FocusR4&&!Run.Ed?NorthLine.DeskYaw30:0;pitch=0;PositionCam(Run.Position);ui.Refresh();}
         internal void InstrumentsR4(){if(!FacingR4||!FocusR4)return;ui.CancelCaptures();if(ZoomR4){yaw=priorYawR4;pitch=priorPitchR4;}else{priorYawR4=yaw;priorPitchR4=pitch;yaw=-7;pitch=0;}ZoomR4=!ZoomR4;PositionCam(Run.Position);ui.Refresh();}
         internal void ToggleGuideR4(){if(!FacingR4||!FocusR4)return;Owner.FleetToggleGuideR4();ui.Rebuild();}
@@ -67,6 +67,7 @@ namespace RailSim {
             distance=Mathf.Max(0,goal-s);
         }
         internal Aspect NextSignalR4(out float range){float front=Run.Front,tail=Run.Tail;int d=Run.CabSign39;float nose=d>0?front:tail;int m=GameBlock39.Next(nose,d,true);
+            if(ForestSignals72.Next(Run,out range,out var extended))return extended;
             if(d>0&&nose<MeetPlan.HighClear&&(m==int.MinValue||m>MeetPlan.HighClear)){
                 range=MeetPlan.HighClear-nose;return RailWorld.LoopAspect69(Run);
             }

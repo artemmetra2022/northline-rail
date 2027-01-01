@@ -346,7 +346,7 @@ namespace RailSim
             }
             focusText=Key(page,"Пульт",Width-350,20,93,68,game.ToggleDeskView,Panel,Sea,16);
             cinemaLabel39=Key(page,game.CameraName39,Width-248,20,142,68,game.CycleCamera,Panel,Frost);
-            CameraHold(cinemaLabel39,13,()=>game.CameraIndex,game.CameraLabel,game.CanUseCamera,game.SelectCamera);
+            CameraHold(cinemaLabel39,14,()=>game.CameraIndex,game.CameraLabel,game.CanUseCamera,game.SelectCamera);
             headKey=Key(page,"Фары",Width-248,98,107,48,game.ToggleHeadlamps,Panel,Sea,17);
             wipeKey=Key(page,"Щётки",Width-132,98,112,48,game.ToggleWeatherWipers,Panel,Sea,17);
             if(Run.Meeting)Key(page,"Диспетчер",Width-248,153,228,45,OpenDispatch,Panel,Amber,17);

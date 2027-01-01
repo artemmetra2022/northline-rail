@@ -83,8 +83,8 @@ namespace RailSim
             // Isolated, buffer-ended station shunting track. Existing running rail and main contact remain untouched.
             for(int begin=-300;begin<100;begin+=50){
                 var site=Area("Путь II · Сосновая "+begin,begin+25,32);var p=StationTrack37(begin);
-                m.Frame(p);m.Box(0,-.492f,25,4.35f,.48f,50,Paint(0x746C60,Gravel));m.Box(0,-.30f,25,3.3f,.11f,50,Paint(0x7D7467,TrackScan35.Bed));
-                for(int i=0;i<80;i++)m.Box(0,-.224f,(i+.5f)*.625f,2.71f,.108f,.25f,Paint(0x99958C,TrackScan35.Tie));
+                m.Frame(p);m.Box(0,-.492f,25,4.35f,.48f,50,Paint(0x7F7871,TrackFinish71.Bed));m.Box(0,-.30f,25,3.3f,.11f,50,Paint(0x7D7467,TrackFinish71.Bed));
+                for(int i=0;i<80;i++)m.Box(0,-.224f,(i+.5f)*.625f,2.71f,.108f,.25f,Paint(0xA09C95,TrackFinish71.Tie));
                 var end=StationTrack37(begin+50);PassingWay.StationRail37(m,p,end,-.797f);PassingWay.StationRail37(m,p,end,.797f);
                 float x=begin%100==0 ? .21f : -.21f;
                 const float height=PantographGeometry35.WireHeight;

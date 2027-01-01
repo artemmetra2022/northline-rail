@@ -165,6 +165,35 @@ namespace RailSim {
             }
             return remaining.ToArray();
         }
+        // The two latches belong to the imported cab, not the procedural trim.
+        // Keep the original normals, UVs and material; remove exactly those triangles.
+        readonly Mesh[] latches72=new Mesh[2];
+        Material latchFinish72;
+        int[] SplitLatches72(byte[] bytes,Vector3 pivot,int[] indices,Material finish){
+            float F(int i,int offset)=>BitConverter.ToSingle(bytes,i*32+offset);
+            Vector3 V(int i,int o)=>new Vector3(F(i,o),F(i,o+4),F(i,o+8));
+            int Latch(int i){
+                var p=V(i,0)+pivot;float x=Mathf.Abs(p.x);
+                return x>1.32f&&x<1.369f&&p.y>3.58f&&p.y<3.7f&&p.z>6.466f&&p.z<6.485f?(p.x<0?0:1):-1;
+            }
+            var groups=new[]{new List<int>(270),new List<int>(270),new List<int>(indices.Length)};
+            for(int i=0;i<indices.Length;i+=3){
+                int side=Latch(indices[i]);
+                var t=groups[side>=0&&Latch(indices[i+1])==side&&Latch(indices[i+2])==side?side:2];
+                t.Add(indices[i]);t.Add(indices[i+1]);t.Add(indices[i+2]);
+            }
+            if(groups[0].Count!=270||groups[1].Count!=270)return indices;
+            latchFinish72=finish;
+            for(int side=0;side<2;side++){
+                var v=new Vector3[270];var n=new Vector3[270];var uv=new Vector2[270];var t=new int[270];
+                for(int j=0;j<t.Length;j++){
+                    int i=groups[side][j];t[j]=j;v[j]=V(i,0)+pivot;n[j]=V(i,12);uv[j]=new Vector2(F(i,24),F(i,28));
+                }
+                var m=latches72[side]=new Mesh{name="ВЛ10 • штатная ручка",vertices=v,normals=n,uv=uv,triangles=t};
+                m.UploadMeshData(true);meshes.Add(m);
+            }
+            return groups[2].ToArray();
+        }
         void Vents(Unit u){
             for(int i=0;i<2;i++){
                 if(!sashGlass[i])continue;
@@ -193,10 +222,13 @@ namespace RailSim {
                     }
                 }
                 rim.Rod(carbon,last,first,.009f);
-                foreach(float y in new[]{3.53f,3.71f})
-                    rim.Rod(metal,At(y,6.028f),At(y,6.028f,.055f),.012f);
-                rim.Rod(carbon,At(3.53f,6.028f,.055f),At(3.71f,6.028f,.055f),.016f);
-                rim.Build(frame,"Обод и ручка",Vector3.zero);
+                rim.Build(frame,"Уплотнитель",Vector3.zero);
+                if(latches72[i]){
+                    var h=Child(frame,"Штатная ручка");
+                    h.gameObject.AddComponent<MeshFilter>().sharedMesh=latches72[i];
+                    var rd=h.gameObject.AddComponent<MeshRenderer>();rd.sharedMaterial=latchFinish72;
+                    rd.shadowCastingMode=ShadowCastingMode.Off;
+                }
                 frame.localPosition=Vector3.left*(side*.052f);
             }
         }
@@ -210,7 +242,7 @@ namespace RailSim {
             if(!u.sash[side])return false;
             float t=((side==1?1.324f:-1.324f)-p.x)/d.x;
             var hit=p+d*t;
-            if(t<=0||hit.y<3.31f||hit.y>3.95f||hit.z<5.99f||hit.z>6.44f+u.sash[side].localPosition.z)return false;
+            if(t<=0||hit.y<3.31f||hit.y>3.95f||hit.z<5.985f+u.sash[side].localPosition.z||hit.z>6.515f)return false;
             opened=u.open[side]=!u.open[side];return true;
         }
         void Read(){
@@ -262,6 +294,8 @@ namespace RailSim {
                                 Buffer.BlockCopy(BitConverter.GetBytes(.542f+(u-.527f)*.295f),0,bytes,o,4);
                             }
                         }
+                        if(!run.Ermak&&id==29&&texture==23)
+                            indices=SplitLatches72(bytes,p.position,indices,p.slots[j]);
                         mesh.SetTriangles(indices,j,false);
                     }
                     mesh.SetVertexBufferData(bytes,0,0,bytes.Length);
@@ -289,6 +323,7 @@ namespace RailSim {
             foreach(int i in new[]{1,5})for(int k=1;k<=2;k++)u.part[i+k].SetParent(u.part[i],true);
             u.pane=new WetPane39(u.cab,1.30f,3.335f,7.045f,1.252f,.662f,false,false,true);
             Vents(u);
+            Extinguisher39.Put(u.cab,new Vector3(-1.10f,2.18f,5.56f),Quaternion.Euler(0,68,0),.64f);
             for(int i=0;i<4;i++){
                 var bar=new CabGeometry(meshes);
                 float span=i%2==0?.52f:.565f;
@@ -367,7 +402,7 @@ namespace RailSim {
                         float t=Mathf.MoveTowards(u.slide[side],u.open[side]?1f:0f,dt*1.65f);
                         if(t==u.slide[side])continue;
                         u.slide[side]=t;
-                        u.sash[side].localPosition=new Vector3(side==1?-.052f:.052f,0,Mathf.SmoothStep(0,Travel58,t));
+                        u.sash[side].localPosition=new Vector3(side==1?-.052f:.052f,0,Mathf.SmoothStep(0,-Travel58,t));
                     }
                     Desk(u,back,lights,dome,wipers);
                 }

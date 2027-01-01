@@ -55,6 +55,8 @@ namespace RailSim {
         readout[8]=ScreenLabel(.34f,.273f,.22f,.012f);
         readout[9]=ScreenLabel(.723f,.195f,.09f,.012f);
         readout[10]=ScreenLabel(.34f,.108f,.22f,.012f);
+        SideVent72.Install(Root,1.419f,1.08f,1.91f,-.40f,.11f,.478f)
+            .AssistantSeat(new Vector3(-.73f,0,-.265f));
         Extinguisher39.Put(Root,new Vector3(-1.28f,.045f,-.69f),Quaternion.Euler(0,68,0),.64f);
         pane=new WetPane39(Root,1.178f,1.156f,1.083f,1.153f,.683f);
     }
@@ -154,6 +156,9 @@ namespace RailSim {
     void InitCab39(){
         legacy39=new GameObject("ЭП20 • классическая кабина").transform;legacy39.SetParent(transform,false);
         for(int i=transform.childCount-1;i>=0;i--){var c=transform.GetChild(i);if(c!=legacy39&&c!=cabinLight.transform)c.SetParent(legacy39,false);}
+        var side=SideVent72.Install(legacy39,1.415f,-.234f,.343f,-.226f,.33f,.50f,-.75f);
+        side.Fixed(.33f,.91f);
+        side.AssistantSeat(new Vector3(-1.48f,-1.485f,0));
         Extinguisher39.Put(legacy39,new Vector3(-2.01f,-1.47f,-.65f),Quaternion.Euler(0,70,0),.64f);
         SetCab39(PlayerPrefs.GetInt(Cab39ChoiceKey,0)==1,false);
     }

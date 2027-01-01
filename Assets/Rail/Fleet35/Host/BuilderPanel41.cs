@@ -150,7 +150,8 @@ namespace RailSim
                 Consist41.IsEngine(plan.Car(k))?(plan.Car(k)=='V'?"ВЛ85":"ЭП20")+"   /   "+Mathf.RoundToInt(plan.CarMass(k)/1000f)+" т     ·     Тягу даёт ведущий "+plan.Engine+". У остальных локомотивов токоприёмники опущены.":
                 "Вагон №"+(k+1)+"   /   "+Mathf.RoundToInt(plan.CarMass(k)/1000f)+" т     ·     Выберите вагон на схеме и перемещайте его на одно место за нажатие.";
             Label(p,hint,0,519,1096,37,18,ready?Light:Red);
-            Label(p,"Сосновая — Северный Мыс   /   "+(plan.Coaches>0?"С посадкой и высадкой":"Без промежуточных остановок"),0,559,760,40,20,Sea,true);
+            Key35(p,"Маршруты   ›   Ольхово • Еловая",0,557,728,52,
+                ready?()=>{Save41();OpenRoutes72(0,plan);}:null,ready?Sea:Panel,ready?Ink:Muted,20);
             Label(p,plan.Ed?"Вагонов "+(plan.Count+1):"Локомотивов "+plan.Engines+"   /   Вагонов "+plan.Wagons,758,559,338,40,19,Light,true,TextAnchor.MiddleRight);
             Key35(p,"В депо",0,616,211,79,CloseBuilder41,Slate,Light,23);
             if(plan.Ed){if(host.EdSlot(plan)!=null)Key35(p,"Продолжить №6201",230,616,480,79,()=>{Save41();builder41=false;host.ResumeEd(plan);},Sea,Ink,22);else Label(p,"Отдельное автосохранение",220,616,510,79,19,Muted,false,C);}

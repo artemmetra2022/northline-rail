@@ -8,9 +8,8 @@ Shader "RailSim/Corridor"
         _Ballast29("CC0 crushed stone: value, normal XY, ambient", 2D) = "gray" {}
         _Floor29("CC0 forest bed: value, normal XY, moss", 2D) = "gray" {}
         _SurfaceMaps29("Enabled, relief strength, relief range, pigment", Vector)=(0,0,1,1)
-        _TrackScanColour35("Optional scanned track colour", 2D) = "gray" {}
-        _TrackScanRelief35("Optional scan relief XY, roughness", 2D) = "gray" {}
-        _TrackScan35("Private track material enabled, relief strength", Vector)=(0,.88,1,0)
+        _Quarry71("Railway • granite, concrete, oxide and clips", 2D) = "gray" {}
+        _Tooling71("Railway • tangent slope and roughness", 2D) = "gray" {}
     }
     SubShader
     {
@@ -34,12 +33,11 @@ Shader "RailSim/Corridor"
             SAMPLER(sampler_Grain);
             TEXTURE2D(_Ballast29);SAMPLER(sampler_Ballast29);
             TEXTURE2D(_Floor29);SAMPLER(sampler_Floor29);
-            TEXTURE2D(_TrackScanColour35); SAMPLER(sampler_TrackScanColour35);
-            TEXTURE2D(_TrackScanRelief35); SAMPLER(sampler_TrackScanRelief35);
+            TEXTURE2D(_Quarry71); SAMPLER(sampler_Quarry71);
+            TEXTURE2D(_Tooling71); SAMPLER(sampler_Tooling71);
             #ifndef SAMPLE_TEXTURE2D_GRAD
             #define SAMPLE_TEXTURE2D_GRAD(tx,smp,uv,dx,dy) tx.SampleGrad(smp,uv,dx,dy)
             #endif
-            float4 _TrackScan35;
             float4 _SurfaceMaps29;
             float _NLUltraLighting;
             struct Vertex
@@ -91,62 +89,66 @@ Shader "RailSim/Corridor"
             {
                 half3 n = normalize(p.normal);
                 half3 view = GetWorldSpaceNormalizeViewDir(p.world);
-                // Alpha is a categorical finish code. Unpack the original response
-                // before considering the optional scan. The fallback is identical
-                // to the old ballast/concrete/rust/steel, even when assets are absent.
-                half kind = p.paint.a;
-                half tag = floor(kind*255.0h+0.5h);
-                bool tbed=tag==101.0h, ttie=tag==51.0h, tweb=tag==1.0h;
-                bool tclip=tag==151.0h || tag==2.0h;
+                // Decode only Northline's own railway finish tags. Terrain and
+                // buildings keep the established corridor material response.
+                half kind=p.paint.a;
+                half tag=floor(kind*255.0h+.5h);
+                bool tbed=tag==101,ttie=tag==51,tweb=tag==1;
+                bool fixing=tag==2||tag==151,head=tag==152;
+                bool permanent=tbed||ttie||tweb||fixing||head;
                 if(tbed)kind=100.0h/255.0h;
-                else if(ttie)kind=50.0h/255.0h;
-                else if(tweb || tag==2.0h)kind=0.0h;
-                else if(tclip)kind=150.0h/255.0h;
-                // Texture LOD follows render quality and the existing adaptive
-                // surface radius. Meshes, colliders and survey coordinates never change.
-                half scanFade=0,scanDetail=0;
-                float2 tileUV=0,dx=0,dy=0;
-                float3 su=float3(1,0,0),sv=float3(0,0,1);
-                // World derivatives computed uniformly even at a material edge.
-                // All UV projection, texture distance work and sampling skipped
-                // for terrain, buildings, water and with the private layer absent.
-                float3 wx=ddx(p.world),wy=ddy(p.world);
-                if(_TrackScan35.x>.5 && (tbed||ttie||tweb||tclip))
-                {
-                    float radius=min(90.0, _SurfaceMaps29.x>.5 ? max(1.0,_SurfaceMaps29.z)*.65 : 52.0);
-                    float eyeDist=length(p.world-_WorldSpaceCameraPos.xyz);
-                    scanFade=saturate((radius-eyeDist)/max(1.0,radius*.57));
-                    if(scanFade>.0001h)
-                    {
-                        float reliefRadius=min(33.0,radius*.44);
-                        scanDetail=saturate((reliefRadius-eyeDist)/max(1.0,reliefRadius*.55));
-                        bool steep=tweb || abs(n.y)<.46h;
-                        su=steep?(abs(n.z)>.84h?float3(1,0,0):float3(0,0,1)):float3(.94,0,.342);
-                        sv=steep?float3(0,1,0):float3(-.342,0,.94);
-                        float tileScale=tbed? (1.0/1.75) : ttie?(1.0/.95):tweb?(1.0/.42):(1.0/.28);
-                        float2 scanUV=float2(dot(p.world,su),dot(p.world,sv))*tileScale;
-                        dx=float2(dot(wx,su),dot(wx,sv))*(tileScale*.4375);
-                        dy=float2(dot(wy,su),dot(wy,sv))*(tileScale*.4375);
-                        // 448px periodic material + 32px copied toroidal margins on all sides.
-                        // Four quadrants, v reversed by PNG importer (row 0 becomes top).
-                        float2 quadrant=tbed?float2(0,.5):ttie?float2(.5,.5):tweb?float2(0,0):float2(.5,0);
-                        tileUV=quadrant+(.03125+frac(scanUV)*.4375);
-                        // Fade photo before the footprint outgrows its gutter.
-                        // No frac() derivative discontinuity or cross-class atlas bleed.
-                        float dmax=sqrt(max(dot(dx,dx),dot(dy,dy)));
-                        scanFade*=saturate((.03125-dmax)/.015625);
-                        scanDetail*=saturate((.015625-dmax)/.0078125);
-                        float guard=min(1.0,(16.0/1024.0)/max(dmax,0.00001));dx*=guard;dy*=guard;
-                    }
-                }
-                bool scanReplace=scanFade>.999h;
+                if(ttie)kind=50.0h/255.0h;
+                if(tweb)kind=0;
+                if(fixing||head)kind=150.0h/255.0h;
+                float3 dp71x=ddx(p.world),dp71y=ddy(p.world);
                 float2 uv = p.world.xz + p.world.y * float2(.68, .75);
                 bool soil=kind>.247h && kind<.288h;
                 bool ballast=kind>.375h && kind<.409h;
-                bool photo=_SurfaceMaps29.x>.5 && (soil||ballast);
+                bool photo=!permanent && _SurfaceMaps29.x>.5 && (soil||ballast);
                 half3 base = p.paint.rgb;
                 half sparkle = 0;
-                if(scanReplace) { if(kind>.5h && kind<.7h)sparkle=.55h; }
+                if(permanent)
+                {
+                    // Bayer-free mip transitions. A projected 1.65 m square of
+                    // granite is roughly 40 clasts across. UVs wrap inside a
+                    // 32-texel gutter, independently of world origin and curves.
+                    half gloss=head?.62h:fixing?.21h:.015h;
+                    float distance71=length(_WorldSpaceCameraPos.xyz-p.world);
+                    [branch] if(distance71<86)
+                    {
+                        float3 a=float3(.8,0,.6),b=float3(-.6,0,.8);
+                        if(abs(n.y)<.5h){
+                            a=SafeNormalize(float3(-n.z,0,n.x));
+                            b=float3(0,1,0);
+                        }
+                        float pitch=tbed?1.65:ttie?1.08:tweb?.41:.29;
+                        float2 tile=float2(dot(a,p.world),dot(b,p.world))/pitch;
+                        float2 grx=float2(dot(a,dp71x),dot(b,dp71x))*(.4375/pitch);
+                        float2 gry=float2(dot(a,dp71y),dot(b,dp71y))*(.4375/pitch);
+                        float spread=max(dot(grx,grx),dot(gry,gry));
+                        half fade71=(1-smoothstep(44,86,distance71))*(1-smoothstep(.00011,.00043,spread));
+                        float2 origin=float2(ttie||fixing||head?.5:0,tbed||ttie?.5:0);
+                        float2 tc=origin+.03125+.4375*frac(tile);
+                        [branch] if(fade71>.001h)
+                        {
+                            half3 pigment=SAMPLE_TEXTURE2D_GRAD(_Quarry71,sampler_Quarry71,tc,grx,gry).rgb;
+                            if(head)pigment=base*(.91h+.96h*pigment.r);
+                            else if(tag==2)pigment=lerp(base,pigment,.30h);
+                            else if(ttie)pigment*=clamp(.66h+p.paint.r*.85h,.81h,1.15h);
+                            base=lerp(base,pigment,fade71);
+                            [branch] if(distance71<34)
+                            {
+                                half3 detail71=SAMPLE_TEXTURE2D_GRAD(_Tooling71,sampler_Tooling71,tc,grx,gry).rgb;
+                                half near71=fade71*(1-smoothstep(14,34,distance71));
+                                half2 slope=(detail71.xy*2-1)*near71*(head?.12h:.83h);
+                                float3 drift=a*slope.x+b*slope.y;
+                                n=normalize(n+drift-n*dot(drift,n));
+                                if(fixing)gloss=lerp(gloss,.42h*(1-detail71.z),near71);
+                            }
+                        }
+                    }
+                    sparkle=gloss;
+                }
                 else if(photo)
                 {
                     half4 scan;half bank=soil?saturate((kind*255.0h-65.0h)/7.0h):0;half moss=0;
@@ -164,7 +166,7 @@ Shader "RailSim/Corridor"
                         if (_NLUltraLighting > .5)
                             coverage = max(coverage, .85h*saturate((520.0-distance(p.world,_WorldSpaceCameraPos.xyz))*.005));
                         [branch] if(coverage>0){
-                            half3 grass=SAMPLE_TEXTURE2D_GRAD(_GrassGround,sampler_GrassGround,p.world.xz*.25,wx.xz*.25,wy.xz*.25).rgb;
+                            half3 grass=SAMPLE_TEXTURE2D_GRAD(_GrassGround,sampler_GrassGround,p.world.xz*.25,dp71x.xz*.25,dp71y.xz*.25).rgb;
                             base=lerp(base,grass,.48h*(1-bank)*coverage);
                         }
                     }
@@ -241,29 +243,13 @@ Shader "RailSim/Corridor"
                     }else base=lerp(base,skyReflection,horizon*horizon*.64h);
                     sparkle = .9h;
                 }
-                if(scanFade>.0001h)
-                {
-                    half3 pc=SAMPLE_TEXTURE2D_GRAD(_TrackScanColour35,sampler_TrackScanColour35,tileUV,dx,dy).rgb;
-                    half tint=ttie?clamp(p.paint.r/.35h,.72h,1.20h):tclip?clamp(.65h+2.0h*p.paint.r,.72h,1.16h):1.0h;
-                    base=lerp(base,pc*tint,scanFade);
-                    if(tclip)sparkle=lerp(sparkle,.12h,scanFade);
-                    if(scanDetail>.0001h)
-                    {
-                        half3 rr=SAMPLE_TEXTURE2D_GRAD(_TrackScanRelief35,sampler_TrackScanRelief35,tileUV,dx,dy).rgb;
-                        half3 u=SafeNormalize(su-dot(su,n)*n);
-                        half3 v=SafeNormalize(sv-dot(sv,n)*n);
-                        half2 slope=(rr.rg*2.0h-1.0h)*(scanDetail*_TrackScan35.y);
-                        n=normalize(n+u*slope.x+v*slope.y);
-                        if(tclip)sparkle=lerp(sparkle,.22h*(1.0h-rr.b),scanFade*scanDetail);
-                    }
-                }
                 if(tbed||ttie||tweb||ballast){
                     half patches=trackNoise301(p.world.xz*float2(.37,.14));
                     half stain=trackNoise301(p.world.zx*float2(.79,2.2));
                     base*=lerp(.89h,1.13h,patches);
                     half oil=smoothstep(.63h,.86h,patches*.67h+stain*.33h);
-                    base=lerp(base,base*(tweb?half3(1.15,.65,.41):half3(.42,.39,.37)),oil*.76h);
-                    if(tweb)sparkle=.015h;
+                    base=lerp(base,base*(tweb?half3(1.12,.83,.69):half3(.42,.39,.37)),oil*.76h);
+                    if(tweb)sparkle=.046h;
                 }
                 // World-locked drift edges remain stable across camera and chunk changes.
                 // Keep signs, lit windows, rail heads and vertical walls unobscured.
@@ -294,7 +280,7 @@ Shader "RailSim/Corridor"
                     }
                     if(_NLSnowCover>.001h && depth49<=0)
                     {
-                        half2 pattern=SAMPLE_TEXTURE2D_GRAD(_Grain,sampler_Grain,uv*.034,wx.xz*.034,wy.xz*.034).rg;
+                        half2 pattern=SAMPLE_TEXTURE2D_GRAD(_Grain,sampler_Grain,uv*.034,dp71x.xz*.034,dp71y.xz*.034).rg;
                         half drift=pattern.r*.65h+pattern.g*.35h;
                         half exposed=smoothstep(.35h,.91h,p.normal.y);
                         half depth=smoothstep(.40h,.76h,drift*.64h+_NLSnowCover*.72h);
@@ -343,7 +329,7 @@ Shader "RailSim/Corridor"
                 {
                     half3 h = SafeNormalize(sun.direction + view);
                     half nh=saturate(dot(n,h));
-                    if(tag==152.0h){lit+=direct*(.33h*pow(nh,52)+1.49h*pow(nh,285));}
+                    if(tag==152.0h){lit+=direct*(.30h*pow(nh,52)+1.32h*pow(nh,285));}
                     else if(kind>.96h)
                     {
                         half glint=.32h*pow(nh,48.0h)+1.62h*pow(nh,384.0h);

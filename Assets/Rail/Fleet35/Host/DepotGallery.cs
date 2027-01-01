@@ -79,7 +79,7 @@ namespace RailSim {
                 });
                 else ActionKey(1,"Вести поезд",()=>host.Depart45(new Consist41(codes45[route]),0,false,false,false));
             }
-            ActionKey(2,"Маршруты   ›",()=>{train45=route;routes45=true;Rebuild();},true);
+            ActionKey(2,"Маршруты   ›",()=>OpenRoutes72(route),true);
             float step=(w-56)/5;
             void Foot(int k,string label,Action tap)=>Key35(p, label,32+k*step,h-84,step-8,68,tap,Slate,Light,17);
             Foot(0,"Конструктор",OpenBuilder41);

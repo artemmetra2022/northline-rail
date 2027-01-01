@@ -225,12 +225,13 @@ namespace RailSim.Editor
 
         internal static bool PreparedForBuild { get; private set; }
 
-        // Separate install for a locally packaged preview. A regular build
-        // or a full Resources-based installation retains the original identity.
-        static bool ForestPreview70()=>
-            File.Exists(".forest70-preview") &&
-            !File.Exists(World+"Forest70/Oak.bytes") &&
-            !File.Exists(World+"Forest70/Fir.bytes");
+        // Explicit opt-in, deliberately outside Assets and outside the APK.
+        static bool Fresh12Preview(string assets) =>
+            File.Exists(Path.Combine(assets, "..", ".fresh12-preview"));
+        static string Fresh12Identifier(bool preview) =>
+            preview ? "com.northline.rail.fresh12" : "com.northline.rail";
+        static string Fresh12Title(bool preview, string original) =>
+            preview ? "Северная линия · Fresh 12" : original;
 
         public static void Build()
         {
@@ -244,7 +245,6 @@ namespace RailSim.Editor
             ValidateAndroidPacing34();
             PrepareRendering();
             ValidateAssets();
-            PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, "com.northline.rail");
             PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android, ScriptingImplementation.IL2CPP);
             PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
             PlayerSettings.Android.targetSdkVersion = AndroidSdkVersions.AndroidApiLevelAuto;
@@ -257,15 +257,15 @@ namespace RailSim.Editor
             EditorUserBuildSettings.buildAppBundle = false;
             Directory.CreateDirectory("build/Android");
             BuildReport report;
-            bool preview70=ForestPreview70();
-            string title70=PlayerSettings.productName;
+            bool preview = Fresh12Preview(Application.dataPath);
+            string originalName = PlayerSettings.productName;
+            string originalId = PlayerSettings.GetApplicationIdentifier(NamedBuildTarget.Android);
             PreparedForBuild = true;
             try
             {
-                if(preview70){
-                    PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android,"com.northline.rail.forest70");
-                    PlayerSettings.productName="Северная линия · 2 станции";
-                }
+                PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, Fresh12Identifier(preview));
+                if (preview) PlayerSettings.productName = Fresh12Title(true, originalName);
+                Debug.Log($"Northline Android target: {Fresh12Identifier(preview)} / {PlayerSettings.productName}");
                 report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
                 {
                     scenes = new[] { "Assets/Scenes/North.unity" },
@@ -274,11 +274,13 @@ namespace RailSim.Editor
                     options = BuildOptions.None
                 });
             }
-            finally {
+            finally
+            {
                 PreparedForBuild = false;
-                if(preview70){
-                    PlayerSettings.productName=title70;
-                    PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android,"com.northline.rail");
+                if (preview)
+                {
+                    PlayerSettings.productName = originalName;
+                    PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, originalId);
                 }
             }
             if (report.summary.result != BuildResult.Succeeded)

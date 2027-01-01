@@ -11,17 +11,21 @@ namespace RailSim {
             for(int start=live?-1050:-200;start<=(live?-450:0);start+=100){
                 TrackWorks.Line(m,path,start,false,false);
                 if(!live||start>=-850)TrackWorks.CloseDetails(m,path,start);
-                if(live)for(int d=start;d<start+100;d+=50){
+                for(int d=start;d<start+100;d+=50){
                     var a=path.At(d);var b=path.At(d+50);
                     float x=Catenary.Stagger(d);
                     Catenary.Wires(m,a.Position+a.Rotation*new Vector3(x,6.1f,0),
                         b.Position+b.Rotation*new Vector3(-x,6.1f,0));
-                    if(d>=Tunnel49.DepotIn&&d<=Tunnel49.DepotOut){Tunnel49.Support(m,a,x);continue;}
-                    if(d>FleetDrive35.ShedCentre+34){Catenary.Support(m,a,-3.45f,x);continue;}
+                    if(live&&d>=Tunnel49.DepotIn&&d<=Tunnel49.DepotOut){Tunnel49.Support(m,a,x);continue;}
+                    if(d>(live?FleetDrive35.ShedCentre:0)+34){Catenary.Support(m,a,-3.45f,x);continue;}
                     m.Frame(a);
                     m.Box(x,8.35f,0,.09f,1.8f,.09f,Paint(0x515B62,Steel));
                     m.Box(0,9.23f,0,22,.17f,.22f,Paint(0x26373C));
                     m.Box(x,7.66f,0,.18f,.34f,.18f,Paint(0x754F39));
+                    // Swivelling registration arm on the inside truss, no support in the envelope.
+                    float away=x>0?1:-1;
+                    m.Beam(m.Point(x,6.115f),m.Point(away*2.3f,6.58f),.042f,.042f,Paint(0x656F73,Steel));
+                    m.Beam(m.Point(away*2.3f,6.58f),m.Point(away*2.3f,9.22f),.071f,.071f,Paint(0x44565D,Steel));
                 }
             }
             m.Frame(datum);
@@ -171,7 +175,7 @@ namespace RailSim {
     public sealed partial class RailWorld {
         void ShedLandscape(SceneryMesh m,Transform root,RailRoute path){
             for(int d=-1050;d< -350;d+=100){
-                Countryside.Section(m,path,d,dressed:surfaceReady,replaceTrees:d< -750);
+                Countryside.Section(m,path,d,dressed:surfaceReady,replaceTrees:ReplacementForest||d< -750);
                 if(d>=-750){
                     TrackVerge29.Shoulder(m,path,d);
                     TrackVerge29.Section(m,path,d,null,null);
@@ -231,6 +235,7 @@ namespace RailSim {
                 root=new GameObject("Сосновая • выпуск на линию").transform;
                 root.SetParent(parent,false);
                 owner=world;
+                world.shedTrees72=true;
                 if(world.westPortal)world.westPortal.SetActive(false);
                 parts.Add(world.BuildGallery(root,path,true));
                 var datum=path.At(FleetDrive35.ShedCentre);
@@ -277,6 +282,7 @@ namespace RailSim {
             }
             internal void Dispose(){
                 RestoreShelter();
+                owner.shedTrees72=false;
                 if(owner.westPortal)owner.westPortal.SetActive(true);
                 foreach(var mesh in parts)if(mesh)Object.Destroy(mesh);
                 if(root)Object.Destroy(root.gameObject);

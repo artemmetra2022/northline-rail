@@ -160,10 +160,10 @@ namespace RailSim
                     spacing=FleetSpacing35.Passenger(RollingStock.LocoLength,pitch);ConsistLength=spacing.Length;
                     boarding=new FleetBoarding35(scene,rail,coaches,Owner.FleetSkins35(),spacing);
                 }
-                Page=FleetPage35.Driving;Rear38=Run.FreeTem?Run.Reverse:Run.RearDuty38;Focus38=false;View=Rear38?FleetView35.RearCab:FleetView35.Cab;FocusR4=ZoomR4=false;yaw=pitch=0;SnapPrevious();sound.ResetSound();Owner.FleetBoundary35();
+                Page=FleetPage35.Driving;Rear38=Run.Network?IsFreight&&Run.Return39:Run.FreeTem?Run.Reverse:Run.RearDuty38;Focus38=false;View=Rear38?FleetView35.RearCab:FleetView35.Cab;FocusR4=ZoomR4=false;yaw=pitch=0;SnapPrevious();sound.ResetSound();Owner.FleetBoundary35();
                 if(Run.Rescue||Run.PickingUp)View=FleetView35.Detail;
                 if(Run.Duty==Duty40.Storm)Owner.BeginStorm40();
-                if(Run.Built&&!Run.FreeTem&&!Run.Ed&&!Run.FromShed)View=FleetView35.Train;
+                if(Run.Built&&!Run.FreeTem&&!Run.Ed&&!Run.Network)View=FleetView35.Train;
                 if(Run.FromShed)shedExit=world.OpenShed(scene,rail);
                 PrepareTraffic56();PrepareWest();
                 // Finish the UI transition before saving. LateUpdate owns the first
@@ -308,12 +308,14 @@ namespace RailSim
         internal void Reverse(){if(Page!=FleetPage35.Driving||Run.Ed&&!CanReverseR4)return;if(IsFreight){Key38(VlKey38.Reverse);return;}Run.SetReverser(Run.Ed?(Run.Direction==1?0:Run.Direction==0?-1:1):Run.Direction<0?1:-1);ui.Refresh();}
         internal void Horn(){if(Page==FleetPage35.Driving){Owner.SignalWalker();if(Owner.Sound){if(Run.Chs)ten58.SignalChs(false);else if(Run.Ed)unit301.Signal(false);else sound.Horn();}}}
         internal void ToggleControls(){if(Page!=FleetPage35.Driving)return;if(!IsFreight){FocusPassengerR4();return;}Desk38();}
-        internal int CameraIndex => View==FleetView35.RearCab?0:(int)View;
+        bool assistant72;
+        internal int CameraIndex => assistant72&&(CabR4||IsCab38)?1:View==FleetView35.RearCab?0:(int)View;
         internal string CameraLabel(int n)
         {
             if(n>=6)return RailCamera39.Name((Lens39)(n-6));
             switch((FleetView35)n)
             {
+                case FleetView35.RearCab:return "Помощник";
                 case FleetView35.Cab:return Rear38||Run.Return39||Run.Ed&&unit301.Rear?"Кабина II":"Кабина I";
                 case FleetView35.Train:return "Состав";
                 case FleetView35.Detail:return Detail40;
@@ -328,12 +330,12 @@ namespace RailSim
             if(n>=6)return RailCamera39.Available((Lens39)(n-6),Saloon41,Run.Position,true,true,Run.LineEnd);
             if(n==(int)FleetView35.Meet)return MeetingInView;
             if(n==(int)FleetView35.Station)return StationNear37;
-            return n!=(int)FleetView35.RearCab;
+            return n!=1||(!Walk.Active&&!Rider.Active);
         }
         internal void CameraNext()
         {
             if(Page!=FleetPage35.Driving)return;
-            int n=(int)View;
+            int n=CameraIndex;
             do { n=(n+1)%14; } while(n==(int)FleetView35.Station || !CanUseCamera(n));
             SelectCamera(n);
         }
@@ -342,6 +344,9 @@ namespace RailSim
             if(Page!=FleetPage35.Driving || !CanUseCamera(n))return;
             ui.CancelCaptures();
             if(IsFreight)Focus38=false;else ResetPassengerLookR4();
+            // Menu slot 1 is an eye position, not a physical change of cab.
+            assistant72=n==1;
+            if(assistant72)n=0;
             View=n==0&&IsFreight&&Rear38?FleetView35.RearCab:(FleetView35)n;
             yaw=0;pitch=Flying?15:0;
             cinema39.Reset();
@@ -353,9 +358,9 @@ namespace RailSim
             if(Rider.Active){Rider.Look(delta);return;}
             if(Walk.Active){Walk.Pan(delta);return;}
             if(Flying){yaw=Mathf.DeltaAngle(0,yaw-ViewSettings39.X(delta.x)*.17f);pitch=Mathf.Clamp(pitch+ViewSettings39.Y(delta.y)*.15f,-89,89);return;}
-            if(!IsFreight&&View==FleetView35.Cab){yaw=Mathf.Clamp(yaw-ViewSettings39.X(delta.x)*(FocusR4?.088f:.135f),-80,80);pitch=Mathf.Clamp(pitch+ViewSettings39.Y(delta.y)*(FocusR4?.080f:.105f),-30,36);return;}
+            if(!IsFreight&&View==FleetView35.Cab){yaw=Mathf.Clamp(yaw-ViewSettings39.X(delta.x)*(FocusR4?.088f:.135f),-108,108);pitch=Mathf.Clamp(pitch+ViewSettings39.Y(delta.y)*(FocusR4?.080f:.105f),-30,36);return;}
             yaw-=ViewSettings39.X(delta.x)*.11f;pitch+=ViewSettings39.Y(delta.y)*.095f;bool cabin=View==FleetView35.Cab||View==FleetView35.RearCab;
-            yaw=cabin?Mathf.Clamp(yaw,-80,80):Mathf.Repeat(yaw+180,360)-180;pitch=Mathf.Clamp(pitch,cabin?-30:-10,38);
+            yaw=cabin?Mathf.Clamp(yaw,-108,108):Mathf.Repeat(yaw+180,360)-180;pitch=Mathf.Clamp(pitch,cabin?-30:-10,38);
         }
         partial void SourceMix39(float s,bool cabin,ref bool handled);
         void LateUpdate(){
@@ -374,7 +379,7 @@ namespace RailSim
                     Page==FleetPage35.Driving&&Owner.Sound,cabin);
             }
         }
-        internal string ViewName=>Extended39?RailCamera39.Name((Lens39)((int)View-6)):View==FleetView35.Cab?(Run!=null&&(Run.Return39||Run.Ed&&unit301.Rear)?"Кабина II":"Кабина I"):View==FleetView35.RearCab?"Кабина II":View==FleetView35.Station?"Станция":View==FleetView35.Train?"Состав":View==FleetView35.Meet?"Разъезд":Detail40;
+        internal string ViewName=>CameraIndex==1?"Помощник":Extended39?RailCamera39.Name((Lens39)((int)View-6)):View==FleetView35.Cab?(Run!=null&&(Run.Return39||Run.Ed&&unit301.Rear)?"Кабина II":"Кабина I"):View==FleetView35.RearCab?"Кабина II":View==FleetView35.Station?"Станция":View==FleetView35.Train?"Состав":View==FleetView35.Meet?"Разъезд":Detail40;
         void PrepareWest()
         {
             if(Run.OpposingActive && opposing==null && Vl85Rig35.Available){
@@ -438,6 +443,16 @@ namespace RailSim
             Transform frame69=null;
             if(cabin&&!Walk.Active&&!Rider.Active&&Page==FleetPage35.Driving){
                 frame69=r.Ed?unit301.FreeLensFrame69:r.Twin58?ten58.Body(Rear38):r.Diesel?tem.Body:IsFreight?head.CabTransform38:desk.transform;
+            }
+            if(assistant72&&frame69){
+                Vector3 seat=r.Ed?new Vector3(-.735f,1.565f,-.51f):
+                    r.Chs?new Vector3(-.80f,3.726f,8.183f):
+                    r.Ermak?new Vector3(-.815f,3.33f,6.86f):
+                    r.VL10?new Vector3(-.825f,3.675f,6.15f):
+                    r.Diesel?(Rear38?new Vector3(1.26f,3.105f,-4.99f):new Vector3(-1.26f,3.105f,-5.28f)):
+                    IsFreight?new Vector3(-.80f,1.47f,-.15f):
+                    new Vector3(desk.NewCab39?-1.46f:-1.48f,0,0);
+                eye.transform.position=frame69.TransformPoint(seat);
             }
             ui.CabLens69(eye,frame69,IsFreight?null:desk,this,r.Diesel&&Rear38);
             if(Rider.Active&&Page==FleetPage35.Driving)ui.PassengerValues48(Rider,r.Kmh,r.TargetName);
@@ -556,7 +571,7 @@ namespace RailSim
         }
         internal void Turn39(){
             if(Page!=FleetPage35.Result||Run==null||!Run.Turn39())return;
-            Rear38=IsFreight&&Run.RearDuty38;View=Rear38?FleetView35.RearCab:FleetView35.Cab;
+            assistant72=false;Rear38=IsFreight&&Run.RearDuty38;View=Rear38?FleetView35.RearCab:FleetView35.Cab;
             Focus38=FocusR4=ZoomR4=false;Controls=false;yaw=pitch=0;Page=FleetPage35.Driving;
             SnapPrevious();sound.ResetSound();Owner.FleetBoundary35();Present(1);Save(false);nextSave=Run.Elapsed+25;ui.Rebuild();
         }
@@ -565,7 +580,7 @@ namespace RailSim
             CloseGallery();
             if(rail!=null){rail.Branch45=rail.Yard45=false;rail.WireEnd45=PantographGeometry35.CoastWireEnd;}
             if(world)world.SelectNetwork45(false,false);
-            Rider.End();Walk.End();
+            assistant72=false;Rider.End();Walk.End();
             ClearTraffic56();
             ten58?.Dispose();ten58=null;unit301?.Dispose();unit301=null;edDisk=null;
             tem?.ReleaseSnow69();tem=null;towed42?.Dispose();towed42=null;ClearBuilt41();helper?.Dispose();helper=null;

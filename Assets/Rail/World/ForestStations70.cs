@@ -11,9 +11,8 @@ namespace RailSim
     {
         // Only the extended right-hand services remove the original end of road.
         Transform forest70;
-        GameObject stoneBuffer70,oakStop70;
+        GameObject stoneBuffer70;
         int extension70;
-        readonly Dictionary<string,Texture2D> maps70=new Dictionary<string,Texture2D>();
         readonly List<Material> stock70=new List<Material>(24);
         readonly Site70[] sites70={
             new Site70("Oak",Junction45.OakName,Junction45.OakCentre,Junction45.OakHalf,Junction45.Olkhovo),
@@ -28,9 +27,52 @@ namespace RailSim
             internal int stage;
             internal Transform body,rails;
             internal GameObject proxy;
+            internal SignalOptics34 east72,west72;
+            internal readonly List<Strip71> strips=new List<Strip71>(27);
+            internal Mesh precise,medium;
+            internal Material finish;
+            internal float reach;
             internal bool ready;
             internal Site70(string file,string label,int c,int h,int s){
                 asset=file;title=label;centre=c;half=h;stop=s;
+            }
+        }
+        // Shared 16-bit meshes: a detailed 20/36 m length, or a light strip
+        // with the same joints, gauge and sleeper spacing. No overlaid rails.
+        sealed class Strip71
+        {
+            internal MeshFilter filter;
+            internal MeshRenderer renderer;
+            internal float centre;
+            internal bool precise,main;
+        }
+        Mesh MidDistance71(int span){
+            var m=new SceneryMesh(meshes,2048);
+            m.Frame(new TrackPose(Vector3.zero,Quaternion.identity));
+            float h=span*.5f;
+            TrackFinish71.Join(m,new TrackPose(Vector3.back*h,Quaternion.identity),
+                                   new TrackPose(Vector3.forward*h,Quaternion.identity));
+            for(int i=0;i<span/4*7;i++)
+                m.Box(0,-.258f,(i+.5f)*(4f/7)-h,2.7f,.118f,.235f,Paint(0xB0ACA0,TrackFinish71.Tie));
+            for(int j=-1;j<=1;j+=2){
+                float x=.798f*j;
+                m.Box(x,-.021f,0,.076f,.042f,span,Paint(0xC0C6C9,TrackFinish71.Crown));
+                m.Box(x,-.112f,0,.023f,.14f,span,Paint(0x6F6B65,TrackFinish71.Upright));
+                m.Box(x,-.18f,0,.152f,.038f,span,Paint(0x6F6B65,TrackFinish71.Upright));
+            }
+            return m.Take61("1520 мм • средний план");
+        }
+        void Detail71(Site70 site,float camera,bool ultra){
+            foreach(var strip in site.strips){
+                float gap=Mathf.Abs(camera-strip.centre)-site.reach;
+                // Keep the previous representation within a short hysteresis band.
+                bool full=gap<(strip.main?(ultra?55:26):(ultra?25:10))+(strip.precise?3:0);
+                if(strip.precise==full)continue;
+                strip.precise=full;
+                strip.filter.sharedMesh=full?site.precise:site.medium;
+                strip.renderer.sharedMaterial=full?site.finish:corridor;
+                strip.renderer.shadowCastingMode=full?UnityEngine.Rendering.ShadowCastingMode.On:
+                                                      UnityEngine.Rendering.ShadowCastingMode.Off;
             }
         }
         sealed class Batch70
@@ -43,7 +85,7 @@ namespace RailSim
             internal int[] indices;
         }
 
-        // Tools/bake_forest70.py writes a checked single mesh per material,
+        // Tools/Track71/bake.py writes a checked single mesh per material,
         // and one set of vertices per repeated 20 m / 36 m railway module.
         // This method does not access Unity objects: it may run on a worker.
         static Batch70[] Decode70(byte[] data){
@@ -51,7 +93,7 @@ namespace RailSim
             using var input=new GZipStream(stream,CompressionMode.Decompress);
             using var buffered=new BufferedStream(input,32768);
             using var r=new BinaryReader(buffered);
-            if(r.ReadUInt32()!=0x30374c4e)throw new InvalidDataException("NL70");
+            if(r.ReadUInt32()!=0x31374c4e)throw new InvalidDataException("NL71");
             var batches=new Batch70[r.ReadByte()];
             Vector3 V()=>new Vector3(r.ReadSingle(),r.ReadSingle(),r.ReadSingle());
             Vector4 C()=>new Vector4(r.ReadSingle(),r.ReadSingle(),r.ReadSingle(),1);
@@ -80,23 +122,33 @@ namespace RailSim
             var material=new Material(Resources.Load<Shader>(path+"ForestSurface")){name=name};
             stock70.Add(material);
             material.SetVector("_Tint",b.tint);material.SetVector("_Emission",b.emission);
-            if(b.texture!="")material.SetTexture("_MainTex",ForestData70.Texture(b.texture,maps70));
+            if(b.texture!="")material.SetTexture("_MainTex",ForestData70.Texture(b.texture));
             if(rail){
                 material.SetFloat("_Rail",1);
-                material.SetTexture("_Relief",ForestData70.Texture("Railway_Normals",maps70));
-                material.SetTexture("_Metal",ForestData70.Texture("Railway_Metal_Roughness",maps70));
+                material.SetTexture("_Relief",ForestData70.Texture("RailSlope"));
+                material.SetTexture("_Metal",ForestData70.Texture("RailFinish"));
             }
             var mesh=new Mesh{name=name,vertices=b.positions,normals=b.normals,uv=b.uv};
             if(rail)mesh.tangents=b.tangents;
             mesh.triangles=b.indices;
             mesh.UploadMeshData(true);
             meshes.Add(mesh);
+            if(rail){
+                int span=site.stop==Junction45.Yelovaya?36:20;
+                site.precise=mesh;site.finish=material;site.reach=span*.5f;
+                site.medium=MidDistance71(span);
+            }
             for(int i=0;i<(rail?b.copies.Length:1);i++){
                 var part=new GameObject(name,typeof(MeshFilter),typeof(MeshRenderer));
                 part.transform.SetParent(rail?site.rails:site.body,false);
                 if(rail)part.transform.localPosition=b.copies[i];
-                part.GetComponent<MeshFilter>().sharedMesh=mesh;
-                part.GetComponent<MeshRenderer>().sharedMaterial=material;
+                var filter=part.GetComponent<MeshFilter>();
+                var renderer=part.GetComponent<MeshRenderer>();
+                filter.sharedMesh=mesh;renderer.sharedMaterial=material;
+                if(rail)site.strips.Add(new Strip71{
+                    filter=filter,renderer=renderer,centre=site.centre+b.copies[i].z,
+                    main=b.copies[i].x==0,precise=true
+                });
             }
         }
         void StreamForest70(float s,bool ultra){
@@ -131,6 +183,7 @@ namespace RailSim
                     lastView=float.NegativeInfinity;
                 }
                 bool close=gap<420;
+                if(close)Detail71(site,Focus39(s),ultra);
                 if(site.rails.gameObject.activeSelf!=close)site.rails.gameObject.SetActive(close);
                 if(site.proxy.activeSelf==close)site.proxy.SetActive(!close);
             }
@@ -145,13 +198,13 @@ namespace RailSim
             // permanent way outside the measured ends of the imported modules.
             for(int i=0;i<(fir?3:2);i++){
                 float x=-5.30f*i;
-                m.Box(x,-.33f,0,3.76f,.19f,2*half,Paint(0x70685D,Gravel));
-                for(int sign=-1;sign<=1;sign+=2)m.Box(x+.798f*sign,-.08f,0,.076f,.16f,2*half,Paint(0xABA9A3,Steel));
+                m.Box(x,-.33f,0,3.76f,.19f,2*half,Paint(0x7F7871,TrackFinish71.Bed));
+                for(int sign=-1;sign<=1;sign+=2)m.Box(x+.798f*sign,-.08f,0,.076f,.16f,2*half,Paint(0xC0C6C9,TrackFinish71.Crown));
             }
             site.proxy=m.Flush(site.body,"1520 мм • дальний план",corridor,false).gameObject;
             // Low crushed-stone foundation; no additional passenger decks.
             void Fill(float left,float right,float depth,int color){
-                m.Box((left+right)*.5f,-.60f,0,right-left,.38f,depth,Paint(color,Gravel));
+                m.Box((left+right)*.5f,-.60f,0,right-left,.38f,depth,Paint(color,TrackFinish71.Bed));
             }
             Fill(fir?-14:-15.65f,fir?7.8f:10f,2*half,0x807868);
             if(fir){
@@ -183,10 +236,27 @@ namespace RailSim
                 Throat70(m,8920,-180,0,false);
             }
             m.Flush(yard,"Съезды • положение по главному",corridor);
-            var end=new GameObject(site.title+" • выходной").transform;
-            end.SetParent(yard,false);
-            SignalOptics34.Build(m,end,spur45.At(site.stop+60),corridor,signalPalette,meshes,5.45f,4.25f,false,Aspect.Stop).Set(Aspect.Stop);
-            if(!fir){oakStop70=end.gameObject;oakStop70.SetActive(extension70==1);}
+            SignalOptics34 Head(bool west){
+                int mark72=ForestSignals72.Mast(fir,west);
+                var p=spur45.At(mark72);
+                if(west)p=new TrackPose(p.Position,p.Rotation*Quaternion.Euler(0,180,0));
+                var head=SignalOptics34.Build(m,yard,p,corridor,signalPalette,meshes,5.45f,4.25f,true,null,pack37);
+                head.Set(Aspect.Stop);
+                return head;
+            }
+            site.east72=Head(false);site.west72=Head(true);
+        }
+
+        void ForestLights72(FleetDrive35 run){
+            if(!run.ExtendedLine)return;
+            foreach(var site in sites70){
+                if(!site.ready)continue;
+                bool fir=site.stop==Junction45.Yelovaya;
+                var east=ForestSignals72.Read(run,fir,false);
+                var west=ForestSignals72.Read(run,fir,true);
+                site.east72.Animate39(east,east==Aspect.Caution,run.Elapsed);
+                site.west72.Animate39(west,west==Aspect.Caution,run.Elapsed);
+            }
         }
 
         // Non-player roads curve away from the working main. Start the blade
@@ -206,27 +276,32 @@ namespace RailSim
                 var a=P(i);var b=P(i+2);
                 float drift=origin-Offset(i+1);
                 void Strip(float left,float right,float h1,float h2){
-                    m.Face(Local45(a,left,h1),Local45(b,left,h1),Local45(b,right,h2),Local45(a,right,h2),Paint(0x756C61,TrackScan35.Bed));
+                    m.Face(Local45(a,left,h1),Local45(b,left,h1),Local45(b,right,h2),Local45(a,right,h2),Paint(0x7F7871,TrackFinish71.Bed));
                 }
                 float bed=origin<0?-.254f:-.247f;
-                Strip(-2.65f,-1.62f,-.79f,bed);
-                Strip(-1.62f,1.62f,bed,bed);
-                Strip(1.62f,2.65f,bed,-.79f);
+                if(Junction45.NearSite(start+i+1,6)){
+                    TrackFinish71.Join(m,a,b,TrackFinish71.Mix(start+i),TrackFinish71.Mix(start+i+2),bed);
+                }else{
+                    Strip(-2.65f,-1.62f,-.79f,bed);
+                    Strip(-1.62f,1.62f,bed,bed);
+                    Strip(1.62f,2.65f,bed,-.79f);
+                }
                 if(drift<.025f)continue;
                 for(int sign=-1;sign<=1;sign+=2){
-                    float x=.797f*sign;
+                    float x=.798f*sign;
                     if(drift<.24f){
-                        m.Beam(Local45(a,x,-.036f),Local45(b,x,-.036f),drift*.28f,.065f,Paint(0xBDBCB9,Steel));
+                        m.Beam(Local45(a,x,-.036f),Local45(b,x,-.036f),drift*.28f,.065f,Paint(0xC0C6C9,TrackFinish71.Crown));
                     }else PassingWay.StationRail37(m,a,b,x);
                 }
-                if(Mathf.Abs(drift-1.594f)<.16f)PassingWay.StationRail37(m,a,b,-.675f);
+                if(Mathf.Abs(drift-1.596f)<.16f)PassingWay.StationRail37(m,a,b,-.675f);
             }
-            for(float d=.3125f;d<length;d+=.625f){
+            for(int tie=0;tie<length/4*7;tie++){
+                float d=(tie+.5f)*(4f/7);
                 float gap=origin-Offset(d);
                 if(gap<=.12f)continue;
                 m.Frame(P(d));
                 float right=Mathf.Min(1.355f,gap-1.355f);
-                m.Box((right-1.355f)*.5f,-.226f,0,right+1.355f,.108f,.25f,Paint(0x887F71,TrackScan35.Tie));
+                m.Box((right-1.355f)*.5f,-.226f,0,right+1.355f,.108f,.25f,Paint(0xB0ACA0,TrackFinish71.Tie));
             }
         }
     }

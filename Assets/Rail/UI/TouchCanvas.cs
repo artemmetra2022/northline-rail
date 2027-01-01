@@ -353,7 +353,8 @@ namespace RailSim
             zoomFinger69=int.MinValue;
             looking.Remove(id);
             // Only completed taps reach the sash. A swipe across the glass still pans.
-            if(!captured69&&fleet69&&fleet69.VentTap58(start69)){
+            if(!captured69&&(fleet69?fleet69.VentTap58(start69):
+                passenger69&&SideVent72.Tap(passenger69.transform,eye69.ScreenPointToRay(start69),out _))){
                 second69=false;pendingSlot69=-1;last69=-10;return true;
             }
             if(captured69)WorldPointer(id,point,TouchPhase.Canceled,canvas.scaleFactor);

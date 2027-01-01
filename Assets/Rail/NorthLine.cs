@@ -107,7 +107,7 @@ namespace RailSim
         void SetView(View mode)
         {
             LeaveInstrumentView(false);cinema39.Reset();view = mode;
-            CabFocus=false;
+            assistant72=false;CabFocus=false;
             if (ui) ui.CancelCaptures();
             else cab.ClearDirectInput();
             yaw=0;pitch=Flying?15:0;
@@ -119,14 +119,17 @@ namespace RailSim
         }
 
         static readonly string[] BaseViews={"Кабина","Спереди","За поездом","Панорама","Двери"};
-        internal int CameraIndex => (int)view;
-        internal string CameraLabel(int n) => n<5?BaseViews[n]:RailCamera39.Name((Lens39)(n-5));
-        internal bool CanUseCamera(int n) => n<5 || RailCamera39.Available((Lens39)(n-5),true,Run.Position,Run.Local,Run.Coastal);
+        bool assistant72;
+        internal int CameraIndex => assistant72?13:(int)view;
+        internal string CameraLabel(int n) => n==13?"Помощник":n<5?BaseViews[n]:RailCamera39.Name((Lens39)(n-5));
+        internal bool CanUseCamera(int n) => n==13?!Rider.Active&&!Walk.Active:n<5 || RailCamera39.Available((Lens39)(n-5),true,Run.Position,Run.Local,Run.Coastal);
         internal void SelectCamera(int n)
         {
             if(Page!=ScreenMode.Running || !CanUseCamera(n))return;
             bool wasFlying=Flying;
-            SetView((View)n);
+            SetView(n==13?View.Cab:(View)n);
+            assistant72=n==13;
+            if(assistant72)Tell("Место помощника");
             if(wasFlying!=Flying)ui.Rebuild();
             if(Extended39)Tell(CameraLabel(n));
             ui.RefreshDrivingView();
@@ -135,7 +138,7 @@ namespace RailSim
         public void CycleCamera()
         {
             int n=CameraIndex;
-            do { n=(n+1)%13; } while(!CanUseCamera(n));
+            do { n=(n+1)%14; } while(!CanUseCamera(n));
             SelectCamera(n);
         }
         public void ToggleDoorCamera() {bool flight=Flying;SetView(DoorCamera ? View.Cab : View.Doors);if(flight)ui.Rebuild();ui.RefreshDrivingView();ObservePracticeCamera31();}
@@ -181,7 +184,7 @@ namespace RailSim
             if(Flying){yaw=Mathf.DeltaAngle(0,yaw-ViewSettings39.X(delta.x)*.17f);pitch=Mathf.Clamp(pitch+ViewSettings39.Y(delta.y)*.15f,-89,89);return;}
             yaw -= ViewSettings39.X(delta.x) * (CabFocus ? .088f : .135f);
             pitch += ViewSettings39.Y(delta.y) * (CabFocus ? .080f : .105f);
-            if (view == View.Cab) yaw = Mathf.Clamp(yaw, -80, 80);
+            if (view == View.Cab) yaw = Mathf.Clamp(yaw, -108, 108);
             if (view == View.Doors) yaw = Mathf.Clamp(yaw,-54,54);
             pitch = Mathf.Clamp(pitch, view == View.Cab ? -30 : -10, 36);
         }
@@ -373,6 +376,8 @@ namespace RailSim
             world.StationTime37(Run.Elapsed,eye.transform.position,Ultra);world.PassengerBoard(Run,metres);world.DispatchView(Run);world.RoadState38(Run.VisibleCrossing38);
             PositionCamera(metres);
             bool lens69=IsCab&&!Walk.Active&&!Rider.Active&&Page==ScreenMode.Running;
+            if(assistant72&&IsCab&&!Walk.Active&&!Rider.Active)
+                eye.transform.position=cab.transform.TransformPoint(new Vector3(cab.NewCab39?-1.46f:-1.48f,0,0));
             if(lens69)eye.fieldOfView=InstrumentView?52:CabFocus?70:60;
             ui.CabLens69(eye,lens69?cab.transform:null,cab,null,false);
             if(Rider.Active&&Page==ScreenMode.Running)ui.PassengerValues48(Rider,Run.Kmh,Run.GoalName);
