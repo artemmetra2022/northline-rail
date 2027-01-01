@@ -79,6 +79,9 @@ namespace RailSim {
   if(approximate>=minWire-1f&&approximate<=maxWire+1f){
    int span=Mathf.FloorToInt(approximate/50f)*50;
    for(int d=span-50;d<=span+50;d+=50){if(d<minWire||d+50>maxWire)continue;float x=d%100==0?.21f:-.21f;TrackPose p=wireRoute!=null?wireRoute.At(d):track(d),q=wireRoute!=null?wireRoute.At(d+50):track(d+50);AddSpan(body,shoe,WireEnd(p,x),WireEnd(q,-x),.011f,ref result);}
+   if(wireRoute!=null&&wireRoute.Branch45&&approximate>8445&&approximate<9155)
+    for(int d=span-50;d<=span+50;d+=50)if(d>=8500&&d<9100)
+     AddSpan(body,shoe,Catenary.OakWire76(wireRoute,d),Catenary.OakWire76(wireRoute,d+50),.011f,ref result);
    if((westbound||EastSiding)&&wireRoute!=null&&approximate>MeetPlan.LowJoin-55&&approximate<MeetPlan.HighJoin+55){
     int siding=MeetPlan.LowJoin+Mathf.FloorToInt((approximate-MeetPlan.LowJoin)/50f)*50;
     for(int d=siding-50;d<=siding+50;d+=50){if(d<MeetPlan.LowJoin||d>=MeetPlan.HighJoin)continue;int e=Math.Min(MeetPlan.HighJoin,d+50);if(d<minWire||e>maxWire)continue;AddSpan(body,shoe,PassingWay.Contact(wireRoute,d),PassingWay.Contact(wireRoute,e),.010f,ref result);}

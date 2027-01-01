@@ -270,7 +270,7 @@ namespace RailSim {
                 bool visible=run.Tail<50;
                 if(root.gameObject.activeSelf!=visible)root.gameObject.SetActive(visible);
                 if(!visible){RestoreShelter();return;}
-                float t=Mathf.Clamp01((run.Elapsed-1)/5);
+                float t=Mathf.Clamp01((run.GateTime76-1)/5);
                 var travel=axis*(3.52f*Mathf.SmoothStep(0,1,t));
                 left.localPosition=-travel;right.localPosition=travel;
                 departure.Animate39(run.GateLocked||run.Front>=Mast?Aspect.Stop:Aspect.Clear,false,run.Elapsed);

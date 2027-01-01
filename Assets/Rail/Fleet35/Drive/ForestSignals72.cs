@@ -20,7 +20,18 @@ namespace RailSim {
             if(caution||origin==(fir?5:4))return Aspect.Caution;
             return Aspect.Clear;
         }
+        internal static Aspect Entry76(FleetDrive35 r,bool west){
+            if(!r.ExtendedLine||west!=r.Return39)return Aspect.Stop;
+            if(west?r.ExtensionStops<2||r.Tail<=Dispatch76.WestEntry:r.Front>=Dispatch76.EastEntry)return Aspect.Stop;
+            if(r.Dispatch!=null&&r.Dispatch.Hold)return Aspect.Stop;
+            if(west&&r.Origin45==5||!west&&(r.ExtensionStops<2||r.Dispatch!=null&&!r.Dispatch.AtPocket))return Aspect.Caution;
+            return Aspect.Clear;
+        }
         internal static Aspect Read(FleetDrive35 run,bool fir,bool west){
+            if(run.Dispatch!=null&&!run.Dispatch.AtPocket){
+                if(!fir&&!west)return Aspect.Stop;
+                if(fir&&west&&run.Return39&&run.Tail>FirWest)return Aspect.Caution;
+            }
             int at=Mast(fir,west),next=west?(fir?OakWest:JunctionWest):FirEast;
             int after=west?(fir?JunctionWest:CapePlan.Exit):FirEast;
             var traffic=run.CorridorTraffic;
@@ -35,6 +46,10 @@ namespace RailSim {
             bool west=run.Return39;
             float nose=west?run.Tail:run.Front;
             if(west?nose<=OakWest:nose<Junction45.Toe)return false;
+            if(!west&&nose<Dispatch76.EastEntry||west&&nose>Dispatch76.WestEntry&&nose<=FirWest){
+                range=Math.Abs(nose-(west?Dispatch76.WestEntry:Dispatch76.EastEntry));
+                aspect=Entry76(run,west);return true;
+            }
             bool fir=west?run.ExtensionStops==2&&nose>FirWest:nose>=OakEast;
             range=Math.Max(0,(Mast(fir,west)-nose)*(west?-1:1));
             aspect=Read(run,fir,west);return true;

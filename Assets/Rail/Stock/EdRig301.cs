@@ -46,6 +46,7 @@ namespace RailSim
         internal Transform Coach(int i)=>i<0?null:cars[i].walk;
         internal Transform LitEnd(bool second)=>cars[second?cars.Length-1:0].body;
         Car Active=>cars[Rear?cars.Length-1:0];
+        internal Transform CabRoom76=>Active.room;
         internal Transform FreeLensFrame69=>closeUp==0&&panelBlend69==0?Active.desk:null;
         sealed class Car
         {
@@ -300,7 +301,7 @@ namespace RailSim
             if(!audible&&signal.isPlaying)signal.Stop();
             bool tailFirst=r.Direction<0;
             for(int i=0;i<cars.Length;i++){
-                var c=cars[i];float at=i==0?s:s-plan.Offset(i-1),sign=c.flip?-1:1;
+                var c=cars[i];float at=i==0?s:s-plan.Offset(i-1)-r.Stretch76(i-1),sign=c.flip?-1:1;
                 var a=rail.At(at-sign*Ed301.Pivot);var b=rail.At(at+sign*Ed301.Pivot);
                 Align(c.body,a.Position,b.Position,a.Rotation*Vector3.up+b.Rotation*Vector3.up);
                 float distance=(c.body.position-eye).magnitude;
@@ -351,10 +352,10 @@ namespace RailSim
         void Instruments(Car c,FleetDrive35 r,Klub53 k,bool dome,bool lamps){
             var axis=new Vector3(0,-.202f,.979f);
             float cylinder=r.BrakeCylinder*(1-r.ElectricalFraction);
-            c.needle[0].localRotation=Quaternion.AngleAxis(150-215*r.Air,axis);
+            c.needle[0].localRotation=Quaternion.AngleAxis(150-215*r.Air+RideMotion48.Dial76(r,0),axis);
             c.needle[1].localRotation=Quaternion.AngleAxis(123-126*(1-.38f*cylinder),axis);
             c.needle[2].localRotation=Quaternion.AngleAxis(120-126*(1-.38f*r.Brake),axis);
-            c.needle[3].localRotation=Quaternion.AngleAxis(3-175*cylinder,axis);
+            c.needle[3].localRotation=Quaternion.AngleAxis(3-175*cylinder+RideMotion48.Dial76(r,3),axis);
             c.power.localRotation=Quaternion.Euler(Ed301.PowerAngle(r.Power),0,0);
             c.brake.localRotation=Quaternion.Euler(0,Ed301.BrakeAngle(r.EdHandle),0);
             c.reverse.localRotation=Quaternion.Euler(0,55*r.Direction*(c.flip?-1:1),0);

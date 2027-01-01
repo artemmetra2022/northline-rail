@@ -120,7 +120,7 @@ namespace RailSim {
             if(Project(i,eye,scale,out var k,out var p)){var cost=p.Cost(pt.x,pt.y);if(cost<least){best=k;least=cost;}}}
         return best==CabControl.Power||best==CabControl.Brake||physical==CabControl.None?best:physical;
     }
-    internal void Instruments(float kmh,float power,float brake,int direction,int limit,bool emergency,float cylinder,DoorPhase doors,Aspect aspect,bool night,float metresToStop){
+    internal void Instruments(float kmh,float power,float brake,int direction,int limit,bool emergency,float cylinder,DoorPhase doors,Aspect aspect,bool night,float metresToStop,FleetDrive35 motion76=null){
         if(!Root.gameObject.activeInHierarchy)return;
         float pc=Mathf.Clamp01(power),bc=emergency?1:Mathf.Clamp01(brake),cy=Mathf.Clamp01(cylinder);
         targets[0].localRotation=Quaternion.Euler(pc*46f,0,0);targets[1].localRotation=Quaternion.Euler(bc*48f,0,0);
@@ -132,7 +132,7 @@ namespace RailSim {
         int percent=Mathf.RoundToInt(pc*100);
         if(percent!=lastPower){readout[6].text=percent+" %";lastPower=percent;}
         float speedFrac=Mathf.Clamp01(Mathf.Abs(kmh)/200f);
-        for(int i=0;i<5;i++){float frac=(i==0||i==2)?bar/100f:i==3?cyl/100f:speedFrac;pts[i].localRotation=Quaternion.AngleAxis(135f-270f*frac,dialAxis);}
+        for(int i=0;i<5;i++){float frac=(i==0||i==2)?bar/100f:i==3?cyl/100f:speedFrac;pts[i].localRotation=Quaternion.AngleAxis(135f-270f*frac+RideMotion48.Dial76(motion76,i),dialAxis);}
         int dist=Mathf.RoundToInt(Mathf.Max(0,metresToStop));if(lastDistance!=dist){lastDistance=dist;readout[7].text="ЦЕЛЬ   "+dist+" м";}
         if(lastDir!=direction){readout[8].text="ЭП20  •  "+(direction>0?"ВПЕРЁД":direction<0?"НАЗАД":"НЕЙТРАЛЬ");lastDir=direction;}
         if(lastAsp!=(int)aspect){lastAsp=(int)aspect;readout[9].text=aspect==Aspect.Clear?"СВОБ.":aspect==Aspect.Caution?"ВНИМ.":"СТОП";readout[9].color=aspect==Aspect.Stop?new Color(1,.38f,.25f):aspect==Aspect.Caution?new Color(1,.77f,.31f):new Color(.57f,1,.75f);}

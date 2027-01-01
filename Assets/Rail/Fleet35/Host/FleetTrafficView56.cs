@@ -14,7 +14,8 @@ namespace RailSim
             readonly OpposingStock passenger;
             readonly Vl85Rig35 locomotive;
             readonly FreightRig35[] wagons;
-            readonly Func<float,TrackPose> path, freightPath;
+            readonly Func<float,TrackPose> path, freightPath, forestPath;
+            int forestSign;
             TrafficDispatch56 dispatch;
             bool returning;
             internal TrafficVisual56(Transform parent, RailRoute rail, RollingStock finishes, bool freight)
@@ -24,6 +25,7 @@ namespace RailSim
                 root.SetParent(parent,false);
                 path = Sample;
                 freightPath = SampleFreight;
+                forestPath = Sample76;
                 try
                 {
                     if (freight)
@@ -87,6 +89,30 @@ namespace RailSim
                     }
                 }
             }
+            internal static TrackPose OakPose76(RailRoute route,float s,int sign){
+                var a=route.At(s);
+                float yaw=Mathf.Atan(.5f*(Dispatch76.Lateral(s+1)-Dispatch76.Lateral(s-1)))*Mathf.Rad2Deg;
+                return new TrackPose(a.Position+a.Rotation*(Vector3.right*Dispatch76.Lateral(s)),
+                    a.Rotation*Quaternion.Euler(0,yaw+(sign<0?180:0),0));
+            }
+            TrackPose Sample76(float arc)=>OakPose76(rail,arc*forestSign,forestSign);
+            internal void Forest76(Dispatch76 freight,float nose,Vector3 eye,bool ultra){
+                Service=-2;
+                if(!root.gameObject.activeSelf)root.gameObject.SetActive(true);
+                forestSign=freight.Direction;
+                float arc=forestSign*nose;
+                locomotive.Headlights(true,false);
+                locomotive.SetWireRoute(rail,forestSign<0);
+                locomotive.EastSiding=false;
+                locomotive.SetWireLimits(-350,10250);
+                locomotive.Present(forestPath,arc-locomotive.Length*.5f,arc,eye,ultra,1,0);
+                float behind=locomotive.Length;
+                for(int i=0;i<wagons.Length;i++){
+                    var wagon=wagons[i];
+                    wagon.Present(forestPath,arc-behind-wagon.Length*.5f,arc,eye,ultra,i==4);
+                    behind+=wagon.Length;
+                }
+            }
             internal void Hide()
             {
                 Service = -1;
@@ -112,6 +138,11 @@ namespace RailSim
             pose=default;
             var traffic=Run?.CorridorTraffic;
             if(traffic==null)return false;
+            var oak=Run.Dispatch;
+            if(oak!=null&&oak.Visible&&!trafficFault56[0]&&Mathf.Abs(oak.Head-Run.Position)<425){
+                pose=TrafficVisual56.OakPose76(rail,oak.Head,oak.Direction);
+                return true;
+            }
             float nearest=425;
             bool found=false;
             for(int i=0;i<traffic.Count;i++)
@@ -164,6 +195,18 @@ namespace RailSim
         {
             var traffic = Run.CorridorTraffic;
             if (traffic == null) return;
+            // Outside the 5740 m corridor, reuse an already prepared freight.
+            var forest=Run.Dispatch;
+            var first=trafficVisuals56[0];
+            if(forest!=null&&Run.Position>7250&&first!=null&&!trafficFault56[0]){
+                foreach(var candidate in trafficVisuals56)
+                    if(candidate!=null&&candidate.Service>=0)candidate.Hide();
+                if(forest.Visible&&Mathf.Abs(forest.Head-Run.Position)<(ultra?1040:755))
+                    first.Forest76(forest,Mathf.Lerp(forest.Previous,forest.Head,interpolation),eye,ultra);
+                else if(first.Service==-2)first.Hide();
+                return;
+            }
+            if(first!=null&&first.Service==-2)first.Hide();
 
             for (int i = 0; i < traffic.Count; i++)
             {

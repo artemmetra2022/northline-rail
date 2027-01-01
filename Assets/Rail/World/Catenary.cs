@@ -155,10 +155,15 @@ namespace RailSim
             if((second-first).sqrMagnitude>.25f*.25f)Hang(second,!flip);
         }
 
+        internal static Vector3 OakWire76(RailRoute route,int d){
+            var p=route.At(d);
+            return p.Position+p.Rotation*new Vector3(Dispatch76.Lateral(d)+Stagger(d),PantographGeometry35.WireHeight,0);
+        }
         internal static bool LoopPost(int d)=>d>MeetPlan.LowJoin&&d<MeetPlan.HighJoin;
 
         internal static void Main(SceneryMesh mesh, RailRoute route,int d)
         {
+            const float height=PantographGeometry35.WireHeight;
             var a=route.At(d);
             var b=route.At(d+50);
             float x=Stagger(d);
@@ -171,6 +176,12 @@ namespace RailSim
                 foreach(float post in new[]{-15.15f,9.65f})
                     mesh.Box(post,-.72f,0,.72f,.72f,.72f,SceneryMesh.Paint(0x747470,SceneryMesh.Stone));
             }
+            else if(route.Branch45&&d>=8500&&d<=9100){
+                // Portal posts clear of the centreline and both running tracks.
+                var second=OakWire76(route,d);
+                Twin(mesh,a,-8.75f,3.45f,a.Position+a.Rotation*new Vector3(x,height,0),second);
+                if(d<9100)Wires(mesh,second,OakWire76(route,d+50));
+            }
             else if(route.Branch45&&Tunnel49.Inside(d))Tunnel49.Support(mesh,a,x);
             else if(!LoopPost(d)){
                 // Outer right on the approaches, middle of the 5.30 m gap
@@ -178,7 +189,6 @@ namespace RailSim
                 float post=d<Junction45.ExtensionStart?-3.45f:Junction45.NearSite(d,0)?-2.65f:3.45f;
                 Support(mesh,a,post,x);
             }
-            const float height=PantographGeometry35.WireHeight;
             Wires(mesh,a.Position+a.Rotation*new Vector3(x,height,0),
                 b.Position+b.Rotation*new Vector3(-x,height,0));
         }

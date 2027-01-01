@@ -9,12 +9,15 @@ namespace RailSim
         internal void ToggleShed(){
             PlayerPrefs.SetInt(ShedKey,ShedEnabled?0:1);PlayerPrefs.Save();
         }
-        internal void Depart45(Consist41 plan,int origin,bool via,bool reverse,bool observer,bool cold=false,int extension=0)
+        internal void Depart45(Consist41 plan,int origin,bool via,bool reverse,bool observer,bool cold=false,int extension=0,bool full=false,int roster=0)
         {
             if(extension>0&&!ForestData70.Available)return;
             if(Page==FleetPage35.Depot&&CanBuild(plan)){
                 var fresh=FleetDrive35.RouteRun(plan,origin,via,reverse,observer,extension);
-                if(ShedEnabled)fresh.StartInShed();
+                if(full&&(origin!=0||reverse||observer||cold))return;
+                if(ShedEnabled||full)fresh.StartInShed();
+                fresh.Schedule76(roster);
+                if(full&&!fresh.BeginShift76())return;
                 if(cold)fresh.Prepare62();
                 ui.EndRouteSelection45();
                 Begin(fresh);
@@ -40,10 +43,10 @@ namespace RailSim
         Consist41 custom72;
         // A new visit never inherits the last train's departure end.
         void OpenRoutes72(int preset,Consist41 built=null){
-            train45=preset;custom72=built;origin45=0;back45=false;via45=ForestData70.Available;
+            train45=preset;custom72=built;roster76=0;origin45=0;back45=false;via45=ForestData70.Available;
             extension70=via45?2:0;routes45=true;builder41=false;Rebuild();
         }
-        int origin45,train45,extension70;
+        int origin45,train45,extension70,roster76;
         static readonly string[] codes45={"EDDDDDD","VAUBUPNFUTCGUBP","M",Ed301.Short,Ed301.Local,"LAUBUPNFUTCGUBP","KAUBUPNFUTCGUBP","SDDDDDD"};
         static readonly string[] names45={"ЭП20 · 6 ваг.","ВЛ85 · 14 ваг.","ТЭМ18ДМ","ЭД4М · 4 ваг.","ЭД4М · 6 ваг.","ВЛ10 · 14 ваг.","2ЭС5К · 14 ваг.","ЧС4Т · 6 ваг."};
         RectTransform routePage45;
@@ -90,7 +93,7 @@ namespace RailSim
                 origin45=System.Math.Min(origin45,3+extra);
             }
             float dest=extended?b:(w-12)*.5f;
-            Choice("Берёзовая Роща · "+(plan.Coaches>0?"II":"I"),52,434,dest,!via45,()=>Pick(false,0),18);
+            Choice("Берёзовая Роща · "+(plan.Coaches>0||(roster76&2)!=0?"II":"I"),52,434,dest,!via45,()=>Pick(false,0),18);
             Choice("Каменка",64+dest,434,dest,via45&&extension70==0,()=>Pick(true,0));
             if(extended){
                 Choice(Junction45.OakName,76+2*b,434,b,extension70==1,()=>Pick(true,1));
@@ -99,13 +102,26 @@ namespace RailSim
             bool ok=host.CanBuild(plan);
             if(canShed)Key35(p,shed?"Старт из ангара  ✓":"Старт со станции",52,y+522,252,62,
                 ()=>{host.ToggleShed();Rebuild();},shed?Sea:Slate,shed?Ink:Light,18);
-            float indent=canShed?268:0;
+            if(canShed&&ok)Key35(p,"Полная смена",316,y+522,211,62,
+                ()=>host.Depart45(plan,0,via45,false,false,false,extension70,true,roster76),Slate,Sea,19);
+            float indent=canShed?487:0;
+            bool oak76=extension70==2&&origin45<=4;
+            if(oak76||!via45&&plan.Coaches==0){
+                if(back45)roster76&=3;
+                string slot=oak76?(roster76&1)==0?"ДНЦ: задержка":"ДНЦ: по графику":
+                    (roster76&4)!=0?"ДНЦ: перенос на II":(roster76&2)==0?"Приём: I путь":"Приём: II путь";
+                Key35(p,slot,Width-275,y+119,221,56,()=>{
+                    if(oak76)roster76^=1;
+                    else roster76=(roster76&1)|((roster76&6)==0?2:(roster76&2)!=0&&!back45?4:0);
+                    Rebuild();
+                },Slate,Light,17);
+            }
             Label(p,!ok?"Нет модели выбранного состава":!string.IsNullOrEmpty(host.Status)?host.Status:
                 plan.Ermak?Vl10Rig58.Credit62:plan.VL10?Vl10Rig58.Credit:extension70>0?(origin45>=4?"Лесной ход · путь I":"Через Каменку · стрелка закреплена вправо"):back45?"Обратный рейс. Стрелка установлена по направлению движения.":"До подхода к стрелке направление можно изменить в паузе.",
-                54+indent,y+515,w-indent-(plan.Ermak?270:0),79,plan.Twin58?17:19,ok?Muted:Orange);
+                54+indent,y+515,w-indent-(plan.Ermak?270:0),79,plan.Ermak?14:plan.Twin58?17:19,ok?Muted:Orange);
             if(plan.Ermak&&ok)Key35(p,"Холодный пуск",Width-310,y+522,252,62,
-                ()=>host.Depart45(plan,origin45,via45,back45,false,true,extension70),Slate,Sea,19);
-            void Start45(bool observer)=>host.Depart45(plan,origin45,via45,back45,observer,false,extension70);
+                ()=>host.Depart45(plan,origin45,via45,back45,false,true,extension70,false,roster76),Slate,Sea,19);
+            void Start45(bool observer)=>host.Depart45(plan,origin45,via45,back45,observer,false,extension70,false,roster76);
             Key35(p,"←   В депо",52,y+598,b,84,BackFromRoutes,Slate,Light);
             Key35(p,"Сменить направление",64+b,y+598,b,84,()=>{back45=!back45;Rebuild();},Slate,Sea,18);
             Key35(p,"Наблюдатель",76+2*b,y+598,b,84,ok?(System.Action)(()=>Start45(true)):null,Slate,Light);

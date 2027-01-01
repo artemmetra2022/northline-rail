@@ -118,7 +118,7 @@ namespace RailSim
         internal float EdHandle=>EdStep/6f;
         internal string EdLabel=>Ermak&&EdStep==4?"VА":valveLabels[EdStep];
         internal void EdValve(int step){
-            if(!(Ed||Chs||Ermak)||Observer39||Finished||step<0||step>6)return;
+            if(ShiftBusy76||!(Ed||Chs||Ermak)||Observer39||Finished||step<0||step>6)return;
             if(step==6){if(!Emergency)ToggleEmergency();return;}
             if(Emergency){if(!Stopped)return;ToggleEmergency();}
             edValve=step;
@@ -148,7 +148,7 @@ namespace RailSim
         internal int LiveMotors {get;private set;}
         // Approximation of rheostat steps, 4 x 235 kW per powered car.
         static readonly float[] effort301={0,.16f,.38f,.59f,.81f,1};
-        float EdDemand=>effort301[Ed301.Notch(EffectiveTraction)];
+        internal float EdDemand=>effort301[Ed301.Notch(EffectiveTraction)];
         float EdForce=>LiveMotors*77500f;
         // Electrical braking blends out at low speed. The air brake makes up
         // the balance of the requested effort, including loss of line contact.
@@ -159,7 +159,7 @@ namespace RailSim
         static readonly int[] due301={12,166,324,510};
         internal int EdDue=>due301[stop];
         internal PantographGeometry35.ContactSample Shoe301(int i,float centre,float travel)=>
-            PantographGeometry35.ContactAt(JourneyId.Meet707,centre-Formation.Offset(i),travel,WireEnd,Diverging,Ed301.Pivot,i==Formation.Count-2?-Ed301.Shoe:Ed301.Shoe);
+            PantographGeometry35.ContactAt(JourneyId.Meet707,centre-Formation.Offset(i)-Stretch76(i),travel,WireEnd,Diverging,Ed301.Pivot,i==Formation.Count-2?-Ed301.Shoe:Ed301.Shoe);
         bool CheckEdContact(){
             LiveMotors=0;
             if(raiseA&&pantoA>=PantographTicks-1)

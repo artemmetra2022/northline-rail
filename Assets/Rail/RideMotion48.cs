@@ -8,6 +8,9 @@ namespace RailSim
         static readonly string[] labels={"Выключена","Слабая","Обычная","Сильная"};
         static int level=-1;
         static int Level=>level<0?(level=Mathf.Clamp(PlayerPrefs.GetInt("CabMotion48",2),0,3)):level;
+        internal static float Motion76=>Level==0?0:Level==1?.5f:Level==2?1:1.4f;
+        internal static float Dial76(FleetDrive35 r,int i)=>r==null||r.Line76==null?0:
+            Motion76*Mathf.Sin(58*r.Elapsed+2.1f*i)*(.14f*r.EffectiveTraction+.14f*Mathf.Min(1,r.Kmh/65)+.35f*r.Line76.Impact);
         internal static string Name=>labels[Level];
         internal static void Cycle(){
             level=(Level+1)%4;PlayerPrefs.SetInt("CabMotion48",level);PlayerPrefs.Save();

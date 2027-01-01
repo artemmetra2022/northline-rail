@@ -32,7 +32,7 @@ namespace RailSim
         {
             var plan=Run.Formation;
             if(plan.Ed){
-                spacing=new FleetSpacing35(plan);ConsistLength=plan.Length;
+                spacing=new FleetSpacing35(plan){Line76=Run.Line76};ConsistLength=plan.Length;
                 unit301=new EdRig301(scene,Run);
                 boarding=new FleetBoarding35(scene,rail,null,Owner.FleetSkins35(),spacing,null,unit301,plan);
                 return;
@@ -54,7 +54,7 @@ namespace RailSim
                     cargo[f++]=new FreightRig35(scene,FleetProfile36.Model(plan.Car(i)));
                 }
             }
-            spacing=new FleetSpacing35(plan);ConsistLength=spacing.Length;
+            spacing=new FleetSpacing35(plan){Line76=Run.Line76};ConsistLength=spacing.Length;
             if(coaches.Length>0)boarding=new FleetBoarding35(scene,rail,coaches,Owner.FleetSkins35(),spacing,coachSlots41);
         }
         void Present41(float s,Vector3 pos,bool ultra,float door)

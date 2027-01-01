@@ -132,10 +132,11 @@ namespace RailSim
         }
         double ApproachTraffic(double velocity,double next)
         {
-            if(CorridorTraffic==null||next==0)return next;
+            if((CorridorTraffic==null&&Dispatch==null)||next==0)return next;
             int sign=Math.Sign(next);
-            float gap=CorridorTraffic56.Limit(CorridorTraffic,Tail,Front,sign);
+            float gap=TrafficGap76(sign);
             if(float.IsPositiveInfinity(gap))return next;
+            if(gap<=2.05f&&Math.Abs(velocity)<.05){power=0;if(Math.Abs(velocity)<.0096)return 0;}
             // Smooth approach to the stop line, including a one-tick allowance.
             double available=Math.Max(0,gap-2-Math.Abs(velocity)*StepSeconds);
             double permitted=Math.Sqrt(.96*available);
@@ -146,9 +147,9 @@ namespace RailSim
         }
         double GuardTrafficMovement(double delta)
         {
-            if (CorridorTraffic == null || delta == 0) return delta;
+            if ((CorridorTraffic == null&&Dispatch==null) || delta == 0) return delta;
             int sign = Math.Sign(delta);
-            return sign * Math.Min(Math.Abs(delta), CorridorTraffic56.Limit(CorridorTraffic, Tail, Front, sign));
+            return sign * Math.Min(Math.Abs(delta), TrafficGap76(sign));
         }
     }
 }

@@ -104,7 +104,7 @@ namespace RailSim
             power=aux38=0;edValve=-1;brake=1;dwell=doorTick=overspeed=overruns=0;
             return true;
         }
-        public void SetObserver39(bool on){if((!OneOff||Network||Built&&PassengerService)&&!Finished&&(!emergency||!on)){Observer39=on;if(on){Cold62=false;power=0;edValve=-1;EdBreaker=EdEpt=EdCompressor=true;EdDoorBlock=false;EdSand=0;}}}
+        public void SetObserver39(bool on){if(FullShift76)return;if((!OneOff||Network||Built&&PassengerService)&&!Finished&&(!emergency||!on)){Observer39=on;if(on){Cold62=false;power=0;edValve=-1;EdBreaker=EdEpt=EdCompressor=true;EdDoorBlock=false;EdSand=0;}}}
         void Pilot39(){
             if(!Observer39)return;driver39=true;
             try{
@@ -116,8 +116,8 @@ namespace RailSim
                 if(direction!=desired){SetPower(0);SetBrake(1);if(Stopped)SetReverser(desired);return;}
                 if(correcting){float slow=Math.Min(1.4f,(float)Math.Sqrt(.55f*Math.Max(0,-to-1.6f)));float dif=slow-Speed*desired;SetPower(0);SetBrake(slow==0?1:Math.Max(0,-dif));if(dif>.05)SetPower(Math.Min(1,dif*.65f));return;}
                 float want=Math.Min(AdvisoryKmh,MaxKmh-2f)/3.6f;
-                if(CorridorTraffic!=null){
-                    float gap=CorridorTraffic56.Limit(CorridorTraffic,Tail,Front,desired);
+                if(CorridorTraffic!=null||Dispatch!=null){
+                    float gap=TrafficGap76(desired);
                     want=Math.Min(want,(float)Math.Sqrt(.84*Math.Max(0,gap-3)));
                 }
                 float e=want-Speed*CabSign39;
@@ -134,7 +134,7 @@ namespace RailSim
                 else{SetPower(0);SetBrake(0);}
             }finally{driver39=false;}
         }
-        public void SetAux38(float value){if((!Observer39||driver39)&&Freight&&!Finished)aux38=Unit(value);}
+        public void SetAux38(float value){if(!ShiftBusy76&&(!Observer39||driver39)&&Freight&&!Finished)aux38=Unit(value);}
         public void SetRearDuty38(bool rear){if(Freight&&CanTurn39)rearDuty38=rear;}
         public float Air=>air;
         public float BrakeCylinder=>cylinder;
@@ -206,6 +206,8 @@ namespace RailSim
                 }
                 if(Duty==Duty40.Late&&remain<20)want=Math.Min(want,Math.Max(.9,.19*(remain-1.6)));
                 else if(Duty!=Duty40.Late&&remain<90)want=Math.Min(want,Math.Max(.64,.075*(remain-1.75)));
+                if(Dispatch!=null)
+                    want=Math.Min(want,Math.Sqrt(.72*Math.Max(0,TrafficGap76(direction)-4)));
                 return remain<=2.1?0:(float)(want*3.6);
             }
         }
@@ -223,7 +225,7 @@ namespace RailSim
         public string Notice
         {
             get {
-                if(GateLocked)return Elapsed<1?"Цех 07  •  Подготовка выезда":"Открываются ворота  •  Дождитесь зелёного";
+                if(GateLocked)return GateTime76<1?"Цех 07  •  Подготовка выезда":"Открываются ворота  •  Дождитесь зелёного";
                 if(Diesel&&aux38>.01f&&!Finished&&!emergency)return "Тормоз локомотива • "+Math.Round(100*aux38)+"%";
                 if(Diesel&&!EngineRunning&&!Finished)return "Запустите дизель • тяга на нуле";
                 if(Rescue)
@@ -269,18 +271,18 @@ namespace RailSim
         }
         static float Unit(float x)=>float.IsNaN(x)||float.IsInfinity(x)?0:Math.Max(0,Math.Min(1,x));
         static float Approach(float from,float target,float step)=>from<target?Math.Min(target,from+step):Math.Max(target,from-step);
-        public void SetPower(float value){if((!Observer39||driver39)&&!Finished)power=GateLocked||Serving||emergency?0:Unit(value);}
-        public void SetBrake(float value){if((!Observer39||driver39)&&!Finished){edValve=-1;brake=Unit(value);}}
+        public void SetPower(float value){if(!ShiftBusy76&&(!Observer39||driver39)&&!Finished)power=GateLocked||Serving||emergency?0:Unit(value);}
+        public void SetBrake(float value){if(!ShiftBusy76&&(!Observer39||driver39)&&!Finished){edValve=-1;brake=Unit(value);}}
         public void SetReverser(int next)
-        {if((!Observer39||driver39)&&!Finished&&Stopped&&power==0&&next>=-1&&next<=1&&(!LeavingShed72||next>=0))direction=next;}
+        {if(!ShiftBusy76&&(!Observer39||driver39)&&!Finished&&Stopped&&power==0&&next>=-1&&next<=1&&(!LeavingShed72||next>=0))direction=next;}
         public void ToggleEmergency()
         {
-            if(Finished)return;
+            if(Finished||ShiftBusy76)return;
             Observer39=false;edValve=-1;if(emergency){if(Stopped){emergency=false;edValve=-1;brake=1;}return;}
             emergency=true;power=0;
         }
-        public void TogglePantographA(){if(!Diesel&&(!Observer39||driver39)&&!Finished){raiseA=!raiseA;if(!raiseA)contactA=false;}}
-        public void TogglePantographB(){if(!Diesel&&(!Observer39||driver39)&&Freight&&!Finished){raiseB=!raiseB;if(!raiseB)contactB=false;}}
+        public void TogglePantographA(){if(!ShiftBusy76&&!Diesel&&(!Observer39||driver39)&&!Finished){raiseA=!raiseA;if(!raiseA)contactA=false;}}
+        public void TogglePantographB(){if(!ShiftBusy76&&!Diesel&&(!Observer39||driver39)&&Freight&&!Finished){raiseB=!raiseB;if(!raiseB)contactB=false;}}
         public void ToggleDoor()
         {
             if(Observer39&&!driver39||!DoorCommandAvailable)return;
@@ -294,6 +296,11 @@ namespace RailSim
         }
         void Depart()
         {
+            if(phase==FleetPhase35.Final&&Shift==Shift76.Run){
+                power=0;edValve=-1;brake=1;
+                Card76(Shift76.Secure);Radio76("ДСП • Прибыли. Закрепите состав и сдайте смену.");
+                return;
+            }
             if(phase==FleetPhase35.Final)
             {phase=FleetPhase35.Complete;power=0;edValve=-1;brake=1;contactA=contactB=false;return;}
             phase=FleetPhase35.Running;stop++;overshot=false;power=0;edValve=-1;brake=1;
@@ -338,11 +345,12 @@ namespace RailSim
         {
             if(Finished)return;
             if(Ed)hasContactA=CheckEdContact();
-            StepCorridorTraffic();if(!GateLocked)Pilot39();RoadInputs38(out bool roadRequest,out bool roadOccupied);CrossingState38.Step(roadRequest,roadOccupied);
+            if(Network)DispatchStep76();StepCorridorTraffic();if(!GateLocked)Pilot39();RoadInputs38(out bool roadRequest,out bool roadOccupied);CrossingState38.Step(roadRequest,roadOccupied);
             if(ticks<int.MaxValue)ticks++;
             pantoA=Math.Max(0,Math.Min(PantographTicks,pantoA+(raiseA?1:-1)));
             pantoB=Freight?Math.Max(0,Math.Min(PantographTicks,pantoB+(raiseB?1:-1))):0;
             contactA=hasContactA&&raiseA&&pantoA==PantographTicks;contactB=Freight&&hasContactB&&raiseB&&pantoB==PantographTicks;
+            if(ShiftBusy76){TickCard76();return;}
             // Reservoir and cylinder are dimensionless indicators for the game.
             if(Cold62&&EdBreaker&&EdCompressor&&(contactA||contactB)&&air>=.75f&&edValve==1)Cold62=false;
             if(Ed||Chs||Ermak)StepEdValve();
@@ -350,10 +358,11 @@ namespace RailSim
             cylinder=Approach(cylinder,aim,StepSeconds*(emergency?4.5f:aim>cylinder?1.4f:(Ed||Chs||Ermak)&&edValve==0?3.6f:2.2f));
             air=Unit(air+StepSeconds*(Cold62?(EdBreaker&&EdCompressor&&(contactA||contactB)?.039f:0):(Ed||Chs||Ermak)&&!EdCompressor?0:aim<.15f?.036f:.007f)-Math.Max(0,cylinder-prior)*(emergency?.28f:.19f));
             if(Freight)auxCylinder38=Approach(auxCylinder38,aux38,StepSeconds*1.6f);
+            float service76=Line76==null?cylinder:Line76.Propagate(cylinder,Ed&&EdEpt&&!emergency,Ed&&EdRearCab);
             if(OpposingActive)OpposingStep();
             if(Duty==Duty40.Late&&Serving&&StepJob())return;
             if(GateLocked){power=0;brake=1;edValve=-1;return;}
-            if(Serving){Service();return;}
+            if(Serving){Line76?.Integrate(0,0,0,0);Service();return;}
             if(Hold40){speed=power=acceleration=0;edValve=-1;brake=1;StepJob();return;}
             double mass=MassKg,velocity=speed;
             double grade=JobGrade();
@@ -365,11 +374,14 @@ namespace RailSim
             if(Duty==Duty40.Storm)engine*=.8;
             double drive=engine*direction-mass*9.81*grade;
             double drag=mass*9.81*.0018+Math.Abs(velocity)*Math.Abs(velocity)*50;
-            double request=BrakeCapacity()*(emergency?1.45:1)*cylinder;
+            double request=BrakeCapacity()*(emergency?1.45:1)*service76;
             double electric=Ed?Math.Min(request*ElectricalFraction,LiveMotors*780000/Math.Max(1,Math.Abs(velocity))):0;
             double brakeForce=electric+(request-electric)*(.45+.55*air);
+            double trainBrake76=brakeForce;
             // Independent locomotive brake adds only the remaining available force on the locomotive axles.
             if(Freight&&auxCylinder38>cylinder)brakeForce+=LeadMass*.98f*(auxCylinder38-cylinder)*(.45+.55*air);
+            if(Line76!=null)Line76.Integrate((float)(engine*direction),(float)(trainBrake76*Climate.Brake),
+                (float)((brakeForce-trainBrake76)*Climate.Brake),Math.Sign(velocity));
             double resistance=drag+brakeForce*Climate.Brake;
             double net=drive-(velocity==0?Math.Sign(drive):Math.Sign(velocity))*resistance;
             if(velocity==0&&Math.Abs(drive)<=resistance)net=0;

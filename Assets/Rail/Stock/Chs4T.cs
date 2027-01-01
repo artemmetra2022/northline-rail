@@ -190,6 +190,8 @@ namespace RailSim {
                         case 56:value=run.Brake;break;
                         default:value=run.EffectiveTraction;break;
                     }
+                    if(c.id>=40&&c.id<=45&&run.Line76!=null)
+                        value=Mathf.Clamp01(value+RideMotion48.Dial76(run,c.id)/250f);
                     c.Apply(ch[c.id+offset],value);
                 }
                 if(driver){

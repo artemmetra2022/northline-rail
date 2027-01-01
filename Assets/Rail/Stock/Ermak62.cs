@@ -160,8 +160,8 @@ namespace RailSim {
             float cyl=Mathf.Max(run.BrakeCylinder,run.AuxCylinder38);
             p[49].localRotation=Quaternion.Euler(0,0,110-245*run.Air);
             p[50].localRotation=Quaternion.Euler(0,0,110-245*cyl);
-            p[51].localRotation=Quaternion.AngleAxis(115-245*(1-run.Brake),new Vector3(0,-.55f,.83f));
-            p[52].localRotation=Quaternion.AngleAxis(115-245*(1-run.BrakeCylinder),new Vector3(0,-.55f,.83f));
+            p[51].localRotation=Quaternion.AngleAxis(115-245*(1-run.Brake)+RideMotion48.Dial76(run,1),new Vector3(0,-.55f,.83f));
+            p[52].localRotation=Quaternion.AngleAxis(115-245*(1-run.BrakeCylinder)+RideMotion48.Dial76(run,2),new Vector3(0,-.55f,.83f));
             bool power=run.EdBreaker&&(run.ContactA||run.ContactB);
             var axis=new Vector3(0,-.65f,.76f);
             p[153].localRotation=Quaternion.AngleAxis(-78*run.EffectiveTraction,axis);

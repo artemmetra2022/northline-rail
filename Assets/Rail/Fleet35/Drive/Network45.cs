@@ -11,14 +11,14 @@ namespace RailSim
         internal int ExtensionStops {get;private set;}
         internal bool ExtendedLine=>ExtensionStops!=0;
         internal bool Diverging {get;private set;}
-        internal bool Yard45=>Network&&!Diverging&&!PassengerService;
+        internal bool Yard45=>Network&&!Diverging&&!PassengerService&&(Roster76&2)==0&&!Reassigned76;
         internal float LineEnd=>Network?networkStops[networkStops.Length-1]:CapePlan.End;
         internal float WireEnd=>Network?LineEnd+150:PantographGeometry35.CoastWireEnd;
         internal string Terminus45=>Names[Return39?0:Names.Length-1];
         internal const int ShedCentre=-730;
         internal bool FromShed {get;private set;}
         internal bool LeavingShed72=>FromShed&&Position<ShedCentre+42;
-        internal bool GateLocked=>FromShed&&Elapsed<6;
+        internal bool GateLocked=>FromShed&&GateTime76<6;
         internal void StartInShed(){
             if(!Network||Return39||Origin45!=0||ticks!=0)return;
             // Car 0 is the powered end, irrespective of the last gallery/cab,
@@ -42,7 +42,7 @@ namespace RailSim
             r.Align45(branch);
             r.EdRearCab=r.Ed&&reverse;r.Return39=reverse;r.direction=r.CabSign39;r.rearDuty38=r.Freight&&reverse;
             r.position=reverse?r.LineEnd:r.networkStops[0];
-            r.SetObserver39(observe);
+            r.Initialize76();r.Schedule76(0);r.SetObserver39(observe);
             return r;
         }
         // Same chainage sequence as the right arm, extended past the old buffer.
@@ -69,7 +69,7 @@ namespace RailSim
             }
             r.EdRearCab=r.Ed&&reverse;r.Return39=reverse;r.direction=r.CabSign39;r.rearDuty38=r.Freight&&reverse;
             r.position=reverse?r.LineEnd:r.networkStops[0];
-            r.SetObserver39(observe);
+            r.Initialize76();r.Schedule76(0);r.SetObserver39(observe);
             return r;
         }
         void Align45(bool branch)
@@ -84,7 +84,10 @@ namespace RailSim
         internal bool CanThrow45=>Network&&!ExtendedLine&&!Finished&&!Return39&&Front<Junction45.Toe-35&&!CorridorTraffic56.JunctionReserved(CorridorTraffic);
         internal bool Throw45(){
             if(!CanThrow45)return false;
-            Align45(!Diverging);return true;
+            Align45(!Diverging);
+            Radio76(Diverging?"ДНЦ • Маршрут изменён на Каменку.":Yard45?
+                "ДНЦ • Изменение приёма: Берёзовая Роща, путь I.":"ДНЦ • Изменение приёма: Берёзовая Роща, путь II.");
+            return true;
         }
         internal Aspect Exit45=>Return39||Front>=CapePlan.Exit?Aspect.Stop:Diverging?Aspect.Caution:Aspect.Clear;
     }

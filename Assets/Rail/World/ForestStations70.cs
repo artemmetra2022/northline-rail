@@ -27,7 +27,7 @@ namespace RailSim
             internal int stage;
             internal Transform body,rails;
             internal GameObject proxy;
-            internal SignalOptics34 east72,west72;
+            internal SignalOptics34 east72,west72,inEast76,inWest76;
             internal readonly List<Strip71> strips=new List<Strip71>(27);
             internal Mesh precise,medium;
             internal Material finish;
@@ -236,15 +236,19 @@ namespace RailSim
                 Throat70(m,8920,-180,0,false);
             }
             m.Flush(yard,"Съезды • положение по главному",corridor);
-            SignalOptics34 Head(bool west){
-                int mark72=ForestSignals72.Mast(fir,west);
+            SignalOptics34 Head(bool west,int mark72){
                 var p=spur45.At(mark72);
                 if(west)p=new TrackPose(p.Position,p.Rotation*Quaternion.Euler(0,180,0));
                 var head=SignalOptics34.Build(m,yard,p,corridor,signalPalette,meshes,5.45f,4.25f,true,null,pack37);
                 head.Set(Aspect.Stop);
                 return head;
             }
-            site.east72=Head(false);site.west72=Head(true);
+            site.east72=Head(false,ForestSignals72.Mast(fir,false));site.west72=Head(true,ForestSignals72.Mast(fir,true));
+            if(!fir){
+                site.inEast76=Head(false,Dispatch76.EastEntry);
+                site.inWest76=Head(true,Dispatch76.WestEntry);
+            }
+            if(pack37==null&&m.HasGeometry)m.Flush(yard,"Входные и выходные",corridor);
         }
 
         void ForestLights72(FleetDrive35 run){
@@ -252,6 +256,11 @@ namespace RailSim
             foreach(var site in sites70){
                 if(!site.ready)continue;
                 bool fir=site.stop==Junction45.Yelovaya;
+                if(!fir){
+                    var a=ForestSignals72.Entry76(run,false);var b=ForestSignals72.Entry76(run,true);
+                    site.inEast76.Animate39(a,a==Aspect.Caution,run.Elapsed);
+                    site.inWest76.Animate39(b,b==Aspect.Caution,run.Elapsed);
+                }
                 var east=ForestSignals72.Read(run,fir,false);
                 var west=ForestSignals72.Read(run,fir,true);
                 site.east72.Animate39(east,east==Aspect.Caution,run.Elapsed);

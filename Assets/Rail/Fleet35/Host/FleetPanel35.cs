@@ -33,12 +33,14 @@ namespace RailSim
                 case FleetPage35.Depot:if(routes45)Routes45(page);else if(temMenu)TemMenu(page);else if(builder41)Builder41(page);else if(missionMenu)MissionMenu(page);else Depot(page);break;case FleetPage35.Confirm:Confirm(page);break;
                 case FleetPage35.Pause:Pause(page);break;case FleetPage35.Result:Result(page);break;
                 default:
+                    if(host.Run.ShiftBusy76){ShiftDesk76(page);break;}
                     TestBadge57(page);
                     if(host.Rider.Active){PassengerHud48(page,host.Rider,host.Return48,host.Pause);break;}
                     if(host.Walk.Active){WalkHud(page,host.Walk,host.ToggleWalk,host.Pause);break;}
                     if(host.Flying)FlightHud(page,host.Flight,host.ReturnCamera,()=>host.SelectCamera(0),host.Pause,host.Horn,host.Run.ToggleEmergency);
                     else Driving(page);
                     KlubHud(page,host.Safety,host.IsCab38&&!host.Run.Diesel);
+                    if(host.Run.Network&&!host.Flying)RadioDesk76(page);
                     PeopleBanner(page);break;
             }Refresh();
         }
@@ -84,7 +86,7 @@ namespace RailSim
                 host.Pause,"В депо",()=>host.ToDepot(),out _,host.CanRide48&&!host.Rider.Active?(Action)host.Ride48:null);
             if(host.Rider.Active)Key(p,"В кабину",244,9,295,60,host.Return48,Slate,Sea,20);
             else WalkKey(p,r.Stopped,host.Walk,host.ToggleWalk);
-            ServiceKeys(p,r.Observer39,r.OneOff&&!r.Network&&!r.Ed||host.Rider.Active||host.Walk.Active?null:(Action)host.ObserverToggle39,()=>{confirmRestart=true;Rebuild();});
+            ServiceKeys(p,r.Observer39,r.FullShift76||r.OneOff&&!r.Network&&!r.Ed||host.Rider.Active||host.Walk.Active?null:(Action)host.ObserverToggle39,()=>{confirmRestart=true;Rebuild();});
             if(r.Network){
                 string setting=r.Diverging?"вправо":"влево";
                 if(r.CanThrow45&&!host.Walk.Active)Key(p,"Стрелка № 1  ·  "+setting+"  ›",335,444,290,72,host.Switch45,Slate,Amber,19);
@@ -138,7 +140,9 @@ namespace RailSim
         static void Set(Text t,string s){if(t&&t.text!=s)t.text=s;}
         internal void Refresh(){
             var r=host.Run;if(r==null||host.Page!=FleetPage35.Driving)return;
+            if(r.ShiftBusy76){ShiftValues76(r);return;}
             if(host.Rider.Active||host.Walk.Active)return;
+            if(r.Network&&!host.Flying)RadioValues76(r);
             if(host.Flying){FlightValues(host.Flight,r.Kmh,r.MaxKmh);return;}
             if(host.IsFreight)Refresh80138();else Refresh709R4();
         }

@@ -122,7 +122,7 @@ namespace RailSim
         }
         public bool Built=>Formation!=null;
         public bool PassengerService=>Built?Formation.Coaches>0:!Freight;
-        public float Tail=>Built?Front-Formation.Length:Diesel?DieselTail:Duty==Duty40.Shunt?Position-LeadLength*.5f-FleetProfile36.Span(WagonCount40):FleetProfile36.Tail(Freight,Position);
+        public float Tail=>Built?Front-Formation.Length-(Line76?.End??0):Diesel?DieselTail:Duty==Duty40.Shunt?Position-LeadLength*.5f-FleetProfile36.Span(WagonCount40):FleetProfile36.Tail(Freight,Position);
         public static FleetDrive35 FromConsist(Consist41 plan)
         {
             if(plan==null||!plan.Fits)throw new ArgumentException("Check track and platform clearance",nameof(plan));

@@ -74,7 +74,7 @@ namespace RailSim
             for(int car=0;car<bridges.Length;car++){
                 var body=Body(car);
                 var local=Threshold(car);
-                float offset=ed==null?-spacing.DoorChain(0,slots==null?car:slots[car],cars[car].DoorZ):Ed301.DoorOffset72(plan,car);
+                float offset=ed==null?-spacing.DoorChain(0,slots==null?car:slots[car],cars[car].DoorZ):Ed301.DoorOffset72(plan,car)+run.Stretch76(car/2-1);
                 if(ed!=null&&!Ed301.OnDeck72((serving?nose:run.Target)-offset,run.Target)){
                     Plate(car,0,Vector3.zero);
                     SetOn(people[2*car].point.gameObject,false);SetOn(people[2*car+1].point.gameObject,false);

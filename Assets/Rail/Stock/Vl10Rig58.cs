@@ -442,7 +442,7 @@ namespace RailSim {
             p[55].localRotation=Quaternion.AngleAxis(run.ContactA||run.ContactB?-73:0,axis);
             for(int i=0;i<6;i++){
                 float v=i==0?run.EffectiveTraction:i==1?run.Air:i==2?1-.38f*run.Brake:i==3?run.BrakeCylinder:i==4?run.Aux38:run.Air*.8f;
-                u.needle[i].localRotation=Quaternion.Euler(30,0,128-253*v);
+                u.needle[i].localRotation=Quaternion.Euler(30,0,128-253*v+RideMotion48.Dial76(run,i));
             }
         }
         bool lit;

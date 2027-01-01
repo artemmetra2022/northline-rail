@@ -131,7 +131,7 @@ namespace RailSim {
         if(!root.gameObject.activeSelf)return;
         desk.Refresh(safety,r);
         // Front four electrical scales sweep 128°, circular gauges 250°. Simulated indications, not real equipment calibration.
-        for(int i=0;i<9;i++){float angle=i<4?64.17f-128.34f*Needle(i,r):130.06f-260.12f*Needle(i,r);gauges[i].localRotation=Quaternion.Euler(0,0,angle);}
+        for(int i=0;i<9;i++){float angle=i<4?64.17f-128.34f*Needle(i,r):130.06f-260.12f*Needle(i,r);gauges[i].localRotation=Quaternion.Euler(0,0,angle+RideMotion48.Dial76(r,i));}
         Rotation("Wheel",0,250*r.Power,0);Rotation("Reverse",0,VlDirection38.LeverAngle(VlDirection38.Local(rear,r.Direction)),0);
         Rotation("Brake",0,-72*r.Brake,0);Rotation("Aux",0,-58*r.Aux38,0);
         Rotation("PantoA",r.PantographACommand?17:-6,0,0);Rotation("PantoB",r.PantographBCommand?17:-6,0,0);

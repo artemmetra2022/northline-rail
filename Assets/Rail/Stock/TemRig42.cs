@@ -195,7 +195,7 @@ namespace RailSim
                 a[0].localRotation=Quaternion.Euler(0,68*r.Power,0);
                 a[1].localRotation=Quaternion.Euler(0,-65*r.Brake,0);
                 a[2].localRotation=Quaternion.Euler(0,-55*r.Aux38,0);
-                void Needle(int idx,float value){a[idx].localRotation=Quaternion.AngleAxis(sign*(120-240*Mathf.Clamp01(value)),Vector3.forward);}
+                void Needle(int idx,float value){a[idx].localRotation=Quaternion.AngleAxis(sign*(120-240*Mathf.Clamp01(value)+RideMotion48.Dial76(r,idx)),Vector3.forward);}
                 Needle(3,r.Air);Needle(4,r.BrakeCylinder);Needle(5,r.AuxCylinder38);
                 a[6].localRotation=Quaternion.AngleAxis(-sign*235*r.Kmh/100,Vector3.forward);
             }
