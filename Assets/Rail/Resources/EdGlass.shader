@@ -24,7 +24,7 @@ Shader "RailSim/EdGlass301"
             #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             #include "Packages/com.unity.render-pipelines.core/ShaderLibrary/Color.hlsl"
-            #include "../World/Resources/NorthAtmosphere.hlsl"
+            #include "../World/Resources/NorthSurface78.hlsl"
             TEXTURECUBE(_Sky301); SAMPLER(sampler_Sky301);
             TEXTURE2D(_Relief301); SAMPLER(sampler_Relief301);
             CBUFFER_START(UnityPerMaterial)
@@ -39,14 +39,13 @@ Shader "RailSim/EdGlass301"
                 o.fog=ComputeFogFactor(o.clip.z);return o;
             }
             half4 PS(I i):SV_Target {
-                half3 n=normalize(i.n),eye=GetWorldSpaceNormalizeViewDir(i.w);
+                half3 n=SafeNormalize(i.n),eye=GetWorldSpaceNormalizeViewDir(i.w);
                 n*=dot(eye,n)<0?-1:1;
                 Light sun=GetMainLight();
-                if(_Interior61<.5&&_EngineRoom69<.5)sun=GetMainLight(TransformWorldToShadowCoord(i.w));
+                if(_Interior61<.5&&_EngineRoom69<.5)sun=NLKey78(i.w);
                 half3 direct=sun.color*sun.shadowAttenuation;
                 half day=(1-.94h*_NLAtmo.z-.55h*_NLAtmo.w)*(1-.37h*_NLAtmo.x);
                 half3 reflected=reflect(-eye,n);
-                half3 env=SAMPLE_TEXTURECUBE(_Sky301,sampler_Sky301,reflected).rgb*day;
                 half grazing=1-saturate(dot(n,eye));
                 half square=grazing*grazing;
                 half f=square*square;
@@ -70,6 +69,19 @@ Shader "RailSim/EdGlass301"
                 // both extracted sashes); keep transparency and reflections.
                 if(_Vl10Cab74>.5 && abs(i.loc.x)>1.30 && abs(i.loc.x)<1.405 &&
                     i.loc.z>5.98 && i.loc.z<7.02)glint=0;
+                UNITY_BRANCH if(_NLSurface78>0)
+                {
+                    // Works even on stock with no _Sky301 cube. The cab glass
+                    // stays nearly clear and the wet pane owns rain and wiping.
+                    half inside=max(_Interior61,_Vl10Cab74);
+                    half3 sky=NLHorizon78(reflected.y);
+                    half3 pore=lerp(half3(.035,.076,.085),half3(.008,.015,.022),_NLAtmo.z);
+                    half3 reflection=lerp(pore,sky,.53h+.39h*f);
+                    half3 pane=reflection+tint*(.038h*day)+direct*glint*.56h;
+                    half opacity=lerp(.20h+.47h*f,.046h+.12h*f,inside);
+                    return half4(MixFog(pane,i.fog),opacity);
+                }
+                half3 env=SAMPLE_TEXTURECUBE(_Sky301,sampler_Sky301,reflected).rgb*day;
                 half3 reflectance=env*.53h+tint*.3h+direct*glint*1.52h;
                 return half4(MixFog(reflectance,i.fog),.10h+.38h*f+.13h*glint);
 

@@ -40,6 +40,7 @@ namespace RailSim {
             Key709(p,"215  −",w-230,266,96,60,()=>host.Run.SetAux38(host.Run.Aux38-.2f),Enamel38,Brass38,17);
             Key709(p,"215  +",w-126,266,103,60,()=>host.Run.SetAux38(host.Run.Aux38+.2f),Enamel38,Brass38,17);
         }
+        BuildGrip78(p,host.Run.Sand78,true);
         ha38=Lever38(p,true,out ta38);hb38=Lever38(p,false,out tb38);
         ahead38=Key709(p,"Вперёд",18,h-92,102,70,()=>host.SetLocalGear38(1),Enamel38,Cream38,17);back38=Key709(p,"Назад",129,h-92,100,70,()=>host.SetLocalGear38(-1),Enamel38,Cream38,17);Key709(p,"Тифон",239,h-92,107,70,host.Horn,Enamel38,Brass38,18);
         load38=Key709(p,"Груз",w*.5f-112,h-92,224,70,host.Operate,Enamel38,Brass38,18);
@@ -98,8 +99,15 @@ namespace RailSim {
             if(!special)Set(progress38,"Свободная поездка  ·  "+(r.Reverse?"к Сосновой":"к Северному Мысу"));
         }
         if(r.Network&&r.Duty!=Duty40.Storm)Set(progress38,(r.Observer39?"Автоведение":"Машинист")+"  ·  "+(r.ExtendedLine?r.Terminus45:r.Yard45?"Роща, путь I":"Каменка, вправо"));
+        if(r.Yard77!=null)Set(progress38,"Каменка   ·   7 вагонов   ·   826 т   ·   ТМ соединена");
         if(r.Duty==Duty40.Storm)Set(progress38,"Гроза  ·  мокрые рельсы  ·  "+Mathf.RoundToInt(r.MassKg/1000f)+" т");
         if(r.Cold62)Set(progress38,r.Startup62);
+        if(ForestSignals72.AtExit(r)&&r.Direction*r.CabSign39>=0){
+            Aspect a=host.NextSignalR4(out float range);
+            Set(progress38,"Выходной "+ForestSignals72.ExitName(r.Return39,false)+"  ·  "+
+                (a==Aspect.Clear?"Зелёный":a==Aspect.Caution?"Жёлтый":"Красный")+"  ·  "+Fmt(range));
+        }
+        ShowGrip78(r.Grip78,r.Phase==FleetPhase35.Running&&!r.GateLocked,r.Observer39);
         string info=host.CabHint38;if(info.Length==0)info=r.Notice;if(info.Length==0&&host.View==FleetView35.Station&&r.ShuntRequested37)info=r.ShuntMessage37;Set(note38,info);Show709(boxnote38.gameObject,info.Length>0);
     }
  }

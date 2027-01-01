@@ -18,6 +18,7 @@ namespace RailSim {
         internal int WaitTicks {get;private set;}
         internal bool AtPocket=>State>=Stage.Secured;
         internal bool Reserved=>State!=Stage.Away;
+        internal bool DepartureRoad {get;private set;}
         internal bool Visible=>State!=Stage.Scheduled&&Reserved;
         internal bool Hold=>!AtPocket&&!Parallel;
         internal int Entry=>Direction==1?WestEntry:EastEntry;
@@ -40,7 +41,7 @@ namespace RailSim {
             if(sign==-Direction&&!AtPocket)
                 return Math.Max(0,Direction<0?Limit-front:tail-Limit);
             // Do not back into a released throat while the freight is departing.
-            if(sign==Direction&&State==Stage.Outbound)
+            if(sign==Direction&&DepartureRoad)
                 return Math.Max(0,Direction<0?tail-8700:8920-front);
             return float.PositiveInfinity;
         }
@@ -56,9 +57,12 @@ namespace RailSim {
             if(State==Stage.Inbound&&!Parallel&&Gap(r.Front,r.Tail,-Direction)<25&&r.Stopped)WaitTicks++;
             if(timer>0){timer--;return;}
             if(State==Stage.Secured){
-                // Last axle of the player must be fully inside the straight
-                // before giving the opposing crew the common exit throat.
-                if(Direction<0?r.Tail<8710:r.Front>8910)return;
+                // Prove the player's last axle clear; light the actual departure
+                // signal and lock the route before the crew starts moving.
+                if(!DepartureRoad){
+                    if(Direction<0?r.Tail<8710:r.Front>8910)return;
+                    DepartureRoad=true;timer=75;return;
+                }
                 State=Stage.Outbound;
                 r.Radio76("ДСП • Встречный со второго отправлен.",7);
             }
@@ -79,7 +83,7 @@ namespace RailSim {
             if(State==Stage.Outbound&&(Direction<0?Head<7050:Head>10074)){
                 // Eastbound freight ends at the terminal. It is no longer
                 // visible or conflicting when the player is a kilometre away.
-                State=Stage.Away;Speed=0;
+                State=Stage.Away;Speed=0;DepartureRoad=false;
             }
         }
     }
@@ -118,6 +122,11 @@ namespace RailSim {
         }
         internal float TrafficGap76(int sign){
             float gap=CorridorTraffic==null?float.PositiveInfinity:CorridorTraffic56.Limit(CorridorTraffic,Tail,Front,sign);
+            if(ExtendedLine)gap=Math.Min(gap,ForestSignals72.DepartureGap(this,sign));
+            // The TEM's short nose reaches the scenario boundary a few
+            // metres before the departure mast. Stop before both limits.
+            if(ExtensionStops==1&&sign>0)gap=Math.Min(gap,Math.Max(0,LineEnd+26-Position));
+            if(Yard77!=null&&sign>0)gap=Math.Min(gap,Math.Max(0,FirYard77.Buffer-2-Front));
             return Dispatch==null?gap:Math.Min(gap,Dispatch.Gap(Front,Tail,sign));
         }
     }

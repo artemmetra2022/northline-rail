@@ -340,7 +340,7 @@ namespace RailSim
                     if(inside)Instruments(c,r,safety,dome,lamps);
                 }
             }
-            motors.pitch=.35f+r.Kmh*.024f;motors.volume=.18f*r.EffectiveTraction+.025f*Mathf.Clamp01(r.Kmh/20);
+            motors.pitch=.35f+r.Kmh*.024f;motors.volume=.18f*r.WheelPower78+.025f*Mathf.Clamp01(r.Kmh/20);
             if(audible&&!motors.isPlaying)motors.Play();else if(!audible&&motors.isPlaying)motors.Stop();
         }
         internal void Arcs(ContactArcs40 fx){
@@ -544,7 +544,7 @@ namespace RailSim
                         if(r.Emergency&&r.Stopped)r.ToggleEmergency();
                         if(!r.Emergency){r.EdBreaker=true;r.SetPower(0);feedback="СБРОС";}
                         break;
-                    case 21:r.EdSand=6;feedback="ПЕСОК";break;
+                    case 21:r.Sand78();feedback=r.EdSand>0?"ПЕСОК":"";break;
                     case 29:feedback=State("ЭПТ",r.EdEpt=!r.EdEpt);break;
                     case 30:feedback=State("ОБДУВ",blower=!blower);break;
                     case 41:feedback=State("БВ",r.EdBreaker=!r.EdBreaker);if(!r.EdBreaker)r.SetPower(0);break;

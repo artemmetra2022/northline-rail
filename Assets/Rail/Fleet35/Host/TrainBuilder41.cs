@@ -31,6 +31,8 @@ namespace RailSim
         void Build41()
         {
             var plan=Run.Formation;
+            if(Run.Sort78!=null){Build78();return;}
+            if(Run.Yard77!=null){Build77();return;}
             if(plan.Ed){
                 spacing=new FleetSpacing35(plan){Line76=Run.Line76};ConsistLength=plan.Length;
                 unit301=new EdRig301(scene,Run);

@@ -113,7 +113,6 @@ namespace RailSim
         static readonly string[] valveLabels={"I","II","III","IV","VЭ","V","VI"};
         int edValve=-1;
         internal bool EdBreaker=true,EdEpt=true,EdCompressor=true,EdDoorBlock;
-        internal float EdSand;
         internal int EdStep=>Emergency?6:edValve>=0?edValve:brake>=.99f?5:brake>.01f?4:1;
         internal float EdHandle=>EdStep/6f;
         internal string EdLabel=>Ermak&&EdStep==4?"VА":valveLabels[EdStep];
@@ -127,7 +126,6 @@ namespace RailSim
         }
         // Valve positions command rates. III isolates the pipe, IV compensates leakage.
         void StepEdValve(){
-            EdSand=Math.Max(0,EdSand-StepSeconds);
             if(Observer39||Emergency)return;
             if(Ermak&&edValve==2)brake=Unit(brake+StepSeconds*.002f);
             else if(edValve==2)brake=Unit(brake-StepSeconds*.006f);
@@ -154,17 +152,17 @@ namespace RailSim
         // the balance of the requested effort, including loss of line contact.
         internal float ElectricalFraction=>Ed&&ContactA&&!Emergency?
             Math.Min(.65f,Unit((Kmh-8)/23)*.65f)*LiveMotors/(Formation.Code.Length/2):0;
-        internal float EdCurrent=>ContactA?Math.Min(1,Math.Max(EdDemand,ElectricalFraction*BrakeCylinder))*345:0;
+        internal float EdCurrent=>ContactA?Math.Min(1,Math.Max(EdDemand*Grip78.PullRatio,ElectricalFraction*BrakeCylinder))*345:0;
         // Elapsed seconds at each of the existing stops, local service 6201.
         static readonly int[] due301={12,166,324,510};
         internal int EdDue=>due301[stop];
         internal PantographGeometry35.ContactSample Shoe301(int i,float centre,float travel)=>
             PantographGeometry35.ContactAt(JourneyId.Meet707,centre-Formation.Offset(i)-Stretch76(i),travel,WireEnd,Diverging,Ed301.Pivot,i==Formation.Count-2?-Ed301.Shoe:Ed301.Shoe);
         bool CheckEdContact(){
-            LiveMotors=0;
+            LiveMotors=liveCars78=0;
             if(raiseA&&pantoA>=PantographTicks-1)
                 for(int i=0;i<Formation.Count;i++)
-                    if(Formation.Car(i)=='R'&&Shoe301(i,Position,1).InContact)LiveMotors++;
+                    if(Formation.Car(i)=='R'&&Shoe301(i,Position,1).InContact){LiveMotors++;liveCars78|=1<<(i+1);}
             return LiveMotors>0;
         }
     }

@@ -17,6 +17,20 @@ namespace RailSim
             for(int i=-2004;i<=2004;i+=12)widths.Add(i);
             var result=new float[widths.Count];widths.CopyTo(result);return result;
         }
+        // All lattice edges are integral metres. A floor lookup picks the same
+        // lower edge as BinarySearch, including points exactly on an edge.
+        static readonly ushort[] narrowLane=LaneIndex(Widths), wideLane=LaneIndex(North);
+        static ushort[] LaneIndex(float[] widths)
+        {
+            int origin=(int)widths[0],last=(int)widths[widths.Length-1];
+            var lookup=new ushort[last-origin+1];
+            int i=0;
+            for(int x=origin;x<=last;x++){
+                while(i<widths.Length-2 && widths[i+1]<=x)i++;
+                lookup[x-origin]=(ushort)i;
+            }
+            return lookup;
+        }
         static readonly int[] Pines = { 0x254839, 0x34523A, 0x45613E, 0x315042, 0x3D5C49 };
         static readonly int[] Birch = { 0x6C8339, 0x91A44A, 0x829944, 0x6E913B, 0xB1AA42 };
         static readonly int[] Houses = { 0xDFC59D, 0xE8DABB, 0x899BA1, 0xA37652 };
@@ -28,26 +42,39 @@ namespace RailSim
             return (d >= -230 && d < 145) || (d >= 2760 && d < 3145) || (d>=5225 && d<5455);
         }
 
-        static float Elevation(float x, float d,bool originalLake=true)
-        {
-            float radius = Mathf.Abs(x);
-            if(d>Junction45.Toe){
-                float shift=Junction45.East(d);
-                // Keep both rights of way flat. Between them a wooded ridge
-                // rises gradually, masking the other line well before the stations.
-                float lateral=Mathf.Abs(radius-shift)*Mathf.Cos(Junction45.Heading(d));
-                float shoulder=(d>6750&&d<7700)||Junction45.NearSite(d,38)?48:27;
+        // A wide row contains hundreds of samples. The arm separation,
+        // frame and shoulder depend on the row, not the lateral coordinate.
+        readonly struct RidgeRow {
+            readonly float d,cs,shoulder,blend;
+            internal readonly float east;
+            internal RidgeRow(float d){
+                this.d=d;east=Junction45.East(d);
+                cs=Mathf.Cos(Junction45.Heading(d));
+                shoulder=(d>6750&&d<7700)||Junction45.NearSite(d,38)?48:27;
+                blend=Ease((d-Junction45.Toe)/95);
+            }
+            internal float Height(float x){
+                float lateral=Mathf.Abs(Mathf.Abs(x)-east)*cs;
                 float relief=Ease((lateral-shoulder)/175);
-                float rise=relief*(14+49*Mathf.PerlinNoise(384+x*.009f,222+d*.006f));
-                float blend=Ease((d-Junction45.Toe)/95);
+                float rise=relief==0?0:relief*(14+49*Mathf.PerlinNoise(384+x*.009f,222+d*.006f));
                 if(blend>=1)return -.72f+rise;
                 return Mathf.Lerp(Elevation(x,Junction45.Toe),-.72f+rise,blend);
             }
+        }
+        static float Elevation(float x, float d,bool originalLake=true)
+        {
+            float radius = Mathf.Abs(x);
+            if(d>Junction45.Toe)return new RidgeRow(d).Height(x);
             if (radius <= 12) return -.72f;
             if (originalLake && x >= 20 && x <= 104 && d > 2280 && d < 2790) return -3.2f;
             float wave = Mathf.PerlinNoise(500 + x * .014f,500 + d * .007f);
             float ridge = Mathf.Clamp01((radius - 35) / 230);
             float ground=-.72f+(radius-12)*.047f*wave+ridge*(9+60*wave);
+            // Flatten only the inland half, feathering outside both throats.
+            if(x<0&&d>3070&&d<5290&&radius<186){
+                float cut=Ease((d-3070)/90)*Ease((5290-d)/90)*Ease((186-radius)/46);
+                ground=Mathf.Lerp(ground,-.72f,cut);
+            }
             if(x<15 || d<4790 || d>5950)return ground;
             // A broad inlet, not a rectangular trench. Low water mesh extends
             // under the land, so the land surface itself defines the shoreline.
@@ -69,10 +96,10 @@ namespace RailSim
             float cut=Ease((x-near+5.0f)/11)*Ease((far+10-x)/21)*mouth;
             return Mathf.Lerp(land,-3.15f-.42f*Mathf.Sin(s*.017f)*Mathf.Sin(x*.063f),cut);
         }
-        static float BankWeight(float x,float s)
+        static float BankWeight(float x,float s,float height)
         {
             if(x<12||!(s>=2280&&s<=2790 || s>=4790&&s<=5950))return 0;
-            float relative=LandHeight(x,s)+1.6f;
+            float relative=height+1.6f;
             // Exposure band crossing water level. Deep submerged ground may remain stony.
             return 1-Ease((relative+.18f)/1.13f);
         }
@@ -100,16 +127,18 @@ namespace RailSim
                 var lanes=wide?North:Widths;
                 row=rows[slot]=new LandRow(lanes.Length);
                 var frame=route.At(s);
+                var axis=frame.Rotation*Vector3.right;
+                var ridge=s>Junction45.Toe?new RidgeRow(s):default;
                 for(int k=0;k<lanes.Length;k++){
-                    float x=lanes[k],height=LandHeight(x,s);
+                    float x=lanes[k],height=s>Junction45.Toe?ridge.Height(x):LandHeight(x,s);
+                    row.C[k]=Biome(x,s,ridge.east,height);
                     if(wide&&s==Junction45.Toe&&Mathf.Abs(x)<320){
                         // Interpolate the exact last legacy edge to avoid cracks.
                         int j=0;while(Widths[j+1]<x)j++;
                         height=Mathf.Lerp(LandHeight(Widths[j],s),LandHeight(Widths[j+1],s),
                             (x-Widths[j])/(Widths[j+1]-Widths[j]));
                     }
-                    row.P[k]=frame.Position+frame.Rotation*Vector3.right*x+Vector3.up*height;
-                    row.C[k]=Biome(x,s);
+                    row.P[k]=frame.Position+axis*x+Vector3.up*height;
                 }
                 return row;
             }
@@ -123,16 +152,28 @@ namespace RailSim
         // not lie on the actual 10 m terrain lattice). Local fractional chainage
         // is interpolated along each lane; the returned Vector3 is world space.
         internal static Vector3 Surface(RailRoute route,float x,float d)
-        {
-            bool wide=d>=Junction45.Toe;var lanes=wide?North:Widths;
-            x=Mathf.Clamp(x,lanes[0],lanes[lanes.Length-1]);
-            int k=System.Array.BinarySearch(lanes,x);
-            k=k<0?~k-1:Mathf.Min(k,lanes.Length-2);
-            float x0=lanes[k],x1=lanes[k+1],d0=Mathf.Floor(d/10)*10;
-            float u=(x-x0)/(x1-x0),v=(d-d0)/10;
-            var grid=grids.GetValue(route,createGrid);var a=grid.Get(route,d0,wide);var b=grid.Get(route,d0+10,wide);var lo=a.P[k];var hi=b.P[k+1];
-            if(u<=v)return lo*(1-v)+b.P[k]*(v-u)+hi*u;
-            return lo*(1-u)+hi*v+a.P[k+1]*(u-v);
+            =>new Sampler(route).Surface(x,d);
+
+        // A scatter pass owns one sampler. Do not repeatedly lock the weak
+        // route table for thousands of roots planted in the same three rows.
+        internal readonly struct Sampler {
+            readonly RailRoute route;
+            readonly Lattice grid;
+            internal Sampler(RailRoute route){
+                this.route=route;
+                grid=grids.GetValue(route,createGrid);
+            }
+            internal Vector3 Surface(float x,float d)
+            {
+                bool wide=d>=Junction45.Toe;var lanes=wide?North:Widths;
+                x=Mathf.Clamp(x,lanes[0],lanes[lanes.Length-1]);
+                int k=(wide?wideLane:narrowLane)[Mathf.FloorToInt(x)-(int)lanes[0]];
+                float x0=lanes[k],x1=lanes[k+1],d0=Mathf.Floor(d/10)*10;
+                float u=(x-x0)/(x1-x0),v=(d-d0)/10;
+                var a=grid.Get(route,d0,wide);var b=grid.Get(route,d0+10,wide);var lo=a.P[k];var hi=b.P[k+1];
+                if(u<=v)return lo*(1-v)+b.P[k]*(v-u)+hi*u;
+                return lo*(1-u)+hi*v+a.P[k+1]*(u-v);
+            }
         }
         internal static Vector3 Waterline(RailRoute route,float x,float d)
         {
@@ -146,24 +187,24 @@ namespace RailSim
             ShadowSoil=Paint(0x58694A,65),RockFace=Paint(0x747767,65),ShoreSilt=Paint(0x797665,65);
         static Color32 Tint(Color32 a,Color32 b,float t)
         {t=Mathf.Clamp01(t);return new Color32((byte)(a.r+(b.r-a.r)*t),(byte)(a.g+(b.g-a.g)*t),(byte)(a.b+(b.b-a.b)*t),65);}
-        static Color32 Biome(float x,float s)
+        static Color32 Biome(float x,float s,float east,float height)
         {
             // Patch size is in metres. Shared vertices obtain identical colours,
             // so neighbouring 100-m landscape chunks do not form coloured stripes.
-            float radius=Mathf.Abs(Mathf.Abs(x)-Junction45.East(s)),n=Mathf.PerlinNoise(74+x*.012f,204+s*.011f);
+            float radius=Mathf.Abs(Mathf.Abs(x)-east),n=Mathf.PerlinNoise(74+x*.012f,204+s*.011f);
             float small=Mathf.PerlinNoise(619+x*.061f,791+s*.037f);
             var soil=Tint(Moss,Meadow,n*.8f+small*.35f);
             soil=Tint(soil,NearSoil,Mathf.Clamp01((8+n*4-radius)/6)*.9f);
             float wood=Mathf.Clamp01((radius-17)/35)*(.32f+.68f*n);
             soil=Tint(soil,ShadowSoil,wood*.75f);
             var colour=Tint(soil,RockFace,Mathf.Clamp01((radius-75)/160)*(small*.38f+.09f));
-            float bank=BankWeight(x,s);colour=Tint(colour,ShoreSilt,bank*.92f);
+            float bank=BankWeight(x,s,height);colour=Tint(colour,ShoreSilt,bank*.92f);
             colour.a=(byte)(65+System.Math.Round(bank*7));return colour;
         }
 
         internal static void Section(SceneryMesh m, RailRoute route, int start, SceneryMesh reserve=null, SceneryMesh endPortal=null, SceneryMesh passing=null, bool dressed=false,bool replaceTrees=false,int zone68=0)
         {
-            var random = new System.Random(start + 5216);var lattice=dressed?grids.GetValue(route,createGrid):null;
+            var lattice=dressed?grids.GetValue(route,createGrid):null;
             for (int d = start; d < start + 100; d += 10)
             {
                 TrackPose a = route.At(d), b = route.At(d+10);
@@ -194,6 +235,10 @@ namespace RailSim
                 }
             }
             if(zone68!=0 && zone68!=3)return;
+            // No legacy landmarks consume the old tree RNG beyond the fork.
+            // Retain every legacy placement when the atlas is unavailable.
+            if(replaceTrees&&start>=Junction45.Toe)return;
+            var random=new System.Random(start+5216);
             for (int i = 0; i < 145; i++)
             {
                 int side = random.Next(2) == 0 ? 1 : -1;
@@ -208,7 +253,7 @@ namespace RailSim
                     if(!VegPlan.OpenGround(d,side*offset,12))continue;
                 }
                 if(side>0 && d>=4790 && d<5950 && Elevation(offset,d)<-1.10f)continue;
-                if(side<0 && d>=3974 && d<=4001 && offset<24)continue;
+                if(SortPlan78.Reserve(d,side*offset))continue;
                 if (side > 0 && d >= 2270 && d <= 2800 && offset > 10) continue;
                 if (side < 0 && d >= 560 && d < 980 && offset < 46) continue;
                 float x = offset * side;
@@ -241,7 +286,8 @@ namespace RailSim
             if(start==3950)
             {
                 // Compact block post on the inland side of the home signal.
-                m.Frame(route.At(3987));var timber=Paint(0x9E7757);var roof=Paint(0x3E5757,Steel);var cream=Paint(0xDFD5BC,Stone);
+                var cabin=route.At(3987);
+                m.Frame(new TrackPose(cabin.Position+cabin.Rotation*(Vector3.left*86),cabin.Rotation));var timber=Paint(0x9E7757);var roof=Paint(0x3E5757,Steel);var cream=Paint(0xDFD5BC,Stone);
                 m.Box(-12.4f,-.2f,0,6.60f,.98f,9.20f,cream);
                 m.Box(-12.4f,1.9f,0,5.30f,3.30f,7.60f,timber);
                 m.Box(-12.4f,3.64f,0,5.85f,.20f,8.13f,roof);

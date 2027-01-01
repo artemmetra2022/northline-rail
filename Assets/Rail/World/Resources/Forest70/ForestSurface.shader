@@ -21,8 +21,9 @@ Shader "RailSim/ForestSurface70"
             #pragma fragment Frag
             #pragma multi_compile_fog
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE
+            #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
-            #include "../NorthAtmosphere.hlsl"
+            #include "../NorthSurface78.hlsl"
             TEXTURE2D(_MainTex); SAMPLER(sampler_MainTex);
             TEXTURE2D(_Relief); SAMPLER(sampler_Relief);
             TEXTURE2D(_Metal); SAMPLER(sampler_Metal);
@@ -62,21 +63,22 @@ Shader "RailSim/ForestSurface70"
                     n=normalize(n*map.z+.65h*(t*map.x+b*map.y));
                     gloss=(.2h+mr.y)*(1-mr.x);
                 }
-                Light sun=GetMainLight();
-                #if defined(_MAIN_LIGHT_SHADOWS) || defined(_MAIN_LIGHT_SHADOWS_CASCADE)
-                    float4 shadowCoord=TransformWorldToShadowCoord(p.world);
-                    [branch] if(shadowCoord.z>0 && shadowCoord.z<1)
-                        sun.color*=MainLightRealtimeShadow(shadowCoord);
-                #endif
+                Light sun=NLKey78(p.world);
+                sun.color*=sun.shadowAttenuation;
                 half3 baseColor=tex*_Tint.rgb;
                 half upward=saturate((n.y-.52h)*3);
                 baseColor=lerp(baseColor,half3(.78,.82,.85),upward*saturate(_NLSnowCover)*(.83h-.51h*_Rail));
                 baseColor*=1-.20h*upward*_NLWet.x;
                 half3 ambient=max(SampleSH(n),half3(.16,.18,.22)*(1-.52h*_NLAtmo.w-.92h*_NLAtmo.z));
                 half3 lit=baseColor*(ambient+sun.color*saturate(dot(n,sun.direction))+NLExtra(p.world,n));
-                if(_Rail>.5){
+                if(_Rail>.5 || (_NLSurface78>0 && _NLWet.x>.01h)){
                     half3 view=GetWorldSpaceNormalizeViewDir(p.world);
-                    lit+=sun.color*gloss*pow(saturate(dot(n,SafeNormalize(sun.direction+view))),48);
+                    if(_Rail>.5)
+                        lit+=sun.color*min(gloss,.78h)*pow(saturate(dot(n,SafeNormalize(sun.direction+view))),48);
+                    half grazing=1-saturate(dot(n,view));
+                    half wet=upward*_NLWet.x*(1-_NLSnowCover);
+                    half reflectance=(gloss*.18h+wet*.38h)*grazing*grazing;
+                    lit+=NLHorizon78(reflect(-view,n).y)*reflectance*_NLSurface78;
                 }
                 lit+=tex*_Emission.rgb*(.24h+.83h*_NLWet.y);
                 return half4(MixFog(lit,p.fog),1);

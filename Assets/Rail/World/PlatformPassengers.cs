@@ -47,8 +47,16 @@ namespace RailSim
             var m=new Mesh{name="Telescopic bridge top and edge"};m.vertices=p;m.triangles=new[]{0,1,2,0,2,3,7,6,5,7,5,4,0,3,7,0,7,4,1,5,6,1,6,2,2,6,7,2,7,3,0,4,5,0,5,1};m.RecalculateNormals();m.RecalculateBounds();m.UploadMeshData(true);return m;
         }
         bool zoneCleared;
+        RailRoute shownRoute;
         internal void Present(Trip t,float trainCentre,float travel,float substep,Vector3 eye,bool ultra,float visualSeconds=0,int pressure=0)
+            =>PresentAt(t,trainCentre,travel,substep,eye,ultra,visualSeconds,pressure,route,PassengerFlow.Nearest(t,trainCentre),0);
+        internal void PresentAt(Trip t,float trainCentre,float travel,float substep,Vector3 eye,bool ultra,float visualSeconds,int pressure,
+            RailRoute route,PlatformStop station,float shift)
         {
+            // Two edited stations can share every local pose but not their
+            // world-space alignment. Invalidate positions without rebuilding actors.
+            bool realign=route!=shownRoute;
+            shownRoute=route;
             // Cosmetic breathing continues during terminal dwell, but not under the pause overlay.
             idleClock=(idleClock+Mathf.Clamp(visualSeconds,0,.1f))%1500f;
             float ext=t.State==RunState.Boarding && t.Stopped?PassengerFlow.Plate(travel):0;
@@ -61,8 +69,7 @@ namespace RailSim
                 }
                 previousPlate=ext;
             }
-            var station=PassengerFlow.Nearest(t,trainCentre);
-            float zone=station==PlatformStop.None?0:PassengerFlow.Clamp((374-Mathf.Abs(trainCentre-CapePlan.MarkOf(station)))/58f);
+            float zone=station==PlatformStop.None?0:PassengerFlow.Clamp((374-Mathf.Abs(trainCentre-shift-CapePlan.MarkOf(station)))/58f);
             float activePressure=detailPressure.Update(pressure,ultra,Time.unscaledTime);
             if(zone<=0 && zoneCleared)return;
             zoneCleared=zone<=0;
@@ -70,7 +77,7 @@ namespace RailSim
             for(int i=0;i<riders.Length;i++)
             {
                 var obj=riders[i];if(zone<=0){Hide(obj);contacts.Drop(i);continue;}
-                var p=PassengerFlow.Sample(t,station,i,trainCentre,substep);
+                var p=PassengerFlow.Sample(t,station,i,trainCentre-shift,substep);p.S+=shift;
                 if(!p.Active){Hide(obj);contacts.Drop(i);continue;}
                 var basis=route.At(p.S);
                 var position=basis.Position+basis.Rotation*new Vector3(p.X,p.Y,0);var rotation=basis.Rotation;
@@ -95,12 +102,12 @@ namespace RailSim
                 if(obj.Frame!=frame || obj.Level!=lod){obj.Mesh.sharedMesh=skin.Clips[lod][frame];obj.Frame=frame;obj.Level=lod;}
                 if(changed39||Mathf.Abs(alpha-obj.Alpha)>.002f || Mathf.Abs(fraction-obj.Fraction)>.002f || Mathf.Abs(gait-obj.Gait)>.002f)
                 {skin.Pose39(obj.Props,fraction,walk,gait,lod);obj.Props.SetFloat(Fade,alpha);obj.Props.SetFloat(Blend,fraction);obj.Props.SetFloat(Gait,gait);obj.Renderer.SetPropertyBlock(obj.Props);obj.Alpha=alpha;obj.Fraction=fraction;obj.Gait=gait;}
-                if(obj.S!=p.S || obj.X!=p.X || obj.Y!=p.Y || obj.Heading!=p.Yaw || !obj.Anchor.gameObject.activeSelf)
+                if(realign || obj.S!=p.S || obj.X!=p.X || obj.Y!=p.Y || obj.Heading!=p.Yaw || !obj.Anchor.gameObject.activeSelf)
                 {obj.Anchor.SetPositionAndRotation(position,rotation*Quaternion.Euler(0,p.Yaw,0));obj.S=p.S;obj.X=p.X;obj.Y=p.Y;obj.Heading=p.Yaw;}
                 if(obj.Scale!=p.Scale){obj.Anchor.localScale=Vector3.one*p.Scale;obj.Scale=p.Scale;}
                 if(!obj.Anchor.gameObject.activeSelf)obj.Anchor.gameObject.SetActive(true);
             }
-            contacts.End(station==PlatformStop.None?eye:route.At(CapePlan.MarkOf(station)-60).Position);
+            contacts.End(station==PlatformStop.None?eye:route.At(CapePlan.MarkOf(station)+shift-60).Position);
         }
         static void Hide(Rider r){if(r.Anchor.gameObject.activeSelf)r.Anchor.gameObject.SetActive(false);}
         internal void OnDestroy(){contacts?.Dispose();foreach(var a in assets)a?.Dispose();if(plateMesh)Destroy(plateMesh);}

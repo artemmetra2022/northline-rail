@@ -59,17 +59,18 @@ namespace RailSim
             if(Run.Ed){
                 var face=unit301.LitEnd(Run.Reverse);
                 return new HeadlightFrame39(face.TransformPoint(new Vector3(0,3.69f,10.36f)),
-                    face.TransformDirection(new Vector3(0,-.046f,1).normalized));
+                    face.TransformDirection(new Vector3(0,-.046f,1).normalized),20.72f);
             }
             if(Run.Twin58){
                 var face=ten58.Body(Run.RearDuty38);
-                return new HeadlightFrame39(face.TransformPoint(Run.Chs?new Vector3(0,4.2f,9.1f):Run.Ermak?new Vector3(0,4.24f,7.42f):new Vector3(0,4.295f,7.40f)),
-                    face.TransformDirection(new Vector3(0,-.055f,1).normalized));
+                var lens=Run.Chs?new Vector3(0,4.2f,9.1f):Run.Ermak?new Vector3(0,4.24f,7.42f):new Vector3(0,4.295f,7.40f);
+                return new HeadlightFrame39(face.TransformPoint(lens),
+                    face.TransformDirection(new Vector3(0,-.055f,1).normalized),2*lens.z);
             }
             if(Run.Diesel){
                 float sign=Run.Reverse?-1:1;
                 return new HeadlightFrame39(tem.Body.TransformPoint(new Vector3(0,3.349f,7.611f*sign)),
-                    tem.Body.TransformDirection(new Vector3(0,-.041f,sign).normalized));
+                    tem.Body.TransformDirection(new Vector3(0,-.041f,sign).normalized),15.222f);
             }
             bool rear=IsFreight?Run.RearDuty38:Run.Return39;
             Transform body=IsFreight?(rear?head.RearBody:head.Body):old.CoachBody(0);

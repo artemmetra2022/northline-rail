@@ -123,7 +123,7 @@ namespace RailSim
         public bool CanTurn39=>State==RunState.Complete && DoorsLocked && Stopped && Math.Abs(Position-CapePlan.MarkOf(Terminal))<=Line.Tolerance;
         public bool Turn39(){
             if(!CanTurn39)return false;
-            Return39=!Return39;Direction=CabSign39;Assisted39=Observer39;
+            Grip78.Reset();Return39=!Return39;Direction=CabSign39;Assisted39=Observer39;
             if(Return39){trafficOffset39=Meeting?Elapsed:0;}else{trafficOffset39=0;if(Meeting)traffic=MeetState.Initial;}
             State=RunState.Driving;Power=0;Brake=1;Emergency=false;Elapsed=Peak=SpeedingTime=0;Emergencies=0;
             Red=!Return39&&Delayed;heldTicks=dwellTicks=doorTicks=0;Doors=DoorPhase.Locked;ServiceStop=PlatformStop.None;
@@ -309,6 +309,7 @@ namespace RailSim
         // Real time spent in the optional initial service does not count towards the running timetable.
         void StepPlatform()
         {
+            Grip78.Reset();
             if(AtIntermediate)Elapsed+=StepSeconds;
             Cylinder = Math.Min(1f, Cylinder + StepSeconds / 2.4f);
             if (Doors == DoorPhase.Opening && ++doorTicks >= OpeningTicks)
@@ -381,17 +382,24 @@ namespace RailSim
             if (Position < Line.ReverseBoundary) State = RunState.EndOfLine;
         }
 
-        void Integrate()
+        void Integrate()=>Integrate((Line.Grade(Position)+Line.Grade(Position-60)+Line.Grade(Position-112))/3,TractionPower);
+
+        void Integrate(float grade,float tractivePower)
         {
             // Gradual fill and release, traction limited by force at low speed and by power at speed.
             float change = StepSeconds / (Emergency ? .48f : Brake > Cylinder ? 2.4f : 1.65f);
             Cylinder += Math.Max(-change, Math.Min(Brake - Cylinder, change));
             float v = Math.Abs(Speed);
-            float force = Math.Min(310000, 6600000 / Math.Max(1, v)) * Climate.Tractive(false,TractionPower);
-            float grade = (Line.Grade(Position) + Line.Grade(Position - 60) + Line.Grade(Position - 112)) / 3;
+            Grip78.Begin(Climate,v,true,Observer39);
+            const float lead=126000;
+            float request=Math.Min(310000,6600000/Math.Max(1,v))*tractivePower*(1-.04f*Climate.Ice);
+            float force=Grip78.Pull(request,lead,6,Mass);
             float applied = Direction * force / Mass - 9.81f * grade;
             float resistance = (4800 + 130 * v + 10 * v * v) / Mass;
-            float retardation = resistance + Cylinder * Climate.Brake * (Emergency ? EmergencyDeceleration : ServiceDeceleration);
+            float brake=Cylinder*Grip78.PadFactor*(Emergency?EmergencyDeceleration:ServiceDeceleration);
+            float engine=Grip78.Brake(0,brake*lead,lead,6,true);
+            float coaches=Grip78.Brake(1,brake*(Mass-lead),Mass-lead,16,false);
+            float retardation=resistance+brake*(coaches+(engine-coaches)*(lead/Mass));
             float next = Speed + applied * StepSeconds;
             // Friction can consume the available momentum but cannot reverse the train.
             next = Math.Sign(next) * Math.Max(0, Math.Abs(next) - retardation * StepSeconds);

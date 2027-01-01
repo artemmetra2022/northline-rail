@@ -7,10 +7,14 @@ namespace RailSim {
         const int Mask=127;
         const float Dt=FleetDrive35.StepSeconds;
         readonly int n;
+        readonly Consist41 consist;
         readonly bool unit;
         readonly float slack,steel,limit;
         readonly float[] history=new float[Mask+1],fraction,backFraction,effort,demand,extension,rate,behind,cyl;
         readonly int[] delay,reverseDelay;
+        readonly float[] applied78;
+        bool measured78;
+        internal void SetBrake78(int i,float value){applied78[i]=value;measured78=true;}
         int index;
         internal float TailBrake {get;private set;}
         internal float BrakeMean {get;private set;}
@@ -22,7 +26,7 @@ namespace RailSim {
         internal float End=>behind[n];
         internal float Cylinder(int vehicle)=>cyl[vehicle];
         internal TrainLine76(Consist41 p){
-            n=p.Count;unit=p.Ed;
+            consist=p;n=p.Count;unit=p.Ed;applied78=new float[n+1];
             slack=unit?.0016f:p.Cargo?.010f:.005f;
             limit=unit?.013f:.030f;
             steel=unit?24e6f:13e6f;
@@ -49,7 +53,7 @@ namespace RailSim {
                 int lag=rear?reverseDelay[i]:delay[i];
                 if(ept)lag=Math.Min(2,lag);
                 cyl[i]=history[(index-lag)&Mask];
-                mean+=fraction[i]*cyl[i];
+                mean+=consist.BrakeShare78(i)*cyl[i];
             }
             TailBrake=cyl[rear?0:n];
             return BrakeMean=Math.Min(1,Math.Max(0,mean));
@@ -57,13 +61,15 @@ namespace RailSim {
         // For an equal acceleration of both halves, F = q * F_total - F_trailing.
         // Grade and rolling drag proportional to mass cancel. Delayed brake demand
         // acts at each vehicle, unlike the independent brake at the locomotive.
-        internal void Integrate(float motor,float totalBrake,float locoBrake,int rolling){
+        internal void Integrate(float motor,float totalBrake,float locoBrake,int rolling,int motors=0,int liveMask=0){
             Impact=Math.Max(0,Impact-3.5f*Dt);
             if(n==0)return;
             float force=motor-(totalBrake+locoBrake)*rolling;
-            float trailing=0;
+            float trailing=0;bool measured=measured78;measured78=false;
             for(int i=n;i>=1;i--){
-                trailing+=motor*effort[i]-(BrakeMean>.00001f?totalBrake*rolling*fraction[i]*cyl[i]/BrakeMean:0);
+                float brake=measured?applied78[i]:BrakeMean>.00001f?totalBrake*consist.BrakeShare78(i)*cyl[i]/BrakeMean:0;
+                float drive=motors==0?effort[i]:(liveMask&(1<<i))!=0?1f/motors:0;
+                trailing+=motor*drive-brake*rolling;
                 demand[i]=backFraction[i]*force-trailing;
             }
             float sum=0;

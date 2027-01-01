@@ -80,6 +80,7 @@ namespace RailSim
             }, Slate, Amber, 19);
         }
 
+        partial void StudioMenuEntry(RectTransform root);
         partial void FleetMenuEntry35(RectTransform root,float x,float y,float width,float height);
 
         bool journeyPicker, menuTimetable, cabPicker;
@@ -124,7 +125,8 @@ namespace RailSim
                 Color.clear,ShapeType.Plain).rectTransform;
             content.localScale=Vector3.one*scale;
             root=content;
-            Label(root,"Северная линия",left,0,600,63,46,Frost,true);
+            Label(root,"Северная линия",left,0,398,63,46,Frost,true);
+            StudioMenuEntry(root);
 
             if(game.ShowResumePanel)
             {
@@ -372,6 +374,7 @@ namespace RailSim
             // Outside the cab the player can operate the collector while looking at its roof linkage.
             collectorExterior35=Key(page,game.CollectorButton35,20,123,262,48,game.TogglePantograph35,Panel,Sea,17);
             Active(collectorExterior35.transform.parent.gameObject,!game.IsCab);
+            BuildGrip78(page,Run.Sand78,false);
             BuildCabGuide(page);UpdateReadouts();
         }
 
@@ -416,6 +419,7 @@ namespace RailSim
             if (game.Page != ScreenMode.Running || Time.unscaledTime < refresh) return;
             refresh = Time.unscaledTime + .065f;
             EnsureReadoutCulture();
+            ShowGrip78(Run.Grip78,Run.State==RunState.Driving,Run.Observer39);
             SetText(speed,Number(ref speedMemo,Run.Kmh));
             speed.color = Run.Speeding ? Coral : Frost;
             SetText(limit,IntText(ref limitMemo,Run.Limit));

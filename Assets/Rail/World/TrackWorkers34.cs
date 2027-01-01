@@ -29,7 +29,7 @@ namespace RailSim
             new Site(2480,-5.35f,-115,1f,false),new Site(2484,-5.75f,150,.97f,false),
             new Site(3780,-5.40f,-118,.98f,true),new Site(3784,-5.75f,148,1.01f,true),
             new Site(4680,-5.35f,-125,1.01f,true),new Site(4684,-5.70f,153,1f,true),
-            new Site(5118,-5.45f,-119,1f,true),new Site(5122,-5.80f,144,.98f,true)
+            new Site(5118,-17.45f,-119,1f,true),new Site(5122,-17.80f,144,.98f,true)
         };
         internal static float Range(bool ultra,int pressure)=> (ultra?128f:92f)*(pressure<=0?1f:pressure==1?.84f:.70f);
         internal static float Alpha(float distance,float range){float x=Mathf.Clamp01((range-distance)/18f);return x*x*(3-2*x);}

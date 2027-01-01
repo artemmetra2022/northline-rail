@@ -4,8 +4,8 @@ namespace RailSim {
     internal sealed partial class FleetPanel35 {
         Text radio76,action76,gauges76,advice76;
         readonly Text[] keys76=new Text[6];
-        float gaugeAt76;
-        int lastCall76;
+        RectTransform radioStrip76;
+        string shownRadio76;
         void ShiftDesk76(RectTransform p){
             var r=host.Run;
             float y=(Height-720)*.5f,x=Width*.5f-433;
@@ -37,16 +37,19 @@ namespace RailSim {
             float x=Width*.5f-292;
             var strip=Box(p,x,205,584,37,new Color(.024f,.062f,.077f,.82f));
             strip.raycastTarget=false;
-            radio76=Label(p,"",x+5,204,574,38,16,Sea,true,C);
-            radio76.raycastTarget=false;gaugeAt76=-1;lastCall76=-1;
+            radioStrip76=strip.rectTransform;
+            radio76=Label(radioStrip76,"",5,-1,574,38,16,Sea,true,C);
+            radio76.raycastTarget=false;shownRadio76=null;
+            RadioValues76(host.Run);
         }
         void RadioValues76(FleetDrive35 r){
-            if(r.Calls76==lastCall76&&Time.unscaledTime<gaugeAt76)return;
-            lastCall76=r.Calls76;gaugeAt76=Time.unscaledTime+.24f;
-            var line=r.Line76;
-            Set(radio76,r.RadioLine76!=""?r.RadioLine76:
-                r.Formation.Count==0?"ДНЦ   /   "+r.Terminus45:
-                $"СА-3   {line.FirstKN:+0;-0;0} кН    {line.FirstMm:+0.0;-0.0;0.0} мм     •     ТЦ хвоста   {line.TailBrake:0%}");
+            // The entire strip, including its background, exists on screen
+            // only while the dispatcher or the crew is transmitting.
+            string line=r.RadioLine76;
+            if(shownRadio76==line)return;
+            shownRadio76=line;
+            Set(radio76,line);
+            radioStrip76.gameObject.SetActive(!string.IsNullOrEmpty(line));
         }
     }
 }

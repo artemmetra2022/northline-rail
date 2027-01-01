@@ -22,6 +22,7 @@ Shader "RailSim/Flora29"
             #include "Packages/com.unity.render-pipelines.core/ShaderLibrary/Color.hlsl"
             #include "../NorthAtmosphere.hlsl"
             TEXTURE2D(_MainTex); SAMPLER(sampler_MainTex);
+            float _NLSurface78;
             #if defined(NL_STAND74)
             // Individual 100 m renderer, not an instance. Vertex carries root,
             // chainage, a scaled local X axis and height; card dimensions and
@@ -49,7 +50,7 @@ Shader "RailSim/Flora29"
                 float2 uv:TEXCOORD2;
                 half fog:TEXCOORD3;
                 half4 color:COLOR;
-                half variety:TEXCOORD4;
+                half2 varietyAir:TEXCOORD4;
             };
             V Vert(A a)
             {
@@ -101,7 +102,11 @@ Shader "RailSim/Flora29"
                 o.uv=a.uv;
                 o.fog=ComputeFogFactor(o.clip.z);
                 float rnd=frac(sin(dot(root.xz,float2(12.9898,78.233)))*43758.5453);
-                o.variety=saturate(rnd*.78+local.y*.22);
+                float3 viewOffset=root-_WorldSpaceCameraPos;
+                // Match the distant ground's aerial perspective. Root, not the
+                // moving canopy, controls the depth so the veil does not flutter.
+                o.varietyAir=half2(saturate(rnd*.78+local.y*.22),
+                    .16*_NLSurface78*smoothstep(1600.0,160000.0,dot(viewOffset,viewOffset)));
                 float tint=lerp(.83,1.06,rnd);
                 o.color=half4(SRGBToLinear(a.color.rgb)*half3(tint,lerp(.91,1.04,rnd),lerp(.84,1.02,rnd)),a.color.a);
                 return o;
@@ -129,7 +134,7 @@ Shader "RailSim/Flora29"
                     half leaf=green*p.color.a;
                     half lum=dot(albedo,half3(.24h,.65h,.11h));
                     // Retain cool dark conifers alongside ochre and copper birches.
-                    half variety=p.variety;
+                    half variety=p.varietyAir.x;
                     half3 gold=lerp(half3(1.72h,.39h,.061h),half3(2.12h,1.24h,.14h),variety);
                     albedo=lerp(albedo,lum*gold,_NLSeason.y*leaf);
                     albedo=lerp(albedo,lum*half3(.81h,1.49h,.32h),_NLSeason.x*leaf*.87h);
@@ -139,6 +144,7 @@ Shader "RailSim/Flora29"
                     albedo=lerp(albedo,half3(.64h,.73h,.83h)*(.54h+.55h*lum),powder*green);
                 }
                 half3 lit=albedo*(ambient+diffuse*sun.color*sun.shadowAttenuation+NLExtra(p.world,n));
+                lit=lerp(lit,unity_FogColor.rgb,p.varietyAir.y);
                 return half4(MixFog(lit,p.fog),1);
             }
             ENDHLSL

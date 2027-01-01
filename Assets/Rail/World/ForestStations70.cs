@@ -27,7 +27,7 @@ namespace RailSim
             internal int stage;
             internal Transform body,rails;
             internal GameObject proxy;
-            internal SignalOptics34 east72,west72,inEast76,inWest76;
+            internal SignalOptics34 east72,west72,inEast76,inWest76,secondEast78,secondWest78;
             internal readonly List<Strip71> strips=new List<Strip71>(27);
             internal Mesh precise,medium;
             internal Material finish;
@@ -225,6 +225,7 @@ namespace RailSim
             // The turnout and the terminal signal use absolute route coordinates.
             var yard=new GameObject(site.title+" • горловина").transform;
             yard.SetParent(forest70,false);
+            if(fir)firBase77=yard;
             areas.Add((yard.gameObject,site.centre,site.half+(fir?320:180)));
             if(fir){
                 Throat70(m,9518,160,0,false);
@@ -236,19 +237,37 @@ namespace RailSim
                 Throat70(m,8920,-180,0,false);
             }
             m.Flush(yard,"Съезды • положение по главному",corridor);
-            SignalOptics34 Head(bool west,int mark72){
+            SignalOptics34 Head(bool west,int mark72,bool departure=false,bool second=false){
                 var p=spur45.At(mark72);
-                if(west)p=new TrackPose(p.Position,p.Rotation*Quaternion.Euler(0,180,0));
+                if(departure){
+                    float offset=ForestSignals72.ExitX(west,second)-(west?-1:1)*SignalOptics34.X;
+                    p=new TrackPose(Local45(p,offset,0),p.Rotation);
+                }
+                if(west){
+                    // Centre this mast in the 5.3 m gap, clear of both envelopes.
+                    if(fir)p=new TrackPose(Local45(p,.55f,0),p.Rotation);
+                    p=new TrackPose(p.Position,p.Rotation*Quaternion.Euler(0,180,0));
+                }
                 var head=SignalOptics34.Build(m,yard,p,corridor,signalPalette,meshes,5.45f,4.25f,true,null,pack37);
+                if(!fir&&pack37!=null)SignalFoundation37.Install(meshes,yard,corridor,route,mark72,p,false);
+                if(departure){
+                    const float x=SignalOptics34.X;
+                    m.Frame(p);
+                    m.Box(x,3.54f,-.176f,.74f,.43f,.066f,Paint(0x151F24,Steel));
+                    FitBoard39(Label(yard,p,x,3.54f,-.215f,ForestSignals72.ExitName(west,second),.055f,Color.white),.66f,.35f);
+                }
                 head.Set(Aspect.Stop);
                 return head;
             }
-            site.east72=Head(false,ForestSignals72.Mast(fir,false));site.west72=Head(true,ForestSignals72.Mast(fir,true));
+            site.east72=Head(false,ForestSignals72.Mast(fir,false),!fir);
+            site.west72=Head(true,ForestSignals72.Mast(fir,true),!fir);
             if(!fir){
+                site.secondEast78=Head(false,ForestSignals72.ExitMark(false,true),true,true);
+                site.secondWest78=Head(true,ForestSignals72.ExitMark(true,true),true,true);
                 site.inEast76=Head(false,Dispatch76.EastEntry);
                 site.inWest76=Head(true,Dispatch76.WestEntry);
             }
-            if(pack37==null&&m.HasGeometry)m.Flush(yard,"Входные и выходные",corridor);
+            if(m.HasGeometry)m.Flush(yard,"Входные и выходные",corridor);
         }
 
         void ForestLights72(FleetDrive35 run){
@@ -260,15 +279,18 @@ namespace RailSim
                     var a=ForestSignals72.Entry76(run,false);var b=ForestSignals72.Entry76(run,true);
                     site.inEast76.Animate39(a,a==Aspect.Caution,run.Elapsed);
                     site.inWest76.Animate39(b,b==Aspect.Caution,run.Elapsed);
+                    site.secondEast78.Animate39(ForestSignals72.Second(run,false),false,run.Elapsed);
+                    site.secondWest78.Animate39(ForestSignals72.Second(run,true),false,run.Elapsed);
                 }
+                if(fir)Signals77(run);
                 var east=ForestSignals72.Read(run,fir,false);
                 var west=ForestSignals72.Read(run,fir,true);
-                site.east72.Animate39(east,east==Aspect.Caution,run.Elapsed);
-                site.west72.Animate39(west,west==Aspect.Caution,run.Elapsed);
+                site.east72.Animate39(east,fir&&east==Aspect.Caution,run.Elapsed);
+                site.west72.Animate39(west,fir&&west==Aspect.Caution,run.Elapsed);
             }
         }
 
-        // Non-player roads curve away from the working main. Start the blade
+        // The service roads curve away from the working main. Start the blade
         // at the edge of the stock rail. Do not lay a duplicate road on axis 0.
         void Throat70(SceneryMesh m,int start,int span,float origin,bool straight){
             int length=Mathf.Abs(span);

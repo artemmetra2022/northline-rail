@@ -192,7 +192,7 @@ namespace RailSim
         }
         double JobGrade()
         {
-            if(Built)return Formation.Grade(Position);
+            if(Built)return Formation.Grade(Position,Yard77!=null);
             if(Rescue || Duty==Duty40.Shunt || Duty==Duty40.Assist)return Line.Grade(Position);
             if(Duty==Duty40.Double)return (FleetProfile36.VL85Mass*Line.Grade(Position)
                 +FleetProfile36.Mass(true,true)*FleetProfile36.Grade(true,true,Position-Lead))/MassKg;

@@ -33,6 +33,8 @@ namespace RailSim
                 case FleetPage35.Depot:if(routes45)Routes45(page);else if(temMenu)TemMenu(page);else if(builder41)Builder41(page);else if(missionMenu)MissionMenu(page);else Depot(page);break;case FleetPage35.Confirm:Confirm(page);break;
                 case FleetPage35.Pause:Pause(page);break;case FleetPage35.Result:Result(page);break;
                 default:
+                    if(host.Run.Sort78!=null){SortDesk78(page);break;}
+                    if(host.Run.Sorting77){YardDesk77(page);break;}
                     if(host.Run.ShiftBusy76){ShiftDesk76(page);break;}
                     TestBadge57(page);
                     if(host.Rider.Active){PassengerHud48(page,host.Rider,host.Return48,host.Pause);break;}
@@ -53,7 +55,8 @@ namespace RailSim
             float top=(Height-720)*.5f;
             Box(p,40,top+38,7,82,Sea,ShapeType.Plain);
             Label(p,section,70,top+30,Width-135,32,17,Sea,true);
-            Label(p,title,68,top+62,Width-135,67,49,Light,true);
+            bool tasks=host.Page==FleetPage35.Depot&&routes45;
+            Label(p,title,68,top+62,Width-(tasks?545:135),67,tasks&&Width<1410?39:49,Light,true);
             Label(p,sub,70,top+132,Width-135,42,19,Muted);
         }
         void Confirm(RectTransform p){
@@ -79,15 +82,17 @@ namespace RailSim
         void Pause(RectTransform page)
         {
             var r=host.Run;
-            string train=r.Network?r.Formation.Engine+"  ·  "+r.Terminus45:r.FreeTem?"ТЭМ18ДМ · Свободная поездка":r.Built?r.Formation.Engine+"  ·  "+r.Formation.Service:r.Diesel?"ТЭМ18ДМ · "+r.TemTitle:r.Duty!=Duty40.Regular?r.MissionTitle:r.Rescue?"ВЛ85 · Буксировка Чижика":host.IsFreight?"№801 · ВЛ85-079":"№709 · ЭП20-029";
-            string detail=r.OneOff?(string.IsNullOrEmpty(r.Notice)?r.TargetName:r.Notice):host.IsFreight ? (r.Loaded?"Грузовой состав с грузом":"Порожний грузовой состав")
+            string train=r.Sort78!=null?"Озёрная-Сортировочная  ·  ТЭМ18ДМ":r.Network?r.Formation.Engine+"  ·  "+r.Terminus45:r.FreeTem?"ТЭМ18ДМ · Свободная поездка":r.Built?r.Formation.Engine+"  ·  "+r.Formation.Service:r.Diesel?"ТЭМ18ДМ · "+r.TemTitle:r.Duty!=Duty40.Regular?r.MissionTitle:r.Rescue?"ВЛ85 · Буксировка Чижика":host.IsFreight?"№801 · ВЛ85-079":"№709 · ЭП20-029";
+            string detail=r.Sort78!=null?r.Sort78.Task:r.OneOff?(string.IsNullOrEmpty(r.Notice)?r.TargetName:r.Notice):host.IsFreight ? (r.Loaded?"Грузовой состав с грузом":"Порожний грузовой состав")
                 : "Двухэтажный состав  ·  "+r.TargetName;
             var p=PauseFrame(page,train,detail,r.Kmh,r.Position,r.Elapsed,host.Status,host.SaveProblem,
                 host.Pause,"В депо",()=>host.ToDepot(),out _,host.CanRide48&&!host.Rider.Active?(Action)host.Ride48:null);
             if(host.Rider.Active)Key(p,"В кабину",244,9,295,60,host.Return48,Slate,Sea,20);
-            else WalkKey(p,r.Stopped,host.Walk,host.ToggleWalk);
-            ServiceKeys(p,r.Observer39,r.FullShift76||r.OneOff&&!r.Network&&!r.Ed||host.Rider.Active||host.Walk.Active?null:(Action)host.ObserverToggle39,()=>{confirmRestart=true;Rebuild();});
-            if(r.Network){
+            else if(r.Sort78==null&&(r.Yard77==null||!r.Sorting77&&r.Front<=FirYard77.First))WalkKey(p,r.Stopped,host.Walk,host.ToggleWalk);
+            ServiceKeys(p,r.Observer39,r.Yard77!=null||r.FullShift76||r.OneOff&&!r.Network&&!r.Ed||host.Rider.Active||host.Walk.Active?null:(Action)host.ObserverToggle39,()=>{confirmRestart=true;Rebuild();});
+            if(r.Yard77!=null){
+                Label(p,"Еловая  ·  "+r.Yard77.Hooks+" из 7  ·  проб "+r.Yard77.Tests,335,444,290,72,18,Muted,false,C);
+            }else if(r.Network){
                 string setting=r.Diverging?"вправо":"влево";
                 if(r.CanThrow45&&!host.Walk.Active)Key(p,"Стрелка № 1  ·  "+setting+"  ›",335,444,290,72,host.Switch45,Slate,Amber,19);
                 else Label(p,"Стрелка № 1  ·  "+setting,335,444,290,72,18,Muted,false,C);
@@ -124,9 +129,17 @@ namespace RailSim
             },confirmDiscard?Coral:Amber,Ink,22);
         }
         void Result(RectTransform p){
-            var r=host.Run;Stage(p,r.Network?"МАРШРУТЫ   /   "+r.Formation.Engine:r.Built?"КОНСТРУКТОР   /   "+r.Formation.Engine:r.Diesel?"ТЭМ18ДМ   /   "+r.TemTitle:r.Duty==Duty40.Regular?"РЕЙС   /   ИТОГ":r.MissionTitle,r.Complete?"Рейс завершён":"Рейс остановлен",r.Notice);
+            var r=host.Run;Stage(p,r.Sort78!=null?"ДСП    /    ОЗЁРНАЯ-СОРТИРОВОЧНАЯ":r.Network?"МАРШРУТЫ   /   "+r.Formation.Engine:r.Built?"КОНСТРУКТОР   /   "+r.Formation.Engine:r.Diesel?"ТЭМ18ДМ   /   "+r.TemTitle:r.Duty==Duty40.Regular?"РЕЙС   /   ИТОГ":r.MissionTitle,r.Complete?"Рейс завершён":"Рейс остановлен",r.Notice);
             float y=(Height-720)*.5f;Label(p,r.Score+" / 100",68,y+208,450,98,68,Sea,true);
             Label(p,Clock35(r.Elapsed)+" в пути   ·   "+Fmt(r.Position)+"   ·   "+Mathf.RoundToInt(r.EnergyKwh)+" кВт·ч (игра)",68,y+318,Width-138,68,23,Light);
+            if(r.Sort78!=null&&r.Complete)
+                Label(p,"Сформировано 2 отправления   ·   6 вагонов   ·   528 т   ·   вытяжка свободна",68,y+388,Width-138,50,20,Sea,true);
+            if(r.Yard77!=null&&r.Complete){
+                var cars=r.Yard77.Cars;
+                string list="";
+                for(int i=0;i<cars.Length;i++)list+=(i==0?"Мазут: ":i==3?"     /     Уголь: ":"   ")+cars[i].Number;
+                Label(p,list,68,y+388,Width-138,50,19,Sea,true);
+            }
             if(r.Ermak){
                 float error=-r.DistanceToTarget*r.CabSign39;
                 string stop=r.Complete?(Mathf.Abs(error)<.05f?"Точно у отметки":(error<0?"Недоезд ":"Переезд отметки ")+Mathf.Abs(error).ToString("0.00")+" м"):"Остановка не засчитана";
@@ -140,6 +153,8 @@ namespace RailSim
         static void Set(Text t,string s){if(t&&t.text!=s)t.text=s;}
         internal void Refresh(){
             var r=host.Run;if(r==null||host.Page!=FleetPage35.Driving)return;
+            if(r.Sort78!=null){SortValues78(r);return;}
+            if(r.Sorting77){Values77(r);return;}
             if(r.ShiftBusy76){ShiftValues76(r);return;}
             if(host.Rider.Active||host.Walk.Active)return;
             if(r.Network&&!host.Flying)RadioValues76(r);

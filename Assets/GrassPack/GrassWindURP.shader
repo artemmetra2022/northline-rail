@@ -21,6 +21,7 @@ Shader "Custom/GrassWindURP"
             #pragma multi_compile_fog
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE
             #pragma multi_compile_instancing
+            #pragma multi_compile_local _ NL_FIELD78
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             #include "GrassWind.hlsl"
@@ -28,7 +29,14 @@ Shader "Custom/GrassWindURP"
 
             float4 _NLGrassRanges, _NLFieldWindow, _NLSeason;
             float _NLSnowCover;
-            struct A { float4 pos : POSITION; float2 uv : TEXCOORD0; float2 layer : TEXCOORD1; UNITY_VERTEX_INPUT_INSTANCE_ID };
+            struct A {
+                float4 pos : POSITION;
+                float2 uv : TEXCOORD0;
+                #if !defined(NL_FIELD78)
+                float2 layer : TEXCOORD1;
+                #endif
+                UNITY_VERTEX_INPUT_INSTANCE_ID
+            };
             struct V { float4 pos : SV_POSITION; float2 uv : TEXCOORD0; float fog : TEXCOORD1; float3 world : TEXCOORD2; };
 
             V vert(A i)
@@ -36,16 +44,22 @@ Shader "Custom/GrassWindURP"
                 V o;
                 UNITY_SETUP_INSTANCE_ID(i);
                 float3 ws = TransformObjectToWorld(i.pos.xyz);
+                #if defined(NL_FIELD78)
+                // 20-byte rolling meadow stream. The sign stores the exact
+                // 0/1 bend mask; no quantisation of wind phase or chainage.
+                float chainage = i.uv.y;
+                i.uv = float2(i.uv.x == -4.0 ? 0.0 : abs(i.uv.x), i.uv.x < 0.0 ? 1.0 : 0.0);
+                #endif
                 float variation = frac(i.uv.x * 47.31);
                 float fade;
-                if (i.layer.x < 0.5)
+                #if defined(NL_FIELD78)
                 {
                     // Fade by track position, leaving the full lateral meadow visible.
-                    float gap = _NLFieldWindow.y - abs(i.layer.y - _NLFieldWindow.x);
+                    float gap = _NLFieldWindow.y - abs(chainage - _NLFieldWindow.x);
                     fade = smoothstep(0.0, 75.0 + 35.0 * variation, gap);
                     ws.y -= (1.0 - fade) * i.uv.y * i.uv.x;
                 }
-                else
+                #else
                 {
                     float reach = i.layer.x < 1.5 ? _NLGrassRanges.x :
                         i.layer.x < 2.5 ? _NLGrassRanges.y :
@@ -60,6 +74,7 @@ Shader "Custom/GrassWindURP"
                     float deltaY=i.pos.y*(_NLGrassRanges.w*fade-1.0);
                     ws+=mul((float3x3)GetObjectToWorldMatrix(),float3(0,deltaY,0));
                 }
+                #endif
                 ws.y -= 0.35 * (1.0 - smoothstep(0.0, 0.2, fade));
                 float crush=saturate(_NLSeason.x*.32+_NLSeason.y*.17+_NLSnowCover*(1.14-.21*variation));
                 ws.y -= i.uv.x*i.uv.y*fade*crush;

@@ -74,6 +74,9 @@ namespace RailSim
             float km=(FleetDrive35.RouteDistance(origin45,via45,extension70)-(shed?FleetDrive35.ShedCentre:0))/1000f;
             Stage(p,"ДЕПО    /    СЕВЕРНАЯ ЛИНИЯ    /    "+(extended?"38":"16")+" МАРШРУТОВ",title,
                 $"{km:0.0} км    ·    "+(plan.Coaches>0?"С остановками на всех станциях":"Без промежуточных остановок")+"    ·    Разовый рейс без сохранения");
+            if(host.Available78)Key35(p,"Сортировка",Width-465,y+39,168,71,host.Begin78,Orange,Ink,18);
+            if(extended&&host.Available77)
+                Key35(p,"Манёвры • Еловая",Width-287,y+39,233,71,host.Begin77,Sea,Ink,19);
             void Choice(string name,float x,float top,float width,bool chosen,System.Action tap,int font=21)
             {
                 Key35(p,name,x,y+top,width,76,()=>{tap();Rebuild();},chosen?Sea:Slate,chosen?Ink:Light,font);

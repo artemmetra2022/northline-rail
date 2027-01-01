@@ -34,6 +34,7 @@ namespace RailSim
                 int mark=GameBlock39.Next(nose,sign,true);
                 signal=mark==int.MinValue?-1:(mark-nose)*sign;
                 code=signal<0?Aspect.Clear:GameBlock39.Head(mark,sign,true,Aspect.Clear,r.Tail,r.Front,false,false,0,0);
+                if(ForestSignals72.BackingExit(r,sign,out float exit)){signal=exit;code=Aspect.Stop;}
             }else if(signal==0&&!(r.Network&&sign>0))signal=-1;
             Safety.Step(r,DriveCanvas.KlubOn,r.Observer39,shunt,sign,r.Position,r.Kmh,r.MaxKmh,range,limit,
                 code,signal,r.Climate.Brake,IsFreight,r.Emergency,r.Stopped);

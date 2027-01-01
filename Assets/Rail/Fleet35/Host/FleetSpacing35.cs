@@ -23,9 +23,10 @@ namespace RailSim
         }
         static bool Valid(float n)=>!float.IsNaN(n)&&!float.IsInfinity(n)&&n>=5&&n<=65;
         internal TrainLine76 Line76;
-        internal float Centre(float leadCentre,int i)=>leadCentre-offsets[i]-(Line76?.Offset(i)??0);
+        internal bool East77;
+        internal float Centre(float leadCentre,int i)=>leadCentre+(East77?1:-1)*(offsets[i]+(Line76?.Offset(i)??0));
         internal float DoorChain(float leadCentre,int i,float localZ)=>Centre(leadCentre,i)+localZ;
-        internal float LeadEnd(float leadCentre)=>leadCentre+LeadLength*.5f;
+        internal float LeadEnd(float leadCentre)=>East77?leadCentre-LeadLength*.5f+Length+(Line76?.End??0):leadCentre+LeadLength*.5f;
         internal float LastEnd(float leadCentre)=>LeadEnd(leadCentre)-Length-(Line76?.End??0);
         internal float Midpoint(float leadCentre)=>LeadEnd(leadCentre)-Length*.5f;
     }

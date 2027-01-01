@@ -12,14 +12,15 @@ namespace RailSim
         internal static float East(float d)=>Junction45.East(d);
         internal static bool OpenGround(float d,float x,float r){
             if(!Tunnel49.Clear(d,x,r))return false;
-            float east=East(d),cs=Mathf.Cos(Junction45.Heading(d));
+            float east=East(d),heading=Junction45.Heading(d),cs=Mathf.Cos(heading);
             float right=(x-east)*cs,left=(x+east)*cs;
             if(d+r>=Junction45.Toe-10&&d-r<=Junction45.RoadEnd+10&&Mathf.Abs(right)<3.6f+1.05f*r)return false;
             if(d-r<=7260&&Mathf.Abs(left)<3.6f+1.05f*r)return false;
             if(d+r>=Junction45.Yard-10&&d-r<=7260&&left<0&&left> -7.9f-r)return false;
             // Rectangles are expressed in the tangent frame of each platform.
-            float grove=d-left*Mathf.Tan(Junction45.Heading(d));
-            float stone=d+right*Mathf.Tan(Junction45.Heading(d));
+            float tangent=Mathf.Tan(heading);
+            float grove=d-left*tangent;
+            float stone=d+right*tangent;
             if(grove+r>=6822&&grove-r<=7190&&left> -19-r&&left<34+r)return false;
             if(Junction45.NearSite(stone,r+12)&&right> -26-r&&right<29+r)return false;
             if(stone+r>=8510&&stone-r<=9110&&right> -9-r&&right<0)return false;
@@ -38,6 +39,7 @@ namespace RailSim
         internal static bool Clear(float d,float x,bool shrub,JourneyId journey,bool grass=false,bool network=false)
         {
             if(network && d>5550 && !OpenGround(d,x,grass?.65f:shrub?2f:8f))return false;
+            if(SortPlan78.Reserve(d,x))return false;
             if(Mathf.Abs(d-Crossing38.Site)<11&&Mathf.Abs(x)<100)return false;float a=Mathf.Abs(x);bool local=journey==JourneyId.Local703||CapePlan.Coastal(journey);
             if(network&&d>Junction45.Toe){
                 float distance=Mathf.Abs(a-East(d))*Mathf.Cos(Junction45.Heading(d));
@@ -57,9 +59,9 @@ namespace RailSim
             return true;
         }
         // Seeded on integer chunk and grid; no density changes or random reseeding on LOD transitions.
-        internal static List<Plant> Build(int start,bool network=false)
+        internal static List<Plant> Build(int start,bool network=false,List<Plant> reuse=null)
         {
-            var list=new List<Plant>(180);var rng=new System.Random(unchecked(start*3917+842851));
+            var list=reuse??new List<Plant>(180);list.Clear();var rng=new System.Random(unchecked(start*3917+842851));
             float Next()=>(float)rng.NextDouble();
             bool split=network&&start>=Junction45.Toe;
             // Repopulate both outer forest edges and the wooded median. Clip
@@ -146,9 +148,9 @@ namespace RailSim
             internal readonly Vector3 Eye,Lens;
             internal SightRay(Vector3 eye,Vector3 lens){Eye=eye;Lens=lens;}
         }
-        internal static List<SightRay> SightRays(RailRoute route,int chunk)
+        internal static List<SightRay> SightRays(RailRoute route,int chunk,List<SightRay> reuse=null)
         {
-            var rays=new List<SightRay>();
+            var rays=reuse??new List<SightRay>();rays.Clear();
             foreach(int s in new[]{Line.Departure,Line.Distant,Line.Signal,Line.Exit,CapePlan.Distant,CapePlan.Signal,CapePlan.Exit})
             {
                 if(chunk>s+190||chunk+Chunk<s-190)continue;

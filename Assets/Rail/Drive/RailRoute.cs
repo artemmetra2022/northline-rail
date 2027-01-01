@@ -14,16 +14,22 @@ namespace RailSim
         }
     }
 
-    public sealed class RailRoute
+    public sealed partial class RailRoute
     {
         // Integrate unit tangents at 1 m intervals so vehicle offsets use physical chainage.
         const int Origin = 600;
         internal bool Branch45,Yard45,Terrain45;
         internal float WireEnd45=PantographGeometry35.CoastWireEnd;
-        readonly TrackPose[] poses = new TrackPose[Junction45.LandEnd+Origin+101];
+        // The poses table is read-only. Yard/branch offsets and wire limits are
+        // per route and are applied only in At. Do not integrate another 11k
+        // tangents when streaming the first tunnel stand or switching services.
+        readonly TrackPose[] poses;
+        static readonly TrackPose[] standard=BuildStandard();
+        public RailRoute(){poses=standard;}
 
-        public RailRoute()
+        static TrackPose[] BuildStandard()
         {
+            var poses=new TrackPose[Junction45.LandEnd+Origin+101];
             Vector3 point = Vector3.back * Origin;
             for (int i = 0; i < poses.Length; i++)
             {
@@ -31,6 +37,7 @@ namespace RailSim
                 poses[i] = new TrackPose(point, Orientation(s));
                 point += Orientation(s + .5f) * Vector3.forward;
             }
+            return poses;
         }
 
         static Quaternion Orientation(float s)

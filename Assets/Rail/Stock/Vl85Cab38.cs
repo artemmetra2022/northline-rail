@@ -123,7 +123,7 @@ namespace RailSim {
     internal void Detail(bool ultra){int n=ultra?0:1;if(lod==n)return;lod=n;var model=Model(n);for(int i=0;i<filters.Length;i++){var m=meshes[n][i];if(!m){m=model.Parts[i].Mesh;if(m.name!=filters[i].gameObject.name)throw new InvalidOperationException("VL85-v3 LOD role mismatch");meshes[n][i]=m;if(!Application.isEditor&&m.isReadable)m.UploadMeshData(true);}filters[i].sharedMesh=m;}}
     void Rotation(string k,float x,float y,float z){nodes[k].localRotation=Quaternion.Euler(x,y,z);}
     internal static float Needle(int i,FleetDrive35 r){
-        switch(i){case 0:return r.ContactA||r.ContactB?25/30f:0;case 1:return r.EffectiveTraction*(1-.38f*Mathf.Clamp01((r.Kmh-35f)/50f));case 2:return r.EffectiveTraction*Mathf.Min(1f,24.4f/Mathf.Max(1f,Mathf.Abs(r.Speed)));
+        switch(i){case 0:return r.ContactA||r.ContactB?25/30f:0;case 1:return r.WheelPower78*(1-.38f*Mathf.Clamp01((r.Kmh-35f)/50f));case 2:return r.WheelPower78*Mathf.Min(1f,24.4f/Mathf.Max(1f,Mathf.Abs(r.Speed)));
             case 3:return r.Power;case 4:return Mathf.Max(r.BrakeCylinder,r.AuxCylinder38)*.58f;case 5:return r.Air*.54f;case 6:return Mathf.Max(0,(1-r.BrakeCylinder)*.50f);
             case 7:return (1-r.Brake)*.50f;default:return Mathf.Clamp01(r.Kmh/150f);}
     }

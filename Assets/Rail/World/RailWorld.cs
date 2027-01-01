@@ -36,6 +36,7 @@ namespace RailSim
         internal bool ReplacementForest=>flora!=null && flora.Ready;
         public void UpdateEnvironment(float metres,Vector3 eye,bool ultra,int pressure=0,float visualSeconds=0)
         {
+            Move78(metres,eye,ultra,pressure,visualSeconds);
             // Submitted each rendered frame; quality never controls physics or signal clearance.
             if(surfaceReady)
             {
@@ -82,14 +83,30 @@ namespace RailSim
         readonly Queue<Strip61> recent65=new Queue<Strip61>(6);
         internal int streamed65, rebuilt65, reused65, lastChunk65;
         internal double streamMs65;
+        // The large network has hundreds of recipes, many inactive. Once a
+        // full scan consumes no budget, remember how far the camera and tail
+        // can move before *any* threshold might change. Never memoize a
+        // partial scan, a mesh swap, or a stale visibility/route generation.
+        bool stripsSettled;
+        float stripFocus,stripTail,stripReserve,focusRoom,tailRoom;
         void Remember61(MeshRenderer r,int d,bool wire,System.Action<SceneryMesh> build,bool coarse=false){
+            stripsSettled=false;
             strips61.Add(new Strip61{filter=r.GetComponent<MeshFilter>(),centre=d+50,wire=wire,build=build,coarse=coarse});
         }
         void Stream61(float focus){
+            if(stripsSettled&&!float.IsNegativeInfinity(lastView)){
+                float moved=Mathf.Abs(focus-stripFocus);
+                float tail=Mathf.Abs(rear61.Tail-stripTail)+Mathf.Abs(rear61.Reserve-stripReserve);
+                if((moved==0||moved+.02f<focusRoom)&&(tail==0||tail+.02f<tailRoom))return;
+            }
+            stripsSettled=false;
+            stripFocus=focus;stripTail=rear61.Tail;stripReserve=rear61.Reserve;
+            focusRoom=tailRoom=float.PositiveInfinity;
             int budget=streamed65==0?1:0;
             foreach(var strip in strips61){
                 var filter=strip.filter;
                 float back=rear61.Behind(strip.centre),dist=Mathf.Abs(strip.centre-focus);
+                tailRoom=Mathf.Min(tailRoom,Mathf.Abs(back-550));
                 if(back>550&&strip.absent)continue;
                 if(back>550){
                     if(budget>0){
@@ -98,6 +115,8 @@ namespace RailSim
                     }
                     continue;
                 }
+                if(strip.wire)focusRoom=Mathf.Min(focusRoom,Mathf.Abs(dist-(strip.coarse?240:320)));
+                if(strip.absent)focusRoom=Mathf.Min(focusRoom,Mathf.Abs(dist-220));
                 bool coarse=strip.wire&&dist>(strip.coarse?240:320);
                 if(!strip.absent&&coarse==strip.coarse)continue;
                 if(!strip.absent && strip.spare){
@@ -126,6 +145,7 @@ namespace RailSim
                     strip.spare=old;recent65.Enqueue(strip);
                 }
             }
+            stripsSettled=budget>0&&reused65==0;
         }
         readonly RearWindow61 rear61=new RearWindow61();
         internal bool VisibleTraffic61(float a,float b)=>Mathf.Min(rear61.Behind(a),rear61.Behind(b))<500;
@@ -133,7 +153,10 @@ namespace RailSim
         internal void Follow61(float s,float length,bool reverse,bool outside){
             int before=rear61.Sign;
             rear61.Follow(s,length,reverse,outside);
-            if(before!=rear61.Sign||free61!=outside)lastCamera39=float.NegativeInfinity;
+            if(before!=rear61.Sign||free61!=outside){
+                stripsSettled=false;
+                lastCamera39=float.NegativeInfinity;
+            }
             free61=outside;
         }
         bool shedTrees72;
@@ -396,6 +419,7 @@ namespace RailSim
         public void UpdateView(float metres, bool ultra, bool redSignal)
         {
             player74=metres;
+            Stream78(metres,ultra);
             double start65=Time.realtimeSinceStartupAsDouble;
             stationStage67=streamed65=rebuilt65=reused65=0;lastChunk65=-1;
             int priorCount=extraChunks.Count;StreamExtra(metres,ultra);Stream45(metres,ultra);StreamForest70(metres,ultra);
@@ -411,6 +435,7 @@ namespace RailSim
             float cs=Focus39(metres);Stream61(cs);
             streamMs65=(Time.realtimeSinceStartupAsDouble-start65)*1000;
             if(priorCount==extraChunks.Count&&Mathf.Abs(lastView-metres)<10&&Mathf.Abs(lastCamera39-cs)<10&&drawRev39==ViewSettings39.Revision&&ultra==lastUltra)return;
+            stripsSettled=false; // areas below may expose previously dormant recipes
             lastCamera39=cs;drawRev39=ViewSettings39.Revision;
             lastView = metres;
             lastUltra = ultra;
@@ -477,7 +502,7 @@ namespace RailSim
             float fit=Mathf.Min(1f,Mathf.Min(maxWidth/Mathf.Max(.001f,width),maxHeight/Mathf.Max(.001f,height)));
             text.transform.localScale=Vector3.one*fit;
         }
-        void OnEnable()=>flora?.Restart72();
+        void OnEnable(){stripsSettled=false;flora?.Restart72();}
         void OnApplicationPause(bool paused){if(!paused)flora?.Restart72();}
         void OnApplicationFocus(bool focused){if(focused)flora?.Restart72();}
         void LateUpdate(){

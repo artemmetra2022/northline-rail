@@ -6,7 +6,7 @@ namespace RailSim {
     // EP20 HUD. Positions, shapes, palette, font and lever response from the existing DriverUI.
     // The screen reads and writes ONLY FleetDrive35; no legacy Trip is made or advanced.
     internal sealed partial class FleetPanel35 {
-        protected override bool WorldPointer(int id, Vector2 p, TouchPhase phase, float scale)=>host!=null&&host.Run?.ShiftBusy76!=true&&!host.Rider.Active&&(host.IsFreight?host.Pointer801(id,p,phase,scale):host.Pointer709(id,p,phase,scale));
+        protected override bool WorldPointer(int id, Vector2 p, TouchPhase phase, float scale)=>host!=null&&host.Run?.Sort78==null&&host.Run?.Sorting77!=true&&host.Run?.ShiftBusy76!=true&&!host.Rider.Active&&(host.IsFreight?host.Pointer801(id,p,phase,scale):host.Pointer709(id,p,phase,scale));
         protected override void CancelWorldInputs(){if(host!=null){host.ClearPointer709();host.Release38();}}
         Text v709,limit709,timer709,target709,range709,aspect709,advice709,traction709,brake709,reverse709,urgent709,door709,doorView709,focus709,lights709,wipers709,collector709,fps709,stop709,station709,shunt709;
         Image lamp709,doorSurface709;
@@ -168,6 +168,7 @@ namespace RailSim {
             doorSurface709=door709.transform.parent.GetComponent<Image>();
             doorView709=Key709(page,"К дверям",Width/2+45,Height-93,179,72,host.DoorCameraR4,Panel709,Frost709,20);
             collector709=Key709(page,"Токоприёмник",20,123,262,48,()=>{r.TogglePantographA();Refresh();},Panel709,Sea709,17);
+            BuildGrip78(page,r.Sand78,false);
             BuildCabGuide(page);
         }
         void Refresh709R4(){
@@ -192,7 +193,10 @@ namespace RailSim {
                 Set(stop709,(delay>0?"Опоздание ":"Запас ")+Mathf.Abs(delay)+" с   ·   "+(r.StopIndex+1)+"/"+r.StopCount+"   ·   без превышений");
                 if(r.Phase==FleetPhase35.Running)aspectText+="  ·  цель "+Mathf.FloorToInt(r.AdvisoryKmh)+" км/ч";
             }
+            if(ForestSignals72.AtExit(r)&&r.Direction*r.CabSign39>=0)
+                aspectText=ForestSignals72.ExitName(r.Return39,false)+" · "+aspectText;
             Set(aspect709,aspectText);
+            ShowGrip78(r.Grip78,r.Phase==FleetPhase35.Running&&!r.GateLocked,r.Observer39);
             powerHandle709.anchoredPosition=new Vector2(15,-286+r.Power*212);
             brakeHandle709.anchoredPosition=new Vector2(15,-286+(r.Ed?1-r.EdHandle:r.Brake)*212);
             Set(traction709,r.Ed?Ed301.Position(r.Power):Percent52(Mathf.RoundToInt(100*r.Power)));Set(brake709,r.Ed?r.EdLabel:Percent52(Mathf.RoundToInt(100*r.Brake)));

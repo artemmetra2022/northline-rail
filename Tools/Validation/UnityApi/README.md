@@ -2,7 +2,7 @@
 
 ## Result
 
-49 production runtime C# files under Assets/Rail (excluding Editor subdirectories) compiled twice successfully with .NET SDK 8.0.428, Roslyn C# 9, NETStandard 2.1, and actual Unity 6000.3.15f1 server playback managed DLL references:
+49 production runtime C# files under Assets/Rail (excluding Editor subdirectories) compiled twice successfully with .NET SDK 8.0 (8.0.408 or 8.0.428), Roslyn C# 9, NETStandard 2.1, and actual Unity 6000.3.15f1 server playback managed DLL references:
 - UNITY_ANDROID / UNITY_6000_3_OR_NEWER — exit 0, no diagnostic (the MobileDisplay Android branch compiles).
 - UNITY_EDITOR / UNITY_6000_3_OR_NEWER — exit 0, no diagnostic (this is only the runtime C# conditional branch, not Editor tooling compilation).
 The adapter and source-built package dependencies are described below. This is not a Unity Editor import, Android APK build, render test, device performance result, or full package compatibility guarantee.
@@ -22,7 +22,7 @@ The adapter and source-built package dependencies are described below. This is n
 
 ## Reproduction
 
-From a clean checkout run `bash Tools/Validation/UnityApi/run.sh /absolute/path/to/dotnet-sdk /absolute/new/work-directory`. The output directory must be outside the Unity project. The scripts fetch and hash-check the official sources, build the compile-only references, and compile both conditional branches. No editor or player is launched. The downloaded archives, official binaries and locally built DLLs are not part of this source distribution.
+From a clean checkout run `bash Tools/Validation/UnityApi/run.sh /absolute/path/to/dotnet-sdk /absolute/new/work-directory`. The output directory must be outside the Unity project. The scripts fetch and hash-check the official sources, build the compile-only references, and compile the Android, Editor and Windows standalone conditional branches. No editor or player is launched. The downloaded archives, official binaries and locally built DLLs are not part of this source distribution.
 
 ## 0.3.1: independent Editor API pass (no native Editor)
 
@@ -33,3 +33,8 @@ The archived byte length is 4,480,426,000; published ETag/observed full archive 
 python Tools/Validation/UnityApi/compile-editor31.py --project . --sdk /abs/dotnet-sdk --kit /abs/prepared-unity-refs --editor-root /abs/Editor/Data/Managed --urp /abs/Editor/Data/Resources/PackageManager/BuiltInPackages/com.unity.render-pipelines.universal
 ```
 The two assembly split models the real editor/runtime build boundary. All UnityEditor APIs use the genuine managed assemblies (56 including the type forwarder); UnityEngine uses 78 genuine server playback DLLs. UGUI is compiled from genuine package source, CoreRP/URP use declarations only, with the editor-specific declarations additionally checked against the exact two files above. Neither import nor stripping nor physical Android behavior follows automatically from this static compile.
+
+## Night integration compile-only scope
+
+The Editor mode exercises the same runtime files with UNITY_EDITOR enabled. The Linux Server kit lacks UnityEditor. EditorRuntimeAdapter.cs only declares the AssetDatabase and IPreprocessBuildWithReport surface needed to typecheck Vl10Audio60.cs. This neither executes preflight nor compiles Assets/Editor, and is not a substitute for Unity import, player build or IL2CPP. Never place these declarations under Assets.
+The light setup uses URP [camera depth override](https://docs.unity3d.com/Packages/com.unity.render-pipelines.universal@17.3/api/UnityEngine.Rendering.Universal.UniversalAdditionalCameraData.html), vignette and exposure plus the float [two-cascade split and shadow biases](https://docs.unity3d.com/Packages/com.unity.render-pipelines.universal@17.3/api/UnityEngine.Rendering.Universal.UniversalRenderPipelineAsset.html). Those are compile declarations. Shader.SetGlobalTexture/SetGlobalFloat and Mesh use the actual managed references.

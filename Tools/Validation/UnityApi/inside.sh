@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # Compile-only verification, NOT a build/import/run with Unity Editor.
-# Usage: SDK=/path/to/dotnet-sdk SOURCE=/path/to/Assets/Rail ./verify-unity-api.sh
+# Usage: SDK=/path/to/dotnet-sdk SOURCE=/path/to/Assets ./verify-unity-api.sh
 # Run in a disposable QA directory with compile-engine.sh, UrpCompileAdapter.cs, UguiHelpUrlAdapter.cs.
 set -euo pipefail
 cd "$(dirname "$0")"
 SDK=${SDK:-../../Northline-qa21/tooling/sdk}
-SOURCE=${SOURCE:-../verified-candidate/Assets/Rail}
+SOURCE=${SOURCE:-../verified-candidate/Assets}
 export SDK SOURCE
 server_url=https://download.unity3d.com/download_unity/c1aa84e375f6/LinuxEditorTargetInstaller/UnitySetup-Linux-Server-Support-for-Editor-6000.3.15f1.tar.xz
 ui_url=https://codeload.github.com/Unity-Technologies/uGUI/tar.gz/3e092c11f60dd602a7e59e2c7b5a0bc94a654c77
@@ -23,12 +23,14 @@ for file in "$SDK"/packs/NETStandard.Library.Ref/*/ref/netstandard2.1/*.dll mana
 mapfile -t uisources < <(find ugui-source/UGUI -name '*.cs' | sort)
 # The player/server reference lacks editor HelpURL metadata and a UI Toolkit internal.
 # Northline uses legacy UGUI, not the excluded Toolkit integration.
-"$SDK/dotnet" "$SDK/sdk/8.0.428/Roslyn/bincore/csc.dll" -nologo -nostdlib -target:library -langversion:9 -define:UNITY_ANDROID,UNITY_6000_3_OR_NEWER,PACKAGE_PHYSICS,PACKAGE_PHYSICS2D,PACKAGE_ANIMATION -out:UnityEngine.UI.dll "${refs[@]}" "${uisources[@]}" UguiHelpUrlAdapter.cs | tee ugui-compile-subset.log
-for platform in ANDROID EDITOR; do
+csc="$(find "$SDK/sdk" -path "*/8.*/Roslyn/bincore/csc.dll" | sort -V | tail -1)"
+test -f "$csc"
+"$SDK/dotnet" "$csc" -nologo -nostdlib -target:library -langversion:9 -define:UNITY_ANDROID,UNITY_6000_3_OR_NEWER,PACKAGE_PHYSICS,PACKAGE_PHYSICS2D,PACKAGE_ANIMATION -out:UnityEngine.UI.dll "${refs[@]}" "${uisources[@]}" UguiHelpUrlAdapter.cs | tee ugui-compile-subset.log
+for platform in ANDROID EDITOR STANDALONE_WIN; do
   bash ./compile-engine.sh "$platform" UrpCompileAdapter.cs -r:UnityEngine.UI.dll 2>&1 | tee "actual-ugui-${platform,,}.log"
 done
 find "$SOURCE" -name '*.cs' ! -path '*/Editor/*' -print0 | sort -z | xargs -0 sha256sum > production-csharp.sha256
 sha256sum managed/*.dll > managed.sha256
-sha256sum UnityEngine.UI.dll Northline-ANDROID.dll Northline-EDITOR.dll > compile-output.sha256
+sha256sum UnityEngine.UI.dll Northline-ANDROID.dll Northline-EDITOR.dll Northline-STANDALONE_WIN.dll > compile-output.sha256
 echo "Compile-only verification complete; no runtime/build/device assertion."
 

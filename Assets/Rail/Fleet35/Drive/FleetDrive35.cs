@@ -97,14 +97,14 @@ namespace RailSim
         public bool CanTurn39=>!OneOff&&Complete&&DoorsLocked&&Stopped&&Math.Abs(position-Target)<=StopTolerance;
         public bool Turn39(){
             if(!CanTurn39)return false;
-            Return39=!Return39;if(CorridorTraffic!=null)CorridorTraffic=CorridorTraffic56.Create(Return39);rearDuty38=Freight&&Return39;direction=CabSign39;
+            Grip78.Reset();Return39=!Return39;if(CorridorTraffic!=null)CorridorTraffic=CorridorTraffic56.Create(Return39);rearDuty38=Freight&&Return39;direction=CabSign39;
             phase=Freight?FleetPhase35.Running:FleetPhase35.Start;
             // Pорожний рейс обратно не требует несуществующего угольного двора на Сосновой.
             stop=Freight?(Return39?Stops.Length-1:1):0;loaded=cargoHandled=cargoAction=emergency=overshot=false;
             power=aux38=0;edValve=-1;brake=1;dwell=doorTick=overspeed=overruns=0;
             return true;
         }
-        public void SetObserver39(bool on){if(FullShift76)return;if((!OneOff||Network||Built&&PassengerService)&&!Finished&&(!emergency||!on)){Observer39=on;if(on){Cold62=false;power=0;edValve=-1;EdBreaker=EdEpt=EdCompressor=true;EdDoorBlock=false;EdSand=0;}}}
+        public void SetObserver39(bool on){if(FullShift76||Yard77!=null||Sort78!=null)return;if((!OneOff||Network||Built&&PassengerService)&&!Finished&&(!emergency||!on)){Observer39=on;if(on){Cold62=false;power=0;edValve=-1;EdBreaker=EdEpt=EdCompressor=true;EdDoorBlock=false;}}}
         void Pilot39(){
             if(!Observer39)return;driver39=true;
             try{
@@ -244,6 +244,8 @@ namespace RailSim
                     return Kmh>16?"Снизьте скорость  •  15 км/ч":"Выезд разрешён  •  До 15 км/ч";
                 if(Duty!=Duty40.Regular){var hint=JobNotice();if(hint!=null)return hint;}
                 if(Failed)return "Граница маршрута пройдена. Рейс завершён.";
+                if(Complete&&Sort78!=null)return "Озёрная-Сортировочная  •  О1: 2 цистерны, О2: 2 полувагона и 2 крытых.";
+                if(Complete&&Yard77!=null)return "Каменка • Сдано: 3 цистерны, 4 полувагона. Масса вагонов 642 т.";
                 if(Complete&&Network)return "Рейс завершён • "+Terminus45;
                 if(Complete&&Built)return "Ваш состав прибыл на Северный Мыс.";
                 if(Complete&&Return39)return Freight?"Порожний состав вернулся на Сосновую.":"Обратный рейс завершён на Сосновой.";
@@ -277,7 +279,7 @@ namespace RailSim
         {if(!ShiftBusy76&&(!Observer39||driver39)&&!Finished&&Stopped&&power==0&&next>=-1&&next<=1&&(!LeavingShed72||next>=0))direction=next;}
         public void ToggleEmergency()
         {
-            if(Finished||ShiftBusy76)return;
+            if(Finished||ShiftBusy76||Sorting77||Sort78!=null)return;
             Observer39=false;edValve=-1;if(emergency){if(Stopped){emergency=false;edValve=-1;brake=1;}return;}
             emergency=true;power=0;
         }
@@ -344,6 +346,8 @@ namespace RailSim
         public void Step(bool hasContactA,bool hasContactB)
         {
             if(Finished)return;
+            if(Sort78!=null){Step78();return;}
+            if(Sorting77){SortingTick77(hasContactA,hasContactB);return;}
             if(Ed)hasContactA=CheckEdContact();
             if(Network)DispatchStep76();StepCorridorTraffic();if(!GateLocked)Pilot39();RoadInputs38(out bool roadRequest,out bool roadOccupied);CrossingState38.Step(roadRequest,roadOccupied);
             if(ticks<int.MaxValue)ticks++;
@@ -362,27 +366,21 @@ namespace RailSim
             if(OpposingActive)OpposingStep();
             if(Duty==Duty40.Late&&Serving&&StepJob())return;
             if(GateLocked){power=0;brake=1;edValve=-1;return;}
-            if(Serving){Line76?.Integrate(0,0,0,0);Service();return;}
+            if(Serving){Grip78.Reset();Line76?.Integrate(0,0,0,0);Service();return;}
             if(Hold40){speed=power=acceleration=0;edValve=-1;brake=1;StepJob();return;}
             double mass=MassKg,velocity=speed;
             double grade=JobGrade();
-            double engine=(Ed?EdForce:Diesel?290000:Chs?300000:Ermak?348000:VL10?307000:Freight?340000:214000)*Climate.Tractive(Diesel,Ed?EdDemand:EffectiveTraction);
-            if(Chs&&EdSand>0)engine+=.6*Math.Max(0,300000*EffectiveTraction-engine);
-            if(Ed&&EdSand>0)engine+=.6*Math.Max(0,EdForce*EdDemand-engine);
-            engine=Math.Min(engine,(Ed?LiveMotors*940000:Diesel?900000:Chs?5.1e6:Ermak?6.56e6:VL10?4.6e6:Freight?8.3e6:4.8e6)*(Ed?EdDemand:EffectiveTraction)/Math.Max(1,Math.Abs(velocity)));
-            if(HelperLive)engine*=2;
-            if(Duty==Duty40.Storm)engine*=.8;
+            double engine=Tractive78(velocity);
             double drive=engine*direction-mass*9.81*grade;
             double drag=mass*9.81*.0018+Math.Abs(velocity)*Math.Abs(velocity)*50;
             double request=BrakeCapacity()*(emergency?1.45:1)*service76;
             double electric=Ed?Math.Min(request*ElectricalFraction,LiveMotors*780000/Math.Max(1,Math.Abs(velocity))):0;
-            double brakeForce=electric+(request-electric)*(.45+.55*air);
-            double trainBrake76=brakeForce;
-            // Independent locomotive brake adds only the remaining available force on the locomotive axles.
-            if(Freight&&auxCylinder38>cylinder)brakeForce+=LeadMass*.98f*(auxCylinder38-cylinder)*(.45+.55*air);
-            if(Line76!=null)Line76.Integrate((float)(engine*direction),(float)(trainBrake76*Climate.Brake),
-                (float)((brakeForce-trainBrake76)*Climate.Brake),Math.Sign(velocity));
-            double resistance=drag+brakeForce*Climate.Brake;
+            double airForce=(request-electric)*(.45+.55*air);
+            double auxiliary=Freight&&auxCylinder38>cylinder?LeadMass*.98f*(auxCylinder38-cylinder)*(.45+.55*air):0;
+            double trainBrake76=Brakes78(airForce,ref electric,ref auxiliary,service76);
+            if(Line76!=null)Line76.Integrate((float)(engine*direction)*(Yard77!=null?-1:1),(float)trainBrake76,
+                (float)auxiliary,Math.Sign(velocity)*(Yard77!=null?-1:1),LiveMotors,liveCars78);
+            double resistance=drag+trainBrake76+auxiliary;
             double net=drive-(velocity==0?Math.Sign(drive):Math.Sign(velocity))*resistance;
             if(velocity==0&&Math.Abs(drive)<=resistance)net=0;
             double next=velocity+net/mass*StepSeconds;

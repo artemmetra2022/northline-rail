@@ -76,7 +76,9 @@ namespace RailSim
             int cap=ActiveCap61;
             int fps=HeatControl64.Presentation(cap,driving,Paused64,false);
             int window=Math.Max(30,HeatControl64.Presentation(WindowCap67,driving,Paused64,false));
-            if(requested61!=window)ApplyDisplay34();
+            // The caller can be a map test drive, not only a standard or fleet run.
+            // Apply this frame's calculated caps instead of reading another mode.
+            if(requested61!=window){requested61=window;screenRequest34.Apply(window,fps);}
             if(sky)sky.ThermalAA67(heat64.LightAA);
             if(Application.targetFrameRate!=fps)Application.targetFrameRate=fps;
             if(configuredCap64!=cap)ResetPerformance();

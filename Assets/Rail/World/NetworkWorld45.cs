@@ -243,7 +243,8 @@ namespace RailSim
                         m.Face(Local45(a,r,-.24f),Local45(b,r,-.24f),Local45(b,r+1,-.79f),Local45(a,r+1,-.79f),Paint(0x7F7871,TrackFinish71.Bed));
                     }
                 }else {
-                    foreach(var line in new[]{grove45,other}){
+                    for(int road=0;road<2;road++){
+                        var line=road==0?grove45:other;
                         var pa=line.At(toe+i);var pb=line.At(toe+i+1);
                         void Strip(float l,float ly,float r,float ry)=>m.Face(Local45(pa,l,ly),Local45(pb,l,ly),Local45(pb,r,ry),Local45(pa,r,ry),Paint(0x7F7871,TrackFinish71.Bed));
                         Strip(-2.65f,-.79f,-1.62f,-.24f);Strip(-1.62f,-.24f,1.62f,-.24f);Strip(1.62f,-.24f,2.65f,-.79f);

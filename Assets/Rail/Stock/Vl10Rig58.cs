@@ -66,7 +66,8 @@ namespace RailSim {
             if(materials.TryGetValue(key,out var m))return m;
             if(type==1){
                 m=new Material(Resources.Load<Shader>("EdGlass"));
-                if(run.VL10&&cab)m.SetFloat("_Vl10Cab74",1f);
+                if(cab)m.SetFloat("_Interior61",1f);
+                if((run.VL10||run.Yard77!=null)&&cab)m.SetFloat("_Vl10Cab74",1f);
                 if(run.Ermak&&!cab)m.SetFloat("_EngineRoom69",1f);
                 materials.Add(key,m);return m;
             }
@@ -438,10 +439,10 @@ namespace RailSim {
             p[20].localRotation=Quaternion.Euler(0,0,-run.Elapsed/120f);
             p[21].localRotation=Quaternion.Euler(0,0,-run.Elapsed/10f);
             var axis=new Vector3(0,-.5f,.866f);
-            p[11].localRotation=p[12].localRotation=Quaternion.AngleAxis(-85*run.EffectiveTraction,axis);
+            p[11].localRotation=p[12].localRotation=Quaternion.AngleAxis(-85*run.WheelPower78,axis);
             p[55].localRotation=Quaternion.AngleAxis(run.ContactA||run.ContactB?-73:0,axis);
             for(int i=0;i<6;i++){
-                float v=i==0?run.EffectiveTraction:i==1?run.Air:i==2?1-.38f*run.Brake:i==3?run.BrakeCylinder:i==4?run.Aux38:run.Air*.8f;
+                float v=i==0?run.WheelPower78:i==1?run.Air:i==2?1-.38f*run.Brake:i==3?run.BrakeCylinder:i==4?run.Aux38:run.Air*.8f;
                 u.needle[i].localRotation=Quaternion.Euler(30,0,128-253*v+RideMotion48.Dial76(run,i));
             }
         }

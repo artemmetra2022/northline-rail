@@ -116,6 +116,11 @@ namespace RailSim
         readonly GameObject distantGear;
         int gearStart;
         float lastFill=-1f;
+        TrackPose lastFront,lastRear;
+        bool placed,aligned;
+        float lastCentre=float.NaN,lastRoll=float.NaN;
+        static bool Same(TrackPose a,TrackPose b)=>
+            a.Position.Equals(b.Position)&&a.Rotation.Equals(b.Rotation);
 
         GameObject BuildDistantGear()
         {
@@ -193,9 +198,18 @@ namespace RailSim
         internal void Present(Func<float,TrackPose> track,float centre,float rollMetres,Vector3 eye,bool ultra,bool loaded)=>Present(track,centre,rollMetres,eye,ultra,loaded?1f:0f);
         internal void Present(Func<float,TrackPose> track,float centre,float rollMetres,Vector3 eye,bool ultra,float fill01)
         {
-            if(disposed)return;var front=track(centre+halfbase);var rear=track(centre-halfbase);var up=front.Rotation*Vector3.up+rear.Rotation*Vector3.up;
-            Body.SetPositionAndRotation((front.Position+rear.Position)*.5f,Quaternion.LookRotation(front.Position-rear.Position,up));
-            float distance=Mathf.Max(0,(eye-Body.position).magnitude-Length*.5f);bool show=distance<(ultra?1430f:810f);
+            if(disposed)return;
+            var front=track(centre+halfbase);var rear=track(centre-halfbase);
+            var position=(front.Position+rear.Position)*.5f;
+            // Do not dirty the entire child hierarchy of a stopped consist
+            // every frame. The same chainage can move to another track:
+            // always sample both pivots, including after a shunting cut.
+            if(!placed||centre!=lastCentre||!Same(front,lastFront)||!Same(rear,lastRear)){
+                var up=front.Rotation*Vector3.up+rear.Rotation*Vector3.up;
+                Body.SetPositionAndRotation(position,Quaternion.LookRotation(front.Position-rear.Position,up));
+                lastCentre=centre;lastFront=front;lastRear=rear;placed=true;aligned=false;
+            }
+            float distance=Mathf.Max(0,(eye-position).magnitude-Length*.5f);bool show=distance<(ultra?1430f:810f);
             if(show!=root.gameObject.activeSelf)root.gameObject.SetActive(show);if(!show)return;
             float near=ultra?43f:28f,far=ultra?122f:86f;
             int next=detail<0?(distance<near?0:distance<far?1:2):detail==0?(distance>far+8?2:distance>near+6?1:0):detail==1?(distance<near-6?0:distance>far+8?2:1):distance<near-6?0:distance<far-8?1:2;
@@ -210,9 +224,13 @@ namespace RailSim
                 detail=next;
             }
             if(!baked){
-                bogie[0].SetPositionAndRotation(front.Position,front.Rotation);
-                bogie[1].SetPositionAndRotation(rear.Position,rear.Rotation);
-                if(next!=2){
+                if(!aligned){
+                    bogie[0].SetPositionAndRotation(front.Position,front.Rotation);
+                    bogie[1].SetPositionAndRotation(rear.Position,rear.Rotation);
+                    aligned=true;
+                }
+                if(next!=2&&lastRoll!=rollMetres){
+                    lastRoll=rollMetres;
                     var spin=RollingStock.WheelSpin(rollMetres,radius);
                     for(int i=0;i<4;i++)axles[i].localRotation=spin;
                 }

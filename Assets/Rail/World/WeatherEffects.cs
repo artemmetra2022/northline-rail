@@ -100,10 +100,13 @@ namespace RailSim
             Present39(a,metres,eye,ultra,interior,unscaled,pressure,PassengerFlow.Nearest(trip,metres),beam);
         }
         internal void Present39(Atmosphere a,float metres,Vector3 eye,bool ultra,bool interior,float unscaled,int pressure,PlatformStop stop,HeadlightFrame39 beam)
+            =>PresentOn(a,metres,eye,ultra,interior,unscaled,pressure,stop,beam,rail);
+        internal void PresentOn(Atmosphere a,float metres,Vector3 eye,bool ultra,bool interior,float unscaled,int pressure,PlatformStop stop,HeadlightFrame39 beam,RailRoute rail,int shift=0)
         {
             bool covered=rail.Branch45&&Tunnel49.Inside(metres);
             var f=a.Frame;float station=f.LampPower(a.Choice.Stations);
             Shader.SetGlobalVector("_NLWet",new Vector4(f.Wet,station,a.Choice.HeadOff?0:covered?1.3f:.18f+1.23f*f.Darkness+.27f*f.Rain+.40f*daylight.Mist,a.RainTime));
+            if (lamps.AlignDeck(rail,shift)) stationReady=false;
             lamps.Apply(rail,stop,eye,f,beam);
             bool shine=daylight.Mist>0 && !a.Choice.HeadOff;
             if(shine!=shaft.activeSelf)shaft.SetActive(shine);
@@ -154,7 +157,7 @@ namespace RailSim
             rainMat.SetVector("_Car",car.Position);rainMat.SetVector("_Forward",forward);rainMat.SetVector("_Right",right);rainMat.SetVector("_Up",up);
             if(stationReady&&rainStation==stop&&stationBranch==rail.Branch45&&stationYard==rail.Yard45)return;
             stationReady=true;rainStation=stop;stationBranch=rail.Branch45;stationYard=rail.Yard45;
-            var st=rail.At(CapePlan.MarkOf(stop));
+            var st=rail.At(CapePlan.MarkOf(stop)+shift);
             rainMat.SetVector("_Station",new Vector4(st.Position.x,st.Position.y,st.Position.z,(int)stop));
             rainMat.SetVector("_StationRight",st.Rotation*Vector3.right);rainMat.SetVector("_StationDir",st.Rotation*Vector3.forward);rainMat.SetVector("_StationUp",st.Rotation*Vector3.up);
         }

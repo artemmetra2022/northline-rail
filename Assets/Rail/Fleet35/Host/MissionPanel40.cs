@@ -38,7 +38,7 @@ namespace RailSim
     {
         Vl85Rig35 helper;
         System.Func<float,TrackPose> sidingPath;
-        System.Func<float,TrackPose> DrivePath=>Run.OnSiding?sidingPath:mainPath;
+        System.Func<float,TrackPose> DrivePath=>Run.Yard77!=null?Path77(Run.Yard77.Road):Run.OnSiding?sidingPath:mainPath;
         internal void StartMission(Duty40 duty)
         {
             if(Page!=FleetPage35.Depot)return;

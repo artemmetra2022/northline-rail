@@ -42,7 +42,7 @@ namespace RailSim {
         internal void Key38(VlKey38 k,bool held=false){
             if(Page!=FleetPage35.Driving||!IsFreight)return;
             switch(k){
-             case VlKey38.SandChs:if(Run.Chs&&!Run.Observer39)Run.EdSand=4;break;
+             case VlKey38.SandChs:if(Run.Chs)Run.Sand78();break;
              case VlKey38.RedChs:case VlKey38.RightLampChs:case VlKey38.LeftLampChs:
                 if(Run.Chs)ten58.LampChs((int)k-(int)VlKey38.RedChs);break;
              case VlKey38.RightChs:case VlKey38.LeftChs:if(Run.Chs)ten58.WindowChs(Rear38,k==VlKey38.LeftChs);break;

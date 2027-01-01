@@ -47,6 +47,7 @@ namespace RailSim
                 float s=start+U(rng)*100,side=U(rng)>.5f?1:-1;
                 if(s< -350 && (s<FleetDrive35.ShedCentre+82 || (s>Tunnel49.DepotIn-9 && s<Tunnel49.DepotOut+9)))continue;
                 float x=side*(2.92f+(start< -350?10f:5.23f)*U(rng));
+                if(SortPlan78.Reserve(s,x))continue;
                 if(start< -350&&s< -572&&x< -7.86f)continue;
                 float patch=Mathf.PerlinNoise(815+s*.060f,38+x*.115f);
                 if(Mathf.Abs(s-Crossing38.Site)<5.4f)continue;

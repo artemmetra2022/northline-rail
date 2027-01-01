@@ -23,6 +23,9 @@ namespace RailSim
         ColorAdjustments grade;
         Vignette vignette;
         static readonly int UltraLighting = Shader.PropertyToID("_NLUltraLighting");
+        static readonly int Surface78 = Shader.PropertyToID("_NLSurface78");
+        static readonly int Patina78 = Shader.PropertyToID("_NLPatina78");
+        Texture2D patina;
         ReflectionProbe probe;
         UniversalRenderPipelineAsset pipeline;
         UniversalRenderPipelineAsset previous;
@@ -88,11 +91,22 @@ namespace RailSim
         }
 
         bool lightAA67;
+        float detail78;
+        void SetDetail78()
+        {
+            // The battery AA governor can intervene even when the frame-time
+            // governor is disabled. Never promote a lean/hot surface on cooling.
+            Shader.SetGlobalFloat(Surface78,lightAA67?Mathf.Min(.5f,detail78):detail78);
+        }
         internal int Samples67=>pipeline?pipeline.msaaSampleCount:0;
         internal void ThermalAA67(bool light){
             if(light==lightAA67)return;
             lightAA67=light;
-            if(budgetReady && pipeline && lastQuality)pipeline.msaaSampleCount=light?2:4;
+            if(budgetReady && pipeline && lastQuality)
+            {
+                pipeline.msaaSampleCount=light?2:4;
+                SetDetail78();
+            }
         }
         internal float BaseScale59 {get; private set;}=1f;
         internal void Probe57(int effect){
@@ -109,13 +123,27 @@ namespace RailSim
             BaseScale59=LoadGovernor.SceneScale59(ultra,pressure);
             pipeline.renderScale=BaseScale59;
             sun.shadows=pressure>=2?LightShadows.Hard:LightShadows.Soft;
+            // Apply runs on pressure changes too. Do not leave the full close-up
+            // paths active after a thermal step just because Ultra is still set.
+            if(ultra && pressure<2 && !patina)
+            {
+                patina=Resources.Load<Texture2D>("Patina78");
+                if(patina)Shader.SetGlobalTexture(Patina78,patina);
+            }
+            detail78=ultra && patina && pressure<2 ? (pressure==0?1f:.5f) : 0f;
+            SetDetail78();
             if(budgetReady && lastQuality==ultra)return;
             budgetReady=true;shadowTime=Time.unscaledTime;lastQuality=ultra;weatherSet=false;probeDirty=true;
             pipeline.msaaSampleCount = ultra && !lightAA67 ? 4 : 2;
             pipeline.mainLightShadowmapResolution = ultra ? 2048 : 1024;
             pipeline.shadowDistance = shadowTarget;
             pipeline.shadowCascadeCount = ultra ? 2 : 1;
-            
+            // Put the first split over the bogies, sleepers and nearby platform.
+            // Configure the cloned pipeline as well as Lights using local biases.
+            if(ultra)pipeline.cascade2Split=.205f;
+            pipeline.shadowDepthBias=sun.shadowBias=ultra?.38f:.52f;
+            pipeline.shadowNormalBias=sun.shadowNormalBias=ultra?.31f:.48f;
+
             Shader.SetGlobalFloat(UltraLighting,ultra ? 1f : 0f);
             view.allowHDR = ultra;
             view.allowMSAA = true;
@@ -272,6 +300,8 @@ namespace RailSim
             Shader.SetGlobalFloat("_NLFogDensity",0f);
             if(cameraData)cameraData.requiresDepthOption=initialDepth;
             Shader.SetGlobalFloat(UltraLighting,0f);
+            Shader.SetGlobalFloat(Surface78,0f);
+            if(patina)Shader.SetGlobalTexture(Patina78,null);
             if (pipeline) QualitySettings.renderPipeline = previous;
             if (probe) Destroy(probe.gameObject);
             Destroy(pipeline);

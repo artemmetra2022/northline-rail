@@ -7,11 +7,17 @@ namespace RailSim
     internal readonly struct HeadlightFrame39
     {
         internal readonly Vector3 Origin,Direction;
-        internal HeadlightFrame39(Vector3 origin,Vector3 direction){Origin=origin;Direction=direction;}
+        // The beam remains a unit vector. Its spare w coordinate carries the
+        // length of the *one body* behind this particular lens, never a consist.
+        internal readonly float Footprint78;
+        internal HeadlightFrame39(Vector3 origin,Vector3 direction,float footprint=0){
+            Origin=origin;Direction=direction;Footprint78=footprint;
+        }
         internal static HeadlightFrame39 FromBody(Vector3 centre,Quaternion rotation,bool rear,bool vl85){
             float sign=rear?-1f:1f;
             Vector3 lens=vl85?new Vector3(sign*.011734f,4.19147f,sign*10.03879f):new Vector3(0,4.41350f,sign*10.23394f);
-            return new HeadlightFrame39(centre+rotation*lens,(rotation*new Vector3(0,-.041f,sign)).normalized);
+            return new HeadlightFrame39(centre+rotation*lens,(rotation*new Vector3(0,-.041f,sign)).normalized,
+                                        2*Mathf.Abs(lens.z));
         }
         internal static HeadlightFrame39 FromBody(Transform body,bool rear,bool vl85)
             =>FromBody(body.position,body.rotation,rear,vl85);
@@ -39,7 +45,8 @@ namespace RailSim
         internal void Apply(RailRoute rail,PlatformStop station,Vector3 eye,WeatherFrame frame,HeadlightFrame39 beam)
         {
             var origin=beam.Origin;var dir=beam.Direction;
-            Shader.SetGlobalVector("_NLHeadOrigin",new Vector4(origin.x,origin.y,origin.z,0));Shader.SetGlobalVector("_NLHeadDir",new Vector4(dir.x,dir.y,dir.z,0));
+            Shader.SetGlobalVector("_NLHeadOrigin",new Vector4(origin.x,origin.y,origin.z,0));
+            Shader.SetGlobalVector("_NLHeadDir",new Vector4(dir.x,dir.y,dir.z,beam.Footprint78));
             bool on=frame.Darkness>0.001f; // actual switch power is supplied separately; positions are valid also on a bright day
             if(previous==station && (eye-last).sqrMagnitude<9 && on==lastOn)return;previous=station;last=eye;lastOn=on;
             for(int i=0;i<3;i++){distances[i]=float.MaxValue;pools[i]=new Vector4(0,-9999,0,1);}
@@ -60,7 +67,7 @@ namespace RailSim
                     bool canopy=Mathf.Abs(row[i])<=10;
                     off=new Vector3(row==oak70?7.3f:5.5f,canopy?4.45f:6.1f,row[i]);
                 }
-                var p0=rail.At(mark+off.z);var v=p0.Position+p0.Rotation*new Vector3(off.x,off.y,0);
+                var p0=rail.At(mark+deckShift+off.z);var v=p0.Position+p0.Rotation*new Vector3(off.x,off.y,0);
                 float d=(v-eye).sqrMagnitude;for(int k=0;k<3;k++)if(d<distances[k])
                 {
                     for(int j=2;j>k;j--){distances[j]=distances[j-1];pools[j]=pools[j-1];}
@@ -68,6 +75,18 @@ namespace RailSim
                 }
             }
             Shader.SetGlobalVector("_NLStationLamp0",pools[0]);Shader.SetGlobalVector("_NLStationLamp1",pools[1]);Shader.SetGlobalVector("_NLStationLamp2",pools[2]);
+        }
+
+        // Custom maps reuse the standard town platform at different metre
+        // marks. Invalidate the rain shelter and light caches together.
+        RailRoute deckRoute;
+        int deckShift;
+        internal bool AlignDeck(RailRoute route,int shift)
+        {
+            if (route==deckRoute && shift==deckShift) return false;
+            deckRoute=route; deckShift=shift;
+            previous=(PlatformStop)255;
+            return true;
         }
     }
 }

@@ -31,10 +31,14 @@ namespace UnityEngine.Rendering.Universal
         public int mainLightShadowmapResolution { get; set; }
         public float shadowDistance { get; set; }
         public int shadowCascadeCount { get; set; }
+        public float cascade2Split { get; set; }
+        public float shadowDepthBias { get; set; }
+        public float shadowNormalBias { get; set; }
     }
     public class UniversalAdditionalCameraData : MonoBehaviour
     {
         public bool renderShadows { get; set; }
+        public CameraOverrideOption requiresDepthOption { get; set; }
         public bool renderPostProcessing { get; set; }
     }
     public static class CameraExtensions
@@ -50,6 +54,10 @@ namespace UnityEngine.Rendering.Universal
         public ClampedFloatParameter scatter;
         public BoolParameter highQualityFiltering;
     }
-    public class ColorAdjustments:VolumeComponent { public ClampedFloatParameter saturation,contrast; }
+    public class ColorAdjustments:VolumeComponent { public ClampedFloatParameter saturation,contrast; public FloatParameter postExposure; }
 }
 
+namespace UnityEngine.Rendering.Universal{
+ public enum CameraOverrideOption{Off,On,UsePipelineSettings}
+ public class Vignette:VolumeComponent{public ClampedFloatParameter intensity,smoothness;public BoolParameter rounded;}
+}

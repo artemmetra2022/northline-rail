@@ -176,6 +176,31 @@ namespace RailSim
                 foreach(float post in new[]{-15.15f,9.65f})
                     mesh.Box(post,-.72f,0,.72f,.72f,.72f,SceneryMesh.Paint(0x747470,SceneryMesh.Stone));
             }
+            else if(route.Branch45&&d>=9500&&d<=10100){
+                Vector3 Contact(int at,int road){
+                    var f=route.At(at);
+                    return f.Position+f.Rotation*new Vector3(FirYard77.Wire(at,road),height,0);
+                }
+                var second=Contact(d,2);
+                var third=Contact(d,3);
+                if(d>=9850){
+                    // End the portal between I and II, not in the passenger
+                    // platform or the station clock. Cantilever over I only.
+                    Twin(mesh,a,-13.52f,-2.65f,second,third);
+                    mesh.Frame(a);
+                    var steel=SceneryMesh.Paint(0x899397,SceneryMesh.Steel);
+                    mesh.Box(-.52f,7.77f,0,4.48f,.15f,.15f,steel);
+                    mesh.Beam(mesh.Point(-2.65f,6.67f),mesh.Point(-1.1f,7.77f),.085f,.085f,steel);
+                    Drop.Place(mesh,Matrix4x4.TRS(Contact(d,1)-a.Rotation*Vector3.up*height,a.Rotation,Vector3.one));
+                }else{
+                    Twin(mesh,a,-13.52f,3.55f,Contact(d,1),second);
+                    if(d>=9650&&(third-second).sqrMagnitude>.0625f)
+                        Drop.Place(mesh,Matrix4x4.TRS(third-a.Rotation*Vector3.up*height,
+                            a.Rotation*Quaternion.Euler(0,180,0),Vector3.one));
+                }
+                if(d<10100)Wires(mesh,second,Contact(d+50,2));
+                if(d>=9650&&d<10100)Wires(mesh,third,Contact(d+50,3));
+            }
             else if(route.Branch45&&d>=8500&&d<=9100){
                 // Portal posts clear of the centreline and both running tracks.
                 var second=OakWire76(route,d);
@@ -187,6 +212,7 @@ namespace RailSim
                 // Outer right on the approaches, middle of the 5.30 m gap
                 // at each station. No pole in a platform or a siding throat.
                 float post=d<Junction45.ExtensionStart?-3.45f:Junction45.NearSite(d,0)?-2.65f:3.45f;
+                if(d>=SortPlan78.West&&d<=3300||d>=5050&&d<=SortPlan78.East)post=3.45f;
                 Support(mesh,a,post,x);
             }
             Wires(mesh,a.Position+a.Rotation*new Vector3(x,height,0),

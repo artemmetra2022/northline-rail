@@ -59,6 +59,7 @@ namespace RailSim {
                 int img=r.ReadInt32();
                 if(i==2||i==30){
                     var glass=surfaces[i]=new Material(Resources.Load<Shader>("EdGlass"));
+                    if(i==30)glass.SetFloat("_Interior61",1f);
                     materials.Add(i,glass);continue;
                 }
                 var m=surfaces[i]=Paint(i+1000, img<0?Color.gray:Color.white);
@@ -188,7 +189,7 @@ namespace RailSim {
                         case 52:value=run.ContactA||run.ContactB?.86f:0;break;
                         case 54:case 55:value=run.EdBreaker?.75f:.55f;break;
                         case 56:value=run.Brake;break;
-                        default:value=run.EffectiveTraction;break;
+                        default:value=run.WheelPower78;break;
                     }
                     if(c.id>=40&&c.id<=45&&run.Line76!=null)
                         value=Mathf.Clamp01(value+RideMotion48.Dial76(run,c.id)/250f);

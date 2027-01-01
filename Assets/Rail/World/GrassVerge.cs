@@ -71,6 +71,10 @@ namespace RailSim
             prefab=Resources.Load<GameObject>("GrassPack/Verge");
             if(!prefab||!ground||!blades)
                 throw new System.InvalidOperationException("GrassPack: run Northline/Prepare rendering");
+            // The authored verge and seed heads still share their original
+            // material. Only procedural blades use the compact vertex stream.
+            blades=new Material(blades){name="Луг • ветер"};
+            blades.EnableKeyword("NL_FIELD78");
             // All Verge layers are rooted at the tile origin and cast no shadows.
             // Include the rotated duplicate, longitudinal stretch, wind and snow.
             foreach(var filter in prefab.GetComponentsInChildren<MeshFilter>(true)){
@@ -90,6 +94,8 @@ namespace RailSim
             internal GameObject obj;
             internal bool active;
             internal int density61;
+            // One byte per root (2 or 3 triangles), not a copy of the vertices.
+            internal readonly List<byte> innerMask=new List<byte>(4096),outerMask=new List<byte>(2048);
             internal int row = int.MinValue;
         }
         readonly Field[] fields = new Field[Rows * 2];
@@ -97,11 +103,11 @@ namespace RailSim
         sealed class MeadowBuffer68 {
             internal readonly List<Vector3> roots = new List<Vector3>();
             internal readonly List<Vector2> uv = new List<Vector2>();
-            internal readonly List<Vector2> fieldCoords = new List<Vector2>();
-            internal readonly List<int> indices = new List<int>();
-            internal void Reset(){roots.Clear();uv.Clear();fieldCoords.Clear();indices.Clear();}
+            internal List<byte> mask;
+            internal void Reset(List<byte> next){roots.Clear();uv.Clear();mask=next;mask.Clear();}
         }
         readonly MeadowBuffer68 inner68=new MeadowBuffer68(),outer68=new MeadowBuffer68();
+        readonly List<int> fieldIndices=new List<int>(49152);
         internal void Probe57(bool show)=>owner.gameObject.SetActive(show);
         readonly Transform owner;
         readonly Material blades;
@@ -113,6 +119,48 @@ namespace RailSim
         int checkedRow=int.MinValue;
         JourneyId checkedJourney;
         bool checkedNetwork, stationNearby;
+        Field NewField(){
+            var f=new Field{obj=new GameObject("Meadow strip")};
+            f.obj.SetActive(false);
+            f.obj.transform.SetParent(owner,false);
+            f.obj.layer=owner.gameObject.layer;
+            f.mesh=FieldMesh68(f.obj);
+            var child=new GameObject("Outer meadow");
+            child.transform.SetParent(f.obj.transform,false);
+            child.layer=f.obj.layer;
+            f.outer=FieldMesh68(child);
+            return f;
+        }
+        // Stage ONE additional invisible row. Generate each side on a
+        // different frame, clear of the 25/100-m rollover and LOD changes.
+        // On a cut/teleport, or while restoring, use the normal path below.
+        readonly Field[] upcoming=new Field[2];
+        float lastFocus=float.NaN;
+        void Stage(RearWindow61 rear,float focus,float previousFocus,int centre,int radius,HashSet<int> loaded){
+            if(radius<1||float.IsNaN(previousFocus)||focus==previousFocus)return;
+            int sign=focus>previousFocus?1:-1;
+            float fraction=focus/Step-centre;
+            if(sign<0)fraction=1-fraction;
+            if(fraction<.55f)return;
+            int row=centre+sign*(radius+1);
+            int start=row*Step;
+            if(start<VegPlan.Start||start>=VegPlan.End(fieldJourney,fieldNetwork)||rear.Behind(start)>=300||
+                fieldNetwork&&start>=VegPlan.CoastEnd&&!loaded.Contains(Chunk(start)))return;
+            int first=((row%Rows+Rows)%Rows)*2;
+            for(int j=0;j<2;j++){
+                if(j==1&&fraction<.79f)return;
+                if(fields[first+j]?.row==row)continue;
+                var f=upcoming[j];
+                if(f==null)upcoming[j]=f=NewField();
+                if(f.row==row)continue;
+                float back=rear.Behind(start+Step*.5f);
+                f.density61=back<100?100:back<200?70:35;
+                BuildField(f,start,j==0?-1:1,fieldJourney,f.density61);
+                f.row=row;
+                return;
+            }
+        }
+
         void UpdateFields(RearWindow61 rear,float focus, JourneyId journey, bool ultra, int pressure,HashSet<int> loaded)
         {
             int centre = Mathf.FloorToInt(focus / Step);
@@ -139,8 +187,14 @@ namespace RailSim
             // The network only adds chunks during a run. Keep updating wind and
             // fade uniforms above even when the rolling mesh window is complete.
             int chunks=network?loaded.Count:0;
+            float previousFocus=lastFocus;lastFocus=focus;
             if(centre==settledCentre&&lastBack61==(int)(rear.Behind(0)/Step)&&radius==settledRadius&&chunks==settledChunks&&
-               journey==fieldJourney&&network==fieldNetwork)return;
+               journey==fieldJourney&&network==fieldNetwork){
+                Stage(rear,focus,previousFocus,centre,radius,loaded);
+                return;
+            }
+            if(fieldJourney!=journey||fieldNetwork!=network)
+                foreach(var pending in upcoming)if(pending!=null)pending.row=int.MinValue;
             lastBack61=(int)(rear.Behind(0)/Step);settledCentre=int.MinValue;
             int end=VegPlan.End(journey,network);
             foreach (var f in fields)
@@ -160,24 +214,29 @@ namespace RailSim
                 int first = ((row%Rows+Rows)%Rows)*2;
                 for (int j=0; j<2 && budget>0; j++)
                 {
-                    var f = fields[first+j];
-                    if (f == null)
-                    {
-                        f = fields[first+j] = new Field();
-                        f.obj = new GameObject("Meadow strip");
-                        f.obj.transform.SetParent(owner,false);
-                        f.obj.layer = owner.gameObject.layer;
-                        f.mesh=FieldMesh68(f.obj);
-                        var child=new GameObject("Outer meadow");
-                        child.transform.SetParent(f.obj.transform,false);
-                        child.layer=f.obj.layer;
-                        f.outer=FieldMesh68(child);
-                    }
+                    var f=fields[first+j];
                     float behind=rear.Behind(row*Step+Step*.5f);
                     int density=behind<100?100:behind<200?70:35;
-                    if (f.row == row&&f.density61==density) continue;
+                    if(f!=null&&f.row==row&&f.density61==density)continue;
+                    if(f?.row!=row&&upcoming[j]?.row==row){
+                        // This slot is outside the current active ring. Hide
+                        // it before returning it to the two-element pool.
+                        if(f!=null){
+                            if(f.active){f.active=false;f.obj.SetActive(false);}
+                            f.row=int.MinValue;
+                        }
+                        var ready=upcoming[j];upcoming[j]=f;
+                        fields[first+j]=f=ready;
+                    }
+                    if(f==null)fields[first+j]=f=NewField();
+                    if(f.row!=row)BuildField(f,row*Step,j==0?-1:1,journey,density);
+                    else if(f.density61!=density){
+                        // Only the subset of complete clumps changes as the
+                        // tail passes. Keep positions, wind phase and bounds.
+                        SelectDensity(f.mesh,f.innerMask,density,false);
+                        SelectDensity(f.outer,f.outerMask,density,false);
+                    }
                     f.density61=density;
-                    BuildField(f, row*Step, j==0 ? -1 : 1, journey,density);
                     f.row = row;
                     if(!f.active){f.active=true;f.obj.SetActive(true);}
                     budget--;
@@ -216,6 +275,7 @@ namespace RailSim
 
         bool Meadow(Stop stop,float d,float x,Vector3 local)
         {
+            if(SortPlan78.Reserve(d,x))return false;
             float a=local.x,z=local.z;
             switch(stop){
                 case Stop.Sosnovaya:
@@ -259,10 +319,15 @@ namespace RailSim
         }
         void BuildField(Field field, int start, int side, JourneyId journey,int density)
         {
-            inner68.Reset();outer68.Reset();
+            inner68.Reset(field.innerMask);outer68.Reset(field.outerMask);
+            var ground=new Countryside.Sampler(route);
             var rng = new System.Random(unchecked(start*3917 + side*8317 + 177));
             float Next() => (float)rng.NextDouble();
             bool split=fieldNetwork&&start>=Junction45.Toe;
+            // Beyond the fork the old outer bin straddled 640 m with an
+            // empty middle. Repartition by side of this road instead, still
+            // two culling volumes and exactly the same generated clumps.
+            bool separate=split&&VegPlan.East(start)>125;
             var stop=Nearby(start,side,journey,fieldNetwork);
             bool station=stop!=Stop.None;
             var frame=station?PlatformFrame(stop):default;
@@ -280,14 +345,15 @@ namespace RailSim
                 {
                     float x = side*(a+Next()*Mathf.Min(step,to-a));
                     float d = start+z+Next()*Mathf.Min(step,Step-z);
+                    float east=split?VegPlan.East(d):0;
                     if(split){
-                        float across=VegPlan.East(d)+(pass==0?x*side:-x*side);
+                        float across=east+(pass==0?x*side:-x*side);
                         if(across<=0)continue;
                         x=side*across;
                     }
                     bool verge=station&&band<=1;
                     if (!verge&&!VegPlan.Clear(d,x,true,journey,grass:true,network:fieldNetwork)) continue;
-                    Vector3 point = Countryside.Surface(route,x,d);
+                    Vector3 point = ground.Surface(x,d);
                     if(verge&&!Meadow(stop,d,x,inverse*(point-frame.Position)))continue;
                     if (x>12 && ((d>=2280 && d<2790 && x<=140) || (d>=4790 && d<5950))
                         && point.y < Countryside.Waterline(route,x,d).y+.32f) continue;
@@ -295,7 +361,7 @@ namespace RailSim
                     float h = .88f + Next()*.88f;
                     if(verge){
                         // Low mixed grasses at the wall, blending into the long meadow.
-                        float lateral=split?Mathf.Abs(Mathf.Abs(x)-VegPlan.East(d)):Mathf.Abs(x);
+                        float lateral=split?Mathf.Abs(Mathf.Abs(x)-east):Mathf.Abs(x);
                         float blend=Mathf.SmoothStep(0,1,(lateral-5)/14);
                         h*=Mathf.Lerp(.4f+.32f*Mathf.PerlinNoise(x*.21f,d*.16f),1,blend);
                     }
@@ -304,16 +370,17 @@ namespace RailSim
                         h*=Mathf.SmoothStep(0,1,depth/(8+Next()*16));
                     }
                     float angle = Next()*6.283185f;
-                    if(density<100&&Mathf.Repeat(angle*111.40846f,100f)>=density)continue;
+                    float roll=Mathf.Repeat(angle*111.40846f,100f);
                     Vector3 axis = new Vector3(Mathf.Cos(angle),0,Mathf.Sin(angle));
                     Vector3 cross = new Vector3(-axis.z,0,axis.x);
                     float spread = band<0 ? .145f : band==0 ? .19f : band==1 ? .35f : .52f;
-                    var buffer=band==2?outer68:inner68;
-                    int firstVertex=buffer.roots.Count;
-                    Blade(buffer,point,axis*spread,cross*(spread*.55f),h);
-                    Blade(buffer,point,cross*spread,-axis*spread,h*.82f);
-                    if (band<=0) Blade(buffer,point,(axis+cross)*(.6f*spread),axis*spread,h*.68f);
-                    for (int v=firstVertex; v<buffer.roots.Count; v++) buffer.fieldCoords.Add(new Vector2(0,d));
+                    var buffer=(separate?pass==0:band==2)?outer68:inner68;
+                    // High bit marks three blades. The remaining bits encode
+                    // the first density at which the whole root is visible.
+                    buffer.mask.Add((byte)((band<=0?128:0)+(roll<35?35:roll<70?70:100)));
+                    Blade(buffer,point,axis*spread,cross*(spread*.55f),h,d);
+                    Blade(buffer,point,cross*spread,-axis*spread,h*.82f,d);
+                    if (band<=0) Blade(buffer,point,(axis+cross)*(.6f*spread),axis*spread,h*.68f,d);
                 }
             }
             // Trace the wall between the rail clearance and open ground.
@@ -323,7 +390,7 @@ namespace RailSim
                     float sign=pass==0?side:-side;
                     for(float z=.06f;z<Step;z+=.15f+Next()*.14f){
                         float d=start+z,centre=split?side*VegPlan.East(d):0;
-                        Vector3 Point(float offset)=>Countryside.Surface(route,centre+sign*offset,d);
+                        Vector3 Point(float offset)=>ground.Surface(centre+sign*offset,d);
                         bool Open(float offset)=>Meadow(stop,d,centre+sign*offset,inverse*(Point(offset)-frame.Position));
                         float lo=split?6f:3.1f,hi=split?34:16;
                         if(stop==Stop.Grove&&sign<0)lo=8.5f/Mathf.Cos(Junction45.Heading(d));
@@ -337,17 +404,30 @@ namespace RailSim
                         if(edge>13&&d>4790&&d<5950)continue;
                         var root=Point(edge)-Vector3.up*.04f;
                         float h=.24f+.39f*Next();
-                        int before=inner68.roots.Count;
-                        Blade(inner68,root,Vector3.forward*.14f,Vector3.right*(.09f*sign),h);
-                        Blade(inner68,root,Vector3.right*.13f,Vector3.forward*(Next()*.19f-.095f),h*.8f);
-                        for(int i=before;i<inner68.roots.Count;i++)inner68.fieldCoords.Add(new Vector2(0,d));
+                        var fringe=separate&&pass==0?outer68:inner68;
+                        fringe.mask.Add(0); // wall fringe is always present
+                        Blade(fringe,root,Vector3.forward*.14f,Vector3.right*(.09f*sign),h,d);
+                        Blade(fringe,root,Vector3.right*.13f,Vector3.forward*(Next()*.19f-.095f),h*.8f,d);
                     }
                 }
             }
-            Upload68(field.mesh,inner68);
-            Upload68(field.outer,outer68);
+            Upload68(field.mesh,inner68,density);
+            Upload68(field.outer,outer68,density);
         }
-        static void Upload68(Mesh mesh,MeadowBuffer68 buffer){
+
+        void SelectDensity(Mesh mesh,List<byte> mask,int density,bool bounds){
+            if(mask.Count==0)return;
+            fieldIndices.Clear();
+            int first=0;
+            foreach(byte root in mask){
+                int end=first+(root>=128?9:6);
+                if((root&127)<=density)
+                    for(int i=first;i<end;i++)fieldIndices.Add(i);
+                first=end;
+            }
+            mesh.SetTriangles(fieldIndices,0,bounds);
+        }
+        void Upload68(Mesh mesh,MeadowBuffer68 buffer,int density){
             var roots=buffer.roots;
             mesh.Clear();
             if(roots.Count==0)return;
@@ -355,25 +435,27 @@ namespace RailSim
                 mesh.indexFormat=UnityEngine.Rendering.IndexFormat.UInt32;
             mesh.SetVertices(roots);
             mesh.SetUVs(0,buffer.uv);
-            mesh.SetUVs(1,buffer.fieldCoords);
-            mesh.SetTriangles(buffer.indices,0);
+            SelectDensity(mesh,buffer.mask,density,true);
             var bounds = mesh.bounds;
             bounds.Expand(new Vector3(4,2,4));
             mesh.bounds = bounds;
         }
 
-        static void Blade(MeadowBuffer68 buffer,Vector3 p, Vector3 span, Vector3 lean, float h)
+        static void Blade(MeadowBuffer68 buffer,Vector3 p,Vector3 span,Vector3 lean,float h,float d)
         {
-            var roots=buffer.roots;var uv=buffer.uv;var indices=buffer.indices;
-            int i = roots.Count;
+            var roots=buffer.roots;var uv=buffer.uv;
             roots.Add(p-span*.45f); roots.Add(p+span*.45f); roots.Add(p+lean+Vector3.up*h);
-            uv.Add(new Vector2(h,0)); uv.Add(new Vector2(h,0)); uv.Add(new Vector2(h,1));
-            indices.Add(i); indices.Add(i+1); indices.Add(i+2);
+            // The high bit of the height holds the tip flag. An edge stem
+            // can be exactly zero; use a reserved value instead of negative
+            // zero so even fast-math shader builds reproduce its UV.
+            uv.Add(new Vector2(h,d));uv.Add(new Vector2(h,d));uv.Add(new Vector2(h==0?-4f:-h,d));
         }
 
         internal void Dispose()
         {
+            if(blades)Object.Destroy(blades);
             foreach (var f in fields) if (f != null){Object.Destroy(f.mesh);Object.Destroy(f.outer);}
+            foreach (var f in upcoming) if (f != null){Object.Destroy(f.mesh);Object.Destroy(f.outer);}
         }
 
         static int Chunk(int d)=>VegPlan.Start+((d-VegPlan.Start)/VegPlan.Chunk)*VegPlan.Chunk;
@@ -385,6 +467,7 @@ namespace RailSim
         {
             int side=(strip&1)==0?-1:1;
             x=side*8.05f;yaw=0;
+            if(SortPlan78.Reserve(d,x))return false;
             if(d<155||Mathf.Abs(d-Crossing38.Site)<18)return false;
             if(network&&d>5450){
                 if(d<5470)return false;

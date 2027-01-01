@@ -164,7 +164,7 @@ namespace RailSim {
             p[52].localRotation=Quaternion.AngleAxis(115-245*(1-run.BrakeCylinder)+RideMotion48.Dial76(run,2),new Vector3(0,-.55f,.83f));
             bool power=run.EdBreaker&&(run.ContactA||run.ContactB);
             var axis=new Vector3(0,-.65f,.76f);
-            p[153].localRotation=Quaternion.AngleAxis(-78*run.EffectiveTraction,axis);
+            p[153].localRotation=Quaternion.AngleAxis(-78*run.WheelPower78,axis);
             p[154].localRotation=Quaternion.AngleAxis(power?-65:0,axis);
             p[155].localRotation=Quaternion.AngleAxis(-66*cyl,axis);
             p[156].localRotation=Quaternion.AngleAxis(-59*run.Air,axis);

@@ -128,7 +128,7 @@ namespace RailSim
             }
         }
 
-        static MeshRenderer Lit(Transform root,TrackPose pose,float y,Aspect a,Palette palette,List<Mesh> meshes,bool small=false)
+        internal static MeshRenderer Lit(Transform root,TrackPose pose,float y,Aspect a,Palette palette,List<Mesh> meshes,bool small=false)
         {
             var o=new GameObject("Lens",typeof(MeshFilter),typeof(MeshRenderer));
             o.transform.SetParent(root,false);

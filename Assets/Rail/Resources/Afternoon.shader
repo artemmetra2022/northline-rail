@@ -13,7 +13,8 @@ Shader "Northline/Afternoon"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             TEXTURE2D(_Noise);
             SAMPLER(sampler_Noise);
-            float _NLUltraLighting, _NLFogDensity;
+            TEXTURE2D(_NLPatina78); SAMPLER(sampler_NLPatina78);
+            float _NLUltraLighting, _NLFogDensity, _NLSurface78;
             float4 _NLSeason;
             float3 _SunDir;float4 _NLAtmo,_NLWet;
 
@@ -45,16 +46,37 @@ Shader "Northline/Afternoon"
                 sky += float3(4,3.8,2.9) * smoothstep(.99993,.99998,alignment);
 
                 float2 uv = dir.xz / (y + .059) * .014 + _NLWet.w * float2(.00012,.00005);
-                float detail = 0;
-                float amplitude = .5;
-                [unroll] for (int i=0; i<5; ++i)
+                float detail=0,litEdge=0,lowCloud=0;
+                UNITY_BRANCH if(_NLSurface78>0)
                 {
-                    detail += SAMPLE_TEXTURE2D(_Noise, sampler_Noise, uv).r * amplitude;
-                    uv = mul(float2x2(1.74,1.10,-1.10,1.74), uv);
-                    amplitude *= .51;
+                    // Instead of five bands of point noise, advect two layers of
+                    // pre-warped optical density and probe along the sun direction.
+                    float2 deck=dir.xz/(y+.081)*.104+float2(.127,.29)+_NLWet.w*float2(.00041,.00016);
+                    lowCloud=SAMPLE_TEXTURE2D(_NLPatina78,sampler_NLPatina78,deck).a;
+                    float fine=SAMPLE_TEXTURE2D(_NLPatina78,sampler_NLPatina78,
+                        float2(-deck.y,deck.x)*3.54+_NLWet.w*.00017).a;
+                    detail=.69*lowCloud+.31*fine;
+                    UNITY_BRANCH if(_NLSurface78>.75)
+                    {
+                        float sunward=SAMPLE_TEXTURE2D(_NLPatina78,sampler_NLPatina78,
+                            deck+_SunDir.xz*.021).a;
+                        litEdge=clamp((lowCloud-sunward)*1.9,-.35,.67);
+                    }
                 }
-                float cover = smoothstep(.48,.69,detail) * smoothstep(.03,.34,y);
+                else
+                {
+                    float amplitude = .5;
+                    [unroll] for (int i=0; i<5; ++i)
+                    {
+                        detail += SAMPLE_TEXTURE2D(_Noise, sampler_Noise, uv).r * amplitude;
+                        uv = mul(float2x2(1.74,1.10,-1.10,1.74), uv);
+                        amplitude *= .51;
+                    }
+                }
+                float cover = smoothstep(.48+.011*_NLSurface78,.69-.022*_NLSurface78,detail)
+                            * smoothstep(.03,.34-.047*_NLSurface78,y);
                 float3 cloud = lerp(float3(1.18,1.13,1.03),float3(.65,.72,.81),smoothstep(.52,.84,detail));
+                cloud+=litEdge*float3(.75,.68,.54);
                 sky = lerp(sky,cloud,cover * .94);
                 float cloudiness=_NLAtmo.x,night=_NLAtmo.z,dusk=_NLAtmo.w;
                 sky*=1-night-dusk;
@@ -72,7 +94,7 @@ Shader "Northline/Afternoon"
                 }
                 UNITY_BRANCH if(cloudiness!=0){
                     float3 overcast=lerp(float3(.52,.61,.68),float3(.25,.32,.40),smoothstep(0,.62,y));
-                    overcast*=.64+.57*smoothstep(.28,.79,detail);
+                    overcast*=.64+.57*smoothstep(.28,.79,detail)+.26*litEdge;
                     overcast*=1-.42*dusk-.89*night;
                     sky=lerp(sky,overcast,cloudiness*(.73+.22*_NLAtmo.y));
                 }
@@ -83,7 +105,11 @@ Shader "Northline/Afternoon"
                     highUV += _NLWet.w * float2(.00018,-.00007);
                     float veil=0;
                     UNITY_BRANCH if(dusk+night<1 && cloudiness!=1)
-                        veil = smoothstep(.44,.81,SAMPLE_TEXTURE2D(_Noise,sampler_Noise,highUV).r);
+                    {
+                        UNITY_BRANCH if(_NLSurface78>0)
+                            veil=smoothstep(.43,.79,SAMPLE_TEXTURE2D(_NLPatina78,sampler_NLPatina78,highUV).a);
+                        else veil=smoothstep(.44,.81,SAMPLE_TEXTURE2D(_Noise,sampler_Noise,highUV).r);
+                    }
                     float clear = 1 - cloudiness;
                     float day = saturate(1 - dusk - night);
                     float sunward = pow(alignment, 12);
@@ -95,7 +121,12 @@ Shader "Northline/Afternoon"
                     float3 sunsetCloud = lerp(float3(.17,.14,.23),float3(.65,.31,.23),sunward);
                     float3 nightCloud = float3(.021,.032,.066);
                     sky = lerp(sky,sunsetCloud*dusk + nightCloud*night + sky*day,cover*clear*.87);
+                    sky+=cover*litEdge*clear*(float3(.83,.42,.22)*dusk+float3(.022,.035,.067)*night);
                     sky += warm * clear * (day+dusk) * sunward * (.15 + .72*rim);
+                    // A cool antisolar belt above a warmer band of low haze.
+                    float band78=smoothstep(.015,.10,y)*(1-smoothstep(.12,.37,y));
+                    float3 air=lerp(unity_FogColor.rgb,float3(.91,.42,.23),dusk*sunward);
+                    sky=lerp(sky,air,.31*band78*clear*_NLSurface78);
                     sky += float3(.29,.44,.74) * night * clear * pow(alignment,22) * (.13+.16*rim);
                     // Match distant geometry at the skyline while retaining the sun disc.
                     float haze = (1-smoothstep(.0,.145,y)) * (1-smoothstep(.98,.9999,alignment));

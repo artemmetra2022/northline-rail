@@ -8,10 +8,31 @@ namespace RailSim
     {
         readonly RailRoute route;readonly Transform parent;VegAsset assets;
         readonly Dictionary<int,Stand> cache=new Dictionary<int,Stand>();
+        // The two arms can be over a kilometre apart. Do not iterate every
+        // root in a 100 m stand whose bounding box spans *both* valleys.
+        const int BandSize=16;
+        struct Band {
+            internal float x0,x1,z0,z1;
+            internal bool shrubs;
+            // Pure managed broad phase; no engine calls per band. Ignoring
+            // Y can only keep extra candidates for the exact pivot test.
+            internal readonly bool Beyond(Vector3 eye,float squared){
+                float x=eye.x<x0?x0-eye.x:eye.x>x1?eye.x-x1:0;
+                float z=eye.z<z0?z0-eye.z:eye.z>z1?eye.z-z1:0;
+                return x*x+z*z>squared;
+            }
+        }
+        // Recycle managed staging storage, never Unity bindings, between
+        // stands. Bounded even after a jump from maximum to minimum range.
+        readonly Stack<Stand> spare=new Stack<Stand>(2);
+        readonly List<VegPlan.Plant> seeds=new List<VegPlan.Plant>(1024);
+        readonly List<VegPlan.SightRay> lines=new List<VegPlan.SightRay>(300);
         sealed class Stand
         {
-            internal readonly List<PlantPose> plants;
-            internal readonly Bounds bounds;
+            internal PlantPose[] plants;
+            internal Band[] bands;
+            internal int count;
+            internal Bounds bounds;
             internal MeshRenderer cards;
             internal Mesh mesh;
             internal bool hasTrees;
@@ -23,11 +44,31 @@ namespace RailSim
                 if(cards)UnityEngine.Object.Destroy(cards.gameObject);
                 if(mesh)UnityEngine.Object.Destroy(mesh);
             }
-            internal Stand(List<PlantPose> plants,VegAsset assets){
-                this.plants=plants;
-                if(plants.Count==0)return;
+            internal void Prepare(int capacity){
+                if(plants==null||plants.Length<capacity){
+                    int size=((capacity+255)/256)*256;
+                    plants=new PlantPose[size];bands=new Band[size/BandSize];
+                }
+                count=0;hasTrees=false;cards=null;mesh=null;bounds=default;
+            }
+            internal void Measure(VegAsset assets){
+                if(count==0)return;
+                for(int first=0;first<count;first+=BandSize){
+                    Vector3 low=plants[first].Root,high=low;
+                    bool shrubs=false;
+                    int stop=Math.Min(first+BandSize,count);
+                    for(int k=first;k<stop;k++){
+                        ref readonly var item=ref plants[k];
+                        low=Vector3.Min(low,item.Root);high=Vector3.Max(high,item.Root);
+                        shrubs|=item.Plant.Shrub;
+                    }
+                    // Root tests in Details use the pivot, not the crown.
+                    bands[first/BandSize]=new Band{
+                        x0=low.x-1,x1=high.x+1,z0=low.z-1,z1=high.z+1,shrubs=shrubs};
+                }
                 var box=new Bounds(plants[0].Root,Vector3.zero);
-                foreach(var pose in plants){
+                for(int k=0;k<count;k++){
+                    ref readonly var pose=ref plants[k];
                     var p=pose.Plant;
                     for(int i=0;i<VegAsset.Levels;i++){
                         var e=assets.Extents[p.Species,i];
@@ -48,11 +89,11 @@ namespace RailSim
         readonly List<int> triangles=new List<int>();
         void BuildCards(Stand stand){
             roots.Clear();axes.Clear();ids.Clear();triangles.Clear();
-            foreach(var pose in stand.plants){
+            for(int k=0;k<stand.count;k++){
+                ref readonly var pose=ref stand.plants[k];
                 var p=pose.Plant;
                 if(p.Shrub)continue;
-                var m=pose.Matrix;
-                var axis=new Vector3(m.m00,m.m20,p.Height);
+                var axis=new Vector3(pose.axes.x,pose.axes.y,p.Height);
                 for(int q=0;q<3;q++){
                     int start=roots.Count;
                     for(int i=0;i<4;i++){
@@ -108,9 +149,22 @@ namespace RailSim
         readonly List<Matrix4x4>[,] draws=new List<Matrix4x4>[VegAsset.Species,VegAsset.Levels+1];
         readonly struct PlantPose
         {
-            internal readonly VegPlan.Plant Plant;internal readonly Vector3 Root;internal readonly Matrix4x4 Matrix;
-            internal PlantPose(VegPlan.Plant plant,Vector3 root)
-            {Plant=plant;Root=root;Matrix=Matrix4x4.TRS(root,Quaternion.Euler(0,plant.Yaw,0),new Vector3(plant.Height*plant.Width,plant.Height,plant.Height*plant.Width));}
+            internal readonly VegPlan.Plant Plant;
+            internal readonly Vector3 Root;
+            internal readonly Vector4 axes;
+            internal PlantPose(VegPlan.Plant plant,Vector3 root){
+                Plant=plant;Root=root;
+                // Upright, yaw only. Keep both horizontal columns from the
+                // original TRS without storing a second copy of the root,
+                // height and 8 constant matrix elements on every far tree.
+                float width=plant.Height*plant.Width;
+                var matrix=Matrix4x4.TRS(root,Quaternion.Euler(0,plant.Yaw,0),new Vector3(width,plant.Height,width));
+                axes=new Vector4(matrix.m00,matrix.m20,matrix.m02,matrix.m22);
+            }
+            internal Matrix4x4 Matrix=>new Matrix4x4{
+                m00=axes.x,m20=axes.y,m02=axes.z,m22=axes.w,m11=Plant.Height,
+                m03=Root.x,m13=Root.y,m23=Root.z,m33=1
+            };
         }
         internal bool Ready{get;private set;}
         internal int DrawCalls{get;private set;}
@@ -142,21 +196,41 @@ namespace RailSim
         RailRoute ridge49;
         void Add(int chunk)
         {
-            var src=VegPlan.Build(chunk,cachedNetwork);var dst=new List<PlantPose>(src.Count);var rays=VegPlan.SightRays(route,chunk);
+            var src=VegPlan.Build(chunk,cachedNetwork,seeds);
+            var rays=VegPlan.SightRays(route,chunk,lines);
+            bool hill=cachedNetwork&&chunk>=Tunnel49.Start&&chunk<Tunnel49.End;
+            var stand=spare.Count>0?spare.Pop():new Stand();
+            // The ridge loop adds at most 10 rows of 14 trees.
+            stand.Prepare(src.Count+(hill?140:0));
+            var terrain=new Countryside.Sampler(route);
+            // Reject only envelopes outside the union of all sight segments.
+            // Keep the original exact segment tests and their .25 m margin.
+            var minimum=Vector3.zero;var maximum=Vector3.zero;
+            if(rays.Count!=0){
+                minimum=maximum=rays[0].Eye;
+                foreach(var ray in rays){
+                    minimum=Vector3.Min(minimum,Vector3.Min(ray.Eye,ray.Lens));
+                    maximum=Vector3.Max(maximum,Vector3.Max(ray.Eye,ray.Lens));
+                }
+            }
             foreach(var p in src)
             {
                 if(p.D< -350f && (Mathf.Abs(p.X)<22f || p.D>Tunnel49.DepotIn-10 && p.D<Tunnel49.DepotOut+10 && Mathf.Abs(p.X)<55f))continue;
                 if(!VegPlan.Clear(p.D,p.X,p.Shrub,cachedService,network:cachedNetwork)||
                    !VegPlan.FootprintClear(p,cachedService))continue;
                 if(cachedNetwork&&p.D>=5550&&!VegPlan.OpenGround(p.D,p.X,VegPlan.Envelope(p,Vector3.zero).extents.x+1.75f))continue;
-                var root=Countryside.Surface(route,p.X,p.D);
+                var root=terrain.Surface(p.X,p.D);
                 if(!VegPlan.Dry(route,p))continue;
                 // Slight planting depth prevents floating roots on a sharply sloped triangle.
                 root-=Vector3.up*(p.Shrub?.035f:.18f);
-                if(!VegPlan.SightSafe(p,root,rays))continue;
-                dst.Add(new PlantPose(p,root));
+                if(rays.Count>0){
+                    float pad=VegPlan.Envelope(p,root).extents.x+1;
+                    if(root.x>=minimum.x-pad&&root.x<=maximum.x+pad&&root.z>=minimum.z-pad&&root.z<=maximum.z+pad&&
+                       !VegPlan.SightSafe(p,root,rays))continue;
+                }
+                stand.plants[stand.count++]=new PlantPose(p,root);
             }
-            if(cachedNetwork&&chunk>=Tunnel49.Start&&chunk<Tunnel49.End){
+            if(hill){
                 if(ridge49==null)ridge49=new RailRoute{Branch45=true};
                 var rng=new System.Random(3901+chunk);
                 float Next()=>(float)rng.NextDouble();
@@ -165,10 +239,10 @@ namespace RailSim
                     if(Next()>.27f+.62f*Mathf.PerlinNoise(s*.012f,34+col*.15f))continue;
                     var root=Tunnel49.TreeRoot(ridge49,s,col,Next(),Next())-Vector3.up*.29f;
                     var pine=new VegPlan.Plant(s,col*6,7+Next()*9,Next()*360,.83f+.24f*Next(),rng.Next(3));
-                    dst.Add(new PlantPose(pine,root));
+                    stand.plants[stand.count++]=new PlantPose(pine,root);
                 }
             }
-            var stand=new Stand(dst,assets);
+            stand.Measure(assets);
             try{BuildCards(stand);}
             catch{stand.Dispose();throw;}
             cache[chunk]=stand;
@@ -230,7 +304,10 @@ namespace RailSim
                     if(budget>0&&b!=a&&b>=lo&&b<=hi&&!cache.ContainsKey(b)){Add(b);budget--;}
                 }
                 stale.Clear();foreach(var k in cache.Keys)if(rear.Behind(k+50)>=450||k<lo-200||k>hi+200||k>=end)stale.Add(k);
-                foreach(int k in stale){cache[k].Dispose();cache.Remove(k);}
+                foreach(int k in stale){
+                    var retired=cache[k];cache.Remove(k);retired.Dispose();
+                    if(spare.Count<2)spare.Push(retired);
+                }
                 if(budget>0&&cache.ContainsKey(centre)){readyLo=lo;readyHi=hi;}
             }
             DrawCalls=Instances=NearTrees=VisibleStands=0;
@@ -280,7 +357,7 @@ namespace RailSim
             }
             if(detail){
                 try{
-                    Details(lo,hi,metres,eye,rear,ultra,pressure,networkChunks,cull,shadows,lodScale,maxSq,renderLayer);
+                    Details(lo,hi,eye,rear,ultra,pressure,networkChunks,cull,shadows,lodScale,maxSq,renderLayer);
                 }catch(Exception e)when(e is InvalidOperationException || e is ArgumentException || e is UnityException){
                     // If native submission rejects a batch, leave all roots on
                     // their retained cards, including near ones. Do not retry at FPS.
@@ -301,31 +378,44 @@ namespace RailSim
                 firstFrame=false;
             }
         }
-        void Details(int lo,int hi,float metres,Vector3 eye,RearWindow61 rear,bool ultra,int pressure,
+        void Details(int lo,int hi,Vector3 eye,RearWindow61 rear,bool ultra,int pressure,
             HashSet<int> networkChunks,bool cull,bool shadows,float lodScale,float maxSq,int renderLayer){
             bool network=networkChunks!=null;
             int endBucket;
+            float near=VegPlan.Near(ultra,false,pressure)*lodScale;
+            float treeSq=(near+.01f)*(near+.01f);
+            float shrubSq=ultra?260*260:185*185;
             for(int bucket=lo;bucket<=hi;bucket=endBucket+VegPlan.Chunk)
             {
-                int span=cull?(Mathf.Abs(bucket-metres)>650?8:4):2;
-                endBucket=Math.Min(hi,bucket+(span-1)*VegPlan.Chunk);
+                // In the single-camera case each candidate already passes
+                // individual culling. Combine by species/LOD across stands;
+                // preserve the separate shadows-only batches and 511 cap.
+                endBucket=cull?hi:Math.Min(hi,bucket+VegPlan.Chunk);
                 for(int d=bucket;d<=endBucket;d+=VegPlan.Chunk)
                 {
                     if(network&&d>=VegPlan.CoastEnd&&!networkChunks.Contains(d))continue;
-                    if(!cache.TryGetValue(d,out var stand)||stand.plants.Count==0)continue;
+                    if(!cache.TryGetValue(d,out var stand)||stand.count==0)continue;
                     // Only close models and low undergrowth use the transient
                     // instancing API. Distant stands need no per-tree CPU walk.
                     if(stand.bounds.SqrDistance(eye)>(ultra?260*260:185*185))continue;
                     // 72 m is the largest near-tree LOD threshold before distance scaling.
                     if(cull&&!GeometryUtility.TestPlanesAABB(planes,stand.bounds)&&
                        (!shadows||stand.bounds.SqrDistance(eye)>72f*72f*lodScale*lodScale))continue;
-                    foreach(var pose in stand.plants)
+                    var plants=stand.plants;
+                    for(int k=0;k<stand.count;k++)
                     {
+                        if(k%BandSize==0){
+                            ref readonly var band=ref stand.bands[k/BandSize];
+                            if(band.Beyond(eye,band.shrubs?shrubSq:treeSq)){
+                                k+=BandSize-1;continue;
+                            }
+                        }
+                        ref readonly var pose=ref plants[k];
+                        var sq=(pose.Root-eye).sqrMagnitude;
+                        if(sq>maxSq || sq>(pose.Plant.Shrub?shrubSq:treeSq))continue;
                         var p=pose.Plant;
                         float behind=rear.Behind(p.D);
                         if(behind>=400)continue;
-                        var sq=(pose.Root-eye).sqrMagnitude;
-                        if(sq>maxSq)continue;
                         float distance=Mathf.Sqrt(sq);
                         float growth=1;
                         if(p.Shrub){

@@ -5,7 +5,7 @@ import sys,tempfile,subprocess
 root=Path(__file__).resolve().parent;src=root.parents[2]/'Assets/Rail';fleet=src/'Fleet35'
 exe=Path(sys.argv[1]).resolve();sdk=exe.parent
 sources=[s for d in [src/'Drive',fleet/'Drive',root] for s in d.glob('*.cs') if s.name!='RailRoute.cs']
-sources.extend([fleet/'Host/NetworkMenu45.cs',fleet/'Host/ShiftDesk76.cs'])
+sources.extend([fleet/'Host/NetworkMenu45.cs',fleet/'Host/ShiftDesk76.cs',fleet/'Host/YardDesk77.cs',fleet/'Host/SortDesk78.cs'])
 with tempfile.TemporaryDirectory() as td:
  d=Path(td)
  # Feed production depot, card, pause, restart and tick guard into the
@@ -15,10 +15,14 @@ with tempfile.TemporaryDirectory() as td:
  ui=ui.replace('class Text {}','class Text { public bool raycastTarget;public int color; }').replace('class Image {','class Image {public bool raycastTarget;')
  ui=ui.replace('FleetPage35 {Depot,Pause}','FleetPage35 {Depot,Pause,Driving,Result}')
  ui=ui.replace('Page=>FleetPage35.Depot;', 'Page{get;private set;}=FleetPage35.Depot;')
+ ui=ui.replace('if(!world.Active||world.Extension','if(world.Active!=Run.Network||world.Extension')
+ ui=ui.replace('void SetActive(bool value){}','bool activeSelf=true;public void SetActive(bool value){activeSelf=value;}')
+ ui=ui.replace('class Text { public bool raycastTarget;', 'class Text { public string text;public bool raycastTarget;')
+ ui=ui.replace('void Set(UnityEngine.UI.Text t,string s){}','void Set(UnityEngine.UI.Text t,string s){t.text=s;}')
  ui=ui.replace('Run=fresh;','Page=FleetPage35.Driving;Run=fresh;')
  ui=ui.replace('public void Reset(){}','public void Reset(){} public void FleetBoundary35(){} public void Silence(){} public void ResetSound(){} public bool Background64;')
  ui=ui.replace('void Key35(', 'UnityEngine.UI.Text Key35(').replace(']=tap;',']=tap;return new UnityEngine.UI.Text();')
- ui=ui.replace('keys.Clear();','keys.Clear();if(host.Page==FleetPage35.Driving&&host.Run.ShiftBusy76){ShiftDesk76(new RectTransform());return;}')
+ ui=ui.replace('keys.Clear();','keys.Clear();if(host.Page==FleetPage35.Driving&&host.Run.Sort78!=null){SortDesk78(new RectTransform());return;}if(host.Page==FleetPage35.Driving&&host.Run.Sorting77){YardDesk77(new RectTransform());return;}if(host.Page==FleetPage35.Driving&&host.Run.ShiftBusy76){ShiftDesk76(new RectTransform());return;}')
  (d/'Menu.cs').write_text(ui)
  logic=(fleet/'Host/FleetHost35.cs').read_text()
  def cut(a,b):
@@ -27,7 +31,48 @@ with tempfile.TemporaryDirectory() as td:
  callbacks+=cut('        internal void RestartPaused()','        void Begin(')
  callbacks+=cut('        void FixedUpdate(){','            SnapPrevious();if(head')
  callbacks+='            Simulation76.Tick(Run);\n        }\n'
+ # Unity's one-shot AudioSource is absent in the no-renderer host.
+ callbacks=callbacks.replace('if(link77)link77.Stop();','')
  (d/'Pause.cs').write_text('namespace RailSim { internal sealed partial class FleetHost35 {\n'+callbacks+'}}\n')
+ # Capture real drag delegates for the two freight controls, including their
+ # notches. Use production cab direction, signal code, speed targets and KLUB.
+ logic=(fleet/'Host/FreightHud38.cs').read_text()
+ lever=cut('    RectTransform Lever38','    void Driving80138')
+ logic=(fleet/'Host/FleetPassengerDeskR4.cs').read_text()
+ readings=cut('        internal void NextTargetR4','    }\n    public sealed partial class NorthLine')
+ logic=(src/'KlubPanel53.cs').read_text()
+ safety=cut('        internal readonly Klub53 Safety=new Klub53();\n        void CheckKlub(){\n            var r=Run;\n            int sign=r.Speed','    }\n\n    public abstract partial class DriveCanvas')
+ logic=(src/'World/RailWorld.cs').read_text()
+ ways=cut('        internal const int ForkApproach69','        SignalOptics34 loopExit')
+ logic=(fleet/'Host/FleetCabInput38.cs').read_text()
+ direction=cut('    internal static class VlDirection38','    internal enum VlKey38')
+ (d/'Dispatch.cs').write_text("""using System;
+ using UnityEngine;
+ using UnityEngine.UI;
+ namespace RailSim {
+ static class DriveCanvas { internal static bool KlubOn=>true; }
+ static class RailWorld {
+ """+ways+"""
+ }
+ """+direction+"""
+ internal sealed partial class FleetHost35 {
+   public void Klub77()=>CheckKlub();
+ """+safety+readings+"""
+ }
+ internal sealed partial class FleetPanel35 {
+   const int Enamel38=1,Cream38=2,Mint38=3,Brass38=4;
+   struct Touch{public float y;}
+   Action<Touch> handle,power,brake;
+   void Drag(RectTransform _,Action<Touch> receive){handle=receive;}
+   void Refresh(){}
+   public void Drag77(float p,float b){
+     if(power==null){
+         Lever38(new RectTransform(),true,out _);power=handle;
+         Lever38(new RectTransform(),false,out _);brake=handle;
+     }
+     power(new Touch{y=211-p*130});brake(new Touch{y=211-b*130});
+   }
+ """+lever+"}}")
  # Execute the original PCM synthesizer with a float-buffer sink.
  synth=(fleet/'Host/CabFeel76.cs').read_text()
  synth=synth[synth.index('        static AudioClip Build'):synth.index('        static AudioSource Voice')]
@@ -39,6 +84,10 @@ with tempfile.TemporaryDirectory() as td:
   public void SetData(float[] samples,int start){data=samples;}
  }
  static class Mathf {
+  public static float Round(float x)=>MathF.Round(x);
+  public static int RoundToInt(float x)=>(int)MathF.Round(x);
+  public static float Clamp01(float x)=>MathF.Max(0,MathF.Min(1,x));
+  public static float Max(float x,float y)=>MathF.Max(x,y);
   public const float PI=MathF.PI;
   public static float Sin(float x)=>MathF.Sin(x);
   public static float Exp(float x)=>MathF.Exp(x);

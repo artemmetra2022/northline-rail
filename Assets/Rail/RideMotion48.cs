@@ -8,6 +8,7 @@ namespace RailSim
         static readonly string[] labels={"Выключена","Слабая","Обычная","Сильная"};
         static int level=-1;
         static int Level=>level<0?(level=Mathf.Clamp(PlayerPrefs.GetInt("CabMotion48",2),0,3)):level;
+        internal const float CabGain78=.90f;
         internal static float Motion76=>Level==0?0:Level==1?.5f:Level==2?1:1.4f;
         internal static float Dial76(FleetDrive35 r,int i)=>r==null||r.Line76==null?0:
             Motion76*Mathf.Sin(58*r.Elapsed+2.1f*i)*(.14f*r.EffectiveTraction+.14f*Mathf.Min(1,r.Kmh/65)+.35f*r.Line76.Impact);
@@ -41,7 +42,7 @@ namespace RailSim
             }
             previous=Time.frameCount;
             float rate=Mathf.Abs(speed),direction=speed<0?-1:1;
-            float gain=(Level==1?.5f:Level==3?1.55f:1f)*(inside?.48f:focus?.13f:.48f);
+            float gain=(Level==1?.5f:Level==3?1.55f:1f)*(inside?.48f:CabGain78*(focus?.13f:.48f));
             float motion=gain*Mathf.SmoothStep(0,1,Mathf.Min(1,rate/2));
 
             float rough=Mathf.Min(1,rate/23);

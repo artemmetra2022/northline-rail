@@ -10,6 +10,11 @@ namespace RailSim {
     // Synthetic air, axle/gear transients and traction noise; no external
     // recordings. Four mono voices per run. Each waveform built only once.
     internal sealed class CabFeel76 {
+        internal static AudioClip Link77=>clips[4];
+        internal static AudioClip ReadyLink78(){
+            if(!clips[4])clips[4]=Build(4);
+            return clips[4];
+        }
         const int Rate=22050;
         static readonly AudioClip[] clips=new AudioClip[6];
         readonly AudioSource motor,wind,other,events;
@@ -79,14 +84,16 @@ namespace RailSim {
             bool open=twin!=null&&!r.Ermak&&twin.Window76(back);
             foreach(var v in vents)if(v&&v.gameObject.activeInHierarchy&&v.OpenMask!=0)open=true;
             opening=Mathf.MoveTowards(opening,open?1:0,dt*2);
-            float load=r.Ed?r.EdDemand:r.EffectiveTraction;
+            float load=(r.Ed?r.EdDemand:r.EffectiveTraction)*r.Grip78.PullRatio;
             float speed=Mathf.Clamp01(r.Kmh/96);
             float pass=Feedback76.Passing(r,s);
             impact=Mathf.Max(impact-dt*4.7f,r.Line76.Impact);
             if(hit)impact=Mathf.Max(impact,.36f+.43f*speed);
             if(sound){
-                Set(motor,(r.Diesel?.065f:.115f)*load,.68f+speed*1.72f+.18f*load,dt);
-                Set(wind,Feedback76.Wind(r.Kmh,opening),.72f+.46f*speed,dt);
+                float spin=Mathf.Min(1,r.Grip78.Spin*.5f);
+                float nozzle=r.EdSand>0?.065f:r.Grip78.AutoSand?.035f:0;
+                Set(motor,(r.Diesel?.065f:.115f)*load,.68f+speed*1.72f+.18f*load+.28f*spin,dt);
+                Set(wind,Feedback76.Wind(r.Kmh,opening)+nozzle,.72f+.46f*speed,dt);
                 Set(other,Feedback76.Bypass(pass,opening),.85f+.40f*speed+.09f*pass,dt);
                 if(hit)events.PlayOneShot(clips[3],.17f+.21f*speed+.08f*opening);
                 // A single slack wave may compress fourteen joints in under
@@ -98,7 +105,7 @@ namespace RailSim {
                 if(call)events.PlayOneShot(clips[5],.47f);
             }else Silence();
             if(motion<=0)return;
-            float gain=(focus?.14f:1)*motion;
+            float gain=(focus?.14f:1)*motion*RideMotion48.CabGain78;
             float phase=r.Elapsed*62;
             float kick=gain*impact*Mathf.Sin(.65f*phase);
             var t=eye.transform;
