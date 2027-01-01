@@ -82,7 +82,7 @@ namespace RailSim {
         internal static string Name(Lens39 m)=>Names[(int)m];
         internal static int Nearest(float s,bool halt,bool cape,float end=0){
             int best=0;void Maybe(int n){if(Mathf.Abs(s-n)<Mathf.Abs(s-best))best=n;}
-            if(halt)Maybe(ServicePlan.Halt);Maybe(Line.Terminus);if(cape)Maybe(CapePlan.End);if(end>CapePlan.End)Maybe((int)end);return best;
+            if(halt)Maybe(ServicePlan.Halt);Maybe(Line.Terminus);if(cape)Maybe(CapePlan.End);if(end>=Junction45.Olkhovo){Maybe(Junction45.Kamenka);Maybe(Junction45.Olkhovo);}if(end>CapePlan.End)Maybe((int)end);return best;
         }
         internal static bool Available(Lens39 m,bool passenger,float s,bool halt,bool cape,float end=0)=>
             (m!=Lens39.Passenger||passenger)&&(m!=Lens39.Platform||Mathf.Abs(s-Nearest(s,halt,cape,end))<=240);

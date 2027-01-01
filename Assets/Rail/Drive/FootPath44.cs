@@ -36,7 +36,9 @@ namespace RailSim
         internal bool OnDeck=>last==Junction45.Grove&&S>=Junction45.GroveArc?GroveDeck():X>=ServicePlan.InnerEdge&&(
             X<=9.98f&&(Deck(S,0)||Deck(S,Line.Terminus)) ||
             forest&&X<=ServicePlan.OuterEdge&&Deck(S,ServicePlan.Halt) ||
-            last==Junction45.Kamenka&&X<=9&&S>=last-195&&S<=last+25 ||
+            last>=Junction45.Kamenka&&X<=9&&S>=Junction45.Kamenka-195&&S<=Junction45.Kamenka+25 ||
+            last>=Junction45.Olkhovo&&X<=9.98f&&Math.Abs(S-Junction45.OakCentre)<=102 ||
+            last>=Junction45.Yelovaya&&X<=7.58f&&Math.Abs(S-Junction45.FirCentre)<=157.5f ||
             coast&&X<=8.2f&&S>=CapePlan.End-186&&S<=CapePlan.End+21);
         internal float Surface{
             get{
@@ -48,15 +50,20 @@ namespace RailSim
                     }
                     return ServicePlan.DeckHeight;
                 }
-                if(last==Junction45.Kamenka&&S>=Junction45.TunnelStart&&S<=Junction45.TunnelEnd&&Math.Abs(X)>=2.82f)return .01f;
+                if(last>=Junction45.Kamenka&&S>=Junction45.TunnelStart&&S<=Junction45.TunnelEnd&&Math.Abs(X)>=2.82f)return .01f;
+                if(last>Junction45.Kamenka&&Junction45.NearSite(S,0)&&Math.Abs(X)>1.84f)return -.41f;
                 float offset=Math.Abs(X);
                 if(coast)offset=Math.Min(offset,Math.Abs(X-MeetPlan.Offset(S)));
                 return -.12f-.6f*Math.Min(1,Math.Max(0,(offset-1.6f)/2.4f));
             }
         }
         bool Clear(float s,float x){
-            if(last==Junction45.Kamenka&&s>=Junction45.TunnelStart-2&&s<=Junction45.TunnelEnd+2&&Math.Abs(x)>3.72f)return false;
-            if(last==Junction45.Kamenka&&Math.Abs(s-7520)<31&&x>7.5f)return false;
+            if(last>=Junction45.Kamenka&&s>=Junction45.TunnelStart-2&&s<=Junction45.TunnelEnd+2&&Math.Abs(x)>3.72f)return false;
+            if(last>=Junction45.Kamenka&&Math.Abs(s-7520)<31&&x>7.5f)return false;
+            if(last>Junction45.Kamenka){
+                if(Math.Abs(s-Junction45.OakCentre)<110&&(x>8.54f||x< -1.98f))return false;
+                if(Math.Abs(s-Junction45.FirCentre)<162&&(x>7.35f||x< -1.98f))return false;
+            }
             if(x< -12||x>14||s< -335||s>last+38)return false;
             if(Math.Abs(x+4.64f)<2.06f&&(Math.Abs(s-YardEngine)<23||Tram&&Math.Abs(s-67)<17.6f))return false;
             if(s>=ParkedFrom&&s<=ParkedTo&&Math.Abs(x-ParkedOffset)<2.08f)return false;

@@ -30,3 +30,11 @@
 !Checks/Display34/Display34.csproj
 /Checks/Display34/bin/
 /Checks/Display34/obj/
+
+# Personal Forest70 content never belongs in the public source tree.
+/Assets/Rail/World/Resources/Forest70/*.bytes*
+/Assets/Rail/World/Resources/Forest70/*.png*
+/Assets/Rail/World/Resources/Forest70/*.jpg*
+forest70.pak
+forest70.pak.meta
+*-Rails-Mobile.glb

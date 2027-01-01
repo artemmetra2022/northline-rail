@@ -391,7 +391,9 @@ namespace RailSim
                 if(d<Junction45.Toe)return strip<2;
                 float east=VegPlan.East(d),angle=Junction45.Heading(d),cs=Mathf.Cos(angle);
                 bool branch=strip>=2;
-                if(d>=(branch?7740:7240))return false;
+                if(d>=(branch?Junction45.RoadEnd-10:7240))return false;
+                if(branch&&Junction45.NearSite(d,28))return false;
+                if(branch&&side<0&&(d>=8500&&d<=9120||d>=9500&&d<=10182))return false;
                 int road=branch?1:-1;
                 // Stagger the two inner edges until a full second strip fits.
                 if(side!=road&&2*east*cs<(branch?24:16))return false;

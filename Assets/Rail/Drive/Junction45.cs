@@ -14,11 +14,19 @@ namespace RailSim
         const double YardRadius=1372;
         internal static readonly double YardLoss=150-2*YardRadius*Math.Sin(75/YardRadius);
         internal static readonly double InnerRadius=PlatformRadius-2*YardRadius*(1-Math.Cos(75/YardRadius));
-        const int Samples=2801;
+        // Keep the curved Grove and both terminal throats exactly as built.
+        // Turn the outbound Kamenka tangent north before the two straight decks.
+        internal const int ExtensionStart=7750, Straight=8610;
+        internal const int Olkhovo=8900, Yelovaya=10100, RoadEnd=10250, LandEnd=10850;
+        internal const int OakCentre=8810, FirCentre=10000, OakHalf=110, FirHalf=162;
+        internal const string OakName="Ольхово", FirName="Еловая";
+        internal static bool NearSite(float s,float pad)=>
+            Math.Abs(s-OakCentre)<OakHalf+pad || Math.Abs(s-FirCentre)<FirHalf+pad;
+        const int Samples=LandEnd-Toe+101;
         static readonly float[] east=new float[Samples],loss=new float[Samples],angle=new float[Samples];
 
         static Junction45(){
-            double x=0,dz=0,a=0;
+            double x=0,dz=0,a=0,entry=0;
             for(int i=1;i<Samples;i++){
                 double u=i-.5;
                 // Transition curves between circular arcs. Straight approach and
@@ -31,6 +39,11 @@ namespace RailSim
                 if(u>=GroveArc-Toe&&u<GroveArcEnd-Toe)k=1/PlatformRadius;
                 // Unwind the right road before the tangent at Kamenka.
                 if(u>=GroveArcEnd-Toe)k=-(Ramp(u,1600,1620)-Ramp(u,1685,1730))/680;
+                if(u>=ExtensionStart-Toe){
+                    if(i==ExtensionStart-Toe+1)entry=a;
+                    double t=Ramp(i+Toe,ExtensionStart,Straight);
+                    k=entry*(1-t*t*(3-2*t))-a;
+                }
                 x+=Math.Sin(a+k*.5);dz+=Math.Cos(a+k*.5)-1;a+=k;
                 east[i]=(float)x;loss[i]=(float)dz;angle[i]=(float)a;
             }

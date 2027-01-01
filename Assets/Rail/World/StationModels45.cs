@@ -89,19 +89,27 @@ namespace RailSim
                 Label(group,new TrackPose(frame.Position,frame.Rotation*Quaternion.Euler(0,180,0)),
                     -5.3f,3.35f,-.069f,name.ToUpperInvariant(),.072f,Color.white);
             }
+            var terminal=group;
+            if(spur){
+                stoneBuffer70=new GameObject("Каменка • тупик");
+                terminal=stoneBuffer70.transform;
+                terminal.SetParent(group,false);
+                stoneBuffer70.SetActive(extension70==0);
+            }
             void EndOfRoad(RailRoute path){
                 var board=path.At(stop+11);m.Frame(board);
                 m.Box(2.84f,1.52f,0,.08f,2.8f,.08f,enamel);
                 m.Box(2.84f,2.87f,0,.79f,.58f,.10f,enamel);
                 Label(group,board,2.84f,2.87f,-.055f,"ОП",.062f,Color.white);
+                if(spur)m.Flush(group,"Платформа, освещение и указатели",corridor);
                 var beam=path.At(stop+90.2f);
                 CapeTerminal.Buffer(m,new TrackPose(beam.Position-beam.Rotation*Vector3.forward*45.2f,beam.Rotation));
             }
             EndOfRoad(line);
             if(!spur)EndOfRoad(west45);
-            m.Flush(group,"Платформа, освещение и указатели",corridor);
+            m.Flush(terminal,spur?"Упор":"Платформа, освещение и указатели",corridor);
             yield return 5;
-            SignalOptics34.Build(m,group,line.At(stop+60),corridor,signalPalette,meshes,5.45f,4.25f,false,Aspect.Stop).Set(Aspect.Stop);
+            SignalOptics34.Build(m,terminal,line.At(stop+60),corridor,signalPalette,meshes,5.45f,4.25f,false,Aspect.Stop).Set(Aspect.Stop);
         }
 
         static void KamenkaPlatform45(SceneryMesh m,TrackPose frame){

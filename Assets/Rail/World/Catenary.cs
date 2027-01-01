@@ -172,7 +172,12 @@ namespace RailSim
                     mesh.Box(post,-.72f,0,.72f,.72f,.72f,SceneryMesh.Paint(0x747470,SceneryMesh.Stone));
             }
             else if(route.Branch45&&Tunnel49.Inside(d))Tunnel49.Support(mesh,a,x);
-            else if(!LoopPost(d))Support(mesh,a,-3.45f,x);
+            else if(!LoopPost(d)){
+                // Outer right on the approaches, middle of the 5.30 m gap
+                // at each station. No pole in a platform or a siding throat.
+                float post=d<Junction45.ExtensionStart?-3.45f:Junction45.NearSite(d,0)?-2.65f:3.45f;
+                Support(mesh,a,post,x);
+            }
             const float height=PantographGeometry35.WireHeight;
             Wires(mesh,a.Position+a.Rotation*new Vector3(x,height,0),
                 b.Position+b.Rotation*new Vector3(-x,height,0));

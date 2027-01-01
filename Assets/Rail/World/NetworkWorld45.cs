@@ -12,18 +12,24 @@ namespace RailSim
         readonly HashSet<int> loaded45=new HashSet<int>();
         readonly GameObject[,] blades45=new GameObject[2,2];
         bool active45,branch45,yard45;
-        internal void SelectNetwork45(bool active,bool branch,bool yard=false)
+        internal void SelectNetwork45(bool active,bool branch,bool yard=false,int extension=0)
         {
             active45=active;branch45=branch;yard45=yard;
+            extension70=active&&branch&&extension>0&&ForestData70.Available?extension:0;
             if(capeBuffer45)capeBuffer45.SetActive(!active);
             if(active&&!network45){
                 network45=new GameObject("Северный Мыс • развилка").transform;
                 network45.SetParent(transform,false);
+                forest70=new GameObject("Каменка — Ольхово — Еловая").transform;
+                forest70.SetParent(network45,false);
                 grove45=new RailRoute();
                 spur45=new RailRoute{Branch45=true};
                 west45=new RailRoute{Yard45=true};
             }
             if(network45)network45.gameObject.SetActive(active);
+            if(forest70)forest70.gameObject.SetActive(extension70>0);
+            if(stoneBuffer70)stoneBuffer70.SetActive(extension70==0);
+            if(oakStop70)oakStop70.SetActive(extension70==1);
             Tunnel49.Shelter(active?spur45:null);
             AlignPoints45();lastView=float.NegativeInfinity;
         }
@@ -84,7 +90,8 @@ namespace RailSim
             if(!active45||loaded45.Count>=(VegPlan.NetworkEnd-CapePlan.Exit)/100)return;
             float radius=(ultra?1460:895)*ViewSettings39.Scale,nearest=radius+120;
             int next=0;
-            for(int d=CapePlan.Exit;d<VegPlan.NetworkEnd;d+=100){
+            int terrainEnd=extension70==0?8350:VegPlan.NetworkEnd;
+            for(int d=CapePlan.Exit;d<terrainEnd;d+=100){
                 if(rear61.Behind(d+50)>550||loaded45.Contains(d))continue;
                 if(d<=s+120&&d+100>=s-310){Add45(d);continue;}
                 float dist=Mathf.Abs(Focus39(s)-d-50);
@@ -144,7 +151,7 @@ namespace RailSim
                     },far);
                     m.lowWire61=false;
                 }
-                if(d>=5850&&d<7750){
+                if(d>=5850&&d<Junction45.ExtensionStart){
                     if(d>=Tunnel49.Start&&d<Tunnel49.End){
                         Tunnel49.Hill(m,spur45,d);
                         m.Flush(area,"Скальный массив",corridor);
@@ -165,11 +172,23 @@ namespace RailSim
                     Remember61(m.Flush(area,"Ветка на Каменку",corridor),d,true,x=>TrackWorks.Line(x,spur45,d),far);
                     m.lowWire61=false;
                 }
+                // Area switches own visibility; the parent owns service selection.
+                // Old runs can preload terrain past their buffer, then switch routes.
+                if(d>=Junction45.ExtensionStart&&d<Junction45.RoadEnd){
+                    buildParent=forest70;
+                    var section=Area("Лесной ход "+d,d+50,50);
+                    buildParent=network45;
+                    m.lowWire61=far;
+                    TrackWorks.Line(m,spur45,d,forest:true);
+                    Remember61(m.Flush(section,"Путь и КС",corridor),d,true,
+                        x=>TrackWorks.Line(x,spur45,d,forest:true),far);
+                    m.lowWire61=false;
+                }
                 // The low, dry ballast fringe uses the same ground triangles as the
                 // authored meadow. Keep these small details in the near culling group.
                 // Separate bounds allow Unity to cull the other embankment on the fork.
                 for(int side=0;side<2;side++){
-                    if(side==0?(d<6050||d>=7250):(d<5850||d>=7750))continue;
+                    if(side==0?(d<6050||d>=7250):(d<5850||d>=Junction45.ExtensionStart))continue;
                     TrackVerge29.Section(m,route,d,null,null,side==1);
                     if(!m.HasGeometry)continue;
                     var detail=m.Flush(area,"Трава у насыпи",corridor,false);

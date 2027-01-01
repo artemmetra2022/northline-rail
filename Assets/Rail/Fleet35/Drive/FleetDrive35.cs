@@ -405,7 +405,9 @@ namespace RailSim
             if(position<(FromShed?ShedCentre-8:-46)||position>LineEnd+26)
             {failed=true;phase=FleetPhase35.Complete;speed=0;power=0;edValve=-1;brake=1;contactA=contactB=false;return;}
             if(Stopped&&Math.Abs(position-Target)<=StopTolerance)
-            {phase=FromShed&&stop==0?FleetPhase35.Start:stop==Stops.Length-1?FleetPhase35.Final:FleetPhase35.Stop;power=0;edValve=-1;brake=1;dwell=0;cargoAction=false;if(Return39&&Freight||Built&&!PassengerService)Depart();}
+            {phase=FromShed&&stop==0?FleetPhase35.Start:stop==Stops.Length-1?FleetPhase35.Final:FleetPhase35.Stop;power=0;edValve=-1;brake=1;dwell=0;cargoAction=false;
+                // The ChS4T uses a freight rig internally but its coaches require passenger dwell both ways.
+                if(!PassengerService&&(Built||Return39&&Freight))Depart();}
         }
 
         // Snapshot payload has a fixed schema. FleetSave35 independently authenticates

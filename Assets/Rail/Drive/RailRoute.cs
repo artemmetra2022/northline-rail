@@ -20,7 +20,7 @@ namespace RailSim
         const int Origin = 600;
         internal bool Branch45,Yard45,Terrain45;
         internal float WireEnd45=PantographGeometry35.CoastWireEnd;
-        readonly TrackPose[] poses = new TrackPose[9001];
+        readonly TrackPose[] poses = new TrackPose[Junction45.LandEnd+Origin+101];
 
         public RailRoute()
         {

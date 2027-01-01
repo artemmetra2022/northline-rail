@@ -126,6 +126,7 @@ namespace RailSim.Editor
         static void ValidateWorldAssets()
         {
             Need<Shader>("Assets/Rail/Resources/Afternoon.shader");
+            Need<Shader>(World+"Forest70/ForestSurface.shader");
             foreach (var name in new[] {"Corridor","FieldRain","Passenger","PassengerContact","StationType","WindRain","Flora29/Veg","SignalOptic34"})
                 Need<Shader>(World + name + ".shader");
             foreach (var name in new[] {"Flora29/Meshset","Shore29/boulder_01","Shore29/coast_rocks_05","Shore29/rock_07","Traffic/DispatchProxy","People/HikerPoses","People/SeniorPoses","People/WalkerPoses","TrackWorkers34/InspectionPoses","TrackWorkers34/VergeBrushPoses"})
@@ -224,6 +225,13 @@ namespace RailSim.Editor
 
         internal static bool PreparedForBuild { get; private set; }
 
+        // Separate install for a locally packaged preview. A regular build
+        // or a full Resources-based installation retains the original identity.
+        static bool ForestPreview70()=>
+            File.Exists(".forest70-preview") &&
+            !File.Exists(World+"Forest70/Oak.bytes") &&
+            !File.Exists(World+"Forest70/Fir.bytes");
+
         public static void Build()
         {
             // Keep tool caches inside the GameCI project mount. Never archive
@@ -249,9 +257,15 @@ namespace RailSim.Editor
             EditorUserBuildSettings.buildAppBundle = false;
             Directory.CreateDirectory("build/Android");
             BuildReport report;
+            bool preview70=ForestPreview70();
+            string title70=PlayerSettings.productName;
             PreparedForBuild = true;
             try
             {
+                if(preview70){
+                    PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android,"com.northline.rail.forest70");
+                    PlayerSettings.productName="Северная линия · 2 станции";
+                }
                 report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
                 {
                     scenes = new[] { "Assets/Scenes/North.unity" },
@@ -260,7 +274,13 @@ namespace RailSim.Editor
                     options = BuildOptions.None
                 });
             }
-            finally { PreparedForBuild = false; }
+            finally {
+                PreparedForBuild = false;
+                if(preview70){
+                    PlayerSettings.productName=title70;
+                    PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android,"com.northline.rail");
+                }
+            }
             if (report.summary.result != BuildResult.Succeeded)
                 throw new BuildFailedException($"Android build failed: {report.summary.totalErrors} errors");
             Debug.Log($"Northline APK built: {report.summary.totalSize} bytes.");

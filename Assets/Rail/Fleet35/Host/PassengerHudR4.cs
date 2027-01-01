@@ -184,7 +184,7 @@ namespace RailSim {
             if(!r.Built&&!r.Network&&r.Duty!=Duty40.Late)Set(stop709,"№709  ·  "+(r.StopIndex+1)+"/"+r.StopCount+"  ·  "+(r.DoorsLocked?"Двери заперты":"Посадка / высадка"));
             if(r.Ed&&!r.Network)Set(stop709,"ЭД4М  ·  №6201   "+(r.StopIndex+1)+"/4   ·   график "+Clock35(r.EdDue));
             else if(r.Built&&!r.Network&&r.Duty!=Duty40.Late)Set(stop709,r.Formation.Engines+" лок.  ·  "+r.Formation.Wagons+" ваг.  ·  "+Mathf.RoundToInt(r.MassKg/1000f)+" т  ·  "+Mathf.RoundToInt(r.Formation.Length)+" м");
-            if(r.Network&&r.Duty!=Duty40.Late)Set(stop709,(r.Observer39?"Автоведение":"Машинист")+"  ·  "+(r.StopIndex+1)+"/"+r.StopCount+"  ·  "+(r.Diverging?"Стрелка вправо":"Стрелка влево"));
+            if(r.Network&&r.Duty!=Duty40.Late)Set(stop709,(r.Observer39?"Автоведение":"Машинист")+"  ·  "+(r.StopIndex+1)+"/"+r.StopCount+"  ·  "+(r.ExtendedLine?(r.Return39?"Двери слева":"Двери справа"):r.Diverging?"Стрелка вправо":"Стрелка влево"));
             if(r.Duty==Duty40.Late){
                 if(r.Kmh>r.MaxKmh-2)v709.color=Amber709;
                 Set(timer709,"− "+Clock35(r.SecondsLeft));timer709.color=r.SecondsLeft<=60?Coral709:Amber709;

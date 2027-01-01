@@ -5,7 +5,7 @@ namespace RailSim
 {
     internal static class VegPlan
     {
-        internal const int Start=-350,BaseEnd=3650,CoastEnd=6050,NetworkEnd=8350,Chunk=100;
+        internal const int Start=-350,BaseEnd=3650,CoastEnd=6050,NetworkEnd=Junction45.LandEnd,Chunk=100;
         internal static int End(JourneyId journey,bool network)=>
             network?NetworkEnd:CapePlan.Coastal(journey)?CoastEnd:BaseEnd;
 
@@ -14,13 +14,16 @@ namespace RailSim
             if(!Tunnel49.Clear(d,x,r))return false;
             float east=East(d),cs=Mathf.Cos(Junction45.Heading(d));
             float right=(x-east)*cs,left=(x+east)*cs;
-            if(d+r>=Junction45.Toe-10&&d-r<=7760&&Mathf.Abs(right)<3.6f+1.05f*r)return false;
+            if(d+r>=Junction45.Toe-10&&d-r<=Junction45.RoadEnd+10&&Mathf.Abs(right)<3.6f+1.05f*r)return false;
             if(d-r<=7260&&Mathf.Abs(left)<3.6f+1.05f*r)return false;
             if(d+r>=Junction45.Yard-10&&d-r<=7260&&left<0&&left> -7.9f-r)return false;
             // Rectangles are expressed in the tangent frame of each platform.
             float grove=d-left*Mathf.Tan(Junction45.Heading(d));
             float stone=d+right*Mathf.Tan(Junction45.Heading(d));
             if(grove+r>=6822&&grove-r<=7190&&left> -19-r&&left<34+r)return false;
+            if(Junction45.NearSite(stone,r+12)&&right> -26-r&&right<29+r)return false;
+            if(stone+r>=8510&&stone-r<=9110&&right> -9-r&&right<0)return false;
+            if(stone+r>=9508&&stone-r<=10172&&right> -14.4f-r&&right<0)return false;
             if(stone+r>=7392&&stone-r<=7635&&right> -1-r&&right<28+r)return false;
             return true;
         }

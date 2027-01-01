@@ -121,7 +121,7 @@ namespace RailSim
         internal void RestartPaused()
         {
             if((Page!=FleetPage35.Pause && Page!=FleetPage35.Result) || Run==null)return;
-            var fresh=Run.Network?FleetDrive35.NetworkRun(Run.Formation,Run.Origin45,Run.Diverging,Run.Return39,Run.Observer39):Run.FreeTem?FleetDrive35.FreeRide(Run.FreeStart):Run.Built?FleetDrive35.FromConsist(Run.Formation):Run.Diesel?FleetDrive35.TemJob(Run.Duty,Run.TowVL):Run.Rescue?FleetDrive35.Recovery():Run.OneOff?FleetDrive35.Mission(Run.Duty):new FleetDrive35(IsFreight?FleetJourney35.Freight:FleetJourney35.Passenger);
+            var fresh=Run.Network?FleetDrive35.RouteRun(Run.Formation,Run.Origin45,Run.Diverging,Run.Return39,Run.Observer39,Run.ExtensionStops):Run.FreeTem?FleetDrive35.FreeRide(Run.FreeStart):Run.Built?FleetDrive35.FromConsist(Run.Formation):Run.Diesel?FleetDrive35.TemJob(Run.Duty,Run.TowVL):Run.Rescue?FleetDrive35.Recovery():Run.OneOff?FleetDrive35.Mission(Run.Duty):new FleetDrive35(IsFreight?FleetJourney35.Freight:FleetJourney35.Passenger);
             if(Run.FromShed)fresh.StartInShed();
             if(Run.Cold62)fresh.Prepare62();
             Begin(fresh);

@@ -382,7 +382,7 @@ namespace RailSim
         {
             double start65=Time.realtimeSinceStartupAsDouble;
             stationStage67=streamed65=rebuilt65=reused65=0;lastChunk65=-1;
-            int priorCount=extraChunks.Count;StreamExtra(metres,ultra);Stream45(metres,ultra);
+            int priorCount=extraChunks.Count;StreamExtra(metres,ultra);Stream45(metres,ultra);StreamForest70(metres,ultra);
             bool initial = float.IsNegativeInfinity(lastView);
             if (initial || lastRed != redSignal)
             {
@@ -550,6 +550,8 @@ namespace RailSim
             Font.textureRebuilt -= UpdateFont;
             foreach (Mesh mesh in meshes)
                 Destroy(mesh);
+            foreach(var mat in stock70)Destroy(mat);
+            foreach(var texture in maps70.Values)Destroy(texture);
             Destroy(corridor);
             Destroy(lettering);
             signalPalette?.Dispose();

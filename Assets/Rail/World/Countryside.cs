@@ -36,7 +36,7 @@ namespace RailSim
                 // Keep both rights of way flat. Between them a wooded ridge
                 // rises gradually, masking the other line well before the stations.
                 float lateral=Mathf.Abs(radius-shift)*Mathf.Cos(Junction45.Heading(d));
-                float shoulder=(d>6750&&d<7700)?48:27;
+                float shoulder=(d>6750&&d<7700)||Junction45.NearSite(d,38)?48:27;
                 float relief=Ease((lateral-shoulder)/175);
                 float rise=relief*(14+49*Mathf.PerlinNoise(384+x*.009f,222+d*.006f));
                 float blend=Ease((d-Junction45.Toe)/95);
@@ -90,7 +90,7 @@ namespace RailSim
         }
         sealed class Lattice
         {
-            readonly LandRow[] rows=new LandRow[952];
+            readonly LandRow[] rows=new LandRow[Junction45.LandEnd/10+122];
             internal LandRow Get(RailRoute route,float d,bool wide)
             {
                 int slot=System.Math.Max(0,System.Math.Min((int)(d/10)+110,rows.Length-1));

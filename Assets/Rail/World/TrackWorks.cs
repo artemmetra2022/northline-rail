@@ -21,12 +21,15 @@ namespace RailSim
             m.Face(Offset(a,x0,y0), Offset(b,x0,y0), Offset(b,x1,y1), Offset(a,x1,y1), colour);
         }
 
-        internal static void Line(SceneryMesh m, RailRoute route, int start, bool crossing=false,bool overhead=true)
+        internal static void Line(SceneryMesh m, RailRoute route, int start, bool crossing=false,bool overhead=true,bool forest=false)
         {
             TrackPose a = route.At(start);
             for (int d = 2; d <= 100; d += 2)
             {
                 TrackPose b = route.At(start + d);
+                // Both module boundaries are even-metre joints. Keep the wire
+                // continuous, but exclude rail, roadbed and sleepers under the GLB.
+                if(forest&&Junction45.NearSite(start+d-1,0)){a=b;continue;}
                 var ballast = Paint(0x766D64, TrackScan35.Bed);
                 Profile(m, a,b,-2.65f,-.79f,-1.62f,-.24f, ballast);
                 Profile(m, a,b,-1.62f,-.24f,1.62f,-.24f,ballast);
@@ -47,7 +50,9 @@ namespace RailSim
             }
             for (int i = 0; i < 160; i++)
             {
-                m.Frame(route.At(start + (i + .5f) * .625f));
+                float centre=start+(i+.5f)*.625f;
+                if(forest&&Junction45.NearSite(centre,.124f))continue;
+                m.Frame(route.At(centre));
                 // The distant sleeper keeps its exact top face, pitch and ballast footprint.
                 if(m.lowWire61){
                     m.Face(m.Point(-1.355f,-.17f,-.125f),m.Point(-1.355f,-.17f,.125f),

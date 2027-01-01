@@ -32,6 +32,10 @@ namespace RailSim
             if(station==PlatformStop.Cape)return new Vector3(6.68f,5.62f,index==0?-138:index==1?-87:index==2?-42:15);
             return new Vector3(6.92f,6.82f,-136+15*index);
         }
+        // Match the warm fixture rows in the two imported models. Reuse the
+        // existing three nearest shader lights instead of adding real-time lights.
+        static readonly float[] oak70={-92,-69,-43,-8,-2,2,8,36,60,91};
+        static readonly float[] fir70={-148,-130,-113,-96,-79,-62,-45,-29,-13,-7,-3,1,4,7,10,20,30,48,65,82,99,116,133,150};
         internal void Apply(RailRoute rail,PlatformStop station,Vector3 eye,WeatherFrame frame,HeadlightFrame39 beam)
         {
             var origin=beam.Origin;var dir=beam.Direction;
@@ -40,9 +44,23 @@ namespace RailSim
             if(previous==station && (eye-last).sqrMagnitude<9 && on==lastOn)return;previous=station;last=eye;lastOn=on;
             for(int i=0;i<3;i++){distances[i]=float.MaxValue;pools[i]=new Vector4(0,-9999,0,1);}
             int mark=CapePlan.MarkOf(station);
-            for(int i=0;i<Count(station);i++)
+            float[] row=null;
+            if(rail.Branch45&&rail.WireEnd45>Junction45.Olkhovo){
+                if((eye-rail.At(Junction45.OakCentre).Position).sqrMagnitude<180*180){
+                    row=oak70;mark=Junction45.OakCentre;
+                }else if((eye-rail.At(Junction45.FirCentre).Position).sqrMagnitude<230*230){
+                    row=fir70;mark=Junction45.FirCentre;
+                }
+            }
+            for(int i=0;i<(row==null?Count(station):row.Length);i++)
             {
-                var off=Lamp(station,i);var p0=rail.At(mark+off.z);var v=p0.Position+p0.Rotation*new Vector3(off.x,off.y,0);
+                Vector3 off;
+                if(row==null)off=Lamp(station,i);
+                else{
+                    bool canopy=Mathf.Abs(row[i])<=10;
+                    off=new Vector3(row==oak70?7.3f:5.5f,canopy?4.45f:6.1f,row[i]);
+                }
+                var p0=rail.At(mark+off.z);var v=p0.Position+p0.Rotation*new Vector3(off.x,off.y,0);
                 float d=(v-eye).sqrMagnitude;for(int k=0;k<3;k++)if(d<distances[k])
                 {
                     for(int j=2;j>k;j--){distances[j]=distances[j-1];pools[j]=pools[j-1];}
