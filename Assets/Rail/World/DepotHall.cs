@@ -8,14 +8,16 @@ namespace RailSim {
             var owned=new System.Collections.Generic.List<Mesh>();
             var m=new SceneryMesh(owned,65000);
             var datum=path.At(live?FleetDrive35.ShedCentre:0);
-            for(int start=live?-750:-200;start<=(live?-450:0);start+=100){
+            for(int start=live?-1050:-200;start<=(live?-450:0);start+=100){
                 TrackWorks.Line(m,path,start,false,false);
-                if(!live||start>=-550)TrackWorks.CloseDetails(m,path,start);
+                if(!live||start>=-850)TrackWorks.CloseDetails(m,path,start);
                 if(live)for(int d=start;d<start+100;d+=50){
                     var a=path.At(d);var b=path.At(d+50);
                     float x=Catenary.Stagger(d);
                     Catenary.Wires(m,a.Position+a.Rotation*new Vector3(x,6.1f,0),
                         b.Position+b.Rotation*new Vector3(-x,6.1f,0));
+                    if(d>=Tunnel49.DepotIn&&d<=Tunnel49.DepotOut){Tunnel49.Support(m,a,x);continue;}
+                    if(d>FleetDrive35.ShedCentre+34){Catenary.Support(m,a,-3.45f,x);continue;}
                     m.Frame(a);
                     m.Box(x,8.35f,0,.09f,1.8f,.09f,Paint(0x515B62,Steel));
                     m.Box(0,9.23f,0,22,.17f,.22f,Paint(0x26373C));
@@ -32,7 +34,6 @@ namespace RailSim {
             // Concrete inspection apron with recessed bed, drainage and twin safety lines.
             m.Box(0,-.58f,live?-140:-64,26,.55f,live?368:196,graphite);
             if(live){
-                m.Box(0,-1.34f,57,96,1.1f,46,Paint(0x797E63,Stone));
                 for(int sign=-1;sign<=1;sign+=2){
                     m.Box(sign*5,-.32f,57,6,.45f,46,stone);
                     m.Box(sign*3,-.08f,57,.1f,.04f,46,gold);
@@ -150,7 +151,6 @@ namespace RailSim {
                     m.Box(0,9.55f,end,6.65f,2.9f,.45f,brick);
                     m.Box(0,8.06f,end,7.2f,.21f,.9f,graphite);
                     m.Box(0,7.95f,end-.47f,5,.1f,.1f,glow);
-                    m.Box(3.92f,3.7f,end-1.42f,1.05f,2.1f,.24f,dark);
                     FitBoard39(Label(root,datum,0,9.3f,end-.27f,"07    /    СОСНОВАЯ",.17f,Color.white),6,.95f);
                 }else m.Box(0,5,end,26,12,.45f,brick);
                 for(int i=-1;i<=1;i++){
@@ -169,17 +169,74 @@ namespace RailSim {
 
 namespace RailSim {
     public sealed partial class RailWorld {
+        void ShedLandscape(SceneryMesh m,Transform root,RailRoute path){
+            for(int d=-1050;d< -350;d+=100){
+                Countryside.Section(m,path,d,dressed:surfaceReady,replaceTrees:d< -750);
+                if(d>=-750){
+                    TrackVerge29.Shoulder(m,path,d);
+                    TrackVerge29.Section(m,path,d,null,null);
+                }
+                m.Flush(root,"Сосновая • полоса отвода "+d,corridor,false);
+            }
+            Tunnel49.Hill(m,path,Tunnel49.DepotIn);
+            foreach(int d in new[]{Tunnel49.DepotIn,Tunnel49.DepotOut}){
+                Tunnel49.Portal(m,path,d);
+                var pose=path.At(d);
+                if(d==Tunnel49.DepotOut)pose=new TrackPose(pose.Position,pose.Rotation*Quaternion.Euler(0,180,0));
+                FitBoard39(Label(root,pose,0,9.78f,-.37f,"СОСНОВСКИЙ   •   100 м",.105f,Color.white),5.24f,.62f);
+            }
+            m.Flush(root,"Сосновский • скалы и порталы",corridor);
+            Tunnel49.Bore(m,path,Tunnel49.DepotIn);
+            m.Flush(root,"Сосновский • свод и служебные проходы",corridor,false);
+
+            var zinc=Paint(0x929996,Steel);var post=Paint(0x434E51,Steel);
+            var curb=Paint(0xA29E90,Stone);
+            // Access lane along the workshop, with a turning pad and a fenced boundary.
+            m.Frame(path.At(-641));
+            m.Box(-10,-.67f,0,4,.2f,110,Paint(0x54585A,Stone));
+            m.Box(-12,-.67f,61,8,.2f,12,Paint(0x54585A,Stone));
+            for(int j=0;j<22;j++){
+                float z=-52.5f+j*5;
+                m.Box(-8,-.56f,z,.18f,.24f,4.94f,curb);
+                m.Box(-11.7f,-.56f,z,.12f,.025f,2.4f,Paint(0xDDDACB));
+                m.Box(10,.14f,z,.14f,1.9f,.14f,post);
+                for(int k=0;k<4;k++)m.Box(10,.01f+k*.33f,z+2.5f,.07f,.06f,5,zinc);
+                if(j%5!=0)continue;
+                m.Box(-8.34f,2.7f,z,.14f,6.8f,.14f,zinc);
+                m.Box(-7.65f,6.1f,z,1.55f,.11f,.11f,post);
+                m.Box(-7.12f,6,z,.82f,.16f,.42f,post);
+                m.Box(-7.12f,5.9f,z,.73f,.05f,.35f,Paint(0xFFE2A3,Fixture));
+            }
+            foreach(int d in new[]{-635,-534}){
+                m.Frame(path.At(d));
+                m.Box(5,-.51f,0,1.5f,.5f,2.5f,curb);
+                for(int side=-1;side<=1;side+=2){
+                    float z=side*.51f;
+                    m.Box(5,.54f,z,.78f,1.6f,.96f,zinc);
+                    m.Box(5,1.38f,z,.9f,.1f,1.01f,post);
+                    for(int i=0;i<5;i++)m.Box(4.6f,.75f+i*.064f,z,.03f,.025f,.65f,post);
+                }
+            }
+            m.Flush(root,"Депо • проезд и шкафы СЦБ",corridor,false);
+        }
         internal ShedExit OpenShed(Transform parent,RailRoute path)=>new ShedExit(this,parent,path);
         internal sealed class ShedExit {
             readonly Transform root,left,right;
-            readonly GameObject red,green;
+            readonly RailWorld owner;
+            readonly SignalOptics34 departure;
+            const int Mast=FleetDrive35.ShedCentre+27;
+            bool sheltered;
             readonly System.Collections.Generic.List<Mesh> parts=new System.Collections.Generic.List<Mesh>();
             internal ShedExit(RailWorld world,Transform parent,RailRoute path){
                 root=new GameObject("Сосновая • выпуск на линию").transform;
                 root.SetParent(parent,false);
+                owner=world;
+                if(world.westPortal)world.westPortal.SetActive(false);
                 parts.Add(world.BuildGallery(root,path,true));
                 var datum=path.At(FleetDrive35.ShedCentre);
-                var m=new SceneryMesh(parts,1200);
+                var m=new SceneryMesh(parts,32000);
+                world.ShedLandscape(m,root,path);
+                Tunnel49.Shelter(path,true);sheltered=true;
                 m.Frame(datum);
                 Transform Door(int sign){
                     float x=sign*1.63f;
@@ -198,25 +255,29 @@ namespace RailSim {
                     return m.Flush(root,"Створка",world.corridor,false).transform;
                 }
                 left=Door(-1);right=Door(1);
-                GameObject Signal(float y,int colour){
-                    m.Box(3.92f,y,32.38f,.62f,.62f,.2f,Paint(colour,Fixture));
-                    return m.Flush(root,"Выходной огонь",world.corridor,false).gameObject;
-                }
-                red=Signal(4.12f,0xFF3019);green=Signal(3.28f,0x43FF90);
+                departure=SignalOptics34.Build(m,root,path.At(Mast),world.corridor,world.signalPalette,
+                    parts,5.45f,4.25f,false,null,world.pack37);
+                departure.Set(Aspect.Stop);
                 axis=datum.Rotation*Vector3.right;
             }
             readonly Vector3 axis;
             internal void Show(FleetDrive35 run){
                 bool visible=run.Tail<50;
                 if(root.gameObject.activeSelf!=visible)root.gameObject.SetActive(visible);
-                if(!visible)return;
+                if(!visible){RestoreShelter();return;}
                 float t=Mathf.Clamp01((run.Elapsed-1)/5);
                 var travel=axis*(3.52f*Mathf.SmoothStep(0,1,t));
                 left.localPosition=-travel;right.localPosition=travel;
-                if(red.activeSelf!=run.GateLocked)red.SetActive(run.GateLocked);
-                if(green.activeSelf==run.GateLocked)green.SetActive(!run.GateLocked);
+                departure.Animate39(run.GateLocked||run.Front>=Mast?Aspect.Stop:Aspect.Clear,false,run.Elapsed);
+            }
+            void RestoreShelter(){
+                if(!sheltered)return;
+                Tunnel49.Shelter(owner.active45?owner.spur45:null);
+                sheltered=false;
             }
             internal void Dispose(){
+                RestoreShelter();
+                if(owner.westPortal)owner.westPortal.SetActive(true);
                 foreach(var mesh in parts)if(mesh)Object.Destroy(mesh);
                 if(root)Object.Destroy(root.gameObject);
             }

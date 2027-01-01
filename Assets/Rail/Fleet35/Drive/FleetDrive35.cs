@@ -180,7 +180,7 @@ namespace RailSim
         public float Target=>JobTarget;
         public float DistanceToTarget=>Target-Position;
         public string TargetName=>JobLocation;
-        public float MaxKmh=>FromShed&&Position<0?(Position< -340?15:25):Rescue?(Coupled?Math.Min(40,CapePlan.Limit(Position)):5):Math.Min(CapePlan.Limit(Position),DutyLimit);
+        public float MaxKmh=>FromShed&&Position<0?(Position<ShedCentre+90?15:25):Rescue?(Coupled?Math.Min(40,CapePlan.Limit(Position)):5):Math.Min(CapePlan.Limit(Position),DutyLimit);
         // Conservative GAME driver hint only. Looks ahead to board restrictions
         // and the required stop; it never applies brakes or controls the vehicle.
         static readonly float[] advisoryMarks={360,1180,1610,2220,2650,3160,4540,5030};
@@ -238,7 +238,7 @@ namespace RailSim
                     if(!Coupled)return "Сдайте назад к трамваю • до 5 км/ч";
                     return TowGap<0?"Вернитесь к метке":"Остановитесь у метки • допуск 3 м";
                 }
-                if(FromShed&&!Finished&&!emergency&&!Cold62&&Position< -340&&(Diesel||ContactA||ContactB))
+                if(FromShed&&!Finished&&!emergency&&!Cold62&&Position<ShedCentre+90&&(Diesel||ContactA||ContactB))
                     return Kmh>16?"Снизьте скорость  •  15 км/ч":"Выезд разрешён  •  До 15 км/ч";
                 if(Duty!=Duty40.Regular){var hint=JobNotice();if(hint!=null)return hint;}
                 if(Failed)return "Граница маршрута пройдена. Рейс завершён.";

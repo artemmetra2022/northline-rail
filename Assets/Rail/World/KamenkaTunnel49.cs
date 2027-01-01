@@ -7,6 +7,7 @@ namespace RailSim
     {
         internal const int Start=Junction45.TunnelStart,End=Junction45.TunnelEnd;
         internal const float R=4.5f,Spring=4.05f;
+        internal const int DepotIn=-480,DepotOut=DepotIn+100;
         internal static bool Inside(float s)=>s>=Start&&s<=End;
         internal static bool Clear(float s,float x,float margin){
             if(s<Start-75||s>End+75||x<=0)return true;
@@ -16,9 +17,9 @@ namespace RailSim
         }
         // Match the shelter volume to both portal planes, not to the location
         // of the locomotive. A rear coach can still be outside in the rain.
-        internal static void Shelter(RailRoute line){
+        internal static void Shelter(RailRoute line,bool depot=false){
             if(line==null){Shader.SetGlobalVector("_NLTube49",Vector4.zero);return;}
-            var a=line.At(Start);var b=line.At(End);
+            var a=line.At(depot?DepotIn:Start);var b=line.At(depot?DepotOut:End);
             Vector4 Plane(TrackPose frame,float sign){
                 var n=frame.Rotation*Vector3.forward*sign;
                 return new Vector4(n.x,n.z,-Vector3.Dot(frame.Position,n),0);
@@ -42,14 +43,15 @@ namespace RailSim
         // with the exposed cut faces. Noise coordinates span the chunk joins.
         static Vector3 Ridge(TrackPose p,float s,int col){
             float x=col*6f;
-            float t=Mathf.Min(s-Start,End-s);
+            bool depot=s<0;
+            float t=depot?Mathf.Min(s-DepotIn,DepotOut-s):Mathf.Min(s-Start,End-s);
             float a=Mathf.SmoothStep(0,1,Mathf.Clamp01(t/100));
             float n=Mathf.PerlinNoise(45+s*.016f,63+x*.021f);
             float weight=Mathf.Max(0,1-Mathf.Pow(Mathf.Abs(x)/108,1.6f));
             float h=-2+weight*(19+(n-.45f)*6+a*(27+34*n+7*Mathf.Sin(.043f*s+.02f*x)));
             float drift=Mathf.Clamp01((Mathf.Abs(x)-9)/48);
             return p.Position+p.Rotation*new Vector3(x+drift*3*(n-.5f),h,
-                drift*(17+22*n)*Mathf.Clamp((s-6700)/160,-1,1));
+                drift*(17+22*n)*Mathf.Clamp(depot?(s-DepotIn-50)/50:(s-6700)/160,-1,1));
         }
         // Use the same triangle diagonal as Hill for instanced trees.
         internal static Vector3 TreeRoot(RailRoute line,int s,int col,float u,float v){
@@ -113,7 +115,7 @@ namespace RailSim
                     Run(4.36f,3.54f,.17f,.11f,dark);
                     m.Box(side*4.44f,2,0,.12f,4.1f,.041f,rim);
                     m.Box(side*4.34f,1.06f,0,.25f,.46f,.074f,dark);
-                    if(s%20==(side<0?0:10)){
+                    if((s%20+20)%20==(side<0?0:10)){
                         m.Box(side*4.24f,3.32f,0,.32f,.43f,1.59f,dark);
                         m.Box(side*4.06f,3.3f,0,.09f,.27f,1.4f,Paint(0xFFF2CC,231));
                         for(int k=-1;k<=1;k++)m.Box(side*3.99f,3.3f,k*.51f,.04f,.33f,.027f,dark);
@@ -127,7 +129,7 @@ namespace RailSim
             }
         }
         internal static void Portal(SceneryMesh m,RailRoute line,int s){
-            var frame=line.At(s);float sign=s==Start?1:-1;
+            var frame=line.At(s);float sign=s==Start||s==DepotIn?1:-1;
             var p=sign>0?frame:new TrackPose(frame.Position,frame.Rotation*Quaternion.Euler(0,180,0));
             m.Frame(p);
             var coping=Paint(0xC2B9A5,Stone);var block=Paint(0x90897F,43);

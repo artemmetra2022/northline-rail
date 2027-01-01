@@ -90,11 +90,11 @@ namespace RailSim
         }
         sealed class Lattice
         {
-            readonly LandRow[] rows=new LandRow[902];
+            readonly LandRow[] rows=new LandRow[952];
             internal LandRow Get(RailRoute route,float d,bool wide)
             {
-                int slot=System.Math.Max(0,System.Math.Min((int)(d/10)+60,rows.Length-1));
-                float s=(slot-60)*10;
+                int slot=System.Math.Max(0,System.Math.Min((int)(d/10)+110,rows.Length-1));
+                float s=(slot-110)*10;
                 if(wide&&s==Junction45.Toe)slot=rows.Length-1;
                 var row=rows[slot];if(row!=null)return row;
                 var lanes=wide?North:Widths;
@@ -201,6 +201,7 @@ namespace RailSim
                 float offset = Mathf.Lerp(8,117,Mathf.Pow((float)random.NextDouble(),1.7f));
                 if(Mathf.Abs(d-Crossing38.Site)<11&&offset<100)continue;
                 if (Mathf.Abs(d - 128) < 20 && offset < 100) continue;
+                if(start< -350 && (offset<16 || (d<Tunnel49.DepotOut+38 && d>Tunnel49.DepotIn-38 && offset<110)))continue;
                 if (StationArea(d) && offset < 36) continue;
                 if(d>=Junction45.Toe){
                     offset+=Junction45.East(d);
@@ -254,7 +255,7 @@ namespace RailSim
                 m.Frame(route.At(128));
                 Overpass(m);
             }
-            if (start == -350 || start == 3550)
+            if (start == 3550)
             {
                 var portal=start==3550 && endPortal!=null?endPortal:m;portal.Frame(route.At(start+50));
                 Portal(portal);
@@ -296,7 +297,7 @@ namespace RailSim
             }
         }
 
-        static void Portal(SceneryMesh m)
+        internal static void Portal(SceneryMesh m)
         {
             var concrete = Paint(0x848078,Stone);
             var hillside = Paint(0x47604A,Stone);

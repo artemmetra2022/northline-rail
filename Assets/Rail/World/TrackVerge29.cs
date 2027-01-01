@@ -42,10 +42,13 @@ namespace RailSim
         internal static void Section(SceneryMesh m,RailRoute route,int start,SceneryMesh local,SceneryMesh passing,bool branch=false)
         {
             var rng=new System.Random(unchecked(31457+start*71+(branch?1237:0)));
-            for(int i=0;i<130;i++)
+            for(int i=0;i<(start< -350?820:130);i++)
             {
                 float s=start+U(rng)*100,side=U(rng)>.5f?1:-1;
-                float x=side*(2.92f+5.23f*U(rng));float patch=Mathf.PerlinNoise(815+s*.060f,38+x*.115f);
+                if(s< -350 && (s<FleetDrive35.ShedCentre+82 || (s>Tunnel49.DepotIn-9 && s<Tunnel49.DepotOut+9)))continue;
+                float x=side*(2.92f+(start< -350?10f:5.23f)*U(rng));
+                if(start< -350&&s< -572&&x< -7.86f)continue;
+                float patch=Mathf.PerlinNoise(815+s*.060f,38+x*.115f);
                 if(Mathf.Abs(s-Crossing38.Site)<5.4f)continue;
                 if(s>=Junction45.Toe)x=(branch?1:-1)*VegPlan.East(s)+x/Mathf.Cos(Junction45.Heading(s));
                 if(s>=Junction45.Toe-5&&!VegPlan.OpenGround(s,x,.3f))continue;

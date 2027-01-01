@@ -13,7 +13,7 @@ namespace RailSim
         internal float LineEnd=>Network?networkStops[networkStops.Length-1]:CapePlan.End;
         internal float WireEnd=>Network?LineEnd+150:PantographGeometry35.CoastWireEnd;
         internal string Terminus45=>Names[Return39?0:Names.Length-1];
-        internal const int ShedCentre=-430;
+        internal const int ShedCentre=-730;
         internal bool FromShed {get;private set;}
         internal bool GateLocked=>FromShed&&Elapsed<6;
         internal void StartInShed(){

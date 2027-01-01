@@ -17,7 +17,7 @@ namespace RailSim
         TextMesh forestBoard,forestHeading;
         Transform extensionRoot,buildParent;
         readonly HashSet<int> extraChunks=new HashSet<int>();
-        GameObject oldPortal;
+        GameObject oldPortal,westPortal;
         SceneryMesh extraBuilder;
         bool coast,meeting;
         Transform loopRoot;PointBlades lowPoints,highPoints;SignalOptics34 opposingHead,guardHead;
@@ -194,6 +194,11 @@ namespace RailSim
         void BuildChunk(SceneryMesh m,SceneryMesh reserve,int d,bool extra)
         {
                 var part = Area("Line " + d, d+50, 50);
+                if(d==-350){
+                    m.Frame(route.At(-300));
+                    Countryside.Portal(m);
+                    westPortal=m.Flush(part,"Сосновая • граница линии",corridor).gameObject;
+                }
                 bool site=d<=ServicePlan.DeckEnd+3 && d+100>=ServicePlan.DeckStart-2;
                 bool siding=d+100>=MeetPlan.LowJoin-16&&d<=MeetPlan.HighJoin+16;
                 if(d>=Junction45.Toe)WideLand68(m,part,d);

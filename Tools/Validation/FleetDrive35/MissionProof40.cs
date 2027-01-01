@@ -284,7 +284,7 @@ static class MissionProof40
             var outbound=FleetDrive35.NetworkRun(new Consist41(stock),0,false,false,true);
             Check(outbound.Position==0&&!outbound.FromShed,"platform start");
             outbound.StartInShed();
-            Check(outbound.GateLocked&&outbound.Tail> -745&&outbound.Front< -398,"shed clearance "+stock);
+            Check(outbound.GateLocked&&outbound.Tail>FleetDrive35.ShedCentre-315&&outbound.Front<FleetDrive35.ShedCentre+32,"shed clearance "+stock);
             for(int frame=0;frame<300;frame++){
                 outbound.Step(true,true);
                 Check(outbound.Stopped&&outbound.Position==FleetDrive35.ShedCentre,"gate interlock");

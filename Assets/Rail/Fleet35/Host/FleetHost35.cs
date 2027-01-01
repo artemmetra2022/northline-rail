@@ -477,8 +477,10 @@ namespace RailSim
                 desk.SetInstruments(r.Kmh,r.Power,r.Brake,r.Direction*r.CabSign39,(int)r.MaxKmh,r.Emergency,r.DistanceToTarget*r.CabSign39,next,r.BrakeCylinder,phase,Owner.FleetDarkR4,distanceToTarget,targetLimit);
                 desk.DrawPanelR4(r.DoorsLocked,CanReverseR4,r.Direction*r.CabSign39,r.Emergency,r.Stopped,CollectorR4,r.DoorCommandAvailable&&r.DoorsLocked,r.DoorCommandAvailable&&r.Doors==FleetDoor35.Open);return;
             }
-            if(rail.Branch45&&!Flying&&View!=FleetView35.Passenger39&&View!=FleetView35.Roof39&&
-                s>=Tunnel49.Start-35&&(View==FleetView35.Train?Tail40(s):s)<=Tunnel49.End+35){
+            bool depotBore=r.FromShed&&s>=Tunnel49.DepotIn-35&&
+                (View==FleetView35.Train?Tail40(s):s)<=Tunnel49.DepotOut+35;
+            if(!Flying&&View!=FleetView35.Passenger39&&View!=FleetView35.Roof39&&
+                (depotBore||(rail.Branch45&&s>=Tunnel49.Start-35&&(View==FleetView35.Train?Tail40(s):s)<=Tunnel49.End+35))){
                 // Wide orbit cameras would end up inside rock. Follow from the
                 // service walkway, looking down the flank of the moving train.
                 float sign=r.Return39?-1:1;

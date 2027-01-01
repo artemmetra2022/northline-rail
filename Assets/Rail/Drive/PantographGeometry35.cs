@@ -3,7 +3,7 @@ using System.Numerics;
 namespace RailSim {
  public static class PantographGeometry35 {
  public const float ShoeZ=8.801f,StripZ=ShoeZ+.133f,WireHeight=6.10f,WireHalfThickness=.011f,FoldedHeight=5.075f,Stroke=WireHeight-WireHalfThickness-FoldedHeight,ContactTolerance=.015f,ShoeHalfWidth=.655f;
- public const float ShedWire=-750f;
+ public const float ShedWire=-1050f;
  public const float MinWire=-350f,BaseWireEnd=3650f,CoastWireEnd=5450f,MinSpringHeight=6.03f,MaxSpringHeight=6.15f;
  const float HalfBase=6.765f; const int Origin=600; static readonly Vector3[] Points=CreatePoints();
  public static float Gap(float travel)=>(1f-Math.Min(1,Math.Max(0,travel)))*Stroke;
