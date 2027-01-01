@@ -20,6 +20,10 @@ namespace RailSim {
         }
         sealed class Unit {
             internal Transform body,cab,shoe;
+            internal readonly Transform[] sash=new Transform[2];
+            internal readonly MeshRenderer[] drops=new MeshRenderer[2];
+            internal readonly bool[] open=new bool[2];
+            internal readonly float[] slide=new float[2];
             internal readonly Transform[] part=new Transform[197],arm=new Transform[4],needle=new Transform[6];
             internal WetPane39 pane;
             internal Vector3 contact;
@@ -124,6 +128,91 @@ namespace RailSim {
                 :new Vector3(.0021f,green?3.8025f:yellow?3.7566f:redLight?3.6704f:3.6292f,green?7.092f:yellow?7.1061f:redLight?7.1326f:7.1453f);
             repeater.sharedMaterial.SetColor("_Tint",green?new Color(.015f,1,.08f):yellow?new Color(1,.55f,.01f):redLight?new Color(1,.012f,.004f):Color.white);
         }
+        readonly Mesh[] sashGlass=new Mesh[2];
+        const float Travel58=.374f;
+        // These two rounded panes share a material slot with opaque cab hardware.
+        // Extract their original triangles once, and share them between both cabs.
+        int[] SplitVents(byte[] bytes,Vector3 pivot,int[] indices){
+            Vector3 Point(int index){
+                int o=index*32;
+                return pivot+new Vector3(BitConverter.ToSingle(bytes,o),BitConverter.ToSingle(bytes,o+4),BitConverter.ToSingle(bytes,o+8));
+            }
+            int Pane(Vector3 v){
+                if(v.y<3.30f||v.y>3.96f||v.z<5.98f||v.z>6.45f)return -1;
+                return Mathf.Abs(Mathf.Abs(v.x)-1.376f)<.005f?(v.x>0?1:0):-1;
+            }
+            var panes=new[]{new List<Vector3>(),new List<Vector3>()};
+            var remaining=new List<int>(indices.Length);
+            for(int i=0;i<indices.Length;i+=3){
+                var a=Point(indices[i]);var b=Point(indices[i+1]);var c=Point(indices[i+2]);
+                int side=Pane(a);
+                if(side>=0&&Pane(b)==side&&Pane(c)==side){
+                    panes[side].Add(a);panes[side].Add(b);panes[side].Add(c);
+                }else{remaining.Add(indices[i]);remaining.Add(indices[i+1]);remaining.Add(indices[i+2]);}
+            }
+            if(panes[0].Count!=45||panes[1].Count!=45)return indices;
+            for(int side=0;side<2;side++){
+                var vertices=panes[side];
+                var triangles=new int[vertices.Count];var uv=new Vector2[vertices.Count];var ids=new Vector2[vertices.Count];
+                for(int i=0;i<vertices.Count;i++){
+                    var v=vertices[i];triangles[i]=i;
+                    uv[i]=new Vector2((v.z-5.99f)/.447f,(v.y-3.312f)/.634f);
+                    ids[i]=new Vector2(2+side,.035f);
+                }
+                var mesh=sashGlass[side]=new Mesh{name="ВЛ10 • стекло форточки"};
+                meshes.Add(mesh);mesh.SetVertices(vertices);mesh.uv=uv;mesh.uv2=ids;
+                mesh.triangles=triangles;mesh.RecalculateNormals();mesh.UploadMeshData(true);
+            }
+            return remaining.ToArray();
+        }
+        void Vents(Unit u){
+            for(int i=0;i<2;i++){
+                if(!sashGlass[i])continue;
+                int side=i*2-1;
+                var frame=u.sash[i]=Child(u.cab,"ВЛ10 • сдвижная форточка");
+                MeshRenderer Layer(Transform parent,Material material){
+                    parent.gameObject.AddComponent<MeshFilter>().sharedMesh=sashGlass[i];
+                    var rd=parent.gameObject.AddComponent<MeshRenderer>();rd.sharedMaterial=material;
+                    rd.shadowCastingMode=ShadowCastingMode.Off;return rd;
+                }
+                Layer(frame,Surface(29,-1,1));
+                var wet=Child(frame,"Осадки на форточке");
+                wet.localPosition=Vector3.left*(side*.002f);
+                u.drops[i]=Layer(wet,u.pane.SideFilm58);u.drops[i].enabled=false;
+                var rim=new CabGeometry(meshes);
+                Vector3 At(float y,float z,float inset=0)=>new Vector3(side*(1.376f-inset),y,z);
+                Vector3 last=default,first=default;
+                for(int corner=0;corner<4;corner++){
+                    float y=corner<2?3.877f:3.38f;
+                    float z=corner==0||corner==3?6.369f:6.059f;
+                    for(int j=0;j<=4;j++){
+                        float a=(corner+j*.25f)*Mathf.PI*.5f;
+                        var v=At(y+.068f*Mathf.Sin(a),z+.068f*Mathf.Cos(a));
+                        if(corner==0&&j==0)first=v;else rim.Rod(carbon,last,v,.009f);
+                        last=v;
+                    }
+                }
+                rim.Rod(carbon,last,first,.009f);
+                foreach(float y in new[]{3.53f,3.71f})
+                    rim.Rod(metal,At(y,6.028f),At(y,6.028f,.055f),.012f);
+                rim.Rod(carbon,At(3.53f,6.028f,.055f),At(3.71f,6.028f,.055f),.016f);
+                rim.Build(frame,"Обод и ручка",Vector3.zero);
+                frame.localPosition=Vector3.left*(side*.052f);
+            }
+        }
+        internal bool TapVent58(bool rear,Ray ray,out bool opened){
+            opened=false;
+            var u=sections[rear?1:0];
+            var p=u.body.InverseTransformPoint(ray.origin);
+            var d=u.body.InverseTransformDirection(ray.direction);
+            if(Mathf.Abs(d.x)<.05f)return false;
+            int side=d.x>0?1:0;
+            if(!u.sash[side])return false;
+            float t=((side==1?1.324f:-1.324f)-p.x)/d.x;
+            var hit=p+d*t;
+            if(t<=0||hit.y<3.31f||hit.y>3.95f||hit.z<5.99f||hit.z>6.44f+u.sash[side].localPosition.z)return false;
+            opened=u.open[side]=!u.open[side];return true;
+        }
         void Read(){
             using(var src=new MemoryStream(Resources.Load<TextAsset>(StockPath62+"stock").bytes))
             using(var z=new GZipStream(src,CompressionMode.Decompress))
@@ -152,6 +241,8 @@ namespace RailSim {
                         int n=b.ReadInt32();
                         var indices=new int[n];
                         for(int k=0;k<n;k++)indices[k]=b.ReadUInt16();
+                        if(!run.Ermak&&id==29&&texture==-1&&type==3)
+                            indices=SplitVents(bytes,p.position,indices);
                         if(!run.Ermak&&id==29&&texture==4){
                             // Only the two upper fascia triangles use this rectangle. Reuse plain
                             // paint from its left edge without touching the gauges or exterior atlas.
@@ -197,6 +288,7 @@ namespace RailSim {
             }
             foreach(int i in new[]{1,5})for(int k=1;k<=2;k++)u.part[i+k].SetParent(u.part[i],true);
             u.pane=new WetPane39(u.cab,1.30f,3.335f,7.045f,1.252f,.662f,false,false,true);
+            Vents(u);
             for(int i=0;i<4;i++){
                 var bar=new CabGeometry(meshes);
                 float span=i%2==0?.52f:.565f;
@@ -268,7 +360,17 @@ namespace RailSim {
                 u.contact=u.body.TransformPoint(new Vector3(sign*h.X,h.Y,Shoe));
                 Collector(u,Mathf.Lerp(5.035f,h.WirePresent?h.Y:6.089f,travel));
                 if(inside)u.pane.Advance(dt,rain,snow,wipers&&back==rear);
-                if(inside)Desk(u,back,lights,dome,wipers);
+                if(inside){
+                    for(int side=0;side<2;side++){
+                        if(!u.sash[side])continue;
+                        u.drops[side].enabled=rain>.018f;
+                        float t=Mathf.MoveTowards(u.slide[side],u.open[side]?1f:0f,dt*1.65f);
+                        if(t==u.slide[side])continue;
+                        u.slide[side]=t;
+                        u.sash[side].localPosition=new Vector3(side==1?-.052f:.052f,0,Mathf.SmoothStep(0,Travel58,t));
+                    }
+                    Desk(u,back,lights,dome,wipers);
+                }
             }
         }
         static void Show(Transform t,bool on){if(t.gameObject.activeSelf!=on)t.gameObject.SetActive(on);}

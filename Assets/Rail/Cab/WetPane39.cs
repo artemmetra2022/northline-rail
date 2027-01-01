@@ -99,6 +99,7 @@ namespace RailSim {
     }
  }
  internal sealed class WetPane39:IDisposable {
+    internal Material SideFilm58=>mat;
     readonly SideSnow39 sides,quarter;readonly bool ed;
     WipeTrace39 trace;readonly WipeTrace39[] ends;int currentEnd;readonly List<Mesh> owned=new List<Mesh>();readonly Transform[] arm=new Transform[2],blade=new Transform[2];readonly Material mat;
     readonly Texture2D film;readonly MeshRenderer[] glass=new MeshRenderer[2];readonly Color32[] px=new Color32[WipeTrace39.W*WipeTrace39.H];
@@ -110,7 +111,7 @@ namespace RailSim {
         trace=new WipeTrace39(width,height,ed);ends=independentEnds?new[]{trace,new WipeTrace39(width,height)}:new[]{trace};if(!rubber){rubber=Art.Surface("Щётка • графитовая резина",new Color(.052f,.061f,.067f),.01f,.23f);
             steel=Art.Surface("Рычаг • воронёная сталь",new Color(.18f,.204f,.22f),.56f,.38f);boot=Art.Surface("Кожух привода",new Color(.082f,.094f,.099f),.08f,.32f);}
         mat=new Material(Resources.Load<Shader>("WindRain"));film=new Texture2D(WipeTrace39.W,WipeTrace39.H,TextureFormat.RGBA32,false,true){name="След работающей щётки",filterMode=FilterMode.Bilinear,wrapMode=TextureWrapMode.Clamp};mat.SetTexture("_Map",film);
-        sides=chs?new SideSnow39(cab,mat,0,1.27f,3.37f,3.92f,8.13f,8.6f,.04f,.04f):ermak?new SideSnow39(cab,mat,0,1.485f,2.88f,3.49f,6.89f,7.32f,0,.045f):vl10?new SideSnow39(cab,mat,0,1.336f,3.30f,3.96f,5.98f,6.65f,.075f,.085f):ed?new SideSnow39(cab,mat,0,1.52f,1.01f,2.09f,-1.28f,.42f,.085f,.052f):independentEnds
+        sides=chs?new SideSnow39(cab,mat,0,1.27f,3.37f,3.92f,8.13f,8.6f,.04f,.04f):ermak?new SideSnow39(cab,mat,0,1.485f,2.88f,3.49f,6.89f,7.32f,0,.045f):vl10?new SideSnow39(cab,mat,0,1.372f,3.325f,3.933f,6.525f,6.975f,.175f,.08f):ed?new SideSnow39(cab,mat,0,1.52f,1.01f,2.09f,-1.28f,.42f,.085f,.052f):independentEnds
             ?new SideSnow39(cab,mat,-.005f,1.563f,1.036f,1.686f,-.697f,-.216f,0,.03f)
             :new SideSnow39(cab,mat,0,1.428f,1.08f,1.91f,-.40f,.66f,.11f,.09f);
         if(independentEnds&&!ed&&!vl10&&!ermak&&!chs)

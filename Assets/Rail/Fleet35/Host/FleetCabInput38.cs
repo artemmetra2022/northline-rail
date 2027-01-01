@@ -105,6 +105,12 @@ namespace RailSim {
             p=new Vector2(sp.x,sp.y);float physical=Run.Chs&&(key==VlKey38.LeftChs||key==VlKey38.RightChs)?.1f:key==VlKey38.Screen62?.064f:key==VlKey38.RB?.029f:key==VlKey38.Wheel?.084f:key==VlKey38.Aux||key==VlKey38.Brake?.034f:.014f;
             float focal=eye.pixelHeight/(2*Mathf.Tan(eye.fieldOfView*Mathf.Deg2Rad*.5f));radius=Mathf.Clamp(focal*physical/sp.z,22,Mathf.Max(28,eye.pixelHeight*.095f));return true;
         }
+        internal bool VentTap58(Vector2 point){
+            if(Page!=FleetPage35.Driving||Run==null||!Run.VL10||!IsCab38||ten58==null||Walk.Active||Rider.Active)return false;
+            if(!ten58.TapVent58(Rear38,eye.ScreenPointToRay(point),out bool opened))return false;
+            Note38(opened?"Форточка открыта":"Форточка закрыта");
+            return true;
+        }
         internal bool Pointer801(int id,Vector2 point,TouchPhase phase,float scale){
             if(phase==TouchPhase.Began){
                 if(!IsCab38||Page!=FleetPage35.Driving||fingers38.ContainsKey(id))return false;
