@@ -231,7 +231,7 @@ namespace RailSim.Editor
         static string Fresh12Identifier(bool preview) =>
             preview ? "com.northline.rail.fresh12" : "com.northline.rail";
         static string Fresh12Title(bool preview, string original) =>
-            preview ? "Северная линия · Fresh 12" : original;
+            preview ? "Северная линия" : original;
 
         public static void Build()
         {
