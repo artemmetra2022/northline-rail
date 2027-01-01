@@ -54,6 +54,11 @@ namespace RailSim.Editor
                 pipeline.msaaSampleCount = 4;
                 AssetDatabase.CreateAsset(pipeline, PipelinePath);
             }
+            // Also set these when the build runner reuses an imported pipeline.
+            pipeline.upscalingFilter=UpscalingFilterSelection.STP;
+            pipeline.msaaSampleCount=1;
+            pipeline.renderScale=.85f;
+            EditorUtility.SetDirty(pipeline);
             GraphicsSettings.defaultRenderPipeline = pipeline;
             QualitySettings.renderPipeline = pipeline;
 
@@ -236,7 +241,8 @@ namespace RailSim.Editor
             ValidateAndroidPacing34();
             PrepareRendering();
             ValidateAssets();
-            PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, "com.northline.rail");
+            PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, "com.northline.rail.stp");
+            PlayerSettings.productName="Northline STP";
             PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android, ScriptingImplementation.IL2CPP);
             PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
             PlayerSettings.Android.targetSdkVersion = AndroidSdkVersions.AndroidApiLevelAuto;

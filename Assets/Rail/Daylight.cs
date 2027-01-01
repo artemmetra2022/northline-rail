@@ -72,7 +72,9 @@ namespace RailSim
             var cam = camera.GetUniversalAdditionalCameraData();
             cam.renderShadows = true;
             cameraData=cam;
+            camera.allowDynamicResolution=false;
             initialDepth=cam.requiresDepthOption;
+            SelectSTP(true);
 
             probe = new GameObject("Station reflections").AddComponent<ReflectionProbe>();
             probe.mode = ReflectionProbeMode.Realtime;
@@ -88,11 +90,23 @@ namespace RailSim
         }
 
         bool lightAA67;
+        bool stp;
+        internal bool CanSTP=>SystemInfo.supportsComputeShaders&&SystemInfo.supportedRenderTargetCount>=2;
+        internal string ScaleReport=>$"{SystemInfo.graphicsDeviceType} · {pipeline.upscalingFilter} · 3D {pipeline.renderScale*100:0}% · MSAA ×{pipeline.msaaSampleCount}";
+        internal void SelectSTP(bool on){
+            stp=on&&CanSTP;
+            pipeline.upscalingFilter=stp?UpscalingFilterSelection.STP:UpscalingFilterSelection.Auto;
+            pipeline.msaaSampleCount=stp?1:lastQuality&&!lightAA67?4:2;
+            view.allowMSAA=!stp;
+            cameraData.renderPostProcessing=stp||lastQuality;
+            cameraData.antialiasing=stp?AntialiasingMode.TemporalAntiAliasing:AntialiasingMode.None;
+            cameraData.requiresDepthOption=stp?CameraOverrideOption.On:initialDepth;
+        }
         internal int Samples67=>pipeline?pipeline.msaaSampleCount:0;
         internal void ThermalAA67(bool light){
             if(light==lightAA67)return;
             lightAA67=light;
-            if(budgetReady && pipeline && lastQuality)pipeline.msaaSampleCount=light?2:4;
+            if(!stp && budgetReady && pipeline && lastQuality)pipeline.msaaSampleCount=light?2:4;
         }
         internal float BaseScale59 {get; private set;}=1f;
         internal void Probe57(int effect){
@@ -106,20 +120,20 @@ namespace RailSim
             view.farClipPlane=(ultra?1430:810)*ViewSettings39.Scale;
             if(rangeRevision39!=ViewSettings39.Revision){rangeRevision39=ViewSettings39.Revision;weatherSet=false;}
             bloom.highQualityFiltering.Override(pressure < 2);
-            BaseScale59=LoadGovernor.SceneScale59(ultra,pressure);
+            BaseScale59=Mathf.Min(.85f,LoadGovernor.SceneScale59(ultra,pressure));
             pipeline.renderScale=BaseScale59;
             sun.shadows=pressure>=2?LightShadows.Hard:LightShadows.Soft;
             if(budgetReady && lastQuality==ultra)return;
             budgetReady=true;shadowTime=Time.unscaledTime;lastQuality=ultra;weatherSet=false;probeDirty=true;
-            pipeline.msaaSampleCount = ultra && !lightAA67 ? 4 : 2;
+            pipeline.msaaSampleCount = stp?1:ultra && !lightAA67 ? 4 : 2;
             pipeline.mainLightShadowmapResolution = ultra ? 2048 : 1024;
             pipeline.shadowDistance = shadowTarget;
             pipeline.shadowCascadeCount = ultra ? 2 : 1;
             
             Shader.SetGlobalFloat(UltraLighting,ultra ? 1f : 0f);
             view.allowHDR = ultra;
-            view.allowMSAA = true;
-            view.GetUniversalAdditionalCameraData().renderPostProcessing = ultra;
+            view.allowMSAA = !stp;
+            view.GetUniversalAdditionalCameraData().renderPostProcessing = stp||ultra;
             RenderSettings.fogStartDistance=(ultra?240:140)*ViewSettings39.Scale;
             RenderSettings.fogEndDistance=(ultra?1250:680)*ViewSettings39.Scale;
             QualitySettings.lodBias = ultra ? 1.6f : .85f;
@@ -197,7 +211,7 @@ namespace RailSim
                 weatherSet=false;
                 Shader.SetGlobalFloat("_NLFogDensity",mist);
             }
-            var depth=mist>0 && !choice.HeadOff ? CameraOverrideOption.On : initialDepth;
+            var depth=stp||mist>0 && !choice.HeadOff ? CameraOverrideOption.On : initialDepth;
             if(cameraData.requiresDepthOption!=depth)cameraData.requiresDepthOption=depth;
             if(!weatherSet || !lastWeather.Same(a))
             {

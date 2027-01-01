@@ -212,8 +212,11 @@ namespace RailSim
         internal bool HasTest57=>header57.Length!=0;
         internal UnityEngine.UI.Text badge57;
         int labelSecond57=-1;
-        int Effect57=>mode57==1&&pass57%2!=0?(pass57+1)/2:0;
-        internal void BeginTest57(bool route){
+        int Effect57=>!compareStp&&mode57==1&&pass57%2!=0?(pass57+1)/2:0;
+        bool compareStp;
+        internal bool StpReady=>sky&&sky.CanSTP;
+        bool TemporalPass=>pass57==1||pass57==2;
+        internal void BeginTest57(bool route,bool compare=false){
             if(!CanTest57)return;
             FinishTest57();
             stock57=traffic57=world57=grass57=trees57=0;
@@ -221,6 +224,8 @@ namespace RailSim
             for(int i=0;i<passes57.Length;i++)passes57[i]=new Sample57();
             total57=new Sample57();
             pass57=0;elapsed57=0;mode57=route?2:1;
+            compareStp=compare&&!route&&StpReady;
+            if(compareStp){settle57=1.5;measuringStp=null;configAuto=configStp="";}
             start57=end57=enabled?Run.Position:fleet35.Run.Position;
             string train=enabled?Run.Journey.ToString():fleet35.Run.Built?fleet35.Run.Formation.Engine:fleet35.Run.Kind.ToString();
             header57=SystemInfo.deviceModel+"   "+train+"   "+ProfileName+"   "+ActiveCap61+" FPS   "+ViewSettings39.RangeLabel(Ultra)+"   "+EnvironmentSummary+"   "+(enabled?view.ToString():fleet35.ViewName)+"   "+(enabled?"":fleet35.Run.TargetName);
@@ -232,9 +237,12 @@ namespace RailSim
             if(sky)sky.Probe57(effect);
         }
         void SuspendTest57(){
-            measureScripts57=false;ApplyTest57(0);settle57=.8;labelSecond57=-1;
+            measureScripts57=false;ApplyTest57(0);settle57=compareStp?1.5:.8;labelSecond57=-1;
         }
-        internal void FinishTest57(){SuspendTest57();mode57=0;}
+        internal void FinishTest57(){
+            if(compareStp&&mode57==1&&sky)sky.SelectSTP(true);
+            SuspendTest57();mode57=0;
+        }
         // Fixed-length session log. No strings or Android calls in the sampling loop.
         struct Interval59 {
             public Sample57 sample;
@@ -339,7 +347,7 @@ namespace RailSim
         internal string History59(bool full){
             if(windows59==0)return "Первый замер появится через 10 секунд езды."+(full?"\n"+Stalls63(true):"");
             var b=new System.Text.StringBuilder();
-            if(full)b.AppendLine(SystemInfo.deviceModel).AppendLine("Долгие кадры за сеанс (от 50 мс)").AppendLine(Stalls63(true));
+            if(full)b.AppendLine(SystemInfo.deviceModel).AppendLine(sky.ScaleReport).AppendLine("Долгие кадры за сеанс (от 50 мс)").AppendLine(Stalls63(true));
             if(full){
                 b.AppendLine("Участок −1 = нет сборки. CPU/GPU — последние доступные данные, 0 = нет замера.");
                 AppendDisplay65(b);
@@ -377,6 +385,24 @@ namespace RailSim
             if(!Testing57)return;
             measureScripts57=true;ApplyTest57(Effect57);
             if(dt<=0)return;
+            if(compareStp){
+                SetComparisonMode57(TemporalPass);
+                if(settle57>0){settle57-=dt;return;}
+                end57=at;elapsed57+=dt;
+                var stage=passes57[pass57];
+                stage.Add(dt,cpu,gpu);
+                if(badge57&&labelSecond57!=(int)elapsed57){
+                    labelSecond57=(int)elapsed57;
+                    badge57.text=$"{pass57+1}/4  ·  {(TemporalPass?"STP":"Auto")}  ·  {stage.Fps:0.0} FPS";
+                }
+                if(stage.wall>=8){
+                    if(pass57==3){
+                        FinishTest57();
+                        if(badge57)badge57.text="Готово  ·  Пауза → Графика → Стресс-тест";
+                    }else{pass57++;settle57=1.5;labelSecond57=-1;}
+                }
+                return;
+            }
             if(settle57>0){settle57-=dt;return;}
             end57=at;elapsed57+=dt;
             var sample=passes57[pass57];
@@ -397,6 +423,13 @@ namespace RailSim
                 }else{pass57++;settle57=.8;ApplyTest57(Effect57);}
             }
         }
+        bool? measuringStp;
+        string configAuto,configStp;
+        void SetComparisonMode57(bool temporal){
+            if(measuringStp==temporal)return;
+            sky.SelectSTP(temporal);measuringStp=temporal;
+            if(temporal)configStp=sky.ScaleReport;else configAuto=sky.ScaleReport;
+        }
         int Worst57(){
             int worst=-1;
             for(int i=0;i<sections57.Length;i++){
@@ -408,8 +441,19 @@ namespace RailSim
         internal string Results57(bool full){
             if(!HasTest57)return "Встаньте на проблемном участке. Сохраните один ракурс во время сравнения.\n\nДля поиска просадок в движении включите запись маршрута перед отправлением.";
             var b=new System.Text.StringBuilder();
-            if(full){b.AppendLine(header57);b.AppendLine(total57.Breakdown);}
+            if(full){b.AppendLine(header57);if(!compareStp)b.AppendLine(total57.Breakdown);}
             b.AppendLine($"{start57:0} → {end57:0} м    ·    {elapsed57:0} с    ·    "+(Testing57?"пауза":"завершено"));
+            if(compareStp){
+                if(passes57[3].wall<8)return b.Append("Для сравнения нужны все четыре этапа.").ToString();
+                double Rate(int a,int c)=>(passes57[a].frames+passes57[c].frames)/(passes57[a].wall+passes57[c].wall);
+                double baseline=Rate(0,3),temporal=Rate(1,2);
+                b.AppendLine(configAuto).AppendLine($"Auto   {baseline:0.0} FPS");
+                b.AppendLine(configStp).AppendLine($"STP   {temporal:0.0} FPS");
+                b.AppendLine($"Разница   {temporal-baseline:+0.0;-0.0;0} FPS   ({100*(temporal/baseline-1):+0.0;-0.0;0}%)");
+                if(Mathf.Abs(end57-start57)>2)b.AppendLine("Поезд двигался. Повторите на стоянке.");
+                if(full)for(int j=0;j<4;j++)b.AppendLine($"Этап {j+1}   "+passes57[j]);
+                return b.ToString();
+            }
             if(total57.frames==0)return b.Append("Ожидание замеров").ToString();
             b.AppendLine($"Обычно {total57.Fps:0.0} FPS    "+total57.Times);
             b.AppendLine($"Худший кадр {total57.worst:0.0} мс   ·   дольше 33 мс  {total57.slow}/{total57.frames}");

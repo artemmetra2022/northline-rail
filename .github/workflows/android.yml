@@ -2,7 +2,7 @@ name: Northline Android
 on:
   workflow_dispatch:
   push:
-    branches: [build/grass-6b7e74a]
+    branches: [test/stp-ebf80e1]
 permissions:
   contents: read
 concurrency:
@@ -115,7 +115,7 @@ jobs:
           sha256sum build/Android/Northline.apk >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:
-          name: Northline-Android-${{ github.run_number }}
+          name: Northline-STP-${{ github.run_number }}
           path: build/Android/Northline.apk
           if-no-files-found: error
 
