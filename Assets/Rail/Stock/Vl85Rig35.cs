@@ -24,6 +24,7 @@ namespace RailSim {
  sealed class Part {internal Transform Node;internal MeshFilter Filter;internal MeshRenderer Renderer;internal Mesh[] Levels;int detail=-1;internal void Detail(int lod){if(lod==detail)return;detail=lod;Filter.sharedMesh=Levels[lod];}}
  sealed class Section {internal Transform Body,Eye;internal Part Hull,Shoe,Base,White,Red;internal readonly Part[] Trucks=new Part[3],Wheels=new Part[6];internal Vl85PantographLinks35 Lift;internal int Level=-1;}
  static Transform Child(Transform p,string name){var n=new GameObject(name).transform;n.SetParent(p,false);return n;}
+ internal static Material SideGlass38=>glass;
  static void Load(){
   if(shared!=null&&shared[0]&&painted&&glass&&rods&&texture)return;
   if(!Available)throw new InvalidOperationException("Private VL85 resources are not installed.");

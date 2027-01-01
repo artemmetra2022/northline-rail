@@ -91,12 +91,14 @@ namespace RailSim {
             var vertices=new Vector3[34];var triangles=new int[96];
             for(int bank=0;bank<2;bank++){
                 int side=bank*2-1,k=bank*17;
-                var centre=new Vector3(side*(run.Chs?.013f:.012f),0,0);
-                var rotation=Quaternion.Euler(0,-side*(run.Chs?34f:39f),0);
+                // Lens centres in the tilted instrument frame, just in front of the glass.
+                var centre=run.Chs?new Vector3(side*.02035f,-.001f,-.00615f)
+                                  :new Vector3(side*.01988f,0,-.00015f);
+                var rotation=Quaternion.Euler(0,-side*(run.Chs?41.25f:53.1f),0);
                 vertices[k]=centre;
                 for(int j=0;j<16;j++){
                     float a=j*Mathf.PI/8;
-                    vertices[k+1+j]=centre+rotation*new Vector3(Mathf.Cos(a),Mathf.Sin(a),0)*(run.Chs?.012f:.015f);
+                    vertices[k+1+j]=centre+rotation*new Vector3(Mathf.Cos(a),Mathf.Sin(a),0)*(run.Chs?.0088f:.0104f);
                     int n=bank*48+j*3;
                     triangles[n]=k;triangles[n+1]=k+1+(j+1)%16;triangles[n+2]=k+1+j;
                 }
@@ -118,8 +120,8 @@ namespace RailSim {
             bool green=aspect==Aspect.Clear,yellow=aspect==Aspect.Caution,redLight=aspect==Aspect.Stop;
             node.localRotation=Quaternion.Euler(run.Chs?-22:-17,0,0);
             node.localPosition=run.Chs
-                ?new Vector3(.008f,green?3.715f:yellow?3.684f:redLight?3.620f:3.589f,green?8.975f:yellow?8.9875f:redLight?9.0135f:9.026f)
-                :new Vector3(.0021f,green?3.8025f:yellow?3.7566f:redLight?3.6704f:3.6292f,green?7.072f:yellow?7.086f:redLight?7.1125f:7.125f);
+                ?new Vector3(.008f,green?3.715f:yellow?3.684f:redLight?3.620f:3.589f,green?8.9927f:yellow?9.0053f:redLight?9.0311f:9.0436f)
+                :new Vector3(.0021f,green?3.8025f:yellow?3.7566f:redLight?3.6704f:3.6292f,green?7.092f:yellow?7.1061f:redLight?7.1326f:7.1453f);
             repeater.sharedMaterial.SetColor("_Tint",green?new Color(.015f,1,.08f):yellow?new Color(1,.55f,.01f):redLight?new Color(1,.012f,.004f):Color.white);
         }
         void Read(){
@@ -137,33 +139,41 @@ namespace RailSim {
                         new VertexAttributeDescriptor(VertexAttribute.Normal,VertexAttributeFormat.Float32,3),
                         new VertexAttributeDescriptor(VertexAttribute.TexCoord0,VertexAttributeFormat.Float32,2));
                     var bytes=b.ReadBytes(size*32);
-                    mesh.SetVertexBufferData(bytes,0,0,bytes.Length);
+
                     p.slots=new Material[slots];mesh.subMeshCount=slots;
                     var preview=run.Ermak&&id==24?new List<int>():null;
                     for(int j=0;j<slots;j++){
                         int texture=b.ReadInt32();
-                        p.slots[j]=Surface(id,texture,b.ReadInt32());
+                        int type=b.ReadInt32();
+                        // The rubber surrounds are solid. Only the separate clear panes use EdGlass.
+                        if(!run.Ermak&&id==29&&texture==23)type=0;
+                        p.slots[j]=Surface(id,texture,type);
                         if(preview!=null&&PreviewSurface69(texture))preview.Add(j);
                         int n=b.ReadInt32();
                         var indices=new int[n];
                         for(int k=0;k<n;k++)indices[k]=b.ReadUInt16();
-                        if(!run.Ermak&&id==68&&texture==34){
-                            // Only the ten faces sharing the raised star's tip; the body uses the same atlas.
-                            var apex=new Vector3(.01672f,2.54241f,7.74009f)-p.position;
-                            bool Tip(int index){
-                                int o=index*32;
-                                var point=new Vector3(BitConverter.ToSingle(bytes,o),BitConverter.ToSingle(bytes,o+4),BitConverter.ToSingle(bytes,o+8));
-                                return (point-apex).sqrMagnitude<.000001f;
-                            }
-                            var shell=new List<int>(n);
+                        if(!run.Ermak&&id==29&&texture==4){
+                            // Only the two upper fascia triangles use this rectangle. Reuse plain
+                            // paint from its left edge without touching the gauges or exterior atlas.
+                            var panel=new HashSet<int>();
                             for(int k=0;k<n;k+=3){
-                                if(Tip(indices[k])||Tip(indices[k+1])||Tip(indices[k+2]))continue;
-                                shell.Add(indices[k]);shell.Add(indices[k+1]);shell.Add(indices[k+2]);
+                                bool face=true;
+                                for(int l=0;l<3;l++){
+                                    int o=indices[k+l]*32+24;
+                                    float u=BitConverter.ToSingle(bytes,o),v=BitConverter.ToSingle(bytes,o+4);
+                                    if(u<.526f||u>1||v<.540f||v>.792f){face=false;break;}
+                                }
+                                if(face)for(int l=0;l<3;l++)panel.Add(indices[k+l]);
                             }
-                            if(shell.Count==n-30)indices=shell.ToArray();
+                            if(panel.Count==6)foreach(int vertex in panel){
+                                int o=vertex*32+24;
+                                float u=BitConverter.ToSingle(bytes,o);
+                                Buffer.BlockCopy(BitConverter.GetBytes(.542f+(u-.527f)*.295f),0,bytes,o,4);
+                            }
                         }
                         mesh.SetTriangles(indices,j,false);
                     }
+                    mesh.SetVertexBufferData(bytes,0,0,bytes.Length);
                     mesh.RecalculateBounds();
                     if(preview!=null)BuildPreview69(p,preview);
                     mesh.UploadMeshData(true);kit.Add(id,p);

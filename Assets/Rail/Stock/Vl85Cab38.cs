@@ -54,10 +54,68 @@ namespace RailSim {
         }
         var bulb=new GameObject("Плафон секции");bulb.transform.SetParent(root,false);bulb.transform.localPosition=new Vector3(.73f,1.99f,-.06f);dome=bulb.AddComponent<Light>();dome.type=LightType.Point;dome.intensity=1.1f;dome.range=3.0f;dome.shadows=LightShadows.None;dome.color=new Color(1,.87f,.68f);dome.enabled=false;
         nodes["WipeL"].gameObject.SetActive(false);nodes["WipeR"].gameObject.SetActive(false);
+        SideWindows();
         pane39=new WetPane39(root,1.407f,1.164f,.967f,1.325f,.783f,true);pane39.SelectEnd(rear);
         Extinguisher39.Put(root,new Vector3(-1.32f,.048f,-.58f),Quaternion.Euler(0,68,0),.64f);
         desk=new Vl85Desk54(root);
         Detail(ultra);
+    }
+    // BodyA glass coordinates relative to the cab floor. Mount mirrors the complete
+    // assembly for section B. The exterior renderer is disabled while seated.
+    static Mesh sideLights,sideTrim;
+    static Material reveal,gasket;
+    void SideWindows(){
+        if(!sideLights||!sideTrim){
+            var v=new List<Vector3>();var glass=new List<int>();var lining=new List<int>();var seal=new List<int>();
+            void Quad(List<int> to,Vector3 a,Vector3 b,Vector3 c,Vector3 d){
+                int n=v.Count;v.Add(a);v.Add(b);v.Add(c);v.Add(d);
+                to.AddRange(new[]{n,n+1,n+2,n,n+2,n+3});
+            }
+            foreach(int side in new[]{-1,1}){
+                float x1=side<0?-1.57825f:1.56832f,x2=side<0?-1.60586f:1.59759f;
+                Vector3 P(float x,float y,float z)=>new Vector3(x,y,z)-Offset;
+                var a=P(x1,2.95641f,8.79862f);var b=P(x1,3.65573f,8.80026f);
+                var c=P(x1,3.65573f,9.32990f);var d=P(x1,2.95641f,9.32887f);
+                var e=P(x2,2.95641f,9.46825f);var f=P(x2,3.65573f,9.46989f);
+                var g=P(x2,3.65573f,9.90226f);var h=P(x2,2.95641f,10.08264f);
+                void Pane(Vector3 l,Vector3 u,Vector3 r,Vector3 w){
+                    Quad(glass,l,u,r,w);
+                    var corners=new[]{l,u,r,w};var middle=(l+u+r+w)*.25f;
+                    for(int i=0;i<4;i++){
+                        var m=corners[i];var n=corners[(i+1)%4];
+                        var lip=Vector3.left*side*.006f;
+                        Quad(seal,m+lip,n+lip,Vector3.Lerp(n,middle,.066f)+lip,Vector3.Lerp(m,middle,.066f)+lip);
+                        Quad(seal,m,n,n+lip,m+lip);
+                    }
+                }
+                Pane(a,b,c,d);Pane(e,f,g,h);
+                Quad(lining,d,c,f,e);
+                Vector3 L(float y,float z)=>new Vector3(side*1.52f,y,z);
+                Quad(lining,L(.94f,-.85f),L(2.07f,-.85f),b,a);
+                Quad(lining,h,g,L(2.07f,.77f),L(.94f,.77f));
+                Quad(lining,b,L(2.07f,-.85f),L(2.07f,.77f),g);
+                Quad(lining,b,g,f,c);
+                Quad(lining,a,h,L(.94f,.77f),L(.94f,-.85f));
+                Quad(lining,a,d,e,h);
+            }
+            Mesh Make(string name,params List<int>[] groups){
+                var mesh=new Mesh{name=name};mesh.SetVertices(v);mesh.subMeshCount=groups.Length;
+                for(int i=0;i<groups.Length;i++)mesh.SetTriangles(groups[i],i);
+                mesh.RecalculateNormals();mesh.UploadMeshData(true);return mesh;
+            }
+            sideLights=Make("ВЛ85 • боковое остекление",glass);
+            sideTrim=Make("ВЛ85 • простенки и резина",lining,seal);
+            reveal=Art.Surface("ВЛ85 • откос",new Color(.39f,.48f,.47f),0,.22f);
+            gasket=Art.Surface("ВЛ85 • уплотнитель",new Color(.057f,.066f,.068f),0,.12f);
+            foreach(var m in new[]{reveal,gasket})m.SetFloat("_Cull",(float)CullMode.Off);
+        }
+        void Add(Mesh mesh,params Material[] materials){
+            var go=new GameObject(mesh.name);go.transform.SetParent(root,false);
+            go.AddComponent<MeshFilter>().sharedMesh=mesh;
+            var renderer=go.AddComponent<MeshRenderer>();renderer.sharedMaterials=materials;
+            renderer.shadowCastingMode=ShadowCastingMode.Off;
+        }
+        Add(sideLights,Vl85Rig35.SideGlass38);Add(sideTrim,reveal,gasket);
     }
     internal void Mount(Transform owner,bool rear){root.SetParent(owner,false);root.localRotation=Quaternion.Euler(0,rear?180:0,0);root.localPosition=root.localRotation*Offset;pane39?.SelectEnd(rear);}
     internal void Visible(bool value){root.gameObject.SetActive(value);if(!value)dome.enabled=false;}

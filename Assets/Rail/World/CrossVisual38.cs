@@ -26,6 +26,11 @@ namespace RailSim {
             for(int i=0;i<filters.Length;i++){
                 var p=near.Parts[i];string k=p.Mesh.name;var go=new GameObject(k,typeof(MeshFilter),typeof(MeshRenderer));var tr=go.transform;tr.SetParent(group,false);tr.localPosition=new Vector3(0,-.0075f,0);var ren=go.GetComponent<MeshRenderer>();filters[i]=go.GetComponent<MeshFilter>();filters[i].sharedMesh=p.Mesh;
                 if(k=="ArmA"){armA=tr;tr.localPosition+=CrossData38.PivotA;}if(k=="ArmB"){armB=tr;tr.localPosition+=CrossData38.PivotB;}
+                // The deck lies on the road. Only the masts and arms need silhouettes.
+                if(k=="Deck"||k.StartsWith("Left",StringComparison.Ordinal)||k.StartsWith("Right",StringComparison.Ordinal))
+                    ren.shadowCastingMode=ShadowCastingMode.Off;
+                ren.lightProbeUsage=LightProbeUsage.Off;
+                ren.reflectionProbeUsage=ReflectionProbeUsage.Off;
                 var slots=new Material[p.Materials.Length];for(int j=0;j<slots.Length;j++)slots[j]=mat[int.Parse(p.Materials[j].Substring(1),System.Globalization.CultureInfo.InvariantCulture)];ren.sharedMaterials=slots;
                 int lamp=k=="LeftA"?0:k=="RightA"?1:k=="LeftB"?2:k=="RightB"?3:-1;if(lamp>=0){lights[lamp]=ren;ren.sharedMaterial=lensOff;}
             }
@@ -55,7 +60,7 @@ namespace RailSim {
             foreach(int xsign in new[]{-1,1})foreach(int zsign in new[]{-1,1}){
                 m.Box(3f*xsign,-.59f,7.15f*zsign,.58f,.33f,5.4f,shoulder);
             }
-            m.Flush(group,"Подходы и откосы",terrain);carA=Car(m,terrain,0xBD5551);carB=Car(m,terrain,0x557A8F);Present(default);
+            m.Flush(group,"Подходы и откосы",terrain,false);carA=Car(m,terrain,0xBD5551);carB=Car(m,terrain,0x557A8F);Present(default);
         }
         float Ground(float x,float z){var p=Countryside.Surface(route,x,Crossing38.Site+z);return (Quaternion.Inverse(pose.Rotation)*(p-pose.Position)).y;}
         float Height(float x){float u=Mathf.Clamp01((Mathf.Abs(x)-12)/17),w=u*u*(3-2*u);
@@ -84,8 +89,12 @@ namespace RailSim {
                 armA.localRotation=Quaternion.Euler(angle,0,0);armB.localRotation=Quaternion.Euler(-angle,0,0);
             }
             int state=last.Lit?last.LeftLit?1:2:0;if(state!=lastLights){lastLights=state;for(int i=0;i<4;i++)lights[i].sharedMaterial=state==1+(i%2)?lensOn:lensOff;}
-            PoseCar(carA,cleared40>=0?Mathf.SmoothStep(0,22,cleared40):last.Started?last.PosA:-46,1);PoseCar(carB,last.Started?last.PosB:-68,-1);
+            float a=cleared40>=0?Mathf.SmoothStep(0,22,cleared40):last.Started?last.PosA:-46;
+            float b=last.Started?last.PosB:-68;
+            if(a!=lastA){PoseCar(carA,a,1);lastA=a;}
+            if(b!=lastB){PoseCar(carB,b,-1);lastB=b;}
         }
+        float lastA=float.NaN,lastB=float.NaN;
         float[] hCache=new float[185];bool sampled;
         void PoseCar(Transform car,float travel,int dir){
             if(!sampled){for(int i=0;i<hCache.Length;i++)hCache[i]=Height(i-92);sampled=true;}
@@ -97,8 +106,16 @@ namespace RailSim {
         internal void Update(Vector3 eye,bool high,int pressure){
             float d=(eye-pose.Position).magnitude;bool show=d<(pressure>=2?430:high?850:625);
             if(group.gameObject.activeSelf!=show){group.gameObject.SetActive(show);if(show)Draw();}if(!show)return;
-            int k=d<(high&&pressure==0?83:50)+(lod==0?4:-3)?0:1;if(k==lod)return;lod=k;
-            for(int i=0;i<filters.Length;i++)filters[i].sharedMesh=(k==0?near:far).Parts[i].Mesh;
+            // Keep the full-detail hardware close to the camera. Hysteresis prevents
+            // mesh changes on successive frames near a threshold.
+            float nearRange=high?43:32;
+            int k=d<(lod==0?nearRange+9:nearRange)&&pressure<2?0:1;
+            if(k==lod)return;lod=k;
+            for(int i=0;i<filters.Length;i++){
+                var filter=filters[i];
+                bool detailed=k==0&&near.Parts[i].Mesh.name!="Deck";
+                filter.sharedMesh=(detailed?near:far).Parts[i].Mesh;
+            }
         }
         public void Dispose(){foreach(var m in mat)if(m)UnityEngine.Object.Destroy(m);if(lensOn)UnityEngine.Object.Destroy(lensOn);if(lensOff)UnityEngine.Object.Destroy(lensOff);if(group)UnityEngine.Object.Destroy(group.gameObject);}
     }

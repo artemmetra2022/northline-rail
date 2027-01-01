@@ -15,6 +15,7 @@ namespace RailSim
                 var fresh=FleetDrive35.NetworkRun(plan,origin,via,reverse,observer);
                 if(ShedEnabled)fresh.StartInShed();
                 if(cold)fresh.Prepare62();
+                ui.EndRouteSelection45();
                 Begin(fresh);
             }
         }
@@ -38,8 +39,16 @@ namespace RailSim
         int origin45,train45;
         static readonly string[] codes45={"EDDDDDD","VAUBUPNFUTCGUBP","M",Ed301.Short,Ed301.Local,"LAUBUPNFUTCGUBP","KAUBUPNFUTCGUBP","SDDDDDD"};
         static readonly string[] names45={"ЭП20 · 6 ваг.","ВЛ85 · 14 ваг.","ТЭМ18ДМ","ЭД4М · 4 ваг.","ЭД4М · 6 ваг.","ВЛ10 · 14 ваг.","2ЭС5К · 14 ваг.","ЧС4Т · 6 ваг."};
+        RectTransform routePage45;
+        internal void EndRouteSelection45(){
+            routes45=false;
+            if(routePage45)routePage45.gameObject.SetActive(false);
+            routePage45=null;
+            CancelCaptures();
+        }
         void Routes45(RectTransform p)
         {
+            routePage45=p;
             float y=(Height-720)*.5f,w=Width-104;
             var plan=new Consist41(codes45[train45]);
             string from=FleetDrive35.StationName(origin45),to=via45?Junction45.KamenkaName:Junction45.GroveName;

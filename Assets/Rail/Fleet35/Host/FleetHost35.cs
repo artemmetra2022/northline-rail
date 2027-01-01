@@ -166,7 +166,11 @@ namespace RailSim
                 if(Run.Built&&!Run.FreeTem&&!Run.Ed&&!Run.FromShed)View=FleetView35.Train;
                 if(Run.FromShed)shedExit=world.OpenShed(scene,rail);
                 PrepareTraffic56();PrepareWest();
-                Present(1);Save(false);nextSave=Run.Elapsed+25;ui.Rebuild();
+                // Finish the UI transition before saving. LateUpdate owns the first
+                // camera placement and audio mix, just as on subsequent frames.
+                ui.Rebuild();
+                if(Owner.Sound&&!Owner.Background64)AudioListener.pause=false;
+                Save(false);nextSave=Run.Elapsed+25;
             }catch(Exception e)when(e is InvalidDataException||e is IOException||e is ArgumentException||e is InvalidOperationException){
                 Debug.LogWarning("Fleet035: "+e.Message);ClearVisuals();ReturnDepot("Данные состава не прошли проверку. Старая поездка сохранена.");
             }
@@ -358,7 +362,17 @@ namespace RailSim
             if(active&&!Owner.Background64&&ui.InGallery)GalleryFrame();
             if(!active||Owner.Background64||Run==null||!(Page==FleetPage35.Driving||Page==FleetPage35.Pause||Page==FleetPage35.Result))return;
             float t=Page==FleetPage35.Driving?Mathf.Clamp01((Time.time-Time.fixedTime)/Time.fixedDeltaTime):1;
-            Present(t);
+            try{Present(t);}
+            finally{
+                // A failed scenery update must not leave the depot mute latched.
+                var r=Run;
+                float s=Mathf.Lerp(prevS,r.Position,t);
+                bool cabin=View==FleetView35.Cab||View==FleetView35.RearCab;
+                bool mixed39=false;
+                SourceMix39(s,cabin,ref mixed39);
+                if(!mixed39)sound.FleetMix35(r.Kmh,s,r.EffectiveTraction,r.BrakeCylinder,r.TractionAvailable,
+                    Page==FleetPage35.Driving&&Owner.Sound,cabin);
+            }
         }
         internal string ViewName=>Extended39?RailCamera39.Name((Lens39)((int)View-6)):View==FleetView35.Cab?(Run!=null&&(Run.Return39||Run.Ed&&unit301.Rear)?"Кабина II":"Кабина I"):View==FleetView35.RearCab?"Кабина II":View==FleetView35.Station?"Станция":View==FleetView35.Train?"Состав":View==FleetView35.Meet?"Разъезд":Detail40;
         void PrepareWest()
@@ -459,7 +473,7 @@ namespace RailSim
                 if(westNeeded&&opposing!=null)fx.Loco(4,opposing,r.OpposingSpeed,1,0,true,false);
                 fx.End();
             }
-            bool mixed39=false;SourceMix39(s,cabin,ref mixed39);if(!mixed39)sound.FleetMix35(r.Kmh,s,r.EffectiveTraction,r.BrakeCylinder,r.TractionAvailable,Page==FleetPage35.Driving&&Owner.Sound,cabin);
+
         }
         void PositionCam(float s){
             if(Walk.Active){
