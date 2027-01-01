@@ -67,6 +67,8 @@ namespace RailSim {
     readonly Transform host72;
     SideVent72 sash72;
     bool linked72;
+    int mask74;
+    MaterialPropertyBlock film74;
     internal SideSnow39(Transform cab,Material weather,float centre,float offset,
         float sill,float top,float rear,float front,float rake=.04f,float corner=.075f)
     {
@@ -95,9 +97,19 @@ namespace RailSim {
         renderer.enabled=false;
     }
 
-    internal void Show(bool snow){
-        if(snow&&!linked72){sash72=host72.GetComponent<SideVent72>();linked72=true;}
-        renderer.enabled=snow&&(!sash72||!sash72.AnyOpen);
+    internal void Show(bool snow,int open=0){
+        renderer.enabled=snow;
+        if(!snow)return;
+        // The classic EP20 sash is a child of the weather host, unlike
+        // the newer rig. ChS4T passes its own, curve-driven mask.
+        if(!linked72){sash72=host72.GetComponentInChildren<SideVent72>();linked72=true;}
+        if(sash72)open=sash72.OpenMask;
+        if(mask74==open)return;
+        mask74=open;
+        if(film74==null)film74=new MaterialPropertyBlock();
+        film74.SetVector("_Vent74",new Vector4(open&1,open>>1,
+            sash72?sash72.Rear:7.94f,sash72?sash72.Front:8.69f));
+        renderer.SetPropertyBlock(film74);
     }
     public void Dispose()
     {
@@ -146,9 +158,9 @@ namespace RailSim {
     }
     internal void SelectEnd(bool rear){int next=rear&&ends.Length==2?1:0;if(next==currentEnd)return;currentEnd=next;trace=ends[next];last=-1;Pose();}
     void Pose(){float a=trace.ArmDegrees(trace.Phase),b=trace.EdgeDegrees(trace.Phase);for(int i=0;i<2;i++){arm[i].localRotation=Quaternion.AngleAxis(a,Vector3.forward);blade[i].localRotation=Quaternion.AngleAxis(b-a,Vector3.forward);}}
-    internal void Advance(float dt,float wet,bool snow,bool on){
+    internal void Advance(float dt,float wet,bool snow,bool on,int open=0){
         if(ends.Length==2)ends[currentEnd^1].Step(dt,wet,snow,false);trace.Step(dt,wet,snow,on);Pose();clock+=dt;
-        sides.Show((snow||ed)&&wet>.018f);
+        sides.Show((snow||ed)&&wet>.018f,open);
         quarter?.Show(snow&&wet>.018f);
         if(ed)mat.SetFloat("_EdSideWet",wet);
         if(wasSnow!=snow){mat.SetFloat("_GlassSnow39",snow?1:0);wasSnow=snow;}

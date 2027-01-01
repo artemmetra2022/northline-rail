@@ -1,6 +1,6 @@
 Shader "Northline/WindRain"
 {
- Properties{_EdSideWet("ED side rain",Float)=0 _Map("Last wiped film",2D)="black"{} _GlassSnow39("Glass snow",Float)=0}
+ Properties{_Vent74("Open sashes",Vector)=(0,0,0,0) _EdSideWet("ED side rain",Float)=0 _Map("Last wiped film",2D)="black"{} _GlassSnow39("Glass snow",Float)=0}
  SubShader
  {
   Tags{"RenderPipeline"="UniversalPipeline" "RenderType"="Transparent" "Queue"="Transparent+15"}
@@ -11,9 +11,9 @@ Shader "Northline/WindRain"
    #pragma vertex Vert
    #pragma fragment Frag
    #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
-   TEXTURE2D(_Map);SAMPLER(sampler_Map);float4 _NLAtmo,_NLWet;float _EdSideWet,_GlassSnow39,_SideSnow39;
-   struct V{float4 pos:SV_POSITION;float2 uv:TEXCOORD0;float side:TEXCOORD1;float corner:TEXCOORD2;};
-   V Vert(float3 p:POSITION,float2 uv:TEXCOORD0,float2 id:TEXCOORD1){V o;o.pos=TransformObjectToHClip(p);o.uv=uv;o.side=id.x;o.corner=id.y;return o;}
+   TEXTURE2D(_Map);SAMPLER(sampler_Map);float4 _NLAtmo,_NLWet,_Vent74;float _EdSideWet,_GlassSnow39,_SideSnow39;
+   struct V{float4 pos:SV_POSITION;float2 uv:TEXCOORD0;float side:TEXCOORD1;float corner:TEXCOORD2;float chain:TEXCOORD3;};
+   V Vert(float3 p:POSITION,float2 uv:TEXCOORD0,float2 id:TEXCOORD1){V o;o.pos=TransformObjectToHClip(p);o.uv=uv;o.side=id.x;o.corner=id.y;o.chain=p.z;return o;}
    float Hash(float2 p){float3 v=frac(float3(p.xyx)*float3(.1031,.11369,.13787));v+=dot(v,v.yzx+19.19);return frac((v.x+v.y)*v.z);}
    half2 Drop(float2 uv,float2 scale,float time,float seed)
    {
@@ -37,6 +37,9 @@ Shader "Northline/WindRain"
    half4 Frag(V i):SV_Target
    {
     float2 mapuv=float2(i.side>.5?1-i.uv.x:i.uv.x,i.uv.y);
+    // Cut only the open aperture: keep the other side and fixed lights wet.
+    if(i.side>1.5 && (i.side<2.5?_Vent74.x:_Vent74.y)>.5)
+        clip(max(_Vent74.z-i.chain,i.chain-_Vent74.w));
     // Side panes have no wiper mask.
     half film=i.side>1.5 ? (_GlassSnow39>.5?_SideSnow39:_EdSideWet) : SAMPLE_TEXTURE2D(_Map,sampler_Map,mapuv).r;
     // Dry glass contributes zero opacity in both weather modes.

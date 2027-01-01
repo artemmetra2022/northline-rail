@@ -5,6 +5,7 @@ using static RailSim.SceneryMesh;
 
 namespace RailSim
 {
+    [DefaultExecutionOrder(500)]
     public sealed partial class RailWorld : MonoBehaviour
     {
         readonly List<(GameObject group, float centre, float range)> areas =
@@ -53,8 +54,19 @@ namespace RailSim
             if(probe57!=1)grass.Update(rear61,Focus39(metres),eye,selectedJourney,ultra,pressure,active45?loaded45:null);
             double next57=NorthLine.Clock57;
             NorthLine.grass57=next57-start57;
-            if(ReplacementForest&&probe57!=2)flora.Update(rear61,Focus39(metres),eye,selectedJourney,ultra,pressure,active45?loaded45:null,shedTrees72);
-            NorthLine.trees57=NorthLine.Clock57-next57;
+            if(!driver74)PresentForest74(metres,eye,ultra,pressure);
+        }
+        float player74;
+        Camera driver74;
+        NorthLine controller74;
+        internal void BindForest74(Camera driver,NorthLine controller){
+            driver74=driver;controller74=controller;
+        }
+        void PresentForest74(float metres,Vector3 eye,bool ultra,int pressure){
+            double start=NorthLine.Clock57;
+            if(ReplacementForest&&probe57!=2)
+                flora.Update(rear61,Focus39(metres),eye,selectedJourney,ultra,pressure,active45?loaded45:null,shedTrees72,driver74);
+            NorthLine.trees57=NorthLine.Clock57-start;
         }
         // Keep only a rebuild recipe and the original transform for an evicted mesh.
         sealed class Strip61 {
@@ -128,6 +140,7 @@ namespace RailSim
         int probe57;
         internal void Probe57(int effect){
             probe57=effect;grass?.Probe57(effect!=1);
+            if(effect==2)flora?.Hide();
         }
         Texture2D grain;
         float lastView = float.NegativeInfinity;
@@ -382,6 +395,7 @@ namespace RailSim
 
         public void UpdateView(float metres, bool ultra, bool redSignal)
         {
+            player74=metres;
             double start65=Time.realtimeSinceStartupAsDouble;
             stationStage67=streamed65=rebuilt65=reused65=0;lastChunk65=-1;
             int priorCount=extraChunks.Count;StreamExtra(metres,ultra);Stream45(metres,ultra);StreamForest70(metres,ultra);
@@ -463,7 +477,15 @@ namespace RailSim
             float fit=Mathf.Min(1f,Mathf.Min(maxWidth/Mathf.Max(.001f,width),maxHeight/Mathf.Max(.001f,height)));
             text.transform.localScale=Vector3.one*fit;
         }
+        void OnEnable()=>flora?.Restart72();
+        void OnApplicationPause(bool paused){if(!paused)flora?.Restart72();}
+        void OnApplicationFocus(bool focused){if(focused)flora?.Restart72();}
         void LateUpdate(){
+            // Run once, after both controllers have positioned the actual lens.
+            // Independent of gallery exit, missing Run, audio, grass and traffic.
+            if(driver74&&controller74&&driver74.isActiveAndEnabled&&!controller74.Background64){
+                PresentForest74(player74,driver74.transform.position,controller74.Ultra,controller74.RenderPressure);
+            }
             if(!forestBoard||!forestHeading)return;if(!forestBoard.gameObject.activeInHierarchy||!forestHeading.gameObject.activeInHierarchy){boardDirty39=true;return;}
             if(boardDirty39||boardHeading39!=forestHeading.text||boardStatus39!=forestBoard.text)boardSettle39=3;
             if(boardSettle39<=0)return;boardSettle39--;

@@ -6,6 +6,7 @@ Shader "RailSim/EdGlass301"
         _Interior61("Cab lighting", Float) = 0
         _EngineRoom69("Ermak glass", Float) = 0
         _Glow("Emission", Float) = 0
+        _Vl10Cab74("VL10 cab", Float) = 0
     }
     SubShader {
         Tags { "RenderPipeline"="UniversalPipeline" "RenderType"="Transparent" "Queue"="Transparent" }
@@ -27,7 +28,7 @@ Shader "RailSim/EdGlass301"
             TEXTURECUBE(_Sky301); SAMPLER(sampler_Sky301);
             TEXTURE2D(_Relief301); SAMPLER(sampler_Relief301);
             CBUFFER_START(UnityPerMaterial)
-            float _Glow,_EngineRoom69,_Interior61;
+            float _Glow,_EngineRoom69,_Interior61,_Vl10Cab74;
             CBUFFER_END
             struct V {float3 p:POSITION; half3 n:NORMAL; half4 c:COLOR; UNITY_VERTEX_INPUT_INSTANCE_ID};
             struct I {float4 clip:SV_POSITION; float3 w:TEXCOORD0; half3 n:TEXCOORD1; float3 loc:TEXCOORD2; half4 paint:COLOR; half fog:TEXCOORD3;};
@@ -64,6 +65,11 @@ Shader "RailSim/EdGlass301"
                 #endif
 
                 half glint=pow(saturate(dot(reflected,sun.direction)),lerp(384,64,_Interior61))*(1-.82h*_Interior61);
+                // Part 29 includes both side lights and windshields. Only
+                // suppress the solar disc on its lateral panes (also used by
+                // both extracted sashes); keep transparency and reflections.
+                if(_Vl10Cab74>.5 && abs(i.loc.x)>1.30 && abs(i.loc.x)<1.405 &&
+                    i.loc.z>5.98 && i.loc.z<7.02)glint=0;
                 half3 reflectance=env*.53h+tint*.3h+direct*glint*1.52h;
                 return half4(MixFog(reflectance,i.fog),.10h+.38h*f+.13h*glint);
 

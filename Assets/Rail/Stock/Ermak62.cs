@@ -71,7 +71,7 @@ namespace RailSim {
         void Build62(Transform parent,Unit u,bool rear){
             u.body=Child(parent,rear?"2ЭС5К-165 Б":"2ЭС5К-165 А");
             u.cab=Child(u.body,"ЭП1М-717 • AlexTM / theSEWEGI");
-            SideVent72.Install(u.cab,1.475f,2.88f,3.49f,6.89f,7.32f,.45f);
+            SideVent72.Install(u.cab,1.475f,2.88f,3.49f,6.89f,7.32f,.45f,0,.27f,.045f);
             Extinguisher39.Put(u.cab,new Vector3(-1.12f,1.89f,6.35f),Quaternion.Euler(0,68,0),.64f);
             foreach(var pair in kit){
                 int id=pair.Key;

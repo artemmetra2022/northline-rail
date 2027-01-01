@@ -241,7 +241,7 @@ namespace RailSim
         void Desk(Car c){
             c.desk=Part(c.body,"desk",0,Ed301.Floor,Ed301.DeskZ);
             c.room=Part(c.desk,"room");
-            var window=SideVent72.Install(c.room,1.512f,1.01f,2.09f,-.711f,-.206f,.48f);
+            var window=SideVent72.Install(c.room,1.512f,1.01f,2.09f,-.711f,-.206f,.48f,0,.032f,.032f);
             window.Fixed(-1.28f,-.711f,-.206f,.42f);
             Extinguisher39.Put(c.room,new Vector3(-1.15f,.04f,-1f),Quaternion.Euler(0,68,0),.64f);
             c.power=Part(c.desk,"power",.482f,.869f,.075f);

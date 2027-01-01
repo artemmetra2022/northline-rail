@@ -134,7 +134,7 @@ namespace RailSim
         internal TemRig42(Transform scene){
             Load();
             Body=new GameObject("ТЭМ18ДМ-1450").transform;Body.SetParent(scene,false);
-            SideVent72.Install(Body,1.461f,2.681f,3.473f,-5.464f,-4.856f,-.42f);
+            SideVent72.Install(Body,1.461f,2.681f,3.473f,-5.464f,-4.856f,-.42f,0,.052f,.052f);
             Extinguisher39.Put(Body,new Vector3(-.60f,1.68f,-5.82f),Quaternion.Euler(0,68,0),.64f);
             foreach(var pair in parts){
                 string id=pair.Key;var go=new GameObject(id);nodes.Add(id,go.transform);

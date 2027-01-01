@@ -109,10 +109,7 @@ namespace RailSim {
             if(Page!=FleetPage35.Driving||Run==null||(!IsCab38&&!CabR4)||Walk.Active||Rider.Active)return false;
             var ray=eye.ScreenPointToRay(point);
             bool opened;
-            if(Run.Chs){
-                if(!SideVent72.Hit(ten58.Body(Rear38),ray,0,1.26f,3.35f,3.96f,8.1f,8.69f,out int side))return false;
-                ten58.WindowChs(Rear38,side==0);return true;
-            }
+            if(Run.Chs)return ten58.TapWindowChs(Rear38,ray);
             if(Run.VL10){
                 if(!ten58.TapVent58(Rear38,ray,out opened))return false;
             }else{

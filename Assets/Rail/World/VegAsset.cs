@@ -9,7 +9,11 @@ namespace RailSim
     {
         internal const int Species=8, Levels=3;
         internal readonly Mesh[,] Meshes=new Mesh[Species,Levels];
-        internal readonly Material Material;
+        internal readonly Material Material,Cards;
+        internal readonly Texture2D Atlas;
+        // NF29 v2: three vertical cards at LOD1, two at LOD2 for each of five
+        // trees. Store the authored shape, normal and padded UVs only once.
+        readonly Vector4[] basis=new Vector4[25],rectangle=new Vector4[25];
         readonly int[,] trianglesByLod=new int[Species,Levels];
         internal readonly Vector3[,] Extents=new Vector3[Species,Levels];
         internal int TriangleCount(int species,int lod)=>trianglesByLod[species,lod];
@@ -18,18 +22,23 @@ namespace RailSim
             var data=Resources.Load<TextAsset>("Flora29/Meshset");
             var atlas=Resources.Load<Texture2D>("Flora29/Atlas");
             var shader=Resources.Load<Shader>("Flora29/Veg");
-            if(!data||!atlas||!shader||!shader.isSupported||atlas.width!=4096||atlas.height!=2048||!SystemInfo.supportsInstancing)
-                throw new InvalidDataException("Licensed flora pack, atlas or instancing unavailable");
-            Material=new Material(shader){name="Flora29 · cutout atlas",enableInstancing=true};
-            Material.SetTexture("_MainTex",atlas);
+            if(!data||!atlas||!shader||!shader.isSupported||atlas.width!=4096||atlas.height!=2048)
+                throw new InvalidDataException("Licensed flora pack or atlas unavailable");
+            Atlas=atlas;
             try
             {
+                Material=new Material(shader){name="Flora29 · cutout atlas",enableInstancing=SystemInfo.supportsInstancing};
+                Material.SetTexture("_MainTex",atlas);
+                Cards=new Material(shader){name="Flora29 · stands",enableInstancing=false};
+                Cards.SetTexture("_MainTex",atlas);
+                Cards.EnableKeyword("NL_STAND74");
                 using(var stream=new MemoryStream(data.bytes,false))
                 using(var gzip=new GZipStream(stream,CompressionMode.Decompress))
                 using(var r=new BinaryReader(gzip))
                 {
                     if(r.ReadUInt32()!=0x3932464e||r.ReadUInt16()!=2||r.ReadUInt16()!=Species)
                         throw new InvalidDataException("NF29 header");
+                    var cardHeight=Vector4.zero;
                     for(int i=0;i<Species;i++)
                     for(int l=0;l<Levels;l++)
                     {
@@ -56,12 +65,29 @@ namespace RailSim
                         }
                         if(bottom>.01f||top<.98f)throw new InvalidDataException("NF29 root/height");
                         var triangles=new int[ni];for(int t=0;t<ni;t++){triangles[t]=r.ReadUInt16();if(triangles[t]>=nv)throw new InvalidDataException("NF29 index");}
+                        if(i<5&&l!=0){
+                            int count=l==1?3:2;
+                            if(nv!=count*4)throw new InvalidDataException("NF29 card count");
+                            for(int q=0;q<count;q++){
+                                int k=q*4,index=i*5+(l==1?0:3)+q;
+                                var a=pos[k];var n=norm[k];var b=pos[k+2];
+                                if(Mathf.Abs(a.x+b.x)+Mathf.Abs(a.z+b.z)+Mathf.Abs(n.y)>.0001f)
+                                    throw new InvalidDataException("NF29 nonvertical card");
+                                if(index==0)cardHeight=new Vector4(a.y,b.y,0,0);
+                                if(a.y!=cardHeight.x||b.y!=cardHeight.y)throw new InvalidDataException("NF29 card height");
+                                basis[index]=new Vector4(a.x,a.z,n.x,n.z);
+                                rectangle[index]=new Vector4(uv[k].x,uv[k].y,uv[k+2].x,uv[k+2].y);
+                            }
+                        }
                         var mesh=new Mesh{name="Flora29 species "+i+" LOD "+l};
                         Meshes[i,l]=mesh;mesh.vertices=pos;mesh.normals=norm;mesh.uv=uv;mesh.colors32=colors;mesh.triangles=triangles;trianglesByLod[i,l]=ni/3;
                         mesh.RecalculateBounds();var bounds=mesh.bounds;bounds.Expand(new Vector3(.10f,.04f,.10f));mesh.bounds=bounds;
                         Extents[i,l]=new Vector3(Mathf.Max(Mathf.Abs(bounds.center.x)+bounds.size.x*.5f,Mathf.Abs(bounds.center.z)+bounds.size.z*.5f)*1.415f,bounds.center.y-bounds.size.y*.5f,bounds.center.y+bounds.size.y*.5f);
                         mesh.UploadMeshData(true);
                     }
+                    Cards.SetVectorArray("_NLCardBasis74",basis);
+                    Cards.SetVectorArray("_NLCardUv74",rectangle);
+                    Cards.SetVector("_NLCardY74",cardHeight);
                     if(gzip.ReadByte()!=-1)throw new InvalidDataException("NF29 trailing data");
                 }
             }
@@ -77,6 +103,7 @@ namespace RailSim
         {
             foreach(var m in Meshes)if(m)UnityEngine.Object.Destroy(m);
             if(Material)UnityEngine.Object.Destroy(Material);
+            if(Cards)UnityEngine.Object.Destroy(Cards);
         }
     }
 }

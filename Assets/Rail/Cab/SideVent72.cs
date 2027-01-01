@@ -10,7 +10,13 @@ namespace RailSim {
         readonly List<Mesh> owned=new List<Mesh>();
         static Material seal,glass,seat;
         float centre,width,bottom,top,rear,front,travel;
-        internal bool AnyOpen=>open[0]||open[1]||enabled;
+        Vector2 clearance;
+        float backStop;
+        Transform[] strip,grip;
+        internal float Rear=>rear;
+        internal float Front=>front;
+        bool Unsealed(int side)=>open[side]||leaf[side].localPosition.z!=0;
+        internal int OpenMask=>(Unsealed(0)?1:0)|(Unsealed(1)?2:0);
         static void Finishes(){
             if(seal&&glass&&seat)return;
             seal=Art.Surface("Уплотнитель",new Color32(40,46,50,255),.15f,.32f);
@@ -22,26 +28,39 @@ namespace RailSim {
             glass.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");glass.renderQueue=3001;
         }
         internal static SideVent72 Install(Transform frame,float x,float low,float high,
-                                           float z0,float z1,float shift,float offset=0){
+                                           float z0,float z1,float shift,float offset=0,
+                                           float leftClearance=0,float rightClearance=0,float backStop=0){
             Finishes();
             var v=frame.gameObject.AddComponent<SideVent72>();
             v.enabled=false;v.centre=offset;v.width=x;v.bottom=low;v.top=high;
-            v.rear=z0;v.front=z1;v.travel=shift;
+            // Reverse only the stroke, not the closed frame or its latch.
+            v.rear=z0;v.front=z1;v.travel=-shift;
+            v.clearance=new Vector2(leftClearance,rightClearance);
+            // The VL85 partition starts at z=-.97. Only show the part of
+            // the sheet still in front of the pocket; both ends stay rigid.
+            v.backStop=backStop;
+            if(backStop>0){v.strip=new Transform[2];v.grip=new Transform[2];}
             for(int i=0;i<2;i++){
                 int side=i*2-1;
                 var g=new CabGeometry(v.owned);
+                var sliding=backStop>0?new CabGeometry(v.owned):g;
+                var handle=backStop>0?new CabGeometry(v.owned):g;
                 float u=offset+side*x,y=(low+high)*.5f,z=(z0+z1)*.5f;
-                g.Plate(glass,new Vector3(u,y,z),new Vector3(.004f,high-low-.014f,z1-z0-.014f));
+                sliding.Plate(glass,new Vector3(u,y,z),new Vector3(.004f,high-low-.014f,z1-z0-.014f));
                 foreach(float edge in new[]{low,high})
-                    g.Plate(seal,new Vector3(u,edge,z),new Vector3(.019f,.023f,z1-z0));
-                foreach(float edge in new[]{z0,z1})
-                    g.Plate(seal,new Vector3(u,y,edge),new Vector3(.019f,high-low,.024f));
+                    sliding.Plate(seal,new Vector3(u,edge,z),new Vector3(.019f,.023f,z1-z0));
+                var jamb=new Vector3(.019f,high-low,.024f);
+                handle.Plate(seal,new Vector3(u,y,z0),jamb);
+                g.Plate(seal,new Vector3(u,y,z1),jamb);
                 float latch=(shift<0?z1-.019f:z0+.019f);
-                g.Plate(seal,new Vector3(u-side*.047f,y,latch),new Vector3(.017f,.155f,.021f),.006f);
+                handle.Plate(seal,new Vector3(u-side*.047f,y,latch),new Vector3(.017f,.155f,.021f),.006f);
                 foreach(float edge in new[]{y-.072f,y+.072f})
-                    g.Plate(seal,new Vector3(u-side*.023f,edge,latch),new Vector3(.048f,.015f,.021f));
+                    handle.Plate(seal,new Vector3(u-side*.023f,edge,latch),new Vector3(.048f,.015f,.021f));
                 v.leaf[i]=g.Build(frame,i==0?"Левая форточка":"Правая форточка",Vector3.zero);
-                v.leaf[i].GetComponent<MeshRenderer>().shadowCastingMode=ShadowCastingMode.Off;
+                if(backStop>0){
+                    v.strip[i]=sliding.Build(v.leaf[i],"Стекло в пазу",Vector3.zero);
+                    v.grip[i]=handle.Build(v.leaf[i],"Задняя кромка",Vector3.zero);
+                }
             }
             return v;
         }
@@ -85,8 +104,9 @@ namespace RailSim {
             opened=false;
             var v=cab?cab.GetComponentInChildren<SideVent72>():null;
             if(!v)return false;
-            float delta=v.leaf[v.transform.InverseTransformDirection(ray.direction).x<0?0:1].localPosition.z;
-            if(!Hit(v.transform,ray,v.centre,v.width,v.bottom,v.top,v.rear+Mathf.Min(delta,0),v.front+Mathf.Max(delta,0),out int side))return false;
+            var leaf=v.leaf[v.transform.InverseTransformDirection(ray.direction).x<0?0:1].localPosition;
+            float delta=v.backStop>0?Mathf.Max(-v.backStop,leaf.z):leaf.z;
+            if(!Hit(v.transform,ray,v.centre,v.width-Mathf.Abs(leaf.x),v.bottom,v.top,v.rear+Mathf.Min(delta,0),v.front+Mathf.Max(delta,0),out int side))return false;
             opened=v.open[side]=!v.open[side];v.enabled=true;return true;
         }
         void Update(){
@@ -94,7 +114,18 @@ namespace RailSim {
             for(int i=0;i<2;i++){
                 float to=open[i]?travel:0;
                 float z=Mathf.MoveTowards(leaf[i].localPosition.z,to,.72f*Time.deltaTime);
-                leaf[i].localPosition=new Vector3(0,0,z);
+                // Slide inside the rear jamb. The VL85 has a splayed reveal;
+                // Ermak also has a projecting cupboard on the assistant side.
+                float inset=i==0?clearance.x:clearance.y;
+                float inward=inset*Mathf.Clamp01(Mathf.Abs(z)/Mathf.Max(.015f,inset*.55f));
+                leaf[i].localPosition=new Vector3(i==0?inward:-inward,0,z);
+                if(backStop>0){
+                    float covered=Mathf.Max(0,-backStop-z);
+                    float fraction=covered/(front-rear);
+                    strip[i].localScale=new Vector3(1,1,1-fraction);
+                    strip[i].localPosition=Vector3.forward*(front*fraction);
+                    grip[i].localPosition=Vector3.forward*covered;
+                }
                 moving|=z!=to;
             }
             enabled=moving;

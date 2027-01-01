@@ -201,13 +201,11 @@ namespace RailSim
             foreach(var r in rays)if(Blocks(r,bounds))return false;
             return true;
         }
-        internal static int Lod(float distance,bool ultra,bool shrub,int pressure)
-        {
-            float near=shrub?26:ultra?72:48;
-            float mid=shrub?76:ultra?270:195;
-            if(pressure>0)near*=.76f;if(pressure>1)mid*=.75f;
-            return distance<near?0:distance<mid?1:2;
-        }
+        internal static float Near(bool ultra,bool shrub,int pressure)=>
+            (shrub?26:ultra?72:48)*(pressure>0?.76f:1f);
+        internal static float Mid(bool ultra,bool shrub,int pressure)=>
+            (shrub?76:ultra?270:195)*(pressure>1?.75f:1f);
+        internal static int Lod(float distance,bool ultra,bool shrub,int pressure)=>
+            distance<Near(ultra,shrub,pressure)?0:distance<Mid(ultra,shrub,pressure)?1:2;
     }
 }
-

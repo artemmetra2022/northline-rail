@@ -55,7 +55,7 @@ namespace RailSim {
         readout[8]=ScreenLabel(.34f,.273f,.22f,.012f);
         readout[9]=ScreenLabel(.723f,.195f,.09f,.012f);
         readout[10]=ScreenLabel(.34f,.108f,.22f,.012f);
-        SideVent72.Install(Root,1.419f,1.08f,1.91f,-.40f,.11f,.478f)
+        SideVent72.Install(Root,1.419f,1.08f,1.91f,-.40f,.11f,.478f,0,.046f,.046f)
             .AssistantSeat(new Vector3(-.73f,0,-.265f));
         Extinguisher39.Put(Root,new Vector3(-1.28f,.045f,-.69f),Quaternion.Euler(0,68,0),.64f);
         pane=new WetPane39(Root,1.178f,1.156f,1.083f,1.153f,.683f);

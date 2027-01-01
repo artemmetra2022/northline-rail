@@ -29,7 +29,13 @@ namespace RailSim {
                 float f=Mathf.Clamp01(value)*last;
                 int k=Mathf.Min((int)f,last-1);
                 if(q!=null)t.localRotation=Quaternion.Slerp(q[k],q[k+1],f-k);
-                else t.localPosition=Vector3.Lerp(v[k],v[k+1],f-k);
+                else{
+                    var pos=Vector3.Lerp(v[k],v[k+1],f-k);
+                    // Both cab instances sample the same imported window tracks.
+                    // Reflect the longitudinal displacement around the closed key.
+                    if(id==35||id==36)pos.z=v[0].z+(v[0].z-pos.z);
+                    t.localPosition=pos;
+                }
             }
         }
         readonly List<MotionCh> curvesCh=new List<MotionCh>();
@@ -132,6 +138,14 @@ namespace RailSim {
         internal void WindowChs(bool rear,bool left){
             int k=(rear?2:0)+(left?1:0);openCh[k]=!openCh[k];
         }
+        internal bool TapWindowChs(bool rear,Ray ray){
+            var cab=Body(rear);
+            bool left=cab.InverseTransformDirection(ray.direction).x<0;
+            float slide=slideCh[(rear?2:0)+(left?1:0)];
+            // 0.49 m imported stroke, scaled by the authored cab parent.
+            if(!SideVent72.Hit(cab,ray,0,1.26f,3.35f,3.96f,7.94f-.49f*.884f*slide,8.69f,out _))return false;
+            WindowChs(rear,left);return true;
+        }
         bool AnchorChs(bool rear,int key,out Vector3 pos){
             int id=keysCh[key];pos=default;if(id==0)return false;
             if(rear)id=48+(id==64?46:id==46?64:id);
@@ -155,7 +169,6 @@ namespace RailSim {
                 int offset=48*i;
                 Show(ch[30+offset],driver||(!inside&&(eye-ch[30+offset].position).sqrMagnitude<3600));
                 Show(u.cab,driver);
-                if(driver)u.pane.Advance(dt,rain,snow,wipers);
                 foreach(var c in curvesCh){
                     if(c.id<30){if((c.id<19)==back)c.Apply(ch[c.id],lift);continue;}
                     if(!ch[30+offset].gameObject.activeSelf)continue;
@@ -180,6 +193,8 @@ namespace RailSim {
                     c.Apply(ch[c.id+offset],value);
                 }
                 if(driver){
+                    int open=(slideCh[2*i+1]>0?1:0)|(slideCh[2*i]>0?2:0);
+                    u.pane.Advance(dt,rain,snow,wipers,open);
                     void Switch(int id,bool on){int n=offset+id;ch[n].localRotation=restCh[n]*Quaternion.Euler(on?-24:18,0,0);}
                     Switch(64,back?run.PantographBCommand:run.PantographACommand);
                     Switch(46,back?run.PantographACommand:run.PantographBCommand);

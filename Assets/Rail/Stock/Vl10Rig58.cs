@@ -66,6 +66,7 @@ namespace RailSim {
             if(materials.TryGetValue(key,out var m))return m;
             if(type==1){
                 m=new Material(Resources.Load<Shader>("EdGlass"));
+                if(run.VL10&&cab)m.SetFloat("_Vl10Cab74",1f);
                 if(run.Ermak&&!cab)m.SetFloat("_EngineRoom69",1f);
                 materials.Add(key,m);return m;
             }

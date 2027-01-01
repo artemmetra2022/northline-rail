@@ -6,12 +6,23 @@ namespace RailSim
 {
     internal sealed class VegRender : IDisposable
     {
-        readonly RailRoute route;readonly Transform parent;readonly VegAsset assets;
+        readonly RailRoute route;readonly Transform parent;VegAsset assets;
         readonly Dictionary<int,Stand> cache=new Dictionary<int,Stand>();
         sealed class Stand
         {
             internal readonly List<PlantPose> plants;
             internal readonly Bounds bounds;
+            internal MeshRenderer cards;
+            internal Mesh mesh;
+            internal bool hasTrees;
+            internal void Show(bool value){
+                if(cards&&cards.enabled!=value)cards.enabled=value;
+            }
+            internal void Dispose(){
+                Show(false);
+                if(cards)UnityEngine.Object.Destroy(cards.gameObject);
+                if(mesh)UnityEngine.Object.Destroy(mesh);
+            }
             internal Stand(List<PlantPose> plants,VegAsset assets){
                 this.plants=plants;
                 if(plants.Count==0)return;
@@ -28,6 +39,53 @@ namespace RailSim
                 box.Expand(4f);
                 bounds=box;
             }
+        }
+        // Unlike Graphics.RenderMeshInstanced, these renderers persist across
+        // frames. One immutable 32-byte vertex stream per *resident* stand;
+        // never create a GameObject per tree or bake the near meshes into RAM.
+        readonly List<Vector3> roots=new List<Vector3>(), axes=new List<Vector3>();
+        readonly List<Vector2> ids=new List<Vector2>();
+        readonly List<int> triangles=new List<int>();
+        void BuildCards(Stand stand){
+            roots.Clear();axes.Clear();ids.Clear();triangles.Clear();
+            foreach(var pose in stand.plants){
+                var p=pose.Plant;
+                if(p.Shrub)continue;
+                var m=pose.Matrix;
+                var axis=new Vector3(m.m00,m.m20,p.Height);
+                for(int q=0;q<3;q++){
+                    int start=roots.Count;
+                    for(int i=0;i<4;i++){
+                        roots.Add(pose.Root);axes.Add(axis);
+                        ids.Add(new Vector2(12*p.Species+4*q+i,p.D));
+                    }
+                    triangles.Add(start);triangles.Add(start+1);triangles.Add(start+2);
+                    triangles.Add(start);triangles.Add(start+2);triangles.Add(start+3);
+                }
+            }
+            if(roots.Count==0)return;
+            stand.hasTrees=true;
+            var mesh=stand.mesh=new Mesh{name="Flora29 · stand"};
+            if(roots.Count>65535)mesh.indexFormat=IndexFormat.UInt32;
+            mesh.SetVertices(roots);mesh.SetUVs(0,ids);mesh.SetUVs(1,axes);
+            mesh.SetTriangles(triangles,0,false);mesh.bounds=stand.bounds;
+            mesh.UploadMeshData(true);
+            var go=new GameObject("Лес • участок",typeof(MeshFilter),typeof(MeshRenderer));
+            go.transform.SetParent(parent,false);go.layer=parent.gameObject.layer;
+            go.GetComponent<MeshFilter>().sharedMesh=mesh;
+            var renderer=stand.cards=go.GetComponent<MeshRenderer>();
+            renderer.sharedMaterial=assets.Cards;
+            renderer.shadowCastingMode=ShadowCastingMode.Off;
+            renderer.lightProbeUsage=LightProbeUsage.Off;
+            renderer.allowOcclusionWhenDynamic=false;
+            renderer.enabled=false;
+        }
+        void Clear(){
+            foreach(var stand in cache.Values)stand.Dispose();
+            cache.Clear();readyLo=readyHi=-1;
+        }
+        internal void Hide(){
+            foreach(var stand in cache.Values)stand.Show(false);
         }
         int readyLo=-1,readyHi=-1;
         // Cull only for a single active camera. Preserve off-screen shadow
@@ -71,10 +129,15 @@ namespace RailSim
         }
         JourneyId cachedService;
         bool cachedNetwork,warm72=true;
+        int retryAfter,emptyFrames;
+        bool firstFrame=true;
+        internal int VisibleStands{get;private set;}
+        internal int NearTrees{get;private set;}
         internal void Restart72(){
             // Gallery, walk camera and last platform may have different culling planes.
             // Do not discard a complete stand if the route did not change.
             view=null;readyLo=readyHi=-1;warm72=true;
+            firstFrame=true;retryAfter=emptyFrames=0;
         }
         RailRoute ridge49;
         void Add(int chunk)
@@ -105,7 +168,10 @@ namespace RailSim
                     dst.Add(new PlantPose(pine,root));
                 }
             }
-            cache[chunk]=new Stand(dst,assets);
+            var stand=new Stand(dst,assets);
+            try{BuildCards(stand);}
+            catch{stand.Dispose();throw;}
+            cache[chunk]=stand;
         }
         // Extra slot holds only off-camera LOD0 casters, preserving visible shadows.
         void Submit(int species,int slot,int layer,bool shadows){
@@ -117,14 +183,29 @@ namespace RailSim
             var rp=new RenderParams(assets.Material){worldBounds=drawBounds[species,slot],
                 layer=layer,shadowCastingMode=casting,receiveShadows=!only,lightProbeUsage=LightProbeUsage.Off};
             Graphics.RenderMeshInstanced(rp,assets.Meshes[species,only?0:slot],0,batch);
+            if(species<5&&!only)NearTrees+=batch.Count;
             batch.Clear();DrawCalls++;
         }
-        internal void Update(RearWindow61 rear,float metres,Vector3 eye,JourneyId journey,bool ultra,int pressure=0,HashSet<int> networkChunks=null,bool shed=false)
+        internal void Update(RearWindow61 rear,float metres,Vector3 eye,JourneyId journey,bool ultra,int pressure=0,HashSet<int> networkChunks=null,bool shed=false,Camera driver=null)
         {
             if(!Ready)return;
+            // Ready is the immutable terrain choice. Never mix static legacy
+            // tree geometry into a dynamically streamed world after a reset.
+            if(!assets.Cards||!assets.Material||!assets.Atlas){
+                if(Time.frameCount<retryAfter)return;
+                try{
+                    var replacement=new VegAsset();
+                    Clear();assets.Dispose();assets=replacement;
+                    Restart72();
+                }catch(Exception e){
+                    Debug.LogWarning("Flora74 reload: "+e.Message);
+                    retryAfter=Time.frameCount+120;return;
+                }
+            }
             bool network=networkChunks!=null;
             if(cachedService!=journey||cachedNetwork!=network){
-                cache.Clear();readyLo=readyHi=-1;cachedService=journey;cachedNetwork=network;
+                Clear();cachedService=journey;cachedNetwork=network;
+                warm72=true;
             }
             int end=VegPlan.End(journey,network);
             int range=ultra?1000:700;if(pressure>1)range-=200;range=ViewSettings39.Vegetation(range); // preserve the 100 m cache lattice
@@ -149,11 +230,12 @@ namespace RailSim
                     if(budget>0&&b!=a&&b>=lo&&b<=hi&&!cache.ContainsKey(b)){Add(b);budget--;}
                 }
                 stale.Clear();foreach(var k in cache.Keys)if(rear.Behind(k+50)>=450||k<lo-200||k>hi+200||k>=end)stale.Add(k);
-                foreach(int k in stale)cache.Remove(k);
+                foreach(int k in stale){cache[k].Dispose();cache.Remove(k);}
                 if(budget>0&&cache.ContainsKey(centre)){readyLo=lo;readyHi=hi;}
             }
-            DrawCalls=0;Instances=0;
-            if(!view||!view.isActiveAndEnabled)view=Camera.main;
+            DrawCalls=Instances=NearTrees=VisibleStands=0;
+            if(driver)view=driver;
+            else if(!view||!view.isActiveAndEnabled)view=Camera.main;
             bool cull=view&&Camera.allCamerasCount==1&&!view.stereoEnabled;
             if(cull)GeometryUtility.CalculateFrustumPlanes(view,planes);
             int renderLayer=parent.gameObject.layer;
@@ -163,6 +245,65 @@ namespace RailSim
             // Batch surviving instances, not raw plants. Keep smaller spatial groups
             // when Unity is responsible for multi-camera visibility.
             float maxSq=(range+140f)*(range+140f);
+            bool detail=Time.frameCount>=retryAfter && SystemInfo.supportsInstancing;
+            var material=assets.Cards;
+            if(detail&&!assets.Material.enableInstancing)assets.Material.enableInstancing=true;
+            bool checkBindings=firstFrame||Time.frameCount%120==0;
+            if(checkBindings){
+                if(!material.IsKeywordEnabled("NL_STAND74"))material.EnableKeyword("NL_STAND74");
+                if(material.mainTexture!=assets.Atlas)material.SetTexture("_MainTex",assets.Atlas);
+                if(assets.Material.mainTexture!=assets.Atlas)assets.Material.SetTexture("_MainTex",assets.Atlas);
+            }
+            float near=VegPlan.Near(ultra,false,pressure)*lodScale;
+            float mid=VegPlan.Mid(ultra,false,pressure)*lodScale;
+            float sign=rear.Behind(0)-rear.Behind(1);
+            material.SetVector("_NLTreeEye74",new Vector4(eye.x,eye.y,eye.z,maxSq));
+            material.SetVector("_NLTreeRear74",new Vector4(rear.Tail,sign,rear.Reserve,0));
+            // No custom frustum rejection on the retained path. Unity culls
+            // the padded stand for the actual rendering camera, including XR.
+            int lastVisible=0;
+            foreach(var entry in cache){
+                int d=entry.Key;var stand=entry.Value;
+                bool show=d>=lo&&d<=hi&&(!network||d<VegPlan.CoastEnd||networkChunks.Contains(d))&&
+                    stand.bounds.SqrDistance(eye)<=maxSq;
+                if(show&&stand.hasTrees){
+                    if(!stand.cards||!stand.mesh){
+                        stand.Dispose();BuildCards(stand);
+                    }else if(checkBindings&&stand.cards.sharedMaterial!=material)
+                        stand.cards.sharedMaterial=material;
+                }
+                stand.Show(show);
+                if(show&&stand.cards){
+                    VisibleStands++;
+                    if(stand.cards.isVisible)lastVisible++;
+                }
+            }
+            if(detail){
+                try{
+                    Details(lo,hi,metres,eye,rear,ultra,pressure,networkChunks,cull,shadows,lodScale,maxSq,renderLayer);
+                }catch(Exception e)when(e is InvalidOperationException || e is ArgumentException || e is UnityException){
+                    // If native submission rejects a batch, leave all roots on
+                    // their retained cards, including near ones. Do not retry at FPS.
+                    foreach(var pending in draws)pending.Clear();
+                    detail=false;retryAfter=Time.frameCount+120;
+                    Debug.LogWarning("Flora74 detail paused: "+e.Message);
+                }
+            }
+            material.SetVector("_NLTreeLod74",new Vector4(detail?near*near:0,mid*mid,0,0));
+            bool empty=VisibleStands==0||!view||!view.isActiveAndEnabled||
+                (view.cullingMask&(1<<renderLayer))==0||!parent.gameObject.activeInHierarchy;
+            // Renderer.isVisible is from the preceding render, not a readback.
+            // Report persistent losses, never change LOD based on this hint.
+            emptyFrames=empty||lastVisible==0?emptyFrames+1:0;
+            if(firstFrame||emptyFrames==30){
+                string info=$"Flora74 {journey} m={metres:F0} [{lo},{hi}] net={networkChunks?.Count??-1} cache={cache.Count} stands={VisibleStands} prevVisible={lastVisible} detail={detail} near={NearTrees} calls={DrawCalls} mask={view?.cullingMask} layer={renderLayer} active={parent.gameObject.activeInHierarchy} api={SystemInfo.graphicsDeviceType}";
+                if(empty||emptyFrames==30)Debug.LogWarning(info);else Debug.Log(info);
+                firstFrame=false;
+            }
+        }
+        void Details(int lo,int hi,float metres,Vector3 eye,RearWindow61 rear,bool ultra,int pressure,
+            HashSet<int> networkChunks,bool cull,bool shadows,float lodScale,float maxSq,int renderLayer){
+            bool network=networkChunks!=null;
             int endBucket;
             for(int bucket=lo;bucket<=hi;bucket=endBucket+VegPlan.Chunk)
             {
@@ -172,7 +313,9 @@ namespace RailSim
                 {
                     if(network&&d>=VegPlan.CoastEnd&&!networkChunks.Contains(d))continue;
                     if(!cache.TryGetValue(d,out var stand)||stand.plants.Count==0)continue;
-                    if(stand.bounds.SqrDistance(eye)>maxSq)continue;
+                    // Only close models and low undergrowth use the transient
+                    // instancing API. Distant stands need no per-tree CPU walk.
+                    if(stand.bounds.SqrDistance(eye)>(ultra?260*260:185*185))continue;
                     // 72 m is the largest near-tree LOD threshold before distance scaling.
                     if(cull&&!GeometryUtility.TestPlanesAABB(planes,stand.bounds)&&
                        (!shadows||stand.bounds.SqrDistance(eye)>72f*72f*lodScale*lodScale))continue;
@@ -193,6 +336,7 @@ namespace RailSim
                         }
                         int l=VegPlan.Lod(distance/lodScale,ultra,p.Shrub,pressure);
                         if(behind>100)l=Mathf.Max(l,behind>200?2:1);
+                        if(!p.Shrub&&l!=0)continue;
 
                         // Conservative tight bound of rotated mesh's horizontal extent (including wind).
                         var e=assets.Extents[p.Species,l];
@@ -219,7 +363,7 @@ namespace RailSim
                     Submit(i,l,renderLayer,shadows);
             }
         }
-        public void Dispose(){Ready=false;cache.Clear();assets?.Dispose();}
+        public void Dispose(){Ready=false;Clear();assets?.Dispose();}
     }
 }
 

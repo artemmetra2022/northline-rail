@@ -55,7 +55,7 @@ namespace RailSim {
         var bulb=new GameObject("Плафон секции");bulb.transform.SetParent(root,false);bulb.transform.localPosition=new Vector3(.73f,1.99f,-.06f);dome=bulb.AddComponent<Light>();dome.type=LightType.Point;dome.intensity=1.1f;dome.range=3.0f;dome.shadows=LightShadows.None;dome.color=new Color(1,.87f,.68f);dome.enabled=false;
         nodes["WipeL"].gameObject.SetActive(false);nodes["WipeR"].gameObject.SetActive(false);
         SideWindows();
-        SideVent72.Install(root,1.555f,1.0114f,1.711f,-.721f,-.191f,.49f,-.005f);
+        SideVent72.Install(root,1.555f,1.0114f,1.711f,-.721f,-.191f,.49f,-.005f,.065f,.065f,.22f);
         pane39=new WetPane39(root,1.407f,1.164f,.967f,1.325f,.783f,true);pane39.SelectEnd(rear);
         Extinguisher39.Put(root,new Vector3(-1.32f,.048f,-.58f),Quaternion.Euler(0,68,0),.64f);
         desk=new Vl85Desk54(root);

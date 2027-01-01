@@ -62,6 +62,7 @@ namespace RailSim
             route = new RailRoute();
             world = new GameObject("Сосновая — Озёрная").AddComponent<RailWorld>();
             world.Initialize(route);
+            world.BindForest74(eye,this);
             consist = new GameObject("ЭП20 + 4").AddComponent<RollingStock>();
             consist.Initialize(route);otherTrain=new OpposingStock(transform,route,consist);
             crowd=new GameObject("Пассажиры платформ").AddComponent<PlatformPassengers>();crowd.Initialize(route,consist);world.StationCrowd37(crowd.FleetSkins35());
