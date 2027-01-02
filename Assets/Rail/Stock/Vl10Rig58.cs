@@ -28,7 +28,7 @@ namespace RailSim {
             internal WetPane39 pane;
             internal Vector3 contact;
             internal TextMesh readout62,klubSpeed,klubRange,klubLimit;
-            internal Transform preview69;
+            internal Transform preview69,lever215;
             internal int actual69=-1,range69=-1,limit69=-1;
             internal float refresh69;
             internal int display62=-1,switches67=-1;
@@ -303,6 +303,7 @@ namespace RailSim {
                     mesh.SetVertexBufferData(bytes,0,0,bytes.Length);
                     mesh.RecalculateBounds();
                     if(preview!=null)BuildPreview69(p,preview);
+                    if(run.Ermak&&id==25)Separate215(mesh);
                     mesh.UploadMeshData(true);kit.Add(id,p);
                 }
             }
@@ -476,7 +477,7 @@ namespace RailSim {
             if(run.Ermak&&rear&&(id==64||id==65))id=129-id;
             if(!run.Ermak&&rear&&(id==34||id==35))id=69-id;
             var t=sections[rear?1:0].part[id];
-            pos=t.GetComponent<MeshFilter>().sharedMesh.bounds.center;
+            pos=run.Ermak&&id==25?new Vector3(0,.0363f,0):t.GetComponent<MeshFilter>().sharedMesh.bounds.center;
             pos=t.TransformPoint(pos);return true;
         }
         public void Dispose(){

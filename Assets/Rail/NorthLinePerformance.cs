@@ -223,7 +223,14 @@ namespace RailSim
         float lens78;
         bool StableProfile78=>Ultra&&!Adaptive&&!Eco63&&HeatMode64==HeatControl64.Off&&RenderPressure==0;
         Action<int> mapProbe79;
-        internal bool CanCompare78=>CanTest57&&mapProbe79==null&&StableProfile78&&sky&&sky.Samples67==4;
+        internal bool CanCompare78=>CanTest57&&mapProbe79==null&&StableProfile78&&sky&&sky.CanProbe80;
+        internal string SamplesLabel80=>Ultra?$"Выбор ×{sky.Selected80} · сейчас ×{sky.Samples67}":"Стандарт · ×2";
+        internal void ToggleSamples80(){
+            if(!Ultra||!sky)return;
+            if(mode57==1){moved78=compare78;FinishTest57();}
+            sky.ToggleSamples80();
+            meter.Boundary(true);ClearLive34();
+        }
         int PassCount78=>compare78?probes78.Length:11;
         Sample57 total57=new Sample57();
         int pass57,mode57,applied57;
@@ -258,7 +265,8 @@ namespace RailSim
             string train=enabled?Run.Journey.ToString():fleet35.Run.Built?fleet35.Run.Formation.Engine:fleet35.Run.Kind.ToString();
             header57=SystemInfo.deviceModel+"   "+train+"   "+ProfileName+"   "+ActiveCap61+" FPS   "+ViewSettings39.RangeLabel(Ultra)+"   "+EnvironmentSummary+"   "+(enabled?view.ToString():fleet35.ViewName)+"   "+(enabled?"":fleet35.Run.TargetName);
         }
-        void ApplyTest57(int effect){
+        void ApplyTest57(int effect,bool control=false){
+            if(sky)sky.Control80(control);
             if(applied57==effect)return;
             applied57=effect;
             if(world)world.Probe57(effect);
@@ -275,7 +283,7 @@ namespace RailSim
             public Sample57 sample;
             public double seconds,hz;
             public float position,scale,battery;
-            public int thermal,cap,pressure,temp,selected,control,focusChanges,window,aa;
+            public int thermal,cap,pressure,temp,selected,control,focusChanges,window,aa,choice80;
             public bool warm;
             public bool? saving;
             public bool eco;
@@ -364,7 +372,7 @@ namespace RailSim
             var state=screenRequest34.State;
             var v=new Interval59{sample=bucket59,seconds=active59,hz=ReportedCadence34(),
                 position=at,scale=sky.BaseScale59,thermal=state.ThermalStatus,
-                window=requested61,aa=sky.Samples67,temp=screenRequest34.BatteryTenths,selected=FrameCap,control=HeatMode64,warm=heat64.BatteryWarm,focusChanges=focusEvents66,
+                window=requested61,aa=sky.Samples67,choice80=Ultra?sky.Selected80:2,temp=screenRequest34.BatteryTenths,selected=FrameCap,control=HeatMode64,warm=heat64.BatteryWarm,focusChanges=focusEvents66,
                 battery=SystemInfo.batteryLevel,eco=Eco63,cap=ActiveCap61,pressure=RenderPressure,saving=state.PowerSave};
             if(windows59==0)first59=v;
             if(windows59==0||bucket59.Fps<low59.sample.Fps)low59=v;
@@ -391,7 +399,7 @@ namespace RailSim
                     b.AppendLine(row.Describe()).AppendLine((row.battery>=0?$"Заряд {row.battery*100:0}%   ":"")+$"Графика {row.pressure}   пик {row.sample.worst:0.0} мс   >33 мс {row.sample.slow}/{row.sample.frames}");
                     string temp=row.temp==-1000?"—":(row.temp/10f).ToString("0.0")+" °C";
                     string mode=row.control==1?"баланс":row.control==2?"экономия":"выкл";
-                    b.AppendLine($"АКБ {temp} · контроль {mode} · выбрано {row.selected} · защита АКБ {(row.warm?"вкл":"выкл")} · окно {row.window} · Unity {row.cap} · MSAA ×{row.aa} · смен фокуса {row.focusChanges}");
+                    b.AppendLine($"АКБ {temp} · контроль {mode} · выбрано {row.selected} · защита АКБ {(row.warm?"вкл":"выкл")} · окно {row.window} · Unity {row.cap} · MSAA ×{row.aa} (выбор ×{row.choice80}) · смен фокуса {row.focusChanges}");
                 }
             }
             return b.ToString();
@@ -410,7 +418,7 @@ namespace RailSim
             if(mode57!=1)Record59(dt,cpu,gpu,at);
             if(mode57!=1&&governor.Frame(dt))sky.Apply(Ultra,RenderPressure);
             if(!Testing57)return;
-            if(compare78&&(!StableProfile78||cap78!=FrameCap||range78!=ViewSettings39.Revision||
+            if(compare78&&(!StableProfile78||!sky.CanProbe80||cap78!=FrameCap||range78!=ViewSettings39.Revision||
                 (settle57<=0&&passes57[pass57].frames==0&&weather78!=EnvironmentSummary)||
                 Mathf.Abs(start57-at)>.5f||(eye.transform.position-position78).sqrMagnitude>.36f||
                 Vector3.Dot(eye.transform.forward,forward78)<.9994f||Mathf.Abs(eye.fieldOfView-lens78)>.2f)){
@@ -418,7 +426,7 @@ namespace RailSim
                 if(badge57)badge57.text="Замер прерван · смена вида или настроек";
                 return;
             }
-            measureScripts57=true;ApplyTest57(Effect57);
+            measureScripts57=true;ApplyTest57(Effect57,compare78);
             if(dt<=0){if(compare78)settle57=Math.Max(.8,settle57);return;}
             if(settle57>0){
                 settle57-=dt;
@@ -447,7 +455,7 @@ namespace RailSim
                 }else if(pass57==PassCount78-1){
                     FinishTest57();
                     if(badge57)badge57.text="Тест готов  ·  Пауза → Графика";
-                }else{pass57++;settle57=.8;ApplyTest57(Effect57);}
+                }else{pass57++;settle57=.8;ApplyTest57(Effect57,compare78);}
             }
         }
         int Worst57(){
@@ -460,7 +468,8 @@ namespace RailSim
         }
         string Compare78(bool full){
             var b=new System.Text.StringBuilder();
-            if(full)b.AppendLine(header57).AppendLine("Контроль: Ультра · тени 155 м · MSAA ×4 · отсечение леса.");
+            if(full)b.AppendLine(header57).AppendLine($"Точка пути: {start57:0} м · контроль: Ультра · тени 155 м · MSAA ×4 · отсечение леса.");
+            else b.AppendLine($"Точка пути: {start57:0} м");
             if(moved78)return b.Append("Замер прерван: изменились вид, погода или настройки. Остановите поезд и повторите тест.").ToString();
             if(passes57[probes78.Length-1].wall<3.2)
                 return b.Append(Testing57?"Пауза сравнения GPU":"Сравнение GPU не завершено").ToString();

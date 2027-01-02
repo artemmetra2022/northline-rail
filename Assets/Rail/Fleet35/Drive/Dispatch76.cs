@@ -122,6 +122,7 @@ namespace RailSim {
         }
         internal float TrafficGap76(int sign){
             float gap=CorridorTraffic==null?float.PositiveInfinity:CorridorTraffic56.Limit(CorridorTraffic,Tail,Front,sign);
+            if(KamenkaSignals80.Active(this))gap=Math.Min(gap,KamenkaSignals80.Gap(this,sign));
             if(ExtendedLine)gap=Math.Min(gap,ForestSignals72.DepartureGap(this,sign));
             // The TEM's short nose reaches the scenario boundary a few
             // metres before the departure mast. Stop before both limits.

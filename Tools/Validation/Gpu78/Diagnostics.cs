@@ -26,11 +26,37 @@ namespace RailSim {
         bool graphicsPanel,testPanel57;
         GpuTrial game=>this;
         RectTransform Modal(RectTransform p,int height)=>p;
-        void Key(RectTransform p,string name,int x,int y,int w,int h,Action click,int bg,int color,int size)=>keys.Add(name,click);
+        readonly List<(int x,int y,int x1,int y1,Action click)> areas=new List<(int,int,int,int,Action)>();
+        UnityEngine.UI.Text samplesLabel80,pacingLabel34;
+        UnityEngine.UI.Text[] displayLines34;
+        int nextDisplayText34,Right,Panel;
+        bool heatPanel64,historyPanel59,viewSettings39,screenDetails34,ShowLiveFPS;
+        string HeatLabel64="",PacingNote="",BudgetName="",PerformanceSummary="",SampleWindow="";
+        string NativeTimes(bool cpu)=>"";
+        void ToggleQuality(){Ultra=!Ultra;sky.Apply(Ultra);}
+        void CycleFrameCap(){} void ToggleAdaptive(){} void ToggleLiveFPS34(){}
+        void HeatDialog64(RectTransform r){} void HistoryDialog59(RectTransform r){}
+        void ViewSettingsDialog39(RectTransform r){}void DeviceDialog34(RectTransform r){}
+        UnityEngine.UI.Text Key(RectTransform p,string name,int x,int y,int w,int h,Action click,int bg,int color,int size){
+            keys.Add(name,click);areas.Add((x,y,x+w,y+h,click));
+            return new UnityEngine.UI.Text{text=name};
+        }
         UnityEngine.UI.Text Label(params object[] o)=>new UnityEngine.UI.Text();
         void Box(params object[] o){}
         void TryCloseGraphics(){}
-        void Rebuild(){keys.Clear();TestDialog57(null);}
+        void Rebuild(){keys.Clear();areas.Clear();TestDialog57(null);}
+        void GraphicsTap(int x,int y,bool enabled=true){
+            keys.Clear();areas.Clear();testPanel57=false;GraphicsDialog(null);
+            Action tap=null;
+            foreach(var k in areas){
+                Check(k.x>=0&&k.y>=0&&k.x1<=560&&k.y1<=688,"key outside panel");
+                foreach(var other in areas)if(!ReferenceEquals(k.click,other.click))
+                    Check(k.x>=other.x1||k.x1<=other.x||k.y>=other.y1||k.y1<=other.y,"overlap");
+                if(x>=k.x&&x<k.x1&&y>=k.y&&y<k.y1)tap=k.click;
+            }
+            Check((tap!=null)==enabled,"unexpected key");
+            tap?.Invoke();
+        }
         void Tap(string name){Rebuild();keys[name]();}
         class Device {public Device State=>this;public double ActiveHz=120;public int ThermalStatus=0;}
         Device screenRequest34=new Device();
@@ -75,7 +101,7 @@ namespace RailSim {
         void ClearLive34(){}
         void TogglePause()=>throw new Exception();
         void Record59(double dt,double cpu,double gpu,float s){if(dt>0)session++;}
-        const string Start="Стоя на месте: лес, тени и MSAA · 55 с";
+        const string Start="Стоя на месте: лес, тени и MSAA ×4/×2 · 55 с";
         static void Check(bool b,string label){if(!b)throw new InvalidOperationException(label);}
         double clock;
         void Tick(double dt=.01){
@@ -94,6 +120,43 @@ namespace RailSim {
         internal void Test(){
             fleet35=new Host{Owner=this};
             sky.Initialize(eye);sky.Apply(true);badge57=new UnityEngine.UI.Text();
+            Check(sky.Selected80==4&&sky.Samples67==4,"fresh install");
+            GraphicsTap(400,189);
+            Check(sky.Selected80==2&&sky.Samples67==2,"Ultra x2");
+            var fresh=new GameObject("restart").AddComponent<Daylight>();
+            var old=QualitySettings.renderPipeline;
+            fresh.Initialize(new GameObject("eye").AddComponent<Camera>());fresh.Apply(true);
+            Check(fresh.Selected80==2&&fresh.Samples67==2,"restart");
+            QualitySettings.renderPipeline=old;
+            GraphicsTap(400,82);GraphicsTap(400,189,false);
+            Check(!Ultra&&sky.Samples67==2,"Standard");
+            GraphicsTap(400,82);
+            Check(Ultra&&sky.Samples67==2,"Ultra restore");
+            sky.ThermalAA67(true);GraphicsTap(400,189);
+            Check(sky.Samples67==2&&SamplesLabel80.Contains("Выбор ×4 · сейчас ×2"),"hot");
+            sky.ThermalAA67(false);Check(sky.Samples67==4,"cool");
+            sky.ThermalAA67(true);GraphicsTap(400,189);sky.ThermalAA67(false);
+            Check(sky.Samples67==2,"cool, explicit x2");
+            mapProbe79=effect=>{};
+            GraphicsTap(400,189);Check(sky.Samples67==4,"editor x4");
+            GraphicsTap(400,189);Check(!CanCompare78&&sky.Samples67==2,"editor x2");
+            mapProbe79=null;
+            fleet35.Run.Position=7048;
+            Tap(Start);
+            while(Testing57){Tick();if(Testing57)CheckProfile(Effect57);}
+            Check(sky.Selected80==2&&sky.Samples67==2&&Results57(true).Contains("7048 м"),"finish restore x2");
+            fleet35.Pause();Tap(Start);Tick();CheckProfile(0);
+            fleet35.Pause();Check(sky.Samples67==2,"pause x2");
+            Tap("Продолжить");Tick();CheckProfile(0);
+            eye.fieldOfView+=3;Tick();
+            Check(!Testing57&&sky.Samples67==2&&moved78,"camera change");
+            fleet35.Pause();Tap(Start);Tick();fleet35.Pause();Tap("Закончить замер");
+            Check(!Testing57&&sky.Samples67==2,"cancel x2");
+            Tap(Start);Tick();fleet35.Pause();GraphicsTap(400,82);Tap("Продолжить");Tick();
+            Check(!Testing57&&sky.Samples67==2&&moved78,"profile change");
+            fleet35.Pause();GraphicsTap(400,82);Tap(Start);Tick();fleet35.Pause();GraphicsTap(400,189);
+            Check(!Testing57&&sky.Samples67==4&&moved78,"selection change");
+            Console.WriteLine("PASS Ultra x2/x4 actions, key bounds, profile, editor, restart, heat, comparison restores and point");
             foreach(int at in new[]{5900,7100}){
                 fleet35.Run.Position=at;
                 Tap(Start);

@@ -66,12 +66,24 @@ namespace RailSim {
         static readonly string[] help38={"Штурвал: тяга ↑↓","Кран поезда: тормоз ↑↓","Кран локомотива: тормоз ↑↓","Реверс","Токоприёмник секции I","Токоприёмник секции II","Тифон: нажми или удерживай","Фары","Освещение кабины","Щётки","Экстренное торможение / сброс","РБ • подтверждение бдительности","Свисток","Отпуск тормоза локомотива","Главный выключатель","Компрессор","МСУД • сменить страницу","Правая форточка","Левая форточка","Подача песка","Красные огни","Правый буферный фонарь","Левый буферный фонарь","Компрессор"};
         static readonly string[] target38={"Wheel","Brake","Aux","Reverse","PantoA","PantoB","Horn","Light","Dome","Wiper","Emergency","RB","Whistle62","Release62","Breaker62","Compressor62","Screen62","RightChs","LeftChs","SandChs","RedChs","RightLampChs","LeftLampChs","CompressorChs"};
         internal bool Project38(VlKey38 key,out Vector2 p,out float radius)=>Project38(key,out p,out radius,out _);
+        float Hit38(VlKey38 key,Vector2 point,Vector2 centre,float radius){
+            var delta=point-centre;
+            if(key==VlKey38.Aux&&Run.Ermak){
+                var tip=eye.WorldToScreenPoint(ten58.GripEnd215(Rear38));
+                if(tip.z>.07f){
+                    var span=new Vector2(tip.x,tip.y)-centre;
+                    float t=Mathf.Clamp01(Vector2.Dot(delta,span)/Mathf.Max(1,span.sqrMagnitude));
+                    delta-=span*t;
+                }
+            }
+            return delta.magnitude/radius;
+        }
         internal int FocusPoint69(Vector2 point,out Vector3 aim,out bool low){
             aim=default;low=false;int slot=-1;float best=1.00001f;
             for(int i=0;i<target38.Length;i++){
                 var key=(VlKey38)i;
                 if(!Project38(key,out var pixel,out float radius,out var pos))continue;
-                float cost=(point-pixel).magnitude/radius;
+                float cost=Hit38(key,point,pixel,radius);
                 if(cost>=best)continue;
                 best=cost;slot=i;aim=pos;
                 low=key<=VlKey38.Reverse||Run.Diesel||Run.Ermak&&key!=VlKey38.Screen62;
@@ -124,7 +136,7 @@ namespace RailSim {
             if(phase==TouchPhase.Began){
                 if(!IsCab38||Page!=FleetPage35.Driving||fingers38.ContainsKey(id))return false;
                 VlKey38 pick=0;float best=1.00001f;bool got=false;
-                for(int i=0;i<target38.Length;i++){var key=(VlKey38)i;if(!Project38(key,out var px,out float rad))continue;float d=(point-px).magnitude/rad;if(d<best){best=d;pick=key;got=true;}}
+                for(int i=0;i<target38.Length;i++){var key=(VlKey38)i;if(!Project38(key,out var px,out float rad))continue;float d=Hit38(key,point,px,rad);if(d<best){best=d;pick=key;got=true;}}
                 if(!got)return false;foreach(var f in fingers38.Values)if(f.Key==pick)return true;
                 Note38(Run.Diesel&&pick==VlKey38.Wheel?"Контроллер • тяга ↑↓":help38[(int)pick]);fingers38[id]=new Finger38{Key=pick,Down=point,Time=Time.unscaledTime,Scale=Mathf.Max(.1f,scale),Initial=pick==VlKey38.Wheel?Run.Power:pick==VlKey38.Aux?Run.Aux38:(Run.Ermak||Run.Chs)?Run.EdHandle:Run.Brake,OldEmergency=Run.Emergency};return true;
             }

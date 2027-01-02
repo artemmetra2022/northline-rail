@@ -116,8 +116,8 @@ namespace RailSim
                 if(direction!=desired){SetPower(0);SetBrake(1);if(Stopped)SetReverser(desired);return;}
                 if(correcting){float slow=Math.Min(1.4f,(float)Math.Sqrt(.55f*Math.Max(0,-to-1.6f)));float dif=slow-Speed*desired;SetPower(0);SetBrake(slow==0?1:Math.Max(0,-dif));if(dif>.05)SetPower(Math.Min(1,dif*.65f));return;}
                 float want=Math.Min(AdvisoryKmh,MaxKmh-2f)/3.6f;
-                if(CorridorTraffic!=null||Dispatch!=null){
-                    float gap=TrafficGap76(desired);
+                if(CorridorTraffic!=null||Dispatch!=null||KamenkaSignals80.Active(this)){
+                    float gap=CorridorTraffic!=null||Dispatch!=null?TrafficGap76(desired):KamenkaSignals80.Gap(this,desired);
                     want=Math.Min(want,(float)Math.Sqrt(.84*Math.Max(0,gap-3)));
                 }
                 float e=want-Speed*CabSign39;
@@ -207,8 +207,10 @@ namespace RailSim
                 }
                 if(Duty==Duty40.Late&&remain<20)want=Math.Min(want,Math.Max(.9,.19*(remain-1.6)));
                 else if(Duty!=Duty40.Late&&remain<90)want=Math.Min(want,Math.Max(.64,.075*(remain-1.75)));
-                if(Dispatch!=null)
-                    want=Math.Min(want,Math.Sqrt(.72*Math.Max(0,TrafficGap76(direction)-4)));
+                if(Dispatch!=null||KamenkaSignals80.Active(this)){
+                    float authority=Dispatch!=null?TrafficGap76(direction):KamenkaSignals80.Gap(this,direction);
+                    want=Math.Min(want,Math.Sqrt(.72*Math.Max(0,authority-4)));
+                }
                 return remain<=2.1?0:(float)(want*3.6);
             }
         }

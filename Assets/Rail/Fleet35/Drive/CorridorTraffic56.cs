@@ -132,7 +132,7 @@ namespace RailSim
         }
         double ApproachTraffic(double velocity,double next)
         {
-            if((CorridorTraffic==null&&Dispatch==null&&!ExtendedLine)||next==0)return next;
+            if((CorridorTraffic==null&&Dispatch==null&&!ExtendedLine&&!KamenkaSignals80.Active(this))||next==0)return next;
             int sign=Math.Sign(next);
             float gap=TrafficGap76(sign);
             if(float.IsPositiveInfinity(gap))return next;
@@ -147,7 +147,7 @@ namespace RailSim
         }
         double GuardTrafficMovement(double delta)
         {
-            if ((CorridorTraffic == null&&Dispatch==null&&!ExtendedLine) || delta == 0) return delta;
+            if ((CorridorTraffic == null&&Dispatch==null&&!ExtendedLine&&!KamenkaSignals80.Active(this)) || delta == 0) return delta;
             int sign = Math.Sign(delta);
             return sign * Math.Min(Math.Abs(delta), TrafficGap76(sign));
         }

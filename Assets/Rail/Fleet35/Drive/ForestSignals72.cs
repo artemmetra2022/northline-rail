@@ -1,5 +1,65 @@
 using System;
 namespace RailSim {
+    // A single track in Kamenka. Reuse the old terminal signal's chainage,
+    // outside the deck and before the detachable buffer. The west exit
+    // remains beyond the longest formation plus slack and stop tolerance.
+    internal static class KamenkaSignals80 {
+        internal const int East=Junction45.Kamenka+60,West=7272;
+        internal static bool Active(FleetDrive35 r)=>
+            r.Network&&r.Diverging&&r.Studio79==null&&!r.Sorting77;
+        internal static int Mast(bool west)=>west?West:East;
+        static bool Approach(FleetDrive35 r,bool west){
+            if(!Active(r))return false;
+            return west?r.Tail>West&&r.Tail<=ForestSignals72.OakWest:
+                r.Front>=Junction45.Toe-36&&r.Front<East;
+        }
+        internal static bool AtExit(FleetDrive35 r)=>Approach(r,r.Return39)&&
+            (r.Return39?r.Tail<=East+80:r.Front>=West);
+        internal static Aspect Read(FleetDrive35 r,bool west){
+            if(!Active(r))return Aspect.Stop;
+            var freight=r.Dispatch;
+            if(west!=r.Return39){
+                // The westbound opposing service leaves Olkhovo after the
+                // player clears the loop. Its head, not the player, closes Ч1.
+                bool outbound=west&&freight!=null&&freight.Direction<0&&freight.DepartureRoad&&
+                    freight.State==Dispatch76.Stage.Outbound&&freight.Head>West&&r.Tail>East;
+                return outbound?Aspect.Caution:Aspect.Stop;
+            }
+            if(west?r.Origin45>=4||r.Tail<=West:!r.ExtendedLine||r.Front>=East)return Aspect.Stop;
+            if(r.PassengerService&&r.Target==Junction45.Kamenka)return Aspect.Stop;
+            // Do not mistake a train held at Olkhovo or on its parallel
+            // pocket for occupation of the approach block from Kamenka.
+            int at=Mast(west),next=west?ForestSignals72.JunctionWest:Dispatch76.EastEntry;
+            if(freight!=null&&freight.Visible&&
+               Math.Max(freight.Head,freight.Tail)>Math.Min(at,next)&&
+               Math.Min(freight.Head,freight.Tail)<Math.Max(at,next))return Aspect.Stop;
+            var traffic=r.CorridorTraffic;
+            if(traffic!=null&&CorridorTraffic56.Occupied(traffic,at,next))return Aspect.Stop;
+            bool nextRed=west?CorridorTraffic56.JunctionReserved(traffic):
+                ForestSignals72.Entry76(r,false)==Aspect.Stop;
+            return nextRed?Aspect.Caution:Aspect.Clear;
+        }
+        internal static bool Next(FleetDrive35 r,out float range,out Aspect aspect){
+            bool west=r.Return39;
+            range=0;aspect=Aspect.Stop;
+            if(!Approach(r,west))return false;
+            range=west?r.Tail-West:East-r.Front;
+            aspect=Read(r,west);
+            return true;
+        }
+        internal static bool Backing(FleetDrive35 r,int sign,out float range){
+            range=0;
+            if(sign!=-r.CabSign39||!Approach(r,sign<0))return false;
+            range=sign<0?r.Tail-West:East-r.Front;
+            return true;
+        }
+        internal static float Gap(FleetDrive35 r,int sign){
+            if(Backing(r,sign,out float range))return range;
+            if(sign==r.CabSign39&&Next(r,out range,out Aspect a)&&a==Aspect.Stop)return range;
+            return float.PositiveInfinity;
+        }
+    }
+
     // Chainage grows towards Yelovaya. The same departure route feeds the
     // lineside mast, speed supervision, cab repeater and movement limit.
     internal static class ForestSignals72 {
@@ -69,6 +129,7 @@ namespace RailSim {
         // opposite route. Supervise the other end up to its own red head.
         internal static bool BackingExit(FleetDrive35 r,int sign,out float range){
             range=0;
+            if(KamenkaSignals80.Backing(r,sign,out range))return true;
             if(!r.ExtendedLine||r.Sorting77||sign!=-r.CabSign39)return false;
             float nose=sign>0?r.Front:r.Tail;
             if(sign>0?nose<Dispatch76.EastEntry:nose>Dispatch76.WestEntry)return false;
@@ -86,6 +147,7 @@ namespace RailSim {
             (r.Return39?r.Tail>OakWest&&r.Tail<=Dispatch76.WestEntry:r.Front>=Dispatch76.EastEntry&&r.Front<OakEast);
         internal static bool Next(FleetDrive35 run,out float range,out Aspect aspect){
             range=0;aspect=Aspect.Stop;
+            if(KamenkaSignals80.Next(run,out range,out aspect))return true;
             if(!run.ExtendedLine)return false;
             bool west=run.Return39;
             float nose=west?run.Tail:run.Front;

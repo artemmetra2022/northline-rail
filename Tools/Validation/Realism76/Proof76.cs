@@ -179,6 +179,7 @@ namespace RailSim {
         Console.WriteLine("PASS draft/buff, turnout axles both directions, cab window and passing mix");
     }
     static void Main(string[] args){
+        if(args.Length>0&&args[0]=="kamenka80"){Kamenka80();return;}
         if(args.Length>0&&args[0]=="sort78"){SortCheck78();return;}
         if(args.Length>0&&args[0]=="yard77"){YardCheck77();return;}
         if(args.Length>0&&args[0]=="grip78"){GripTests78();return;}

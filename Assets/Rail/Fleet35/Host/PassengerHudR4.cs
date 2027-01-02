@@ -193,7 +193,7 @@ namespace RailSim {
                 Set(stop709,(delay>0?"Опоздание ":"Запас ")+Mathf.Abs(delay)+" с   ·   "+(r.StopIndex+1)+"/"+r.StopCount+"   ·   без превышений");
                 if(r.Phase==FleetPhase35.Running)aspectText+="  ·  цель "+Mathf.FloorToInt(r.AdvisoryKmh)+" км/ч";
             }
-            if(ForestSignals72.AtExit(r)&&r.Direction*r.CabSign39>=0)
+            if((ForestSignals72.AtExit(r)||KamenkaSignals80.AtExit(r))&&r.Direction*r.CabSign39>=0)
                 aspectText=ForestSignals72.ExitName(r.Return39,false)+" · "+aspectText;
             Set(aspect709,aspectText);
             ShowGrip78(r.Grip78,r.Phase==FleetPhase35.Running&&!r.GateLocked,r.Observer39);

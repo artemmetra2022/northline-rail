@@ -61,6 +61,10 @@ with tempfile.TemporaryDirectory() as td:
     callbacks+=interval(perf,'void ResetPerformance()', 'void StopPerformance(')
     if 'CanCompare78' in perf:
         sources.append(root.parent/'Gpu78/Diagnostics.cs')
+        # Execute real Graphics keys including dimensions and callbacks.
+        ui=(rail/'UI/GraphicsUI.cs').read_text()
+        gpu_dialog=interval(ui,'        protected void GraphicsDialog(', '        void HeatDialog64(')
+        (d/'Dialog.cs').write_text('using UnityEngine; namespace RailSim { partial class GpuTrial {'+gpu_dialog+'}}')
         pause=interval((rail/'Fleet35/Host/FleetHost35.cs').read_text(),'        internal void Pause(){','        internal void ToDepot(')
         boundary=interval(bridge,'        internal void FleetBoundary35()', '\n')
         probes=interval(perf,'        // Two separate measurements','        // Fixed-length session log')

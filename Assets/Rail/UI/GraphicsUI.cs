@@ -6,20 +6,21 @@ namespace RailSim
     {
         bool heatPanel64;
         bool testPanel57,historyPanel59,graph63;protected bool graphicsPanel;bool screenDetails34,viewSettings39,directCamera;float nextDisplayText34;
-        Text pacingLabel34;Text[] displayLines34;
+        Text samplesLabel80,pacingLabel34;Text[] displayLines34;
         void OpenPauseCamera(){heatPanel64=false;graphicsPanel=true;directCamera=true;viewSettings39=true;screenDetails34=false;Rebuild();}
         protected void OpenGraphics(){heatPanel64=false;graph63=historyPanel59=testPanel57=false;directCamera=false;graphicsPanel=true;screenDetails34=false;viewSettings39=false;Rebuild();}
         public bool TryCloseGraphics(){if(!graphicsPanel)return false;if(heatPanel64)heatPanel64=false;else if(historyPanel59)historyPanel59=false;else if(testPanel57)testPanel57=false;else if(directCamera){directCamera=false;viewSettings39=false;graphicsPanel=false;}else if(viewSettings39)viewSettings39=false;else if(screenDetails34)screenDetails34=false;else graphicsPanel=false;Rebuild();return true;}
         public void RefreshDisplay34()
         {
             if(!graphicsPanel || Time.unscaledTime<nextDisplayText34)return;nextDisplayText34=Time.unscaledTime+1;
+            if(samplesLabel80)samplesLabel80.text=game.SamplesLabel80;
             if(heatPanel64&&pacingLabel34)pacingLabel34.text=game.DisplayDetail34(0);
             else if(screenDetails34&&displayLines34!=null){for(int i=0;i<displayLines34.Length;i++)if(displayLines34[i])displayLines34[i].text=game.DisplayDetail34(i);}
             else if(pacingLabel34)pacingLabel34.text=game.PacingNote;
         }
         protected void GraphicsDialog(RectTransform root)
         {
-            pacingLabel34=null;displayLines34=null;nextDisplayText34=0;
+            samplesLabel80=pacingLabel34=null;displayLines34=null;nextDisplayText34=0;
             if(heatPanel64){HeatDialog64(root);return;}
             if(historyPanel59){HistoryDialog59(root);return;}
             if(testPanel57){TestDialog57(root);return;}
@@ -29,8 +30,12 @@ namespace RailSim
                 Label(p,label,26,y,235,48,21,Frost);Key(p,value,268,y,264,48,()=>{click();Rebuild();},Slate,Sea,21);}
             Item(59,"Выбранный профиль",game.ProfileName,game.ToggleQuality);
             Item(112,"Целевая частота",game.FrameCap+" FPS",game.CycleFrameCap);
-            Item(165,"Автоподстройка",game.Adaptive?"Включена":"Выключена",game.ToggleAdaptive);
-            Item(218,"Счётчик FPS",game.ShowLiveFPS?"На экране":"Скрыт",game.ToggleLiveFPS34);
+            Label(p,"Сглаживание MSAA",26,165,235,48,21,Frost);
+            if(game.Ultra)
+                samplesLabel80=Key(p,game.SamplesLabel80,268,165,264,48,()=>{game.ToggleSamples80();Rebuild();},Slate,Sea,18);
+            else Label(p,game.SamplesLabel80,268,165,264,48,19,Muted,true,Center);
+            Key(p,"Автоподстройка: "+(game.Adaptive?"вкл.":"выкл."),22,218,253,48,()=>{game.ToggleAdaptive();Rebuild();},Slate,Sea,18);
+            Key(p,"Счётчик FPS: "+(game.ShowLiveFPS?"вкл.":"выкл."),285,218,250,48,()=>{game.ToggleLiveFPS34();Rebuild();},Slate,Sea,19);
             Key(p,"Контроль нагрева · "+game.HeatLabel64+(game.Eco63?"  + Эко":""),22,271,515,43,()=>{heatPanel64=true;Rebuild();},Slate,Sea,18);
             pacingLabel34=Label(p,game.PacingNote,12,315,536,26,16,Muted,false,Center);
             Key(p,"Камера и видимость",22,344,253,50,()=>{viewSettings39=true;Rebuild();},Panel,Sea,19);
@@ -121,7 +126,7 @@ namespace RailSim
                 Key(p,"Запись маршрута",286,124,251,62,()=>Start57(true),Slate,Sea,19);
             }else Label(p,"Запуск доступен в паузе рейса",20,124,520,62,20,Amber,true,Center);
             if(!game.Testing57&&game.CanCompare78){
-                Key(p,"Стоя на месте: лес, тени и MSAA · 55 с",22,192,515,39,()=>{
+                Key(p,"Стоя на месте: лес, тени и MSAA ×4/×2 · 55 с",22,192,515,39,()=>{
                     testPanel57=graphicsPanel=false;
                     game.BeginTest57(false,true);game.ResumeTest57();
                 },Slate,Sea,17);

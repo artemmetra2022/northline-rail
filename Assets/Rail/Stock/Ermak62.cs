@@ -68,6 +68,35 @@ namespace RailSim {
             if(metres!=u.range69){u.range69=metres;u.klubRange.text=metres+" м";}
             if(limit!=u.limit69){u.limit69=limit;u.klubLimit.text=limit+" км/ч";}
         }
+        Mesh lever215;
+        // The original moving handle and the bolted valve body share one
+        // part. Its origin is the centre of the spindle, not a tilt hinge.
+        // Select the disconnected grip once, before the stock mesh upload.
+        static bool Grip215(Vector3 p)=>p.z>.030f&&p.y>.004f&&p.y<.032f;
+        void Separate215(Mesh body){
+            var v=body.vertices;
+            var tri=body.GetTriangles(0);
+            var fixedPart=new System.Collections.Generic.List<int>(tri.Length);
+            var movingPart=new System.Collections.Generic.List<int>(312);
+            for(int i=0;i<tri.Length;i+=3){
+                bool grip=Grip215(v[tri[i]]);
+                if(grip!=Grip215(v[tri[i+1]])||grip!=Grip215(v[tri[i+2]]))return;
+                var dst=grip?movingPart:fixedPart;
+                dst.Add(tri[i]);dst.Add(tri[i+1]);dst.Add(tri[i+2]);
+            }
+            if(movingPart.Count!=312||fixedPart.Count!=1194)return;
+            lever215=Object.Instantiate(body);meshes.Add(lever215);
+            lever215.name="215 • рукоятка";
+            lever215.SetTriangles(movingPart,0,true);
+            lever215.UploadMeshData(true);
+            body.SetTriangles(fixedPart,0,true);
+        }
+        // Keep the entire stroke tappable even when the grip points away
+        // from the seat. The original tap on the housing still works.
+        internal Vector3 GripEnd215(bool rear){
+            var u=sections[rear?1:0];
+            return (u.lever215?u.lever215:u.part[25]).TransformPoint(new Vector3(.001f,.0175f,.129f));
+        }
         void Build62(Transform parent,Unit u,bool rear){
             u.body=Child(parent,rear?"2ЭС5К-165 Б":"2ЭС5К-165 А");
             u.cab=Child(u.body,"ЭП1М-717 • AlexTM / theSEWEGI");
@@ -83,6 +112,13 @@ namespace RailSim {
                 t.gameObject.AddComponent<MeshFilter>().sharedMesh=part.mesh;
                 var renderer=t.gameObject.AddComponent<MeshRenderer>();renderer.sharedMaterials=part.slots;
                 if(cab||id>=195){renderer.shadowCastingMode=ShadowCastingMode.Off;renderer.receiveShadows=false;}
+            }
+            if(lever215){
+                var lever=u.lever215=Child(u.part[25],lever215.name);
+                lever.gameObject.AddComponent<MeshFilter>().sharedMesh=lever215;
+                var hand=lever.gameObject.AddComponent<MeshRenderer>();
+                hand.sharedMaterial=kit[25].slots[0];
+                hand.shadowCastingMode=ShadowCastingMode.Off;hand.receiveShadows=false;
             }
             foreach(int id in new[]{12,16}){
                 for(int j=1;j<=2;j++)u.part[id-j].SetParent(u.part[id],true);
@@ -140,7 +176,10 @@ namespace RailSim {
                 lit=dome;
                 foreach(var e in materials)if(e.Key>=1000&&e.Value.HasProperty("_Lamp"))e.Value.SetFloat("_Lamp",dome?.45f:0);
             }
-            p[25].localRotation=Quaternion.Euler(58*run.Aux38,0,0);
+            // Fallback for an unknown stock revision: yaw, never tilt.
+            var grip=u.lever215?u.lever215:p[25];
+            // Released: original +Z. Fully applied: toward driver, not the window.
+            grip.localRotation=Quaternion.Euler(0,-122*run.Aux38,0);
             p[26].localRotation=Quaternion.Euler(0,24-19*run.EdStep,0);
             p[27].localRotation=Quaternion.Euler(-20+56*run.Power,0,0);
             p[28].localRotation=Quaternion.Euler(28*VlDirection38.Local(rear,run.Direction),0,0);

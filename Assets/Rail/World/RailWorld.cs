@@ -554,6 +554,7 @@ namespace RailSim
             return h;
         }
         internal void FleetSignals39(FleetDrive35 r,float front,float tail){
+            KamenkaLights80(r);
             ForestLights72(r);
             var traffic=r.CorridorTraffic;
             if(meeting&&loopRoot!=null){

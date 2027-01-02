@@ -33,8 +33,69 @@ namespace RailSim{
   void FitBoard39(TextMesh t,float x,float y){}
   void Signals77(FleetDrive35 r){}
   static void Q(bool c,string m){if(!c)throw new Exception(m);}
+  void Kamenka80(){
+    var group=new GameObject("Каменка").transform;
+    plates.Clear();
+    KamenkaHeads80(new SceneryMesh(meshes),group,spur45);
+    var items=group.children.Where(t=>t.gameObject.name=="Светофор · Mast").ToList();
+    var lenses=group.children.Where(t=>t.gameObject.name=="Lens").ToList();
+    Q(items.Count==2&&lenses.Count==8&&plates.SequenceEqual(new[]{"Н1","Ч1"}),"Kamenka duplicate");
+    foreach(bool west in new[]{false,true}){
+      int sign=west?-1:1;
+      int mark=KamenkaSignals80.Mast(west);
+      var p=spur45.At(mark);
+      var loc=Local45(p,sign*SignalOptics34.X,0);
+      var mast=items.Single(t=>(t.position-loc).magnitude<.003f);
+      var lens=lenses.Where(t=>(t.position-loc).magnitude<7).ToList();
+      Q(lens.Count==4&&lens[1].position.y>lens[0].position.y&&lens[0].position.y>lens[2].position.y&&
+        lens[2].position.y>lens[3].position.y,"original aperture order");
+      void Aspect80(int i){
+        Q(lens[i].GetComponent<MeshRenderer>().enabled&&lens.Count(t=>t.GetComponent<MeshRenderer>().enabled)==1,"incorrect light");
+      }
+      foreach(var code in new[]{Ed301.Local,Ed301.Short,"K"}){
+        var r=FleetDrive35.RouteRun(new Consist41(code),west?3:4,true,west,false,west?0:1);
+        var origin=spur45.At(r.Position-(west&&r.Ed?r.Formation.Offset(r.Formation.Count-1):0));
+        var camera=origin.Rotation*Quaternion.Euler(0,west?180:0,0);
+        var eye=origin.Position+camera*(r.Ed?new Vector3(.735f,Ed301.Floor+1.565f,Ed301.DeskZ-.51f):new Vector3(.815f,3.33f,8.67f+6.86f));
+        pack37.Update(eye,false,2);
+        Q(mast.GetComponent<MeshRenderer>().enabled&&Vector3.Dot(mast.forward,eye-mast.position)<0,"inactive/backwards mast");
+        var mid=lens[1].position;
+        var local=Quaternion.Inverse(camera)*(mid-eye);
+        float yaw=MathF.Atan2(Math.Abs(local.x),local.z)*57.296f;
+        float pitch=MathF.Atan2(local.y,local.z)*57.296f;
+        Q(yaw<30&&pitch<17&&local.z>15,"cab frustum");
+        float clearance=999;
+        for(int s=7300;s<=7650;s+=50){
+          var q=spur45.At(s);
+          Vector3 post=Local45(q,-3.45f,0),ray=mid-eye;
+          float t=Vector3.Dot(post-eye,q.Rotation*Vector3.forward)/Vector3.Dot(ray,q.Rotation*Vector3.forward);
+          if(t>0&&t<1)clearance=Math.Min(clearance,Math.Abs(Vector3.Dot(eye+t*ray-post,q.Rotation*Vector3.right)));
+        }
+        Console.WriteLine($"PASS {code} {(west?"Ч1":"Н1")} {mark} m depth {local.z:0.0} yaw {yaw:0.0}° pitch {pitch:0.0}°; post centre {clearance:0.00} m");
+        Q(clearance>.27f,"contact pole");
+        KamenkaLights80(r);
+        if(r.Ed)Aspect80(2);
+        for(int i=0;i<620;i++){
+            if(r.DoorCommandAvailable)r.ToggleDoor();
+            r.Step(true,true);KamenkaLights80(r);
+        }
+        Aspect80(0);
+        r.SetBrake(0);r.SetPower(.8f);
+        for(int i=0;i<8500&&KamenkaSignals80.AtExit(r);i++){
+          r.Step(true,true);KamenkaLights80(r);
+          if(r.Kmh>35)r.SetPower(0);
+        }
+        Aspect80(2);
+      }
+      var caution=FleetDrive35.RouteRun(new Consist41("K"),4,true,false,false,2);
+      for(int i=0;i<12;i++){caution.Step(true,true);KamenkaLights80(caution);}
+      Aspect80(west?2:1);
+    }
+    Console.WriteLine("PASS 2 native Kamenka masts, 8 lenses, original order, both directions, red/yellow/green");
+  }
   public void Probe(){
     Q(pack37!=null,"native pack");
+    Kamenka80();plates.Clear();
     Fit();
     var items=yard.children.Where(t=>t.gameObject.name=="Светофор · Mast").ToList();
     var lenses=yard.children.Where(t=>t.gameObject.name=="Lens").ToList();
@@ -311,6 +372,9 @@ namespace RailSim{
    if(passed!=64)throw new Exception("passed: "+passed);
   }
   public static void Main(string[] args){
+   foreach(var w in new[]{2048,1920,1280,1024})
+      new GameObject("Keys").AddComponent<Keys80>().Test(w,w==2048?936:w==1920?1080:w==1280?720:768);
+   new Brake80().Test(args[1]);
    Map79();
     Resources.Directory=args[0];
     foreach(var width in new[]{1280,1024,1920})

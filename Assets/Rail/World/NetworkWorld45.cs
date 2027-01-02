@@ -204,7 +204,7 @@ namespace RailSim
                 if(d==6950 || d==7450){
                     bool spur=d==7450;
                     PrepareStation67(spur,true);
-                    areas.Add((stations67[spur?1:0].root,(spur?Junction45.Kamenka:Junction45.Grove)-90,205));
+                    areas.Add((stations67[spur?1:0].root,spur?Junction45.Kamenka-115:Junction45.Grove-90,spur?220:205));
                 }
                 loaded45.Add(d);lastView=float.NegativeInfinity;
             }finally{extraBuilder.lowWire61=false;buildParent=null;}

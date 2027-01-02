@@ -32,6 +32,7 @@ namespace RailSim
 
         public void Initialize(Camera camera)
         {
+            Selected80=PlayerPrefs.GetInt(MsaaKey80,4)==2?2:4;
             view = camera;
             previous = QualitySettings.renderPipeline as UniversalRenderPipelineAsset;
             pipeline = Instantiate((UniversalRenderPipelineAsset)GraphicsSettings.currentRenderPipeline);
@@ -99,12 +100,35 @@ namespace RailSim
             Shader.SetGlobalFloat(Surface78,lightAA67?Mathf.Min(.5f,detail78):detail78);
         }
         internal int Samples67=>pipeline?pipeline.msaaSampleCount:0;
+        const string MsaaKey80="Northline.UltraMSAA.v1";
+        internal int Selected80 {get;private set;}=4;
+        bool control80;
+        internal bool CanProbe80=>lastQuality&&budgetReady&&!lightAA67;
+        // Only a deliberate tap can change the stored Ultra preference.
+        // Standard and thermal protection always take precedence, even
+        // over the temporary x4 controls of the paired comparison.
+        void Resolve80(){
+            if(!budgetReady||!pipeline)return;
+            int samples=lastQuality&&!lightAA67&&!halfAA78&&(control80||Selected80==4)?4:2;
+            if(pipeline.msaaSampleCount!=samples)pipeline.msaaSampleCount=samples;
+        }
+        internal void ToggleSamples80(){
+            if(!lastQuality||!budgetReady)return;
+            Selected80=Selected80==2?4:2;
+            PlayerPrefs.SetInt(MsaaKey80,Selected80);PlayerPrefs.Save();
+            Resolve80();
+        }
+        internal void Control80(bool active){
+            if(active==control80)return;
+            control80=active;
+            Resolve80();
+        }
         internal void ThermalAA67(bool light){
             if(light==lightAA67)return;
             lightAA67=light;
             if(budgetReady && pipeline && lastQuality)
             {
-                pipeline.msaaSampleCount=light?2:4;
+                Resolve80();
                 SetDetail78();
             }
         }
@@ -120,7 +144,7 @@ namespace RailSim
             }
             if(halfAA78||effect==7){
                 halfAA78=effect==7;
-                pipeline.msaaSampleCount=halfAA78||!lastQuality||lightAA67?2:4;
+                Resolve80();
             }
             cameraData.renderShadows=effect!=3;
             pipeline.renderScale=BaseScale59*(effect==4?.7f:1f);
@@ -146,7 +170,7 @@ namespace RailSim
             SetDetail78();
             if(budgetReady && lastQuality==ultra)return;
             budgetReady=true;shadowTime=Time.unscaledTime;lastQuality=ultra;weatherSet=false;probeDirty=true;
-            pipeline.msaaSampleCount = ultra && !lightAA67 ? 4 : 2;
+            Resolve80();
             pipeline.mainLightShadowmapResolution = ultra ? 2048 : 1024;
             pipeline.shadowDistance = shadowTarget;
             pipeline.shadowCascadeCount = ultra ? 2 : 1;

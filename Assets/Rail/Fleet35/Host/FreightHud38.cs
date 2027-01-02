@@ -102,7 +102,7 @@ namespace RailSim {
         if(r.Yard77!=null)Set(progress38,"Каменка   ·   7 вагонов   ·   826 т   ·   ТМ соединена");
         if(r.Duty==Duty40.Storm)Set(progress38,"Гроза  ·  мокрые рельсы  ·  "+Mathf.RoundToInt(r.MassKg/1000f)+" т");
         if(r.Cold62)Set(progress38,r.Startup62);
-        if(ForestSignals72.AtExit(r)&&r.Direction*r.CabSign39>=0){
+        if((ForestSignals72.AtExit(r)||KamenkaSignals80.AtExit(r))&&r.Direction*r.CabSign39>=0){
             Aspect a=host.NextSignalR4(out float range);
             Set(progress38,"Выходной "+ForestSignals72.ExitName(r.Return39,false)+"  ·  "+
                 (a==Aspect.Clear?"Зелёный":a==Aspect.Caution?"Жёлтый":"Красный")+"  ·  "+Fmt(range));

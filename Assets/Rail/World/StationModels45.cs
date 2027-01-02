@@ -109,7 +109,33 @@ namespace RailSim
             if(!spur)EndOfRoad(west45);
             m.Flush(terminal,spur?"Упор":"Платформа, освещение и указатели",corridor);
             yield return 5;
-            SignalOptics34.Build(m,terminal,line.At(stop+60),corridor,signalPalette,meshes,5.45f,4.25f,false,Aspect.Stop).Set(Aspect.Stop);
+            if(spur)KamenkaHeads80(m,group,line);
+            else SignalOptics34.Build(m,terminal,line.At(stop+60),corridor,signalPalette,meshes,5.45f,4.25f,false,Aspect.Stop).Set(Aspect.Stop);
+        }
+
+        SignalOptics34 east80,west80;
+        void KamenkaHeads80(SceneryMesh m,Transform group,RailRoute line){
+            SignalOptics34 Head(bool west){
+                int mark=KamenkaSignals80.Mast(west);
+                var p=line.At(mark);
+                if(west)p=new TrackPose(p.Position,p.Rotation*Quaternion.Euler(0,180,0));
+                var head=SignalOptics34.Build(m,group,p,corridor,signalPalette,meshes,5.45f,4.25f,true,null,pack37);
+                if(pack37!=null)SignalFoundation37.Install(meshes,group,corridor,route,mark,p,false);
+                m.Frame(p);
+                const float x=SignalOptics34.X;
+                m.Box(x,3.54f,-.176f,.74f,.43f,.066f,Paint(0x151F24,Steel));
+                FitBoard39(Label(group,p,x,3.54f,-.215f,ForestSignals72.ExitName(west,false),.055f,Color.white),.66f,.35f);
+                head.Set(Aspect.Stop);
+                return head;
+            }
+            east80=Head(false);
+            west80=Head(true);
+            m.Flush(group,"Каменка • выходные",corridor);
+        }
+        void KamenkaLights80(FleetDrive35 r){
+            if(east80==null||west80==null)return;
+            east80.Animate39(KamenkaSignals80.Read(r,false),false,r.Elapsed);
+            west80.Animate39(KamenkaSignals80.Read(r,true),false,r.Elapsed);
         }
 
         static void KamenkaPlatform45(SceneryMesh m,TrackPose frame){
