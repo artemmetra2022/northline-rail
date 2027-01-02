@@ -104,7 +104,7 @@ namespace RailSim
             power=aux38=0;edValve=-1;brake=1;dwell=doorTick=overspeed=overruns=0;
             return true;
         }
-        public void SetObserver39(bool on){if(FullShift76||Yard77!=null||Sort78!=null)return;if((!OneOff||Network||Built&&PassengerService)&&!Finished&&(!emergency||!on)){Observer39=on;if(on){Cold62=false;power=0;edValve=-1;EdBreaker=EdEpt=EdCompressor=true;EdDoorBlock=false;}}}
+        public void SetObserver39(bool on){if(FullShift76||Yard77!=null||Sort78!=null)return;if((!OneOff||Network||Built&&PassengerService)&&!Finished&&(!emergency||!on)){Observer39=on;if(!on&&Studio79!=null){power=0;if(Stopped)brake=1;}if(on){Cold62=false;power=0;edValve=-1;EdBreaker=EdEpt=EdCompressor=true;EdDoorBlock=false;}}}
         void Pilot39(){
             if(!Observer39)return;driver39=true;
             try{
@@ -112,7 +112,7 @@ namespace RailSim
                 if(!Diesel&&!raiseA)TogglePantographA();
                 if(Freight&&aux38!=0)SetAux38(0);
                 if(Serving){if(DoorCommandAvailable)ToggleDoor();if(CargoCommandAvailable)SetLoaded(!Loaded);return;}
-                float to=DistanceToTarget*CabSign39;bool correcting=to< -StopTolerance||direction==-CabSign39&&to<0;int desired=correcting?-CabSign39:CabSign39;
+                float to=DistanceToTarget*CabSign39;bool correcting=to< -Tolerance79||direction==-CabSign39&&to<0;int desired=correcting?-CabSign39:CabSign39;
                 if(direction!=desired){SetPower(0);SetBrake(1);if(Stopped)SetReverser(desired);return;}
                 if(correcting){float slow=Math.Min(1.4f,(float)Math.Sqrt(.55f*Math.Max(0,-to-1.6f)));float dif=slow-Speed*desired;SetPower(0);SetBrake(slow==0?1:Math.Max(0,-dif));if(dif>.05)SetPower(Math.Min(1,dif*.65f));return;}
                 float want=Math.Min(AdvisoryKmh,MaxKmh-2f)/3.6f;
@@ -180,7 +180,7 @@ namespace RailSim
         public float Target=>JobTarget;
         public float DistanceToTarget=>Target-Position;
         public string TargetName=>JobLocation;
-        public float MaxKmh=>FromShed&&Position<0?(Position<ShedCentre+90?15:25):Rescue?(Coupled?Math.Min(40,CapePlan.Limit(Position)):5):Math.Min(CapePlan.Limit(Position),DutyLimit);
+        public float MaxKmh=>Studio79!=null?Math.Min(Studio79.Limit(this),DutyLimit):FromShed&&Position<0?(Position<ShedCentre+90?15:25):Rescue?(Coupled?Math.Min(40,CapePlan.Limit(Position)):5):Math.Min(CapePlan.Limit(Position),DutyLimit);
         // Conservative GAME driver hint only. Looks ahead to board restrictions
         // and the required stop; it never applies brakes or controls the vehicle.
         static readonly float[] advisoryMarks={360,1180,1610,2220,2650,3160,4540,5030};
@@ -190,6 +190,7 @@ namespace RailSim
         {
             get {
                 if(phase!=FleetPhase35.Running)return 0;
+                if(Studio79!=null)return Studio79.Advisory(this,out _,out _);
                 double remain=direction<0?-DistanceToTarget:DistanceToTarget;
                 if(remain<0)return 0;
                 double want=Math.Min(MaxKmh/3.6,Math.Sqrt(2*.32*Climate.AdvisoryFactor*Math.Max(0,remain-1.15)));
@@ -217,7 +218,7 @@ namespace RailSim
         public int Score=>failed?0:(int)Math.Max(0L,100L-(overspeed/100L)-overruns*5L);
         // Entire 44.9 m pair remains inside the parallel (7.2 m lateral) corridor.
         // At west and east limits there is >7 m buffer even with a 46 m bounding envelope.
-        public bool OpposingActive=>CorridorTraffic==null&&Duty!=Duty40.Shunt;
+        public bool OpposingActive=>Studio79==null&&CorridorTraffic==null&&Duty!=Duty40.Shunt;
         public float OpposingChain=>MeetPlan.Chain((float)oppArc);
         public float OpposingDistance=>Math.Max(0,MeetPlan.Arc(OpposingStart)-(float)oppArc);
         public float OpposingSpeed=>oppSpeed;
@@ -225,6 +226,7 @@ namespace RailSim
         public string Notice
         {
             get {
+                if(Studio79!=null&&!string.IsNullOrEmpty(Studio79.AdvisoryText))return Studio79.AdvisoryText;
                 if(GateLocked)return GateTime76<1?"Цех 07  •  Подготовка выезда":"Открываются ворота  •  Дождитесь зелёного";
                 if(Diesel&&aux38>.01f&&!Finished&&!emergency)return "Тормоз локомотива • "+Math.Round(100*aux38)+"%";
                 if(Diesel&&!EngineRunning&&!Finished)return "Запустите дизель • тяга на нуле";
@@ -265,6 +267,7 @@ namespace RailSim
                     if(Stopped&&Math.Abs(DistanceToTarget)<=StopTolerance)return TargetName+" • свободная поездка";
                     return Kmh>MaxKmh+1?"Превышение скорости":"";
                 }
+                if(Studio79!=null&&Math.Abs(DistanceToTarget)<150&&!Serving&&!Finished)return "Остановка у метки • допуск 8 м";
                 if(Built&&!PassengerService&&Math.Abs(DistanceToTarget)<150&&DistanceToTarget*CabSign39>=0)return "Остановитесь у метки • допуск 3 м";
                 if(overshot&&DistanceToTarget*CabSign39 < -StopTolerance)return "Вернитесь к метке остановки";
                 if(SpeedKmh>MaxKmh+1)return "Превышение скорости";
@@ -349,7 +352,12 @@ namespace RailSim
             if(Sort78!=null){Step78();return;}
             if(Sorting77){SortingTick77(hasContactA,hasContactB);return;}
             if(Ed)hasContactA=CheckEdContact();
-            if(Network)DispatchStep76();StepCorridorTraffic();if(!GateLocked)Pilot39();RoadInputs38(out bool roadRequest,out bool roadOccupied);CrossingState38.Step(roadRequest,roadOccupied);
+            if(Studio79==null){
+                if(Network)DispatchStep76();StepCorridorTraffic();
+            }
+            else Studio79.Tick(this);
+            if(!GateLocked)Pilot39();
+            if(Studio79==null){RoadInputs38(out bool roadRequest,out bool roadOccupied);CrossingState38.Step(roadRequest,roadOccupied);}
             if(ticks<int.MaxValue)ticks++;
             pantoA=Math.Max(0,Math.Min(PantographTicks,pantoA+(raiseA?1:-1)));
             pantoB=Freight?Math.Max(0,Math.Min(PantographTicks,pantoB+(raiseB?1:-1))):0;
@@ -409,14 +417,17 @@ namespace RailSim
                 if(failed){phase=FleetPhase35.Complete;speed=power=0;edValve=-1;brake=1;}
                 return;
             }
+            if(Studio79!=null&&Studio79.AfterMove(this)!=null){
+                failed=true;phase=FleetPhase35.Complete;speed=power=0;edValve=-1;brake=1;contactA=contactB=false;return;
+            }
             if(FreeTem){FreeStep();return;}
             if(Duty!=Duty40.Regular&&StepJob())return;
-            if((position-Target)*CabSign39>StopTolerance&&!overshot){overshot=true;if(overruns<int.MaxValue)overruns++;}
+            if((position-Target)*CabSign39>Tolerance79&&!overshot){overshot=true;if(overruns<int.MaxValue)overruns++;}
             bool terminal72=ExtendedLine&&Front>=ForestSignals72.Mast(ExtensionStops==2,false)-1;
             if(terminal72)position=ForestSignals72.Mast(ExtensionStops==2,false)-1-LeadLength*.5;
-            if(terminal72||position<(FromShed?ShedCentre-8:-46)||position>LineEnd+26)
+            if(Studio79==null&&(terminal72||position<(FromShed?ShedCentre-8:-46)||position>LineEnd+26))
             {failed=true;phase=FleetPhase35.Complete;speed=0;power=0;edValve=-1;brake=1;contactA=contactB=false;return;}
-            if(Stopped&&Math.Abs(position-Target)<=StopTolerance)
+            if(Stopped&&Math.Abs(position-Target)<=Tolerance79)
             {phase=FromShed&&stop==0?FleetPhase35.Start:stop==Stops.Length-1?FleetPhase35.Final:FleetPhase35.Stop;power=0;edValve=-1;brake=1;dwell=0;cargoAction=false;
                 // The ChS4T uses a freight rig internally but its coaches require passenger dwell both ways.
                 if(!PassengerService&&(Built||Return39&&Freight))Depart();}

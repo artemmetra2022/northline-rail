@@ -47,8 +47,8 @@ namespace RailSim
             extension70=via45?2:0;routes45=true;builder41=false;Rebuild();
         }
         int origin45,train45,extension70,roster76;
-        static readonly string[] codes45={"EDDDDDD","VAUBUPNFUTCGUBP","M",Ed301.Short,Ed301.Local,"LAUBUPNFUTCGUBP","KAUBUPNFUTCGUBP","SDDDDDD"};
-        static readonly string[] names45={"ЭП20 · 6 ваг.","ВЛ85 · 14 ваг.","ТЭМ18ДМ","ЭД4М · 4 ваг.","ЭД4М · 6 ваг.","ВЛ10 · 14 ваг.","2ЭС5К · 14 ваг.","ЧС4Т · 6 ваг."};
+        internal static readonly string[] codes45={"EDDDDDD","VAUBUPNFUTCGUBP","M",Ed301.Short,Ed301.Local,"LAUBUPNFUTCGUBP","KAUBUPNFUTCGUBP","SDDDDDD"};
+        internal static readonly string[] names45={"ЭП20 · 6 ваг.","ВЛ85 · 14 ваг.","ТЭМ18ДМ","ЭД4М · 4 ваг.","ЭД4М · 6 ваг.","ВЛ10 · 14 ваг.","2ЭС5К · 14 ваг.","ЧС4Т · 6 ваг."};
         RectTransform routePage45;
         internal void EndRouteSelection45(){
             routes45=false;

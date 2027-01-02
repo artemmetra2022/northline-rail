@@ -67,12 +67,11 @@ namespace RailSim {
             if(other)other.Stop();
             if(events)events.Stop();
         }
-        internal void Mix(FleetDrive35 r,Transform frame,Vl10Rig58 twin,bool back,float s,bool sound,
-                          Camera eye,bool focus,float motion){
+        internal void Mix(FleetDrive35 r,Transform frame,Vl10Rig58 twin,bool back,float s,bool sound){
             float dt=Mathf.Min(.08f,Time.deltaTime);
             float offset=r.Formation.LeadLength*.5f-2.3f;
             if(back)offset=-offset+2.56f;
-            bool hit=Feedback76.Strike(position,s,r.Diverging,r.ExtensionStops,offset);
+            bool hit=r.Studio79?.CrossingSound79(position,s,offset)??Feedback76.Strike(position,s,r.Diverging,r.ExtensionStops,offset);
             bool knock=r.Line76.Knocks!=knocks;
             bool call=r.Calls76!=calls;
             position=s;calls=r.Calls76;knocks=r.Line76.Knocks;
@@ -86,7 +85,7 @@ namespace RailSim {
             opening=Mathf.MoveTowards(opening,open?1:0,dt*2);
             float load=(r.Ed?r.EdDemand:r.EffectiveTraction)*r.Grip78.PullRatio;
             float speed=Mathf.Clamp01(r.Kmh/96);
-            float pass=Feedback76.Passing(r,s);
+            float pass=r.Studio79?.PassingSound79(s)??Feedback76.Passing(r,s);
             impact=Mathf.Max(impact-dt*4.7f,r.Line76.Impact);
             if(hit)impact=Mathf.Max(impact,.36f+.43f*speed);
             if(sound){
@@ -104,13 +103,6 @@ namespace RailSim {
                 }
                 if(call)events.PlayOneShot(clips[5],.47f);
             }else Silence();
-            if(motion<=0)return;
-            float gain=(focus?.14f:1)*motion*RideMotion48.CabGain78;
-            float phase=r.Elapsed*62;
-            float kick=gain*impact*Mathf.Sin(.65f*phase);
-            var t=eye.transform;
-            t.position+=t.rotation*new Vector3(0,gain*.0011f*load*Mathf.Sin(phase),.012f*kick);
-            t.rotation*=Quaternion.Euler(.084f*kick,.017f*gain*pass*Mathf.Sin(phase),.026f*kick);
         }
     }
 }

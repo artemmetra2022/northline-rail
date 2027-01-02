@@ -15,6 +15,8 @@ namespace RailSim
         internal string Station = "";
         internal StudioSignal Signal;
         internal int Post = 200;
+        internal int Facing=1; // +1 eastbound, -1 westbound, 0 paired
+        internal bool Passing;
         internal StudioLand Land;
         internal StudioObject Object;
         internal int Site = 150;
@@ -46,7 +48,7 @@ namespace RailSim
                 return "Для такого поворота удлините участок. Предел здесь: ±"+MaxTurn+"°.";
             if (Rise < -8 || Rise > 8 || Rise%2!=0) return "Уклон — от –8 до +8 ‰, шаг 2 ‰.";
             if (Speed<40 || Speed>110 || Speed%10!=0) return "Скорость — от 40 до 110 км/ч, шаг 10.";
-            if ((uint)Signal>3 || (uint)Land>3 || (uint)Object>3 || Side!=1 && Side!=-1)
+            if (Facing< -1 || Facing>1 || (uint)Signal>3 || (uint)Land>3 || (uint)Object>3 || Side!=1 && Side!=-1)
                 return "Неизвестный тип объекта.";
             if (Post<100 || Post>LastPost || Post%50!=0)
                 return "Светофор: от 100 до "+LastPost+" м от начала участка.";
@@ -65,6 +67,12 @@ namespace RailSim
         internal readonly List<StudioSection> Sections = new List<StudioSection>();
         internal int Count => Sections.Count;
         internal int Length => Start(Count);
+        internal int Loop79 {
+            get {
+                for(int i=0;i<Count;i++)if(Sections[i].Passing)return Start(i);
+                return -1;
+            }
+        }
         internal int Stops
         {
             get { int n=1; foreach (var s in Sections) if (s.Station!="") n++; return n; }
@@ -122,6 +130,23 @@ namespace RailSim
                 if (!names.Add(s.Station)) return "На линии уже есть станция с таким именем.";
             }
             if (metres>MaxMetres) return "Линия длиннее 5 км. Укоротите один из участков.";
+            // A whole standard 1140 m passing loop plus approaches.
+            // No crossing, platform, building or unprotected third route.
+            int loop=Loop79;
+            if(loop>=0){
+                if(loop%100!=0)return "Начало разъезда должно совпадать с пикетом (100 м).";
+                if(Length-loop<1800)return "Для разъезда нужны 1800 м от начала участка. Добавьте участки.";
+                for(int i=0;i<Count;i++){
+                    int start=Start(i),end=start+Sections[i].Metres;
+                    var part=Sections[i];
+                    if(part.Passing&&start!=loop)return "Для этой линии доступен один разъезд.";
+                    if(start>=loop+1650||end<=loop)continue;
+                    if(end<loop+1670&&part.Station!="")return "Сместите платформу за выход с разъезда.";
+                    if(part.Turn!=0||part.Rise!=0)return "Участки разъезда должны быть прямыми и ровными.";
+                    if(part.Signal!=StudioSignal.None||part.Object!=StudioObject.None)
+                        return "Уберите объекты и сигналы с участков разъезда. СЦБ ставится автоматически.";
+                }
+            }
             return Sections[Count-1].Station=="" ? "На последнем участке нужна конечная станция." : null;
         }
 

@@ -33,23 +33,36 @@ namespace RailSim
             double grade=Line.Grade(s),h=Math.Sqrt(Math.Max(0,1-grade*grade))-Offset(s)*yawPrime,dx=OffsetSlope(s);
             return (float)Math.Sqrt(h*h+grade*grade+dx*dx);
         }
-        static float[] Table()
+        // An editor loop is laid on a level tangent. Reusing the coastal
+        // radius would vary the coupling length through the parallel track.
+        static class Straight79 { internal static readonly float[] Arc=Table(true); }
+        static float[] Table(bool straight=false)
         {
             var a=new float[HighJoin-LowJoin+1];double sum=LowJoin;a[0]=LowJoin;
-            for(int i=1;i<a.Length;i++){sum+=Metric(LowJoin+i-.5f);a[i]=(float)sum;}return a;
+            for(int i=1;i<a.Length;i++){
+                float s=LowJoin+i-.5f;
+                sum+=straight?(float)Math.Sqrt(1+OffsetSlope(s)*OffsetSlope(s)):Metric(s);
+                a[i]=(float)sum;
+            }
+            return a;
         }
-        public static float Arc(float s)
+        public static float Arc(float s)=>Arc(s,arcs);
+        internal static float FlatArc79(float s)=>Arc(s,Straight79.Arc);
+        static float Arc(float s,float[] arcs)
         {
             if(s<=LowJoin)return s;if(s>=HighJoin)return arcs[arcs.Length-1]+s-HighJoin;
             float f=s-LowJoin;int i=(int)f;return arcs[i]+(arcs[i+1]-arcs[i])*(f-i);
         }
-        public static float Chain(float a)
+        public static float Chain(float a)=>Chain(a,arcs);
+        internal static float FlatChain79(float s)=>Chain(s,Straight79.Arc);
+        static float Chain(float a,float[] arcs)
         {
             if(a<=LowJoin)return a;int hi=arcs.Length-1;if(a>=arcs[hi])return HighJoin+(a-arcs[hi]);
             int lo=0;while(hi-lo>1){int m=(hi+lo)/2;if(arcs[m]<=a)lo=m;else hi=m;}
             return LowJoin+lo+(a-arcs[lo])/(arcs[hi]-arcs[lo]);
         }
         public static float TailS(MeetState s)=>Chain(s.Arc+TrafTail);
+        internal static float FlatTail79(MeetState s)=>FlatChain79(s.Arc+TrafTail);
         public static bool Site(float s,float x)=>s>LowJoin-16&&s<HighJoin+16&&x>2.65f&&x<Math.Max(Offset(s),Math.Max(Offset(s-8),Offset(s+8)))+6.35f;
     }
     public struct MeetState
@@ -86,22 +99,28 @@ namespace RailSim
         }
         internal void Step(float elapsed,float playerCentre,bool playerStoppedAtRed)
         {
+            StepRelative79(elapsed,playerCentre-MeetPlan.PlayerTail,playerStoppedAtRed,MeetPlan.Depart,MeetPlan.Leave,0,false);
+        }
+        // The interlocking is operated in local turnout coordinates. An
+        // edited alignment supplies the actual tail, timetable and portal.
+        internal void StepRelative79(float elapsed,float tail,bool playerStoppedAtRed,float depart,float leave,float speedCap,bool straight,float stopAt=float.NegativeInfinity)
+        {
             if(playerStoppedAtRed && WaitTicks<int.MaxValue)WaitTicks++;
-            if(Exited||elapsed<MeetPlan.Depart)return;
+            if(Exited||elapsed<depart)return;
             Began=true;
-            if(!EastClear && MeetPlan.TailS(this)<=MeetPlan.HighClear)EastClear=true;
-            if(EastClear && !WestGranted && playerCentre-MeetPlan.PlayerTail>=MeetPlan.LowClear+.25f)WestGranted=true;
+            if(!EastClear && (straight?MeetPlan.FlatTail79(this):MeetPlan.TailS(this))<=MeetPlan.HighClear)EastClear=true;
+            if(EastClear && !WestGranted && tail>=MeetPlan.LowClear+.25f)WestGranted=true;
             if(EastClear && EastThrow<MeetPlan.ThrowTicks && ++EastThrow==MeetPlan.ThrowTicks)ReleaseAt=elapsed;
             if(WestGranted && WestThrow<MeetPlan.ThrowTicks && ++WestThrow==MeetPlan.ThrowTicks)WestAt=elapsed;
-            float stop=WestProved?MeetPlan.Leave:MeetPlan.Arc(MeetPlan.WestHold);
-            double remain=Math.Max(0,ArcPrecise-stop);float want=Math.Min(Restriction(Arc),(float)Math.Sqrt(2*.58*remain));
+            float stop=WestProved?Math.Max(leave,stopAt):straight?MeetPlan.FlatArc79(MeetPlan.WestHold):MeetPlan.Arc(MeetPlan.WestHold);
+            double remain=Math.Max(0,ArcPrecise-stop);float want=Math.Min(speedCap>0?speedCap:Restriction(Arc),(float)Math.Sqrt(2*.58*remain));
             float old=Speed;Speed=old<want?Math.Min(want,old+.54f*Trip.StepSeconds):Math.Max(want,old-.79f*Trip.StepSeconds);
             double move=(old+Speed)*.5*Trip.StepSeconds;
-            if(move>=remain){ArcPrecise=stop;Speed=0;if(WestProved)Exited=true;}
+            if(move>=remain){ArcPrecise=stop;Speed=0;if(WestProved&&stop==leave)Exited=true;}
             else ArcPrecise-=move;
             // This is physical rear clearance, not yet route authority: the 60-step
             // point motor must complete its visible throw before the signal opens.
-            if(!EastClear && MeetPlan.TailS(this)<=MeetPlan.HighClear)EastClear=true;
+            if(!EastClear && (straight?MeetPlan.FlatTail79(this):MeetPlan.TailS(this))<=MeetPlan.HighClear)EastClear=true;
         }
     }
 }

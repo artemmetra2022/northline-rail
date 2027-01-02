@@ -19,6 +19,12 @@ namespace RailSim {
         internal float TailBrake {get;private set;}
         internal float BrakeMean {get;private set;}
         internal float FirstKN {get;private set;}
+        // Presentation telemetry only; never feed it into a force or a save.
+        internal bool AppliedBrake79 {get;private set;}
+        internal float Compression79(bool tail){
+            if(n==0)return 0;
+            return tail?Math.Max(0,-extension[n]-slack)*steel*.001f:Math.Max(0,-FirstKN);
+        }
         internal float FirstMm=>n==0?0:1000*extension[1];
         internal float Impact {get;private set;}
         internal int Knocks {get;private set;}
@@ -62,6 +68,7 @@ namespace RailSim {
         // Grade and rolling drag proportional to mass cancel. Delayed brake demand
         // acts at each vehicle, unlike the independent brake at the locomotive.
         internal void Integrate(float motor,float totalBrake,float locoBrake,int rolling,int motors=0,int liveMask=0){
+            AppliedBrake79=n!=0&&rolling!=0&&totalBrake+locoBrake>0;
             Impact=Math.Max(0,Impact-3.5f*Dt);
             if(n==0)return;
             float force=motor-(totalBrake+locoBrake)*rolling;

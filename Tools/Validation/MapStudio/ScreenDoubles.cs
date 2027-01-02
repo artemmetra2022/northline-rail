@@ -135,7 +135,7 @@ namespace UnityEngine
         public static float unscaledDeltaTime=.02f,deltaTime=.02f,fixedDeltaTime=.02f;
         public static double realtimeSinceStartupAsDouble=>unscaledTime;
     }
-    public class Camera:Component
+    public partial class Camera:Component
     {
         public int cullingMask=-1;
         public float nearClipPlane,fieldOfView;

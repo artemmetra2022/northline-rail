@@ -31,7 +31,11 @@ with tempfile.TemporaryDirectory() as tmp:
  stock=stock[:stock.index('                    if(loco&&m.name')]+stock[stock.index('                    m.RecalculateBounds();'):]
  (d/'StockFixture.cs').write_text(stock.replace('m.RecalculateBounds();', 'm.subMeshCount=names.Length;m.RecalculateBounds();'))
  src=[*sorted((a/'Drive').glob('*.cs')),*sorted((a/'Fleet35/Drive').glob('*.cs'))]
- src+=[a/n for n in ('UI/GripDesk78.cs','UI/TouchCanvas.cs','Stock/StockModel.cs','RideMotion48.cs','World/SosnovayaPack37.cs','World/SignalOptics34.cs','World/SceneryMesh.cs','World/SignalFoundation37.cs')]
+ src+=[a/n for n in ('UI/GripDesk78.cs','UI/TouchCanvas.cs','Stock/StockModel.cs','RideMotion48.cs','World/SosnovayaPack37.cs','World/SignalOptics34.cs','World/SceneryMesh.cs','World/SignalFoundation37.cs','World/PassingAlignment.cs')]
+ src += [a/'MapStudio'/n for n in ('StudioLine.cs','StudioTrack.cs','StudioRun.cs','StudioTrain79.cs','StudioBlocks79.cs','StudioStore.cs')]
+ wire=(a/'World/Catenary.cs').read_text()
+ stagger=next(x for x in wire.splitlines() if 'static float Stagger(' in x)
+ (d/'Wire.cs').write_text('namespace RailSim{internal static class Catenary{'+stagger+'}}')
  # Exercise the actual author-pack head factory and signal update, not surrounding track streaming.
  code=(a/'World/ForestStations70.cs').read_text()
  fit=code[code.index('            SignalOptics34 Head('):code.index('        // The service roads')]

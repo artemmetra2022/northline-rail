@@ -7,10 +7,9 @@ using UnityEngine.UI;
 
 namespace RailSim
 {
-    internal sealed class FakeFleetRun {public bool Ed;}
-    internal sealed class FleetHost35:MonoBehaviour
+    internal sealed partial class FleetHost35:MonoBehaviour
     {
-        internal FakeFleetRun Run;
+        internal FleetDrive35 Run;
         public int FocusPoint69(Vector2 p,out Vector3 hit,out bool low){hit=default;low=false;return -1;}
         public bool VentTap58(Vector2 p)=>false;
     }
@@ -29,12 +28,6 @@ namespace RailSim
         public void AdvanceFleetWipers35(float t){}
     }
     internal class TrainWind:MonoBehaviour {public void Present(float speed){}}
-    internal sealed class SosnovayaPack37
-    {
-        public Material[] lensOn,lensOff;
-        public MeshRenderer[] Place(Transform t,TrackPose p,bool enabled)=>throw new NotSupportedException();
-    }
-    internal static class PassingAlignment { public static bool FrogCell(int s)=>false; }
     public sealed partial class RailWorld
     {
         readonly Material corridor=new Material();
@@ -158,3 +151,46 @@ namespace RailSim
         }
     }
 }
+
+// Actual GrassVerge mesh generation and rolling fields; ordinary terrain
+// APIs are traps. Only Unity's serialized Verge prefab is represented by
+// empty named children, so no tile silhouette or frustum is certified here.
+namespace RailSim {
+    partial class NorthLine {
+        Action<int> mapProbe79;
+        internal static double Clock57=>0;
+        internal static double grass57,trees57,traffic57,world57;
+    }
+    static class VegPlan {
+        public const int Start=-350,Chunk=100,CoastEnd=6050;
+        public static int End(JourneyId j,bool network)=>throw new Exception("ordinary boundary");
+        public static float East(float d)=>throw new Exception("ordinary branch");
+        public static bool Clear(float d,float x,bool a,JourneyId j,bool grass,bool network)=>throw new Exception("ordinary exclusions");
+    }
+    static class Klyuchevoy78 {public static bool ClearLot(Vector3 p,float d,float x,bool b)=>throw new Exception("ordinary village");}
+}
+namespace UnityEngine {
+    partial class Material {
+        public Material(Material original){}
+        public Texture2D GetTexture(string key)=>null;
+    }
+    partial struct Vector3 {public static Vector3 Max(Vector3 a,Vector3 b)=>new Vector3(Math.Max(a.x,b.x),Math.Max(a.y,b.y),Math.Max(a.z,b.z));}
+    partial class Object {public static GameObject Instantiate(GameObject source,Transform parent,bool world){
+        var copy=new GameObject("Tile");copy.transform.SetParent(parent,false);return copy;
+    }}
+    partial class GameObject {public GameObject():this("verge"){} public T[] GetComponentsInChildren<T>(bool inactive)=>Array.Empty<T>();}
+    partial class Transform {public Transform Find(string name){
+        var child=new GameObject(name).transform;
+        child.SetParent(this,false);return child;
+    }}
+    partial class Camera {public bool isActiveAndEnabled,stereoEnabled;public static Camera main;public static int allCamerasCount;}
+    partial class Shader {public static void SetGlobalVector(int id,Vector4 v){}}
+    partial class Mesh {public void Clear(){submeshes.Clear();positions=Array.Empty<Vector3>();}}
+    public struct Plane {}
+    public static class GeometryUtility{
+        public static void CalculateFrustumPlanes(Camera c,Plane[] p)=>throw new Exception();
+        public static bool TestPlanesAABB(Plane[] p,Bounds b)=>throw new Exception();
+    }
+}
+namespace RailSim {public sealed partial class RailWorld {internal static float Side37=>throw new Exception("ordinary yard");}}
+namespace UnityEngine {internal static partial class Mathf {public static float Atan2(float a,float b)=>(float)Math.Atan2(a,b);}}

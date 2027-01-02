@@ -149,7 +149,7 @@ namespace RailSim
             Label(p,"Внешний вид: один палец вращает; щипок меняет масштаб.",12,472,536,26,16,Muted,false,Center);
             Label(p,"Свободный вид: два пальца смещают камеру, щипок двигает вперёд.",12,502,536,35,14,Muted,false,Center);
             SoundLevelRow39(p);
-            Label(p,"Качка кабины",26,395,235,62,21,Frost);
+            Label(p,"Сцепка и салон",26,395,235,62,21,Frost);
             Key(p,RideMotion48.Name,268,395,264,64,()=>{RideMotion48.Cycle();Rebuild();},Slate,Sea,22);
             Key(p,directCamera?"Назад к паузе":"Назад к графике",52,546,456,72,()=>TryCloseGraphics(),Amber,Ink,22);
         }

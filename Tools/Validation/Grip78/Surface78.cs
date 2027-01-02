@@ -137,15 +137,190 @@ namespace RailSim{
     }
     return sum;
   }
+  static void Compression79(){
+    var eye=new GameObject("cab").AddComponent<Camera>();
+    var path=new RailRoute{Branch45=true};
+    var look=Quaternion.Euler(12,75,0);
+    eye.fieldOfView=52;
+    foreach(string code in new[]{"KCTCTCTCTCTCT","K","M","VCTCTCTCTCTCT","LCTCTCTCTCTCT","EDDDDDD","SDDDD",Ed301.Local})
+    foreach(bool reverse in new[]{false,true}){
+      var run=FleetDrive35.NetworkRun(new Consist41(code),3,true,reverse,true);
+      var motion=new RideMotion48();
+      bool moved=false,reset=false,compressed=false;
+      float max=0;
+      float Pose(bool focus){
+        eye.transform.SetPositionAndRotation(Vector3.zero,look);
+        motion.Coupling79(eye,path,run.Position,1,focus,false);
+        if(eye.fieldOfView!=52)throw new Exception("zoom");
+        return eye.transform.position.magnitude;
+      }
+      while(run.Elapsed<1100&&!run.Finished){
+        run.Step(true,true);Time.frameCount++;motion.Capture79(run);
+        if(!run.Line76.AppliedBrake79)compressed=false;
+        if(run.Line76.AppliedBrake79&&run.Line76.Compression79(run.Ed&&run.EdRearCab)>0)compressed=true;
+        float delta=Pose(false);
+        if(delta==0)continue;
+        if(!compressed||run.Stopped||run.Acceleration*run.Speed>=0||code.Length==1||delta>.011f)
+          throw new Exception("false coupling motion: "+code);
+        if(Math.Abs(Pose(true)/delta-.14f)>.001f)throw new Exception("focus gain");
+        moved=true;max=Math.Max(delta,max);
+        if(!reset&&delta>.0002f){
+          motion.Rest79();
+          if(Pose(false)!=0)throw new Exception("pause");
+          motion.Capture79(run);
+          if(Pose(false)!=0)throw new Exception("resumed impact");
+          reset=true;
+        }
+      }
+      if(!run.Complete||(!reverse&&code.StartsWith("KC")&&(!moved||!reset)))throw new Exception("not exercised: "+code);
+      Console.WriteLine($"PASS coupling {code} reverse={reverse}: peak {max*1000:F3} mm at {run.Elapsed:F2} s duration");
+    }
+  }
+  static void Reverse79(){
+   var map=StudioLine.New();
+   var first=map.Sections[0];
+   first.Signal=StudioSignal.Hold;first.Facing=-1;
+   var session=new StudioRun(map);
+   var path=new RailRoute(map);
+   foreach(bool wait in new[]{false,true}){
+    var r=session.Start79(new Consist41("M"),path,true);
+    for(int i=0;i<20000&&r.Position<300&&!r.Finished;i++)r.Step(false,false);
+    r.SetObserver39(false);r.SetBrake(1);
+    for(int i=0;i<4000&&!r.Stopped;i++)r.Step(false,false);
+    if(!r.Stopped||r.Finished||r.Tail<300)throw new Exception("drive to reverse");
+    r.SetReverser(-1);r.SetBrake(0);r.SetPower(.4f);
+    if(session.Signal79(r,out float metres)!=Aspect.Stop||Math.Abs(metres-(r.Tail-first.Post))>.1f)
+     throw new Exception("reverse-facing signal");
+    int n=0;
+    for(int i=0;i<18000&&!r.Finished&&r.Tail>first.Post-8;i++){
+     if(wait&&r.Tail<=first.Post+88&&n==0){r.SetPower(0);r.SetBrake(1);n=1;}
+     if(wait&&r.Stopped&&n>=1){
+      n++;
+      if(session.Signal79(r,out _)!=Aspect.Stop){
+       if(n<Trip.SignalTicks)throw new Exception("early reverse green");
+       r.SetBrake(0);r.SetPower(.4f);
+      }
+     }
+     r.Step(false,false);
+    }
+    if(!wait&&!r.Failed||wait&&(r.Failed||r.Tail>first.Post-7))throw new Exception("reverse red/green "+wait+" "+r.Tail+" "+r.Notice);
+   }
+   Console.WriteLine("PASS reverse TEM: rear clearance, directional red, 400-step wait, green, SPAD");
+  }
+  static void Map79(){
+   Reverse79();
+   int passed=0;
+   var demo=StudioLine.Demo();var shortest=StudioLine.New();
+   var line=StudioLine.New();
+   var turn=new StudioSection{Metres=1000,Turn=-21,Rise=-8,Speed=110,Signal=StudioSignal.Hold,Facing=0,Post=550};
+   line.Sections.Insert(0,turn);
+   var loop=new StudioBook(StudioLine.New(),0);
+   if(loop.Edit((_,s)=>s.Passing=true)==null)throw new Exception("short loop");
+   loop.Insert();loop.Insert();loop.Select(0);
+   if(loop.Edit((_,s)=>s.Passing=true)!=null)throw new Exception("missing loop");
+   if(loop.Edit((_,s)=>s.Turn=3)==null||loop.Edit((_,s)=>s.Signal=StudioSignal.Hold)==null)
+    throw new Exception("unsafe placement");
+   byte[] legacy=StudioStore.Encode(demo,1),revised=StudioStore.Encode(loop.Line,2);
+   var loop2=StudioStore.Decode(revised).Line;
+   if(legacy[4]!=1||revised[4]!=2||loop2.Loop79!=0||StudioStore.Decode(legacy).Line.Stops!=demo.Stops)
+    throw new Exception("schema");
+   var anchored=loop2.Copy();
+   anchored.Sections.Insert(0,new StudioSection{Signal=StudioSignal.Clear,Facing=0});
+   anchored=StudioStore.Decode(StudioStore.Encode(anchored,3)).Line;
+   if(anchored.Loop79!=600||anchored.Sections[0].Facing!=0)throw new Exception("shift");
+   foreach(var map in new[]{demo,shortest,line,loop2,anchored}){
+    var session=new StudioRun(map);
+    var path=new RailRoute(map);
+    foreach(bool reverse in new[]{false,true})
+    foreach(var code in new[]{"EDDDDDD","VAUBUPNFUTCGUBP","M",Ed301.Short,Ed301.Local,"LAUBUPNFUTCGUBP","KAUBUPNFUTCGUBP","SDDDDDD"}){
+     var train=new Consist41(code);
+     if(reverse&&map.Loop79>=0){
+      bool rejected=false;
+      try{session.Start79(train,path,true,true);}catch(ArgumentException){rejected=true;}
+      if(!rejected)throw new Exception("spawn under AI route");
+      continue;
+     }
+     var r=session.Start79(train,path,map.Loop79!=0,reverse);
+     var layout=(IStudioRoute79)session;
+     if(r.Return39!=reverse||r.Position!=(reverse?map.Length:0)||r.CabSign39!=(reverse?-1:1))throw new Exception("departure end");
+     if(layout.CrossingSound79(3309,3311,0)||
+         layout.CrossingSound79(map.Loop79+309,map.Loop79+311,0)!=(map.Loop79>=0))throw new Exception("turnout sound");
+     int east=0,west=0;
+     if(map.Loop79==0){
+      for(int tick=0;tick<8000;tick++){
+       r.Step(true,true);
+       if(session.Traffic79.EastThrow>0&&!session.Traffic79.EastProved)east++;
+      }
+      if(!session.Holding79||session.Traffic79.WestThrow!=0||r.Position!=0)
+       throw new Exception("opposing train failed to wait");
+      if(session.ClearForWalk(MeetPlan.WestHold+session.Shift79,MeetPlan.Spacing))
+       throw new Exception("walking through held train");
+      r.SetObserver39(true);
+     }
+     bool electric=!r.Ed&&!r.Diesel;
+     float peak=0;int misses=0;
+     bool closed=false,reopened=false,held=false;
+     var first=session.Blocks79.FirstOrDefault(h=>h.Direction>0&&h.Section>=0);
+     for(int i=0;i<50*800&&!r.Finished;i++){
+      bool a=false,b=false;
+      if(r.Twin58){
+       a=r.Vl10Contact(false,r.Position,r.PantographATravel).InContact;
+       b=r.Vl10Contact(true,r.Position,r.PantographBTravel).InContact;
+      }else if(train.VL){
+       a=session.Contact(r.Position+11.3662f,r.PantographATravel,6.75748f,7.1797f).InContact;
+       b=session.Contact(r.Position-11.3662f,r.PantographBTravel,6.75748f,-7.1797f).InContact;
+      }else if(electric)a=session.Contact(r.Position,r.PantographATravel,6.765f,PantographGeometry35.StripZ).InContact;
+      if(electric&&!a&&r.PantographATravel>=1)misses++;
+      r.Step(a,b);peak=Math.Max(peak,r.Kmh);
+      if(first!=null&&first.Next!=null){
+       if(r.Front>first.At&&r.Tail<first.Next.At){
+        if(session.Authority79(first)!=Aspect.Stop)throw new Exception("open occupied");
+        closed=true;
+       }
+       if(closed&&r.Tail>first.Next.At&&session.Authority79(first)!=Aspect.Stop)reopened=true;
+      }
+      if(map.Loop79>=0){
+       var ai=session.Traffic79;
+       if(ai.WestGranted&&r.Tail-session.Shift79<MeetPlan.LowClear)
+        throw new Exception("switch under player");
+       if(ai.EastClear&&MeetPlan.FlatTail79(ai)>MeetPlan.HighClear)throw new Exception("switch under AI");
+       if(!ai.EastProved&&r.Front-session.Shift79>MeetPlan.HighClear-40)
+        throw new Exception("entry onto locked track");
+       if(!ai.WestProved&&MeetPlan.FlatChain79(ai.Arc)<MeetPlan.WestHold-.1f)
+        throw new Exception("AI overrun");
+       held|=session.Holding79;
+       float aiFront=MeetPlan.FlatChain79(ai.Arc)-11+session.Shift79;
+       float aiTail=MeetPlan.FlatTail79(ai)+session.Shift79;
+       if(!ai.Exited&&aiTail>=r.Tail&&aiFront<=r.Front){
+        float from=Math.Max(aiFront,r.Tail),to=Math.Min(aiTail,r.Front);
+        if(Math.Min(MeetPlan.Offset(from-session.Shift79),MeetPlan.Offset(to-session.Shift79))<4.2f)
+         throw new Exception("fouling");
+       }
+       if(ai.EastThrow>0&&!ai.EastProved)east++;
+       if(ai.WestThrow>0&&!ai.WestProved)west++;
+      }
+     }
+     Console.WriteLine($"{(r.Complete?"PASS":"FAIL")} {map.Length} {code} at {r.Position:0.00} m, peak {peak:0.0}, {r.Elapsed:0}s, {misses} misses: {r.Notice} {r.Phase}");
+     if(map==demo&&!reverse&&(!closed||!reopened))throw new Exception("release");
+     if(map.Loop79>=0&&(east!=59||west!=59||map.Loop79==0&&!held||!session.Traffic79.WestProved))
+        throw new Exception($"did not exercise interlocking E={east} W={west} hold={held}");
+     if(r.Complete&&misses==0&&Math.Abs(r.Position-(reverse?0:map.Length))<=8)passed++;
+     if(r.Complete&&map==line&&!session.Blocks79.Any(h=>h.Direction==r.CabSign39&&h.Released))throw new Exception("missed timed stop");
+    }
+   }
+   if(passed!=64)throw new Exception("passed: "+passed);
+  }
   public static void Main(string[] args){
+   Map79();
     Resources.Directory=args[0];
     foreach(var width in new[]{1280,1024,1920})
       foreach(bool cargo in new[]{true,false})new GameObject("Panel").AddComponent<Surface78>().Case(cargo,width,width==1920?1080:width==1024?768:720);
     float cab=Ride(false,false),coach=Ride(true,false),focus=Ride(false,true);
-    if(Math.Abs(cab/coach-.90f)>.001||focus>=cab*.30f)throw new Exception("camera gain");
+    if(cab!=0||focus!=0||coach<=0)throw new Exception("cab sway");
+    Compression79();
     RideMotion48.Cycle();RideMotion48.Cycle();
     if(Ride(false,false)!=0)throw new Exception("off");
-    Console.WriteLine($"PASS cabin/unchanged passenger motion {cab/coach:0.00}; focus {focus/cab:0.00}, off=0");
+    Console.WriteLine("PASS zero cab sway, unchanged passenger path, off=0");
     new RailWorld().Probe();
   }
  }

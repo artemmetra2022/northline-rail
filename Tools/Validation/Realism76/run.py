@@ -56,6 +56,7 @@ with tempfile.TemporaryDirectory() as td:
  }
  """+direction+"""
  internal sealed partial class FleetHost35 {
+   bool map79=>false; void RestartMap79()=>throw new Exception("map callback on ordinary drive");
    public void Klub77()=>CheckKlub();
  """+safety+readings+"""
  }

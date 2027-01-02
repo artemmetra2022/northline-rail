@@ -10,7 +10,7 @@ namespace RailSim
     {
         internal const int Slots=6;
         const int Capacity=4096, Magic=0x50414D4E; // NMAP
-        const byte Version=1;
+        const byte Version=2;
         static readonly UTF8Encoding Strict=new UTF8Encoding(false,true);
         readonly string directory;
         internal StudioStore(string root)
@@ -45,13 +45,15 @@ namespace RailSim
             if (generation<=0 || line.Problem()!=null) throw new InvalidDataException();
             using var buffer=new MemoryStream();
             using var w=new BinaryWriter(buffer,Strict);
-            w.Write(Magic); w.Write(Version); w.Write(generation);
+            byte schema=line.Sections.Exists(x=>x.Facing!=1||x.Passing)?Version:(byte)1;
+            w.Write(Magic); w.Write(schema); w.Write(generation);
             w.Write(line.Title); w.Write(line.Origin); w.Write(line.Count);
             foreach (var s in line.Sections)
             {
                 w.Write(s.Metres); w.Write(s.Turn); w.Write(s.Rise); w.Write(s.Speed);
                 w.Write(s.Station); w.Write((int)s.Signal); w.Write(s.Post);
                 w.Write((int)s.Land); w.Write((int)s.Object); w.Write(s.Site); w.Write(s.Side);
+                if(schema>=2){ w.Write((sbyte)s.Facing); w.Write(s.Passing); }
             }
             w.Flush();
             w.Write(Check(buffer.GetBuffer(),(int)buffer.Length)); w.Flush();
@@ -80,7 +82,7 @@ namespace RailSim
                 if (r.ReadInt32()!=Magic) return broken;
                 byte version=r.ReadByte();
                 if (version>Version) return new Entry{Future=true};
-                if (version!=Version) return broken;
+                if (version<1) return broken;
                 buffer.Position=bytes.Length-4;
                 if (r.ReadUInt32()!=Check(bytes,bytes.Length-4)) return broken;
                 buffer.Position=5;
@@ -95,7 +97,8 @@ namespace RailSim
                         Metres=r.ReadInt32(), Turn=r.ReadInt32(), Rise=r.ReadInt32(), Speed=r.ReadInt32(),
                         Station=ReadName(r), Signal=(StudioSignal)r.ReadInt32(), Post=r.ReadInt32(),
                         Land=(StudioLand)r.ReadInt32(), Object=(StudioObject)r.ReadInt32(),
-                        Site=r.ReadInt32(), Side=r.ReadInt32()
+                        Site=r.ReadInt32(), Side=r.ReadInt32(),
+                        Facing=version>=2?r.ReadSByte():1, Passing=version>=2&&r.ReadBoolean()
                     });
                 }
                 if (buffer.Position!=bytes.Length-4 || line.Problem()!=null) return broken;

@@ -382,8 +382,8 @@ namespace RailSim
             if(lens69)eye.fieldOfView=InstrumentView?52:CabFocus?70:60;
             ui.CabLens69(eye,lens69?cab.transform:null,cab,null,false);
             if(Rider.Active&&Page==ScreenMode.Running)ui.PassengerValues48(Rider,Run.Kmh,Run.GoalName);
-            if(view==View.Cab||Rider.Active)
-                motion48.Apply(eye,route,Rider.Active?world.CameraFocus39:metres,Run.Speed,Run.Return39,CabFocus,Page==ScreenMode.Running,false,false,Run.Meeting,Rider.Active);
+            if(Rider.Active)
+                motion48.Apply(eye,route,world.CameraFocus39,Run.Speed,Run.Return39,false,Page==ScreenMode.Running,false,false,Run.Meeting,true);
             world.UpdateEnvironment(metres,eye.transform.position,Ultra,RenderPressure,Page==ScreenMode.Running?Time.unscaledDeltaTime:0);
             if(!Flying&&!Walk.Active&&!Rider.Active)ui.UpdateCabGuides();
             var conditions=atmosphere.Choice;var frame=atmosphere.Frame;

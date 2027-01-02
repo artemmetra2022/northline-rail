@@ -68,11 +68,9 @@ namespace RailSim
         internal void PrepareStudio(StudioRun run,RailRoute path)
         {
             studioWorld=new StudioWorld(world,run.Map,path);
-            studioWorld.Construct();
+            studioWorld.Construct(run,consist);
+            mapProbe79=studioWorld.Probe79;
             consist.StudioRoute(path);
-            consist.gameObject.SetActive(true);
-            crowd.gameObject.SetActive(true);
-            consist.Place(0,1,JourneyId.Coast705);
             cab.ResetControlPanel();
             railAudio.Select60(false);
             StopPerformance(true);
@@ -87,20 +85,9 @@ namespace RailSim
             }
             return ready;
         }
-        internal void PauseStudio()
-        {
-            railAudio.FleetSilence35();
-            StopPerformance();
-        }
-        internal void RewindStudio()
-        {
-            PauseStudio();
-            eye.cullingMask=0;
-            studioWorld.Rewind();
-        }
-        internal void StudioWipers()=>cab.ToggleWipers();
         internal void ReleaseStudioWorld()
         {
+            mapProbe79=null;
             studioWorld?.Dispose(); studioWorld=null;
         }
         internal void StopStudio()
@@ -114,71 +101,75 @@ namespace RailSim
             StopPerformance(true);
         }
 
-        internal void DrawStudio(StudioRun run,RailRoute path,float s,float door,float substep,
-            bool live,int lens,float horizontal,float vertical)
+
+        FleetHost35 parked79;
+        internal void DriveStudio79(StudioRun run,RailRoute path)
         {
-            bool interior=lens==0;
-            var t=run.Engine;
-            float seconds=live?Mathf.Min(.25f,Time.unscaledDeltaTime):0;
-            if (live)
+            // Do not repoint the ordinary depot, touch its slots or change
+            // the alignment cached by the ordinary service.
+            parked79=fleet35;
+            var node=new GameObject("Рейс на карте редактора");
+            node.transform.SetParent(transform,false);
+            fleet35=node.AddComponent<FleetHost35>();
+            try
             {
-                double now=Time.realtimeSinceStartupAsDouble;
-                CheckCadence59(now);
-                double dt=meter.Frame(now); SampleLive34(dt);
-                // The native stall logger assumes that a disabled NorthLine
-                // is a fleet service. Do not mix map samples into that log.
-                if (governor.Frame(dt)) sky.Apply(Ultra,RenderPressure);
+                fleet35.Bind(this,path,world,consist,cab,eye,railAudio,true);
+                fleet35.OpenMap79(run.Vehicle79);
             }
-            if (cab.gameObject.activeSelf!=interior) cab.gameObject.SetActive(interior);
-            consist.ShowLoco(!interior);
-            consist.Place(s,1,JourneyId.Coast705);
-            consist.SetDoors(door); consist.SetDoorLights(t.Doors);
-            consist.GrassWind.Present(live?t.Kmh:0);
-            var pose=path.At(s);
-            float sweep=cab.WiperSweep;
-            cab.AdvanceFleetWipers35(seconds);
-            atmosphere.Step(seconds,seconds,sweep,cab.WipersEnabled);
-            sky.SeasonLight(ActiveSeason,CurrentClimate,seconds);
-            sky.Weather(atmosphere.Frame,Conditions,s);
-            cab.SetLighting(Conditions.CabOn,!Conditions.HeadOff);
-            consist.WeatherLights(!Conditions.HeadOff,atmosphere.Frame.Wet);
-            eye.nearClipPlane=interior?.052f:.2f;
-            eye.fieldOfView=interior?60:52;
-            if (interior)
+            catch
             {
-                Vector3 seat=pose.Position+pose.Rotation*new Vector3(.75f,3.59f,9.35f);
-                cab.transform.SetPositionAndRotation(seat,pose.Rotation);
-                eye.transform.SetPositionAndRotation(seat,pose.Rotation*Quaternion.Euler(8+vertical,horizontal,0));
-                run.Envelope(out float range,out int limit);
-                cab.SetInstruments(t.Kmh,t.Power,t.Brake,t.Direction,run.Limit,t.Emergency,run.Distance,
-                    run.AspectAhead,t.Cylinder,t.Doors,atmosphere.Frame.Darkness>.48f,range,limit);
-                cab.DrawPanelR4(t.DoorsLocked,t.Stopped && t.Power==0 && !t.Emergency && t.DoorsLocked,
-                    t.Direction,t.Emergency,t.Stopped,PantographPhase.RaisedContact,run.Ready && t.DoorsLocked,t.CanCloseDoors);
-                motion48.Apply(eye,path,s,t.Speed,false,false,live,false,false,false);
+                if (fleet35 && fleet35.gameObject==node)
+                {
+                    fleet35.AbortMap79();
+                    CloseMap79(fleet35);
+                }
+                throw;
             }
-            else
-            {
-                bool near=lens==3, far=lens==2;
-                var target=path.At(s-(near?PassengerFlow.DoorBehind(1,true):far?52:4));
-                var point=target.Position+target.Rotation*new Vector3(near?1.4f:0,2.1f,0);
-                var rotation=target.Rotation*Quaternion.Euler((far?31:near?9:14)+vertical,
-                    (near?-81:far?30:148)+horizontal,0);
-                eye.transform.SetPositionAndRotation(point-rotation*Vector3.forward*(far?91:near?3.5f:24),rotation);
-            }
-            var camera=eye.transform.position;
-            studioWorld.Present(run,s,camera,Ultra && RenderPressure<2);
-            consist.UpdateDetail(camera,Ultra,RenderPressure);
-            int mark=run.NearestDeck(s);
-            crowd.PresentAt(run.Actors,s,door,substep,camera,Ultra,seconds,RenderPressure,path,
-                PlatformStop.Ozyornaya,mark-Line.Terminus);
-            weatherFx.PresentOn(atmosphere,s,camera,Ultra,interior,Time.unscaledTime,RenderPressure,
-                PlatformStop.Ozyornaya,HeadlightFrame39.FromBody(consist.CoachBody(0),false,false),path,mark-Line.Terminus);
-            bool playing=Sound && live;
-            var listener=playing?RailAudio.Listener39(path,s,RollingStock.TrainLength,eye.transform,interior,false,Conditions):default;
-            var sound=TrainSound39.From(t);
-            sound.LiveA=true; sound.Power=t.Power;
-            if (!railAudio.Play39(sound,listener,playing))
-                railAudio.FleetMix35(t.Kmh,s,t.Power,t.Cylinder,true,playing,interior);
+        }
+        internal void CloseMap79(FleetHost35 host)
+        {
+            if (host!=fleet35) return;
+            host.gameObject.SetActive(false);
+            Destroy(host.gameObject);
+            fleet35=parked79;
+            parked79=null;
+        }
+        internal void ReturnMap79(FleetHost35 host,string message)
+        {
+            CloseMap79(host);
+            studio.EndRide(message);
+        }
+        internal void RewindMap79()=>studioWorld.Rewind();
+        internal void PresentMap79(StudioRun run,float s,Vector3 position,bool high,float t)
+            =>studioWorld.Present(run,s,position,high,t,RenderPressure);
+    }
+
+    internal sealed partial class FleetHost35
+    {
+        bool map79;
+        internal void OpenMap79(FleetDrive35 fresh)
+        {
+            active=true;
+            Begin(fresh);
+        }
+        void RestartMap79()
+        {
+            var route=(StudioRun)Run.Studio79;
+            var fresh=route.Start79(Run.Formation,rail,Run.Observer39,Run.Return39);
+            Owner.RewindMap79();
+            Begin(fresh);
+        }
+        internal void AbortMap79()
+        {
+            active=false;
+            ClearVisuals();
+            Run=null;
+            if(old)old.FleetCoachBodies35(true);
+        }
+        void ReturnMap79(string message)
+        {
+            AbortMap79();
+            Owner.ReturnMap79(this,message);
         }
     }
 }

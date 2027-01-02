@@ -29,7 +29,7 @@ namespace RailSim
             bool shunt=r.Duty==Duty40.Shunt||r.PickingUp||r.Rescue&&!r.Coupled;
             NextTargetR4(out float range,out int limit);
             Aspect code=NextSignalR4(out float signal);
-            if(sign!=r.CabSign39){
+            if(r.Studio79==null&&sign!=r.CabSign39){
                 float nose=sign>0?r.Front:r.Tail;
                 int mark=GameBlock39.Next(nose,sign,true);
                 signal=mark==int.MinValue?-1:(mark-nose)*sign;

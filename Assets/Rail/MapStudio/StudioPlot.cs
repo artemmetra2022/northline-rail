@@ -186,9 +186,17 @@ namespace RailSim
                     Line(mesh,a,b,i==selected?9:5,i==selected?Active:Rail);
                     a=b;
                 }
-                if (s.Signal!=StudioSignal.None)
+                if(s.Passing){
+                    var last=Point(start+310);
+                    for(int metre=0;metre<=1140;metre+=10){
+                        var next=Point(start+310+metre)+new Vector2(0,-MeetPlan.Offset(MeetPlan.LowJoin+metre)*3);
+                        Line(mesh,last,next,4,Mint);last=next;
+                    }
+                }
+                if (s.Signal!=StudioSignal.None)for(int facing=-1;facing<=1;facing+=2)
                 {
-                    var b=Point(start+s.Post); var tip=b+new Vector2(0,27);
+                    if(s.Facing!=0&&s.Facing!=facing)continue;
+                    var b=Point(start+s.Post); var tip=b+new Vector2(0,27*facing);
                     Line(mesh,b,tip,2,Rail);
                     Disc(mesh,tip,10,Dark);
                     Disc(mesh,tip,7,s.Signal==StudioSignal.Hold?Red:s.Signal==StudioSignal.Yellow?Active:Mint);

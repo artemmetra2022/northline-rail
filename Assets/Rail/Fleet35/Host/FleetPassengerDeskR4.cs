@@ -48,6 +48,7 @@ namespace RailSim {
         }
         // Do NOT mix a station braking target or a future speed limit with the distance to the next signal.
         internal void NextTargetR4(out float distance,out int limit){
+            if(Run.Studio79!=null){Run.Studio79.Advisory(Run,out distance,out limit);return;}
             float s=Run.Position,goal=Run.Target;limit=0;
             if(Run.Return39&&Run.Direction<=0){
                 // First approaching downward limit or station in the active cab direction.
@@ -66,7 +67,9 @@ namespace RailSim {
                 distance=CapePlan.Mark[i]-s;limit=CapePlan.Speed[i];return;}
             distance=Mathf.Max(0,goal-s);
         }
-        internal Aspect NextSignalR4(out float range){float front=Run.Front,tail=Run.Tail;int d=Run.CabSign39;float nose=d>0?front:tail;int m=GameBlock39.Next(nose,d,true);
+        internal Aspect NextSignalR4(out float range){
+            if(Run.Studio79!=null)return Run.Studio79.Signal(Run,out range);
+            float front=Run.Front,tail=Run.Tail;int d=Run.CabSign39;float nose=d>0?front:tail;int m=GameBlock39.Next(nose,d,true);
             if(ForestSignals72.Next(Run,out range,out var extended))return extended;
             if(d>0&&nose<MeetPlan.HighClear&&(m==int.MinValue||m>MeetPlan.HighClear)){
                 range=MeetPlan.HighClear-nose;return RailWorld.LoopAspect69(Run);

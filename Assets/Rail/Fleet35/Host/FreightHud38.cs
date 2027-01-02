@@ -98,7 +98,7 @@ namespace RailSim {
             Set(route38,r.TargetName+"   "+Fmt(Mathf.Abs(r.DistanceToTarget)));
             if(!special)Set(progress38,"Свободная поездка  ·  "+(r.Reverse?"к Сосновой":"к Северному Мысу"));
         }
-        if(r.Network&&r.Duty!=Duty40.Storm)Set(progress38,(r.Observer39?"Автоведение":"Машинист")+"  ·  "+(r.ExtendedLine?r.Terminus45:r.Yard45?"Роща, путь I":"Каменка, вправо"));
+        if(r.Network&&r.Duty!=Duty40.Storm)Set(progress38,(r.Observer39?"Автоведение":"Машинист")+"  ·  "+(r.ExtendedLine||r.Studio79!=null?r.Terminus45:r.Yard45?"Роща, путь I":"Каменка, вправо"));
         if(r.Yard77!=null)Set(progress38,"Каменка   ·   7 вагонов   ·   826 т   ·   ТМ соединена");
         if(r.Duty==Duty40.Storm)Set(progress38,"Гроза  ·  мокрые рельсы  ·  "+Mathf.RoundToInt(r.MassKg/1000f)+" т");
         if(r.Cold62)Set(progress38,r.Startup62);

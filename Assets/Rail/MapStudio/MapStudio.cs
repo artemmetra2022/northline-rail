@@ -6,7 +6,7 @@ namespace RailSim
 {
     internal sealed partial class MapStudio : DriveCanvas
     {
-        enum Page { Shelf, Plan, Save, Confirm, Typing, Guide, Prepare, Drive, Pause, Result }
+        enum Page { Shelf, Plan, Save, Confirm, Typing, Guide, Choose, Prepare, Drive }
         enum Tab { Track, Stations, Signals, Scenery }
         Page page;
         Tab tab;
@@ -69,7 +69,7 @@ namespace RailSim
         protected override void Draw(RectTransform root)
         {
             plot=null; status=null;
-            if (page>=Page.Prepare) { DrivePage(root); return; }
+            if (page>=Page.Choose) { DrivePage(root); return; }
             Box(root,-Width,-Height,Width*3,Height*3,Ink,ShapeType.Plain);
             switch (page)
             {
@@ -213,9 +213,6 @@ namespace RailSim
                 case Page.Plan: RequestShelf(); break;
                 case Page.Confirm: no(); break;
                 case Page.Prepare: EndRide(); break;
-                case Page.Drive: PauseDrive(); break;
-                case Page.Pause: Go(Page.Drive); break;
-                case Page.Result: EndRide(); break;
                 default: Go(Page.Plan); break;
             }
         }
@@ -229,8 +226,8 @@ namespace RailSim
                 "2   Выберите участок касанием или стрелками. Зум: два пальца, колесо или + / –. Свайп перемещает схему.",
                 "3   Станция ставится в конце участка. Синий квадрат — объект. Цветные точки на ножках — светофоры.",
                 "4   Красный: остановитесь перед светофором не дальше 110 м и ждите 8 с. Жёлтый: до 40 км/ч до конца участка.",
-                "5   «Проехать»: цель — ОП ±8 м. Снимите тягу, остановитесь, откройте двери, дождитесь посадки и закройте.",
-                "6   ПК: W/S — тяга, D/A — тормоз, Enter — двери, R — реверс, C — вид, пробел — экстренное, Esc — назад.",
+                "5   «Проехать»: выберите поезд и режим. Для посадки остановитесь у ОП и откройте двери. Грузовым — до конечной.",
+                "6   Разъезд: три прямых участка по 600 м. Выберите первый → СЦБ → «+ Разъезд». Стрелки работают автоматически.",
                 "7   «Авто» в списке — один общий черновик. Для хранения разных линий используйте шесть слотов."
             };
             for (int i=0;i<hints.Length;i++) Caption(p,hints[i],24,69+71*i,w-48,66,21,i%2==0?Frost:Muted);
@@ -239,14 +236,13 @@ namespace RailSim
         void Update()
         {
             if (game.Background64) return;
-            game.Energy61(page==Page.Drive);
+            game.Energy61(false);
             ReadInput();
             if (!isActiveAndEnabled) return;
             if (Input.GetKeyDown(KeyCode.Escape)) { Back(); return; }
             if (pending && Time.unscaledTime>=draftAt) Draft();
             if (page==Page.Typing) TypeKeys();
             else if (page==Page.Prepare) Prepare();
-            else if (page==Page.Drive) DriveKeys();
             else if (page==Page.Plan && Input.mouseScrollDelta.y!=0)
             {
                 var point=GuideCanvasPoint30(Input.mousePosition);
@@ -268,7 +264,6 @@ namespace RailSim
         void Suspend()
         {
             CancelCaptures();
-            if (page==Page.Drive) PauseDrive();
             Draft();
         }
         void OnApplicationQuit()=>Draft();

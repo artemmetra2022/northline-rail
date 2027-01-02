@@ -2,8 +2,41 @@ using System;
 
 namespace RailSim
 {
+    // Route-specific inputs only. Physics, vehicle controls, interlocks,
+    // doors and the cab remain the standard fleet service.
+    internal interface IStudioRoute79 : IStudioWalk79 {
+        void Stops(out float[] distances,out string[] names);
+        float Grade(float s);
+        bool CrossingSound79(float a,float b,float offset);
+        float PassingSound79(float s);
+        int Limit(FleetDrive35 run);
+        float Advisory(FleetDrive35 run,out float metres,out int speed);
+        Aspect Signal(FleetDrive35 run,out float metres);
+        void Tick(FleetDrive35 run);
+        string AfterMove(FleetDrive35 run);
+        string AdvisoryText {get;}
+        PantographGeometry35.ContactSample Contact(float s,float travel,float half,float shoe);
+    }
     public sealed partial class FleetDrive35
     {
+        internal IStudioRoute79 Studio79 {get;private set;}
+        internal static FleetDrive35 TestRide79(Consist41 plan,IStudioRoute79 route,bool pilot,bool reverse){
+            var r=FromConsist(plan);
+            r.Studio79=route;
+            route.Stops(out r.networkStops,out r.networkNames);
+            if(!r.PassengerService){
+                int last=r.networkStops.Length-1;
+                r.networkStops=new[]{r.networkStops[0],r.networkStops[last]};
+                r.networkNames=new[]{r.networkNames[0],r.networkNames[last]};
+            }
+            r.EdRearCab=r.Ed&&reverse;r.Return39=reverse;
+            r.direction=r.CabSign39;r.rearDuty38=r.Freight&&reverse;
+            r.position=reverse?r.LineEnd:0;
+            r.Initialize76();
+            r.SetObserver39(pilot);
+            return r;
+        }
+        internal float Tolerance79=>Studio79!=null?Line.Tolerance:StopTolerance;
         float[] networkStops;
         string[] networkNames;
         internal bool Network=>networkStops!=null;
@@ -11,7 +44,7 @@ namespace RailSim
         internal int ExtensionStops {get;private set;}
         internal bool ExtendedLine=>ExtensionStops!=0;
         internal bool Diverging {get;private set;}
-        internal bool Yard45=>Network&&!Diverging&&!PassengerService&&(Roster76&2)==0&&!Reassigned76;
+        internal bool Yard45=>Studio79==null&&Network&&!Diverging&&!PassengerService&&(Roster76&2)==0&&!Reassigned76;
         internal float LineEnd=>Network?networkStops[networkStops.Length-1]:CapePlan.End;
         internal float WireEnd=>Network?LineEnd+150:PantographGeometry35.CoastWireEnd;
         internal string Terminus45=>Names[Return39?0:Names.Length-1];
@@ -81,7 +114,7 @@ namespace RailSim
         }
         // The entire consist is behind Front even when reversing. Never move
         // points under a vehicle or reroute a train approaching from a branch.
-        internal bool CanThrow45=>Network&&!ExtendedLine&&!Finished&&!Return39&&Front<Junction45.Toe-35&&!CorridorTraffic56.JunctionReserved(CorridorTraffic);
+        internal bool CanThrow45=>Studio79==null&&Network&&!ExtendedLine&&!Finished&&!Return39&&Front<Junction45.Toe-35&&!CorridorTraffic56.JunctionReserved(CorridorTraffic);
         internal bool Throw45(){
             if(!CanThrow45)return false;
             Align45(!Diverging);

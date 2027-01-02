@@ -2,10 +2,16 @@ using System;
 
 namespace RailSim
 {
+    internal interface IStudioWalk79 {
+        int NearestDeck(float position);
+        float Offset(float position);
+        bool ClearForWalk(float s,float x);
+    }
     // Track-relative coordinates. Movement is swept in short steps and slides along the consist.
     internal sealed class FootPath44
     {
         internal float S,X;
+        internal IStudioWalk79 Studio79 {get;set;}
         readonly float front,tail,entry,last;
         readonly bool forest,coast,siding,yard;
         internal float YardEngine=float.NaN;
@@ -33,7 +39,7 @@ namespace RailSim
             return Math.Abs(GroveAngle())<=.29&&(lateral>=1.83f&&lateral<=7.83f||
                 lateral<=-6.11f&&lateral>=-12.11f);
         }
-        internal bool OnDeck=>last==Junction45.Grove&&S>=Junction45.GroveArc?GroveDeck():X>=ServicePlan.InnerEdge&&(
+        internal bool OnDeck=>Studio79!=null?X>=ServicePlan.InnerEdge&&X<=9.98f&&Deck(S,Studio79.NearestDeck(S)):last==Junction45.Grove&&S>=Junction45.GroveArc?GroveDeck():X>=ServicePlan.InnerEdge&&(
             X<=9.98f&&(Deck(S,0)||Deck(S,Line.Terminus)) ||
             forest&&X<=ServicePlan.OuterEdge&&Deck(S,ServicePlan.Halt) ||
             last>=Junction45.Kamenka&&X<=9&&S>=Junction45.Kamenka-195&&S<=Junction45.Kamenka+25 ||
@@ -53,11 +59,13 @@ namespace RailSim
                 if(last>=Junction45.Kamenka&&S>=Junction45.TunnelStart&&S<=Junction45.TunnelEnd&&Math.Abs(X)>=2.82f)return .01f;
                 if(last>Junction45.Kamenka&&Junction45.NearSite(S,0)&&Math.Abs(X)>1.84f)return -.41f;
                 float offset=Math.Abs(X);
-                if(coast)offset=Math.Min(offset,Math.Abs(X-MeetPlan.Offset(S)));
+                if(Studio79!=null)offset=Math.Min(offset,Math.Abs(X-Studio79.Offset(S)));
+                else if(coast)offset=Math.Min(offset,Math.Abs(X-MeetPlan.Offset(S)));
                 return -.12f-.6f*Math.Min(1,Math.Max(0,(offset-1.6f)/2.4f));
             }
         }
         bool Clear(float s,float x){
+            if(Studio79!=null&&!Studio79.ClearForWalk(s,x))return false;
             if(last>=Junction45.Kamenka&&s>=Junction45.TunnelStart-2&&s<=Junction45.TunnelEnd+2&&Math.Abs(x)>3.72f)return false;
             if(last>=Junction45.Kamenka&&Math.Abs(s-7520)<31&&x>7.5f)return false;
             if(last>Junction45.Kamenka){

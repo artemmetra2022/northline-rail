@@ -4,245 +4,106 @@ using UnityEngine.UI;
 
 namespace RailSim
 {
+    // The editor only chooses the formation, owns the draft and prepares
+    // scenery. No parallel driver UI, input handling or driving loop.
     internal sealed partial class MapStudio
     {
-        float prior,priorDoor,azimuth,elevation,refresh,hintUntil;
-        int lensIndex;
-        Text speedLabel,goalLabel,signalLabel,driveHint,autoLabel,doorsLabel,directionLabel,tractionLabel,brakingLabel;
-        Text progress, liveFps;
-        string hint;
+        Text progress;
+        int choice79;
+        bool reverse79;
+        protected override void Pan(Vector2 delta) { } // gestures on the drawing are handled by StudioPlot
         void BeginRide()
         {
             string problem=book.Line.Problem();
             if (problem!=null) { Message(problem,true); return; }
-            Draft();
-            run=new StudioRun(book.Line);
-            prior=priorDoor=azimuth=elevation=0;
-            lensIndex=0;
+            if (!Draft()) { pending=true; return; }
+            reverse79=false;
+            Go(Page.Choose);
+        }
+        string Problem79(Consist41 plan)
+        {
+            if (!plan.Fits) return "Этот состав не помещается на платформе.";
+            if (plan.Length+50>book.Line.Length) return "Путь короткий. Требуется не менее "+Mathf.CeilToInt(plan.Length+50)+" м.";
+            if (!FleetHost35.CanBuild79(plan)) return "Модель состава недоступна в этой сборке.";
+            return book.Line.Problem();
+        }
+        void DrivePage(RectTransform p)
+        {
+            Box(p,-Width,-Height,Width*3,Height*3,Ink,ShapeType.Plain);
+            if (page==Page.Prepare)
+            {
+                var loader=Card(p,540,220);
+                progress=Caption(loader,"Сборка пути…",16,20,508,78,25,Frost,true,Center);
+                Tap(loader,"К схеме",125,120,290,70,EndRide,Slate,Sea);
+                return;
+            }
+            var panel=Card(p,612,650);
+            Caption(panel,"Выберите поезд",20,10,572,58,31,Frost,true,Center);
+            Caption(panel,book.Line.Title+"   ·   "+book.Line.Length+" м",20,68,572,44,21,Muted,false,Center);
+            for (int i=0;i<FleetPanel35.codes45.Length;i++)
+            {
+                int slot=i;
+                bool selected=slot==choice79;
+                Tap(panel,FleetPanel35.names45[i],18+292*(i%2),122+84*(i/2),282,74,
+                    ()=>{choice79=slot;Rebuild();},selected?Sea:Slate,selected?Ink:Frost,22);
+            }
+            string issue=Problem79(new Consist41(FleetPanel35.codes45[choice79]));
+            if(issue!=null)Caption(panel,issue,18,460,576,76,19,Coral,false,Center);
+            else if(book.Line.Loop79>=0)
+                Caption(panel,"Обратный конец пути занят встречным №706.",18,460,576,76,19,Muted,false,Center);
+            else{
+                string from=reverse79?book.Line.Sections[book.Line.Count-1].Station:book.Line.Origin;
+                Caption(panel,"Старт: "+from,18,462,316,72,19,Muted,false,Center);
+                Tap(panel,reverse79?"Прямой рейс":"Обратный рейс",342,464,252,68,
+                    ()=>{reverse79=!reverse79;Rebuild();},Slate,Sea,21);
+            }
+            Tap(panel,"К схеме",18,552,162,78,Back,Slate,Frost);
+            Tap(panel,"Вручную",192,552,195,78,issue==null?(Action)(()=>Start79(false)):null,Slate,Sea,22);
+            Tap(panel,"Авто",399,552,195,78,issue==null?(Action)(()=>Start79(true)):null,issue==null?Amber:Slate,Ink,22);
+        }
+        void Start79(bool automatic)
+        {
             try
             {
+                var plan=new Consist41(FleetPanel35.codes45[choice79]);
+                string issue=Problem79(plan);
+                if (issue!=null) { Go(Page.Plan,issue,true); return; }
+                run=new StudioRun(book.Line);
+                rail=new RailRoute(run.Map);
+                projected=null;
+                run.Start79(plan,rail,automatic,reverse79);
                 game.PrepareStudio(run,rail);
                 Go(Page.Prepare);
             }
-            catch(Exception e)
-            {
-                Debug.LogException(e);
-                EndRide();
-                Message("Не удалось открыть 3D. Карта осталась в редакторе.",true);
-            }
+            catch(Exception e) { Failed79(e); }
         }
         void Prepare()
         {
             try
             {
                 float ready=game.PrepareStudioFrame();
-                if (ready>=1)
-                {
-                    Hint("Нажмите + тяги для разгона или «Авто».");
-                    Go(Page.Drive);
-                }
-                else progress.text="Сборка пути    "+Mathf.RoundToInt(ready*100)+" %";
+                if (ready<1) { progress.text="Сборка пути    "+Mathf.RoundToInt(ready*100)+" %"; return; }
+                CancelCaptures();
+                page=Page.Drive;
+                gameObject.SetActive(false);
+                game.DriveStudio79(run,rail);
             }
-            catch(Exception e)
-            {
-                Debug.LogException(e);
-                EndRide();
-                Message("Не удалось открыть 3D. Карта осталась в редакторе.",true);
-            }
+            catch(Exception e) { Failed79(e); }
         }
-        void OnDisable()
+        void Failed79(Exception e)
         {
-            if (game && run!=null) game.ReleaseStudioWorld();
+            Debug.LogException(e);
+            EndRide(e is InvalidOperationException?e.Message:"Не удалось открыть 3D. Карта осталась в редакторе.");
         }
-        void PauseDrive()
-        {
-            prior=run.Engine.Position; priorDoor=run.Engine.DoorTravel;
-            game.PauseStudio();
-            Go(Page.Pause);
-        }
-        void EndRide()
+        void EndRide()=>EndRide("");
+        internal void EndRide(string error)
         {
             game.StopStudio();
             run=null;
-            Go(Page.Plan,"Испытание окончено. Правки на месте.");
+            gameObject.SetActive(true);
+            bool failed=!string.IsNullOrEmpty(error);
+            Go(Page.Plan,failed?error:"Испытание окончено. Правки на месте.",failed);
         }
-        void Again()
-        {
-            run=new StudioRun(book.Line); prior=priorDoor=azimuth=elevation=0;
-            game.RewindStudio(); Go(Page.Prepare);
-        }
-        void Hint(string text)
-        {
-            hint=text; hintUntil=Time.unscaledTime+2.7f; refresh=0;
-        }
-        void CameraKey()
-        {
-            lensIndex=(lensIndex+1)%4; azimuth=elevation=0;
-            Hint(lensIndex==0?"Кабина":lensIndex==1?"Перед поездом":lensIndex==2?"Панорама":"Двери");
-        }
-        protected override void Pan(Vector2 delta)
-        {
-            if (page!=Page.Drive) return;
-            azimuth=Mathf.Clamp(azimuth-delta.x*.15f,-108,108);
-            elevation=Mathf.Clamp(elevation+delta.y*.12f,lensIndex==0?-28:-8,34);
-        }
-        void ToggleAuto()
-        {
-            run.TogglePilot();
-            Hint(run.Pilot?"Автоведение включено":run.Engine.Emergency?"Сначала сбросьте экстренное":"Ручное управление");
-        }
-        void Doors()
-        {
-            var reason=run.DoorButton();
-            if (reason!=null) Hint(reason);
-        }
-        void Reverse()
-        {
-            if (run.Pilot || run.Engine.Power>0 || !run.Engine.Stopped || !run.Engine.DoorsLocked || run.Engine.Emergency)
-            { Hint("Ручной режим, полная остановка, закрытые двери и нулевая тяга."); return; }
-            run.Engine.ToggleDirection(); refresh=0;
-        }
-        void Lever(bool power,float step)
-        {
-            var t=run.Engine;
-            if (run.Pilot) { Hint("Переключитесь на ручное управление."); return; }
-            if (t.Emergency || !t.DoorsLocked) return;
-            float value=(power?t.Power:t.Brake)+step;
-            if (value<.0001f) value=0;
-            if (power)
-            {
-                if (t.Brake>0) { Hint("Сначала нажмите «Отпуск»."); return; }
-                t.SetPower(value);
-            }
-            else t.SetBrake(value);
-            refresh=0;
-        }
-        void DriveKeys()
-        {
-            if (Input.GetKeyDown(KeyCode.C)) CameraKey();
-            if (Input.GetKeyDown(KeyCode.H)) game.Horn();
-            if (Input.GetKeyDown(KeyCode.Space)) run.Emergency();
-            if (Input.GetKeyDown(KeyCode.Return)) Doors();
-            if (Input.GetKeyDown(KeyCode.R)) Reverse();
-            if (Input.GetKeyDown(KeyCode.G)) game.StudioWipers();
-            if (Input.GetKey(KeyCode.W)) Lever(true,Time.deltaTime);
-            if (Input.GetKey(KeyCode.S)) Lever(true,-Time.deltaTime);
-            if (Input.GetKey(KeyCode.D)) Lever(false,Time.deltaTime);
-            if (Input.GetKey(KeyCode.A)) Lever(false,-Time.deltaTime);
-        }
-        void FixedUpdate()
-        {
-            if (run==null || game.Background64 || page!=Page.Drive) return;
-            prior=run.Engine.Position; priorDoor=run.Engine.DoorTravel;
-            run.Step(game.CurrentClimate);
-            if (run.Finished) Go(Page.Result);
-        }
-        new void LateUpdate()
-        {
-            if (run==null || page==Page.Prepare || game.Background64) return;
-            bool live=page==Page.Drive;
-            float fraction=live?Mathf.Clamp01((Time.time-Time.fixedTime)/Time.fixedDeltaTime):1;
-            var t=run.Engine;
-            game.DrawStudio(run,rail,Mathf.Lerp(prior,t.Position,fraction),
-                Mathf.Lerp(priorDoor,t.DoorTravel,fraction),fraction,live,lensIndex,azimuth,elevation);
-            if (live && Time.unscaledTime>=refresh) Values();
-        }
-        void Values()
-        {
-            refresh=Time.unscaledTime+.1f;
-            if (liveFps) liveFps.text=game.LiveFpsText34;
-            var t=run.Engine;
-            speedLabel.text=$"{t.Kmh:0} / {run.Limit} км/ч";
-            speedLabel.color=t.Kmh>run.Limit+1?Coral:Frost;
-            goalLabel.text=$"{run.Goal}   ·   {run.Distance:0} м";
-            var a=run.AspectAhead;
-            signalLabel.color=a==Aspect.Stop?Coral:a==Aspect.Clear?Sea:Amber;
-            string state=a==Aspect.Stop?"Красный":a==Aspect.Caution?"Жёлтый":"Зелёный";
-            signalLabel.text=run.Waiting?$"Ожидание {run.Wait:0.0} с":$"{state}   {run.SignalDistance:0} м";
-            directionLabel.text=t.Direction>0?"Вперёд":"Назад";
-            autoLabel.text=run.Pilot?"Вручную":"Авто";
-            autoLabel.color=run.Pilot?Amber:Sea;
-            doorsLabel.text=t.CanCloseDoors?"Закрыть двери":!t.DoorsLocked?"Посадка":"Открыть двери";
-            doorsLabel.color=t.CanCloseDoors || run.Ready?Sea:Frost;
-            tractionLabel.text=$"Тяга  {t.Power*100:0} %";
-            brakingLabel.text=$"Тормоз  {t.Brake*100:0} %";
-            float speed=run.Envelope(out float range,out int limit);
-            bool brake=t.Speed>speed+.55f;
-            driveHint.color=t.Emergency || brake?Coral:Amber;
-            driveHint.text=t.Emergency?"Экстренное! После остановки нажмите «Экстр.» повторно.":
-                !t.DoorsLocked?t.CanCloseDoors?"Посадка завершена. Закройте двери.":"Идёт посадка. Тяга заблокирована.":
-                run.Waiting?"Дождитесь зелёного сигнала":
-                brake?$"Тормозите!   {limit} км/ч через {range:0} м":
-                Time.unscaledTime<hintUntil?hint:
-                run.Ready?"Поезд у метки ОП. Откройте двери.":
-                run.Distance< -Line.Tolerance?"Перелёт метки. Остановитесь и сдайте назад.":
-                run.Pilot?"Автоведение   ·   Станций пройдено: "+run.Served:
-                $"Путь {t.Position:0} м   ·   Цилиндр {t.Cylinder*100:0} %   ·   Цель {limit} км/ч через {range:0} м";
-        }
-        void DrivePage(RectTransform p)
-        {
-            if (page==Page.Prepare)
-            {
-                Box(p,-Width,-Height,Width*3,Height*3,Ink,ShapeType.Plain);
-                var loader=Card(p,585,267);
-                Caption(loader,book.Line.Title,18,18,549,61,28,Frost,true,Center);
-                progress=Caption(loader,"Сборка пути",18,89,549,48,22,Sea,true,Center);
-                Tap(loader,"В редактор",18,180,549,64,EndRide,Slate,Frost);
-                return;
-            }
-            if (page!=Page.Drive)
-            {
-                var card=Card(p,585,450);
-                bool pause=page==Page.Pause;
-                var t=run.Engine;
-                Caption(card,pause?"Пауза":run.Result,18,14,549,56,30,pause?Frost:run.Arrived?Sea:Coral,true,Center);
-                Caption(card,book.Line.Title+"   ·   "+book.Line.Length+" м",18,71,549,42,21,Frost,true,Center);
-                Caption(card,$"Пройдено {t.Position:0} м   ·   Время {t.Elapsed:0} с   ·   Пик {t.Peak:0} км/ч",
-                    18,117,549,36,19,Muted,false,Center);
-                Caption(card,$"Остановки {run.Served} / {book.Line.Stops-1}   ·   Превышение {t.SpeedingTime:0.0} с",
-                    18,156,549,36,19,Muted,false,Center);
-                Caption(card,pause?"Следующая станция: "+run.Goal:run.Arrived?"Оценка: "+run.Score+" из 100":"Остановка: "+run.Goal,
-                    18,195,549,37,20,Amber,true,Center);
-                if (pause) Tap(card,"Продолжить",18,240,549,56,Back,Sea,Ink);
-                Tap(card,"Сначала",18,309,549,56,Again,Slate,Frost);
-                Tap(card,"В редактор",18,378,549,56,EndRide,pause?Slate:Sea,pause?Frost:Ink);
-                return;
-            }
-            float w=Width-28;
-            var top=Box(p,14,14,w,Tall?138:85,Panel).rectTransform;
-            speedLabel=Caption(top,"",12,4,200,69,26,Frost,true,Center);
-            goalLabel=Caption(top,"",228,4,w-241-(Tall?0:296),37,22,Frost,true,Center);
-            signalLabel=Caption(top,"",228,40,w-241-(Tall?0:296),36,19,Sea,true,Center);
-            Tap(top,"Камера",w-284,Tall?78:10,132,54,CameraKey,Slate,Frost);
-            Tap(top,"Пауза",w-142,Tall?78:10,132,54,PauseDrive,Slate,Frost);
-            Tap(p,"Тифон",14,Tall?166:112,126,56,game.Horn,Panel,Frost);
-            Tap(p,"Щётки",150,Tall?166:112,126,56,game.StudioWipers,Panel,Sea);
-            if (game.ShowLiveFPS)
-                liveFps=Caption(p,game.LiveFpsText34,Width-148,Tall?166:112,134,48,17,Frost,true,Right);
-            float h=Height-88;
-            float bar=Tall?w*.5f-4:Mathf.Min(336,w*.31f);
-            float pad=Tall?4:8;
-            var control=Box(p,14,Height-167,w,153,Panel).rectTransform;
-            Text Pair(float at,bool power)
-            {
-                Tap(control,"–",at,5,65,64,()=>Lever(power,-.1f),Slate,Frost,25);
-                Tap(control,"+",at+bar-65,5,65,64,()=>Lever(power,.1f),Slate,Frost,25);
-                return Caption(control,"",at+70,5,bar-140,64,19,power?Sea:Amber,true,Center);
-            }
-            tractionLabel=Pair(0,true);
-            brakingLabel=Pair(w-bar,false);
-            float a=Tall?Height-246:Height-162;
-            float extra=Tall?w:w-bar*2-16;
-            float left=Tall?14:14+bar+8;
-            Tap(p,"Выбег",left,a,extra*.5f-4,64,()=>Lever(true,-1),Slate,Sea);
-            Tap(p,"Отпуск",left+extra*.5f+4,a,extra*.5f-4,64,()=>Lever(false,-1),Slate,Amber);
-            autoLabel=Tap(p,"Авто",14,h,w*.19f-pad,64,ToggleAuto,Slate,Sea);
-            directionLabel=Tap(p,"Вперёд",14+w*.19f,h,w*.21f-pad,64,Reverse,Slate,Frost);
-            doorsLabel=Tap(p,"Открыть двери",14+w*.40f,h,w*.37f-pad,64,Doors,Slate,Frost);
-            Tap(p,"Экстр.",14+w*.77f,h,w*.23f,64,run.Emergency,Coral,Ink);
-            var hintPanel=Box(p,14,Tall?Height-316:Height-236,w,58,Panel).rectTransform;
-            driveHint=Caption(hintPanel,"",12,0,w-24,58,19,Frost,true,Center);
-            Values();
-        }
+        void OnDestroy() { if (game && run!=null) game.ReleaseStudioWorld(); }
     }
 }

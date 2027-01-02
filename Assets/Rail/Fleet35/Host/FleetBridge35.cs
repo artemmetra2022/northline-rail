@@ -40,7 +40,11 @@ namespace RailSim
             if(!fleet35.IsFreight&&!fleet35.Run.Ed)consist.WeatherLights(!options.HeadOff,atmosphere.Frame.Wet,fleet35.Run.Return39);
             // Real rain and station lamps still render. The shared windshield overlay is attached to the EP20 only.
             var beam=fleet35.BeamFrame39();
-            weatherFx.Present39(atmosphere,metres,position,Ultra,cabVisible,Time.unscaledTime,RenderPressure,
+            if(fleet35.Run.Studio79 is StudioRun studioRun){
+                int deck=studioRun.NearestDeck(metres);
+                weatherFx.PresentOn(atmosphere,metres,position,Ultra,cabVisible,Time.unscaledTime,RenderPressure,
+                    PlatformStop.Ozyornaya,beam,studioRun.Path79,deck-Line.Terminus);
+            }else weatherFx.Present39(atmosphere,metres,position,Ultra,cabVisible,Time.unscaledTime,RenderPressure,
                 PassengerFlow.Nearest39(metres,true,true),beam);
         }
         internal void FleetDisplay35(bool active){

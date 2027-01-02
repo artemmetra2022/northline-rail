@@ -222,7 +222,8 @@ namespace RailSim
         Vector3 position78,forward78;
         float lens78;
         bool StableProfile78=>Ultra&&!Adaptive&&!Eco63&&HeatMode64==HeatControl64.Off&&RenderPressure==0;
-        internal bool CanCompare78=>CanTest57&&StableProfile78&&sky&&sky.Samples67==4;
+        Action<int> mapProbe79;
+        internal bool CanCompare78=>CanTest57&&mapProbe79==null&&StableProfile78&&sky&&sky.Samples67==4;
         int PassCount78=>compare78?probes78.Length:11;
         Sample57 total57=new Sample57();
         int pass57,mode57,applied57;
@@ -261,6 +262,7 @@ namespace RailSim
             if(applied57==effect)return;
             applied57=effect;
             if(world)world.Probe57(effect);
+            mapProbe79?.Invoke(effect);
             if(sky)sky.Probe57(effect);
         }
         void SuspendTest57(){

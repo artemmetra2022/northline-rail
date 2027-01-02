@@ -19,7 +19,7 @@ namespace RailSim
         internal void Refresh()=>Update();
         internal void FinishLoading()
         {
-            for(int i=0;i<20 && page==Page.Prepare;i++) Update();
+            for(int i=0;i<25 && page==Page.Prepare;i++) Update();
             if (page!=Page.Drive) throw new Exception("incomplete map construction");
         }
         internal void AppPause(bool value)=>OnApplicationPause(value);
@@ -30,10 +30,10 @@ namespace RailSim
                 Time.time+=Time.fixedDeltaTime;
                 Time.fixedTime=Time.time-Time.fixedDeltaTime;
                 Time.unscaledTime+=Time.fixedDeltaTime;
-                FixedUpdate();
+                game.fleet35.Tick();
             }
             SceneryInstances29.Reset();
-            LateUpdate();
+            game.fleet35.Frame();
         }
     }
 
@@ -41,7 +41,7 @@ namespace RailSim
     {
         static NorthLine host;
         static MapStudio Studio=>host.Active;
-        static TouchCanvas Current=>Studio?(TouchCanvas)Studio:host.ui;
+        static TouchCanvas Current=>host.fleet35?host.fleet35.ui:Studio?(TouchCanvas)Studio:host.ui;
         static bool mouse;
         static int assertions,taps;
         static string layout;
@@ -80,7 +80,7 @@ namespace RailSim
             }
             else Input.touches=second.HasValue?
                 new[]{touch,new Touch{fingerId=42,phase=phase,position=second.Value}}:new[]{touch};
-            if (Studio) Studio.Refresh(); else host.ui.ReadInput();
+            if(host.fleet35)host.fleet35.ui.ReadInput();else if (Studio) Studio.Refresh(); else host.ui.ReadInput();
             Input.down=Input.up=false;
             Input.touches=Array.Empty<Touch>();
         }
@@ -132,15 +132,15 @@ namespace RailSim
             Tap("Отменить"); Check(Studio.TestBook.Line.Count==2,"undo remove");
             Tap("Повторить"); Check(Studio.TestBook.Line.Count==1,"redo remove");
             Tap("Сохранить"); Tap("К схеме");
-            Tap("Проехать"); Studio.FinishLoading(); Studio.Tick();
-            Check(Studio.TestRun!=null && host.eye.cullingMask!=0 && host.cab.gameObject.activeSelf,"scene entry");
-            Tap("Камера"); Studio.Tick();
-            Check(!host.cab.gameObject.activeSelf,"outside camera");
-            Tap("+"); Studio.Tick(150);
-            Check(Studio.TestRun.Engine.Kmh>0,"manual traction");
-            Tap("Экстр."); Studio.Tick(150); Tap("Экстр.");
-            Check(Studio.TestRun.Engine.Stopped && !Studio.TestRun.Engine.Emergency,"manual emergency");
-            Tap("Пауза"); Tap("Продолжить"); Tap("Пауза"); Tap("В редактор");
+            Tap("Проехать"); Tap("Вручную"); Studio.FinishLoading(); Studio.Tick();
+            Check(Studio.TestRun!=null && host.eye.cullingMask!=0&&host.fleet35.Run.Formation.Code=="EDDDDDD","scene entry");
+            Tap("Камера"); Studio.Tick();Check(host.fleet35.View==FleetView35.Train,"outside camera");
+            Tap("Опустить токоприёмник"); Studio.Tick();
+            Check(!host.fleet35.Run.PantographACommand,"collector");
+            Tap("Поднять токоприёмник");Studio.Tick();
+            Tap("Экстренный"); Studio.Tick(); Tap("Сброс");
+            Check(!host.fleet35.Run.Emergency,"manual emergency");
+            Tap(""); Tap("Продолжить"); Tap(""); Tap("В редактор");
             Tap("Карты"); Tap("К списку"); Tap("В меню");
             Check(host.enabled && !Studio && host.world.gameObject.activeSelf,"back to menu");
             Console.WriteLine("PASS  "+layout+"  controls inside safe area; "+(taps-before)+" taps");
@@ -189,22 +189,21 @@ namespace RailSim
             var book=Studio.TestBook;
             Check(book.Line.Title=="Север 17" && book.Line.Length==1250 && book.Line.Sections[0].Station=="Берег" &&
                   book.Line.Sections[0].Signal==StudioSignal.Hold && book.Line.Sections[0].Turn==6,"reload disk");
-            Tap("Проехать"); Studio.FinishLoading(); Studio.Tick();
-            Tap("Авто"); Studio.Tick(200);
-            float here=Studio.TestRun.Engine.Position;
-            Studio.AppPause(true); Studio.Tick(60); Studio.AppPause(false);
-            Check(here==Studio.TestRun.Engine.Position,"OS pause stops motion");
+            Tap("Проехать"); Tap("Авто"); Studio.FinishLoading(); Studio.Tick(); Studio.Tick(200);
+            float here=Studio.TestRun.Vehicle79.Position;
+            host.fleet35.AppPause79(true);Studio.Tick(60);host.fleet35.AppPause79(false);
+            Check(here==Studio.TestRun.Vehicle79.Position,"app pause stops motion");
             Tap("Продолжить"); Studio.Tick();
             Check(SceneryInstances29.Submitted.Count>0,"real Flora29 mesh batches");
             var first=Studio.TestTrack;var anchor=first.At(712).Position;
             Check(first.Table78!=host.route.Table78,"custom route used main cache");
             RunToEnd(true);
-            Tap("Сначала"); Studio.FinishLoading(); Studio.Tick();
-            Check(Studio.TestRun.Engine.Position==0 && !Studio.TestRun.Pilot,"rewind trip");
-            Tap("Пауза"); Tap("В редактор"); Check(Studio.TestBook==book,"back to same document");
+            Tap("Повторить рейс"); Studio.Tick();
+            Check(Studio.TestRun.Vehicle79.Position==0 && Studio.TestRun.Vehicle79.Observer39,"rewind trip");
+            Tap(""); Tap("В редактор"); Check(Studio.TestBook==book,"back to same document");
             Tap("+",1); Tap("Отменить"); Check(Studio.TestBook.Line.Length==1250,"undo after drive");
             Tap("Карты"); Tap("Демо · Приозёрный ход");
-            ScreenTrace.Dump(Studio,"plan"); Tap(">"); Tap("Пейзаж"); ScreenTrace.Dump(Studio,"lake"); Tap("<"); Tap("+",1); Tap("Проехать"); Studio.FinishLoading(); Tap("Авто");
+            ScreenTrace.Dump(Studio,"plan"); Tap(">"); Tap("Пейзаж"); ScreenTrace.Dump(Studio,"lake"); Tap("<"); Tap("+",1); Tap("Проехать"); Tap("Авто"); Studio.FinishLoading();
             var second=Studio.TestTrack;
             Check(!ReferenceEquals(second.Table78,first.Table78)&&second.Table78!=host.route.Table78,"second route cache");
             Check((first.At(712).Position-anchor).sqrMagnitude==0,"first route changed");
@@ -265,74 +264,46 @@ namespace RailSim
         }
         static void RunToEnd(bool expectHold)
         {
-            var trip=Studio.TestRun;
-            bool held=false, doors=false;
-            var path=Studio.TestTrack;
-            int samples=0;
-            while(!trip.Finished && samples<3000)
-            {
-                Studio.Tick(20);
-                var t=trip.Engine;
-                held|=trip.Waiting;
-                doors|=t.DoorTravel>.95f;
-                Check(t.DoorsLocked || t.Stopped,"doors interlock");
-                Check(Math.Abs(host.cab.LastSpeed-t.Kmh)<.001f,"instruments match engine");
-                float s=t.Position;
-                for(int car=0;car<=4;car++)
-                {
-                    var body=host.consist.CoachBody(car);
-                    float centre=host.consist.CoachCentre48(s,car);
-                    float offset=car==0?6.765f:9.5f;
-                    var expected=(path.At(centre+offset).Position+path.At(centre-offset).Position)*.5f;
-                    Check((body.position-expected).magnitude<.01f,"stock chord "+car);
-                }
-                samples++;
+            var r=Studio.TestRun.Vehicle79;
+            int samples=0;bool red=false;
+            while(!r.Finished&&samples++<2200){
+                Studio.Tick(25);
+                if(Studio.TestRun.Waiting)red=true;
+                host.fleet35.CheckSignal79();
+                var aspect=Studio.TestRun.Signal79(r,out float metres);
+                Check(host.fleet35.Safety.Code==aspect,"KLUB vs visual signal");
             }
-            Check(trip.Arrived && doors && (!expectHold || held),"route not served");
-            Console.WriteLine($"PASS  {trip.Map.Title}: {trip.Map.Length} m; {trip.Served} stops; peak {trip.Engine.Peak:0.0} km/h; {samples} stock/scene samples; aggregate stop error {trip.Error:0.00} m.");
+            Check(r.Complete&&(!expectHold||red),"auto run "+r.Notice);
+            Console.WriteLine($"PASS {r.Formation.Code} {r.LineEnd}m, {samples} scenery samples, waited at red={red}");
         }
         static void Manual()
         {
-            Configure(2800,1260,104,false);
-            Tap("Редактор карт"); Tap("Новая линия");
-            Tap("Проехать"); Tap("В редактор"); // Cancel during first strip
-            Check(Studio.TestRun==null && !host.world.gameObject.activeSelf,"abort while building");
-            Tap("Проехать"); Studio.FinishLoading();
-            // The test driver uses a simulated braking trial to choose the
-            // cut-off tick, then applies the actual dashboard buttons.
-            int low=800,high=3500;
-            while(high-low>1)
-            {
-                int at=(low+high)/2;
-                var trial=new StudioRun(StudioLine.New()); trial.Engine.SetPower(1);
-                for (int t=0;t<at;t++)
-                {
-                    if (t==750) trial.Engine.SetPower(0);
-                    trial.Step(default);
-                }
-                trial.Engine.SetBrake(1);
-                for (int t=0;t<2000 && !trial.Engine.Stopped;t++) trial.Step(default);
-                if (trial.Distance>0) low=at; else high=at;
-            }
-            Tap("Открыть двери");
-            Check(Studio.TestRun.Engine.DoorsLocked,"open at origin must be blocked");
-            for(int i=0;i<10;i++) Tap("+",0);
-            Studio.Tick(750);
-            Tap("Выбег");
-            Studio.Tick(low-750);
-            for(int i=0;i<10;i++) Tap("+",1);
-            Studio.Tick(1200);
-            var trip=Studio.TestRun;
-            Check(!trip.Pilot && trip.Ready,"manual arrival: "+trip.Distance);
+            Configure(2750,1260,96,false);
+            Tap("Редактор карт");Tap("Новая линия");Tap("Проехать");Tap("Вручную");
+            Tap("К схеме");
+            Check(Studio.TestRun==null&&!host.world.gameObject.activeSelf,"abort while building");
+            Tap("Проехать");Tap("Вручную");Studio.FinishLoading();
+            var trip=Studio.TestRun.Vehicle79;
             Tap("Открыть двери"); Studio.Tick(100);
-            Check(trip.Engine.Doors==DoorPhase.Exchange && trip.Engine.DoorTravel==1,"full open");
-            var plate=Find<MeshFilter>(host.consist.transform).Count(m=>m.gameObject.name.StartsWith("Boarding plate"));
-            Check(plate==8,"all footbridges extended");
-            Tap("+"); Studio.Tick(400); Check(trip.Engine.Power==0 && trip.Engine.Stopped,"manual interlock");
+            Check(trip.Doors==FleetDoor35.Open && trip.DoorTravel==1,"full open");
+            var force=Controls().First(x=>x.text=="ТЯГА").rect;
+            TapPoint(force.position+force.size*.5f);
+            Studio.Tick(400); Check(trip.Power==0 && trip.Stopped,"manual interlock");
             Tap("Закрыть двери"); Studio.Tick(100);
-            Check(trip.Arrived && trip.Served==1 && !trip.Pilot && trip.Engine.DoorsLocked,"manual service");
-            Tap("В редактор"); Tap("Карты"); Tap("В меню");
-            Console.WriteLine($"PASS  manual 600 m, error {trip.Error:0.00} m, 8 footbridges, doors and traction interlock, cancel during load.");
+            Check(trip.DoorsLocked&&!trip.Observer39,"manual service");
+            var brake=Controls().First(x=>x.text=="ТОРМОЗ").rect;
+            TapPoint(brake.position+new Vector2(brake.width*.5f,brake.height*.08f));
+            TapPoint(force.position+force.size*.5f);
+            Studio.Tick(150);Check(trip.Position>0&&trip.Power>0,"lever drive");
+            Tap("");Tap("Наблюдатель: выкл");Tap("Продолжить");RunToEnd(false);
+            Tap("В редактор");Tap("СЦБ");Tap("–",1);Tap("–",3);
+            Check(Studio.TestBook.Current.Facing==0,"paired posts");
+            Tap("Проехать");Tap("Обратный рейс");Tap("Авто");Studio.FinishLoading();
+            Check(Studio.TestRun.Vehicle79.Return39&&Studio.TestRun.Vehicle79.Position==600,"return end");
+            Studio.Tick(8);Tap("");Tap("Начать заново");Tap("Начать заново");
+            Check(Studio.TestRun.Vehicle79.Return39&&Studio.TestRun.Vehicle79.Position==600,"reverse restart");
+            RunToEnd(true);
+            Tap("В редактор"); Tap("Карты"); Tap("К списку"); Tap("В меню");
         }
         static void Storage()
         {
@@ -367,8 +338,97 @@ namespace RailSim
             Check(files.Load(1).Corrupt && files.Load(1).Line==null,"two bad generations");
             Check(files.Erase(1)==null && !files.Load(1).Occupied,"erase broken slot");
             Check(new StudioStore(Path.GetFullPath("native-test.sav")).Save(1,StudioLine.New())!=null,"write failure");
-            Check(files.Load(0).Line.Title=="Приозёрный ход","recoverable draft");
+            Check(files.Load(0).Line.Sections[0].Facing==0,"recoverable paired-signal draft");
             Console.WriteLine("PASS  storage: every byte corrupted, truncations, two damaged generations, repair, future version, interrupted writes, blocked path, draft and native sentinel.");
+        }
+        static void MatchingHud79(int width,int height,int inset)
+        {
+            Configure(width,height,inset,false);
+            var prior=host.Run;
+            Tap("Редактор карт");Tap("Демо · Приозёрный ход");
+            var document=Studio.TestBook;
+            int comparisons=0;
+            for(int i=0;i<FleetPanel35.codes45.Length;i++){
+                string code=FleetPanel35.codes45[i];
+                var ordinary=new GameObject("ordinary").AddComponent<FleetHost35>();
+                host.fleet35=ordinary;
+                ordinary.Bind(host,host.route,host.world,host.consist,host.cab,host.eye,new RailAudio(),false);
+                ordinary.Depart45(new Consist41(code),0,false,false,false);
+                ordinary.Tick();ordinary.ui.Refresh();
+                var regular=Controls();
+                var freight=ordinary.IsFreight;
+                string knob=freight?"КМ • ТЯГА":"ТЯГА",valve=freight?"КРАН • ТМ":"ТОРМОЗ";
+                var power=regular.Single(x=>x.text==knob).rect;
+                var brake=regular.Single(x=>x.text==valve).rect;
+                void DragLever(Rect spot,float amount){
+                    Vector2 At(float f)=>new Vector2(spot.x+.5f*spot.width,
+                        spot.yMax-spot.height*(freight?(211-130*f)/245:(308-212*f)/342));
+                    Send(TouchPhase.Began,At(0));
+                    Send(TouchPhase.Moved,At(amount));
+                    Send(TouchPhase.Ended,At(amount));
+                }
+                DragLever(brake,.60f);DragLever(power,.65f);
+                var expected=ordinary.Run;
+                ordinary.gameObject.SetActive(false);host.fleet35=null;
+                Tap("Проехать");Tap(FleetPanel35.names45[i]);Tap("Вручную");
+                Studio.FinishLoading();Studio.Tick();
+                var actual=Studio.TestRun.Vehicle79;
+                Check(actual.Formation.Code==code&&actual!=expected,"vehicle selection");
+                var current=Controls();
+                Check(current.Count==regular.Count,"control count "+code);
+                for(int j=0;j<current.Count;j++){
+                    var a=current[j];var b=regular[j];
+                    Check(a.text==b.text&&(a.rect.position-b.rect.position).sqrMagnitude<.001f&&
+                        (a.rect.size-b.rect.size).sqrMagnitude<.001f,"layout "+code+" "+a.text+" vs "+b.text);
+                    comparisons++;
+                }
+                DragLever(brake,.60f);DragLever(power,.65f);
+                Check(actual.Power==expected.Power&&actual.Brake==expected.Brake&&actual.EdHandle==expected.EdHandle,
+                    "same lever inputs "+code);
+                if(!actual.PassengerService)Check(actual.Power>.5f,"drag not applied");
+                Tap(freight?"Пауза":"");Tap("Наблюдатель: выкл");Tap("Продолжить");
+                Check(actual.Observer39&&actual.Power==0,"manual -> auto");
+                Studio.Tick(825);
+                Tap(freight?"Пауза":"");Tap("Наблюдатель: вкл");Tap("Продолжить");
+                Check(!actual.Observer39&&actual.Power==0,"auto -> manual");
+                Tap(freight?"Пауза":"");Tap("Начать заново");Tap("Начать заново");
+                Check(Studio.TestRun.Vehicle79.Position==0&&Studio.TestRun.Vehicle79!=actual,"restart");
+                Tap(freight?"Пауза":"");Tap("В редактор");
+                Check(!host.fleet35&&Studio.TestBook==document&&host.Run==prior,"restore");
+            }
+            Tap("Карты");Tap("В меню");
+            Console.WriteLine($"PASS {width}x{height}: eight depot/map HUD pairs, {comparisons} equal hit rectangles & labels, two levers, auto/manual, restart and return");
+        }
+        static void Crossing79(){
+            Configure(2400,1080,110,false);
+            Tap("Редактор карт");Tap("Новая линия");Tap("+ Участок");Tap("+ Участок");
+            Tap("<");Tap("<");Tap("СЦБ");Tap("+ Разъезд и встречный №706");
+            Check(Studio.TestBook.Line.Loop79==0,"add crossing");
+            Tap("Сохранить");Tap("Записать");Tap("Карты");Tap("Открыть");
+            Check(Studio.TestBook.Line.Loop79==0,"open crossing");
+            Tap("Проехать");Tap("2ЭС5К · 14 ваг.");Tap("Авто");Studio.FinishLoading();
+            var local=typeof(NorthLine).GetField("studioWorld",BindingFlags.Instance|BindingFlags.NonPublic);
+            var instance=local.GetValue(host);
+            var root=(Transform)instance.GetType().GetField("root",BindingFlags.Instance|BindingFlags.NonPublic).GetValue(instance);
+            var names=Find<MeshFilter>(root).Select(n=>n.gameObject.name).ToArray();
+            var grass=(IMeadow79)instance;
+            Check(!grass.Ground79(700,8,true,out _)&&!grass.Ground79(700,12,false,out _)&&
+                grass.Ground79(700,-8,true,out var left)&&Math.Abs(left.y+.72f)<.001f&&
+                !grass.Ground79(0,8,true,out _),"grass: ballast/platform reserved");
+            for(int i=0;i<2000;i++){
+                float s=MeetPlan.LowJoin+i*.57f;
+                Check(Math.Abs(MeetPlan.FlatChain79(MeetPlan.FlatArc79(s))-s)<.001f,"tangent loop inverse");
+            }
+            Check(names.Count(n=>n=="Светофор · Mast")==7,"native masts");
+            Check(names.Count(n=>n=="Lens")==28,"native apertures");
+            Check(names.Count(n=>n.Contains("movable tongues"))==2,"turnout mechanisms");
+            Check(names.Count(n=>n=="Контррельсы")==2,"cast frogs");
+            Check(names.Count(n=>n=="Путь II")>0,"second track");
+            RunToEnd(false);
+            Check(Studio.TestRun.Traffic79.WestProved,"tail clearance");
+            Tap("В редактор"); Tap("Карты"); Tap("В меню");
+            Check(!root.gameObject.activeSelf&&host.world.gameObject.activeSelf,"world restored");
+            Console.WriteLine("PASS loop via editor slots, two frogs, two machines, 7 native signal masts and 28 lenses");
         }
         static void SeparateWorld(){
             Configure(2750,1260,96,false);
@@ -381,14 +441,24 @@ namespace RailSim
             Tap("<"); Tap("Пейзаж"); Tap("–",1); Tap("+",2);
             var line=Studio.TestBook.Line;
             Check(line.Length==4800&&line.Sections[6].Land==StudioLand.Lake&&line.Sections[6].Object==StudioObject.Cottage,"lake on 3600-4200");
-            Tap("Проехать"); Studio.FinishLoading(); Tap("Авто");
+            Tap("Проехать"); Tap("Авто"); Studio.FinishLoading();
             var local=typeof(NorthLine).GetField("studioWorld",BindingFlags.Instance|BindingFlags.NonPublic);
             var instance=local.GetValue(host);
             var root=(Transform)instance.GetType().GetField("root",BindingFlags.Instance|BindingFlags.NonPublic).GetValue(instance);
+            var walk=new FootPath44(11,-175,8,true,true,false,line.Length){
+                Studio79=Studio.TestRun,S=0,X=3.35f};
+            Check(walk.OnDeck,"start platform");
+            walk.S=ServicePlan.Halt;
+            Check(!walk.OnDeck,"phantom native stop");
+            walk.S=3750;walk.X=-7;
+            walk.Move(0,-8);
+            Check(walk.X> -9,"walk through cottage");
+            walk.S=4750;walk.X=3.35f;
+            Check(walk.OnDeck,"custom end platform");
             int near=0,wet=0;
-            for(int i=0;i<2600&&!Studio.TestRun.Finished;i++){
+            for(int i=0;i<2600&&!Studio.TestRun.Vehicle79.Finished;i++){
                 Studio.Tick(20);
-                float s=Studio.TestRun.Engine.Position;
+                float s=Studio.TestRun.Vehicle79.Position;
                 if(s<3180||s>4760)continue;
                 near++;
                 Check(!marker.activeInHierarchy&&!host.world.gameObject.activeSelf,"stock world active on custom map");
@@ -401,9 +471,14 @@ namespace RailSim
                 Check(ground.sharedMesh.colors32.Any(c=>c.a==SceneryMesh.Water),"lake water absent");
                 Check(names.Count(n=>n=="Объект пути")==1,"missing/duplicated cottage");
                 Check(Find<MeshFilter>(row).Count(m=>m.gameObject.name=="Путь и контактная сеть")==1,"not single road");
+                var grass=(IMeadow79)instance;
+                Check(!grass.Ground79(3760,90,false,out _)&&grass.Ground79(3760,-90,false,out _)&&
+                    !grass.Ground79(3750,-13,false,out _),"grass on lake or cottage");
+                var meadow=Find<MeshFilter>(root).FirstOrDefault(f=>f.gameObject.name=="Meadow strip"&&f.sharedMesh.vertices.Length>0);
+                Check(meadow&&meadow.sharedMesh.triangles.Length>0,"grass rendered");
                 wet++;
             }
-            Check(Studio.TestRun.Arrived&&near>100&&wet>0,"custom drive completion");
+            Check(Studio.TestRun.Vehicle79.Complete&&near>100&&wet>0,"custom drive completion");
             Tap("В редактор");Tap("Карты");Tap("К списку");Tap("В меню");
             Check(!root.gameObject.activeSelf&&marker.activeInHierarchy&&host.Run==old&&
                  (host.route.At(4180).Position-main).sqrMagnitude==0,"stock 4180 restored");
@@ -460,17 +535,20 @@ namespace RailSim
                     s.Rise=2*random.Next(-4,5); s.Turn=0; s.Speed=40+10*random.Next(8); s.Object=StudioObject.None; s.Site=100;
                 }
                 Check(map.Problem()==null,"map validity");
-                var run=new StudioRun(map);run.TogglePilot();
-                for(int i=0;i<60000&&!run.Finished;i++) run.Step(n%2==0?cold:default);
-                Check(run.Arrived,"unreachable stop "+n+" at "+run.Engine.Position);
-                stops+=run.Served;
+                var run=new StudioRun(map);
+                var r=run.Start79(new Consist41(FleetPanel35.codes45[n%8]),new RailRoute(map),true);
+                r.Climate=(n/8)%2==0?cold:default;
+                for(int i=0;i<60000&&!r.Finished;i++) r.Step(true,true);
+                Check(r.Complete,"unreachable stop "+n+" at "+r.Position+" "+r.Notice);
+                stops+=r.StopCount-1;
             }
             var red=StudioLine.New();
             red.Sections[0].Signal=StudioSignal.Hold;
             var manual=new StudioRun(red);
-            manual.Engine.SetPower(1);
-            for(int i=0;i<8000 && !manual.Finished;i++) manual.Step(default);
-            Check(manual.Result=="Проезд на красный","red violation");
+            var freight=manual.Start79(new Consist41("KAUBUPNFUTCGUBP"),new RailRoute(red),false);
+            freight.SetBrake(0);freight.SetPower(1);
+            for(int i=0;i<8000 && !freight.Finished;i++) freight.Step(true,true);
+            Check(freight.Failed&&manual.Result.StartsWith("Проезд на красный"),"red violation");
             var b=new StudioBook(StudioLine.New());
             for(int i=1;i<10;i++)
             {
@@ -499,6 +577,10 @@ namespace RailSim
             TestLayout(1024,768,12,false);
             TestLayout(1920,1080,0,true);
             RoundTripWeather();
+            MatchingHud79(2750,1260,96);
+            MatchingHud79(2400,1080,110);
+            MatchingHud79(1280,720,28);
+            Crossing79();
             SeparateWorld();
             Extremes();
             Console.WriteLine("PASS  "+taps+" pointer taps; "+assertions+" checks. No Unity player or GPU.");

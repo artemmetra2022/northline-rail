@@ -498,15 +498,18 @@ namespace RailSim
             else {for(int i=marks.Length-1;i>=0;i--)if(marks[i]<point&&Used(marks[i],d,coast))return marks[i];}
             return int.MinValue;
         }
-        static bool Span(float a,float b,float lo,float hi)=>lo<=hi&&hi>=Math.Min(a,b)&&lo<=Math.Max(a,b);
+        // The block rule is the same on generated and authored routes.
+        // Which rails form the block is a property of the route.
+        internal static Aspect Indication(Aspect command,bool occupied,bool following)=>
+            command==Aspect.Stop||occupied?Aspect.Stop:following?Aspect.Caution:command;
+        internal static bool Span(float a,float b,float lo,float hi)=>lo<=hi&&hi>=Math.Min(a,b)&&lo<=Math.Max(a,b);
         static bool MainAI(float a,float b,float lo,float hi)=>Span(a,b,lo,Math.Min(hi,MeetPlan.LowParallel))||Span(a,b,Math.Max(lo,MeetPlan.HighParallel),hi);
         public static Aspect Head(int at,int d,bool coast,Aspect command,float low,float high,bool hasPlayer,bool hasAi,float aiLo,float aiHi){
             int end=Next(at,d,coast);
             if(command==Aspect.Stop||end==int.MinValue)return Aspect.Stop;
             bool occ=(hasPlayer&&Span(at,end,low,high))||(hasAi&&MainAI(at,end,aiLo,aiHi));
-            if(occ)return Aspect.Stop;
             int following=Next(end,d,coast);
-            return following!=int.MinValue&&((hasPlayer&&Span(end,following,low,high))||(hasAi&&MainAI(end,following,aiLo,aiHi)))?Aspect.Caution:command;
+            return Indication(command,occ,following!=int.MinValue&&((hasPlayer&&Span(end,following,low,high))||(hasAi&&MainAI(end,following,aiLo,aiHi))));
         }
         public static Aspect Legacy(Trip t,int mark,int dir,bool player){
             Aspect a=dir>0?ForwardCommand(t,mark):mark==WestEnd||mark==MeetPlan.LowClear&&t.WestGuard?Aspect.Stop:Aspect.Clear;

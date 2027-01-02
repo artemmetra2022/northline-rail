@@ -105,10 +105,10 @@ namespace RailSim {
         }
         internal void Place(Lens39 mode,Camera eye,RailRoute rail,float s,bool backward,float end,bool halt,bool cape,
             float locoLen, Transform coach,bool doubleDeck,float yaw,float pitch,bool input,
-            Transform collector,float shoeZ){
+            Transform collector,float shoeZ,int customDeck79=-1){
             bool fresh=(int)mode!=last;var p=rail.At(s);float sign=backward?-1:1;
             if(fresh){last=(int)mode;orbit=mode==Lens39.Side?34:Mathf.Max(26,locoLen*.96f);zoom=55;
-                anchor=s+sign*48;platform=Nearest(s,halt,cape,end);if(mode==Lens39.Free){
+                anchor=s+sign*48;platform=customDeck79>=0?customDeck79:Nearest(s,halt,cape,end);if(mode==Lens39.Free){
                     freeS=s;
                     flightPoint=collector.position+collector.rotation*new Vector3(10,8,-16*sign);
                     heading=Quaternion.LookRotation(collector.position-flightPoint).eulerAngles.y;
@@ -129,7 +129,7 @@ namespace RailSim {
                     if(sign*(s-anchor)>35||Mathf.Abs(s-anchor)>180)anchor=s+sign*56;
                     anchor=Mathf.Clamp(anchor,-260,end+130);
                     // Watch from the non-platform side of the main line, beyond parallel traffic.
-                    point=anchor>5450?P(rail.At(anchor),-13,2.1f,0):Countryside.Surface(rail,-13,anchor)+Vector3.up*2.35f;
+                    point=customDeck79>=0||anchor>5450?P(rail.At(anchor),-13,2.1f,0):Countryside.Surface(rail,-13,anchor)+Vector3.up*2.35f;
                     rot=Quaternion.LookRotation(target-point,Vector3.up)*Quaternion.Euler(pitch,yaw,0);break;
                 case Lens39.Collector:
                     // Frame the entire head and its travel, without following the

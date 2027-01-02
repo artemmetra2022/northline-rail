@@ -6,6 +6,13 @@ namespace RailSim
     {
         // A separate instance. The 5 km maximum and 500 m scenic buffer end
         // before Junction45.Toe; no stock junction flags or poses are mutated.
+        internal RailRoute(RailRoute main,int shift79)
+        {
+            // Route the actual standard turnout kit onto the selected straight;
+            // this table contains no position from the ordinary map.
+            poses=new TrackPose[MeetPlan.Start+Origin+501];
+            for(int i=0;i<poses.Length;i++)poses[i]=main.At(i-Origin+shift79);
+        }
         internal RailRoute(StudioLine line)
         {
             poses??=new TrackPose[line.Length+Origin+501];

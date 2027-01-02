@@ -21,7 +21,7 @@ namespace RailSim
         }
     }
 
-    internal sealed class StudioWorld : IDisposable
+    internal sealed class StudioWorld : IDisposable, IMeadow79
     {
         sealed class Strip
         {
@@ -30,6 +30,9 @@ namespace RailSim
             internal readonly List<Plant> Trees=new List<Plant>();
             internal MeshRenderer Detail;
             internal int Start;
+            internal readonly Vector3[] Grid=new Vector3[11*Lanes.Length];
+            internal readonly bool[] Water=new bool[10];
+            internal readonly bool[] Deck=new bool[10];
         }
         readonly struct Plant
         {
@@ -47,7 +50,13 @@ namespace RailSim
         readonly Transform root;
         readonly List<Mesh> owned=new List<Mesh>();
         readonly List<(Transform root,float centre)> groups=new List<(Transform,float)>();
-        readonly List<(SignalOptics34 head,int section)> heads=new List<(SignalOptics34,int)>();
+        readonly List<SignalOptics34> heads=new List<SignalOptics34>();
+        readonly HashSet<int> west79=new HashSet<int>();
+        SosnovayaPack37 pack79;
+        StudioRun session79;
+        OpposingStock traffic79;
+        PointBlades east79,low79;
+        Func<float,TrackPose> westPath79;
         readonly List<Strip> strips=new List<Strip>();
         readonly List<Matrix4x4>[,] batches=new List<Matrix4x4>[5,3];
         readonly RailRoute rail;
@@ -56,6 +65,44 @@ namespace RailSim
         readonly List<Mesh> scratch=new List<Mesh>();
         readonly SceneryMesh chunk;
         VegAsset flora;
+        GrassVerge grass79;
+        readonly RearWindow61 rear79=new RearWindow61();
+        int end79;
+        int IMeadow79.End79=>end79;
+        bool IMeadow79.Platform79(int row)
+        {
+            int local=row-session79.NearestDeck(row+75);
+            return local>=-225&&local<=25;
+        }
+        // Sample the exact two triangles rendered below. Never consult a
+        // fixed station, switch, tunnel, lake or terrain grid on another map.
+        bool IMeadow79.Ground79(float d,float x,bool tile,out Vector3 point)
+        {
+            point=default;
+            if(d< -350||d>=end79||x< -320||x>320)return false;
+            var strip=strips[(int)((d+400)*.01f)];
+            if(!strip.Root)return false;
+            float cell=(d-strip.Start)*.1f;
+            int k=Math.Min(9,(int)cell);
+            if(x>22&&x<170&&strip.Water[k])return false;
+            if(strip.Deck[k]&&x>0&&x<22)return false;
+            if(session79.TrackII79!=null&&x>0&&x<13&&
+                d>=session79.Shift79+MeetPlan.LowJoin-20&&d<session79.Shift79+MeetPlan.HighJoin+20)return false;
+            if(Mathf.Abs(x)<26){
+                int i=line.SectionAt(d);
+                var part=line.Sections[i];
+                if(part.Object!=StudioObject.None&&Mathf.Abs(d-line.Start(i)-part.Site)<(tile?14:7)&&
+                    (part.Object==StudioObject.Bridge||Mathf.Abs(x-part.Side*13)<(tile?10:5)))return false;
+            }
+            int j=0;
+            while(x>Lanes[j+1])j++;
+            float u=(x-Lanes[j])/(Lanes[j+1]-Lanes[j]),v=cell-k;
+            int a=k*Lanes.Length+j,b=a+Lanes.Length;
+            var g=strip.Grid;
+            point=u<=v?g[a]*(1-v)+g[b]*(v-u)+g[b+1]*u:
+                g[a]*(1-u)+g[b+1]*v+g[a+1]*(u-v);
+            return true;
+        }
         internal StudioWorld(RailWorld source,StudioLine map,RailRoute route)
         {
             this.source=source;
@@ -70,8 +117,14 @@ namespace RailSim
             tr.SetParent(root,false); groups.Add((tr,s));
             return tr;
         }
-        internal void Construct()
+        internal void Construct(StudioRun run,RollingStock sourceStock)
         {
+            session79=run;
+            end79=line.Length+350;
+            grass79=new GrassVerge(rail,root,surface,this);
+            pack79=SosnovayaPack37.Open();
+            if(pack79==null)throw new InvalidOperationException("Не найден комплект светофоров. Правки на месте.");
+            if(run.TrackII79!=null)Loop79(run,sourceStock);
             if (SystemInfo.supportsInstancing)
             {
                 try { flora=new VegAsset(); }
@@ -88,12 +141,12 @@ namespace RailSim
             {
                 var s=line.Sections[i];
                 Marker(start+28,s.Speed.ToString(),false);
-                if (s.Signal!=StudioSignal.None) Signal(start+s.Post,i);
+                Marker(start+s.Metres-28,s.Speed.ToString(),false,true);
                 if (s.Object!=StudioObject.None) Structure(start+s.Site,s);
                 start+=s.Metres;
                 if (s.Station!="") Station(start,s.Station);
             }
-            Signal(start+60,-1);
+            foreach(var head in run.Blocks79) Signal(head);
             for (int i=-400;i<line.Length+400;i+=100)
                 strips.Add(new Strip{Start=i});
             foreach (int d in new[]{-310,line.Length+310})
@@ -113,23 +166,59 @@ namespace RailSim
             for (int z=-126;z<=14;z+=70)
                 source.StudioSign(group,rail.At(s+z),5.4f,3.46f,-.09f,name.ToUpperInvariant(),3.96f,Color.white);
             if (s!=0) Marker(s+Line.LocoLength/2,"ОП",true);
+            if (s!=line.Length) Marker(s-Line.LocoLength/2,"ОП",true,true);
         }
-        void Marker(int s,string text,bool op)
+        void Marker(int s,string text,bool op,bool west=false)
         {
             var group=Group(text,s); var pose=rail.At(s);
+            if(west)pose=new TrackPose(pose.Position,pose.Rotation*Quaternion.Euler(0,180,0));
             build.Frame(pose);
-            float bottom=op?1.06f:-.77f;
+            float bottom=op&&!west?1.06f:-.77f;
             build.Box(2.93f,(bottom+2.42f)*.5f,0,.1f,2.42f-bottom,.1f,Paint(0x73767B,Steel));
             build.Box(2.93f,2.4f,0,1.08f,.87f,.11f,Paint(op?0xECEADE:0x2B333A));
             build.Box(2.93f,2.4f,-.059f,.98f,.77f,.02f,Paint(op?0x153768:0xFCDA43));
             build.Flush(group,"Путевой знак",surface);
             source.StudioSign(group,pose,2.93f,2.4f,-.083f,text,.88f,op?Color.white:Color.black);
         }
-        void Signal(int s,int section)
+        void Signal(StudioHead79 rule)
         {
-            var head=SignalOptics34.Build(build,Group("Светофор",s),rail.At(s),surface,
-                source.StudioLenses,owned,5.45f,4.25f,true);
-            heads.Add((head,section));
+            var group=Group("Светофор "+rule.Name,rule.At);
+            var pose=rule.Side?PassingAlignment.At(session79.TrackII79,rule.At-session79.Shift79):rail.At(rule.At);
+            if(rule.Direction<0){
+                west79.Add(rule.At);
+                pose=new TrackPose(pose.Position,pose.Rotation*Quaternion.Euler(0,180,0));
+            }
+            var head=SignalOptics34.Build(build,group,pose,surface,source.StudioLenses,
+                owned,5.45f,4.25f,true,null,pack79);
+            SignalFoundation37.Install(owned,group,surface,rail,rule.At,pose,false,true);
+            build.Frame(pose);
+            build.Box(SignalOptics34.X,3.54f,-.176f,.74f,.43f,.066f,Paint(0x151F24,Steel));
+            build.Flush(group,"Табличка",surface);
+            source.StudioSign(group,pose,SignalOptics34.X,3.54f,-.215f,rule.Name,.66f,Color.white);
+            head.Set(Aspect.Stop);
+            heads.Add(head);
+        }
+        void Loop79(StudioRun run,RollingStock sourceStock)
+        {
+            int shift=run.Shift79;
+            var path=run.TrackII79;
+            for(int d=MeetPlan.LowJoin;d<MeetPlan.HighJoin;d+=100){
+                PassingWay.Section(build,path,d,Math.Min(d+100,MeetPlan.HighJoin));
+                build.Flush(Group("Разъезд",d+shift+50),"Путь II",surface);
+            }
+            foreach(float f in new[]{PassingAlignment.LowFrog,PassingAlignment.HighFrog}){
+                PassingWay.Crossing(build,path,f);
+                build.Flush(Group("Крестовина",(int)f+shift),"Контррельсы",surface);
+            }
+            low79=new PointBlades(Group("Стрелка № 1",shift+MeetPlan.LowJoin),path,false,surface,owned);
+            east79=new PointBlades(Group("Стрелка № 2",shift+MeetPlan.HighJoin),path,true,surface,owned);
+            foreach(int d in new[]{MeetPlan.LowJoin+24,MeetPlan.HighJoin-24}){
+                PassingWay.Cabinet(build,path,d);
+                build.Flush(Group("Стрелочный пост",d+shift),"Шкаф",surface);
+            }
+            westPath79=s=>run.West79(-s);
+            traffic79=new OpposingStock(root,path,sourceStock);
+            traffic79.Prepare();
         }
         void Structure(int s,StudioSection part)
         {
@@ -227,14 +316,17 @@ namespace RailSim
             var rootPart=new GameObject("ПК "+at).transform;
             rootPart.SetParent(root,false);
             strip.Root=rootPart;
-            // Deliberately omit the stock line's portal, junction and loop
-            // logic. Same contact chord, dropper geometry and 50 m stagger.
-            TrackWorks.Line(chunk,rail,at,false,false);
+            bool passing=session79.TrackII79!=null;
+            int local79=at-session79.Shift79;
+            if(passing&&PassingAlignment.HasFrog(local79))
+                TrackWorks.Line(chunk,session79.TrackII79,local79,true,false);
+            else TrackWorks.Line(chunk,rail,at,false,false);
             for (int s=at;s<at+100;s+=50)
             {
                 var a=rail.At(s); var b=rail.At(s+50);
                 float x=Catenary.Stagger(s);
-                Catenary.Support(chunk,a,-3.45f,x);
+                if(!passing||!Catenary.LoopPost(s-session79.Shift79))
+                    Catenary.Support(chunk,a,west79.Contains(s)?-6.1f:-3.45f,x);
                 Catenary.Wires(chunk,a.Position+a.Rotation*new Vector3(x,PantographGeometry35.WireHeight,0),
                     b.Position+b.Rotation*new Vector3(-x,PantographGeometry35.WireHeight,0));
             }
@@ -252,12 +344,21 @@ namespace RailSim
                 var r=a.Rotation*Vector3.right; var q=b.Rotation*Vector3.right;
                 Vector3 A(float x)=>a.Position+r*x+Vector3.up*Rise(x,d,lake,shore);
                 Vector3 B(float x)=>b.Position+q*x+Vector3.up*Rise(x,d+10,lake,next);
+                int row=(d-at)/10;
+                strip.Water[row]=lake&&(shore>0||next>0);
+                int deck=d-session79.NearestDeck(d);
+                strip.Deck[row]=deck>=-200&&deck<30;
+                for(int j=0;j<Lanes.Length;j++){
+                    if(row==0)strip.Grid[j]=A(Lanes[j]);
+                    strip.Grid[(row+1)*Lanes.Length+j]=B(Lanes[j]);
+                }
                 for (int lane=0;lane<Lanes.Length-1;lane++)
                 {
                     float x=Lanes[lane], y=Lanes[lane+1];
                     float dist=Mathf.Abs(x+y)*.5f;
                     int tint=dist<6?0x958565:dist>147?0x4c6050:part.Land==StudioLand.Meadow?0x8B965E:0x687D4E;
-                    chunk.Face(A(x),B(x),B(y),A(y),Paint(tint,65));
+                    int lo=row*Lanes.Length+lane,hi=lo+Lanes.Length;
+                    chunk.Face(strip.Grid[lo],strip.Grid[hi],strip.Grid[hi+1],strip.Grid[lo+1],Paint(tint,65));
                 }
                 if (lake && (shore>0 || next>0))
                     chunk.Face(a.Position+r*22-Vector3.up*1.65f,b.Position+q*22-Vector3.up*1.65f,
@@ -268,6 +369,7 @@ namespace RailSim
                     float x=random.Next(2)==0?-1:1;
                     x*=random.Next(10,k<4?30:148);
                     if (x>0 && lake && (shore>0 || next>0) && x>22) continue;
+                    if(passing&&x>0&&x<18&&local79+d-at>=MeetPlan.LowJoin-30&&local79+d-at<=MeetPlan.HighJoin+30)continue;
                     bool platform=local<28 || local>part.Metres-208;
                     if (x>0 && x<29 && platform) continue;
                     if (part.Object!=StudioObject.None && Mathf.Abs(local-part.Site)<22 &&
@@ -293,22 +395,23 @@ namespace RailSim
             strip.Owned.AddRange(scratch); scratch.Clear();
         }
         int warmIndex;
+        int First79(int offset)=>session79.Vehicle79.Return39?strips.Count-1-offset:offset;
         internal void Rewind()
         {
             warmIndex=0;
             foreach (var strip in strips)
-                if (strip.Root && strip.Start>=1300) Release(strip);
+                if (strip.Root && Mathf.Abs(strip.Start-session79.Vehicle79.Position)>1300) Release(strip);
         }
         // Bound initial UI-thread work to one 100 m section per frame.
         // Leave the short station/marker list resident, never all close clips.
         internal float Prepare(bool high)
         {
-            int required=Math.Min(strips.Count,high?17:14);
+            int required=Math.Min(strips.Count,high?20:14);
             if (warmIndex<required)
             {
-                var strip=strips[warmIndex++];
+                var strip=strips[First79(warmIndex++)];
                 if (!strip.Root) Build(strip);
-                Detail(strip,high && Mathf.Abs(strip.Start+50)<135);
+                Detail(strip,high && Mathf.Abs(strip.Start+50-session79.Vehicle79.Position)<135);
             }
             return Mathf.Clamp01(warmIndex/(float)required);
         }
@@ -354,26 +457,46 @@ namespace RailSim
             Graphics.RenderMeshInstanced(rp,flora.Meshes[species,lod],0,batch);
             batch.Clear();
         }
-        internal void Present(StudioRun run,float position,Vector3 eye,bool high)
+        internal void Present(StudioRun run,float position,Vector3 eye,bool high,float blend,int pressure)
         {
-            int far=high?1150:800;
+            double start=NorthLine.Clock57;
+            int far=high?1430:810;
             foreach (var g in groups)
             {
                 bool on=Mathf.Abs(g.centre-position)<far+150;
                 if (g.root.gameObject.activeSelf!=on) g.root.gameObject.SetActive(on);
             }
-            foreach (var h in heads) h.head.Animate39(h.section<0?Aspect.Stop:run.Light(h.section),false,run.Engine.Elapsed);
+            pack79.Update(eye,high,pressure);
+            for(int i=0;i<heads.Count;i++){
+                var h=run.Blocks79[i];
+                heads[i].Animate39(run.Authority79(h),run.Blink79(h),run.Vehicle79.Elapsed);
+            }
+            NorthLine.world57+=NorthLine.Clock57-start;
+            start=NorthLine.Clock57;
+            if(traffic79!=null){
+                var state=run.Traffic79;
+                low79.Set(1-state.WestThrow/(float)MeetPlan.ThrowTicks);
+                east79.Set(state.EastThrow/(float)MeetPlan.ThrowTicks);
+                if(state.Exited)traffic79.Hide();
+                else traffic79.Present(westPath79,-Mathf.Lerp(run.Previous79,state.Arc,blend),eye,high,pressure,true);
+            }
+            NorthLine.traffic57+=NorthLine.Clock57-start;
+            start=NorthLine.Clock57;
             foreach (var strip in strips)
             {
                 float delta=strip.Start+50-position;
-                if (delta< -650 || delta>1300) { if (strip.Root) Release(strip); continue; }
-                bool resident=delta<=far+150;
+                if (Mathf.Abs(delta)>far+250) { if (strip.Root) Release(strip); continue; }
+                bool resident=Mathf.Abs(delta)<=far+150;
                 if (strip.Root && strip.Root.gameObject.activeSelf!=resident) strip.Root.gameObject.SetActive(resident);
                 if (!resident) continue;
                 if (!strip.Root) Build(strip);
                 bool details=high && Mathf.Abs(delta)<(strip.Detail?165:135);
                 Detail(strip,details);
-                if (flora==null || delta< -480) continue;
+            }
+            NorthLine.world57+=NorthLine.Clock57-start;
+            start=NorthLine.Clock57;
+            if(flora!=null&&effect79!=2)foreach(var strip in strips){
+                if(!strip.Root||!strip.Root.gameObject.activeSelf)continue;
                 foreach(var tree in strip.Trees)
                 {
                     float distance=(tree.Base-eye).sqrMagnitude;
@@ -384,6 +507,15 @@ namespace RailSim
             }
             if (flora!=null)
                 for(int tree=0;tree<5;tree++) for(int level=0;level<3;level++) Flush(tree,level);
+            NorthLine.trees57=NorthLine.Clock57-start;
+            start=NorthLine.Clock57;
+            if(effect79!=1)grass79.Update(rear79,position,eye,JourneyId.Clear,high,pressure);
+            NorthLine.grass57=NorthLine.Clock57-start;
+        }
+        int effect79;
+        internal void Probe79(int effect){
+            effect79=effect;
+            grass79?.Probe57(effect!=1);
         }
         public void Dispose()
         {
@@ -391,6 +523,7 @@ namespace RailSim
             foreach (var strip in strips) Release(strip);
             foreach (var mesh in scratch) Object.Destroy(mesh);
             foreach (var mesh in owned) Object.Destroy(mesh);
+            traffic79?.Dispose();pack79?.Dispose();grass79?.Dispose();
             flora?.Dispose();
             if (root) Object.Destroy(root.gameObject);
         }

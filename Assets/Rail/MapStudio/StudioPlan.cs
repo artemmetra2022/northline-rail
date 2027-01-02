@@ -26,7 +26,7 @@ namespace RailSim
             float plotHeight=Tall?h-505:h;
             var panel=Box(p,14,83,plotWidth,plotHeight,new Color32(14,37,48,255)).rectTransform;
             Caption(panel,line.Length+" м   /   Станций: "+line.Stops,16,5,plotWidth*.5f-16,38,19,Frost,true);
-            Caption(panel,"ЭП20 + 4    ·    1520 мм",plotWidth*.5f,5,plotWidth*.5f-15,38,17,Muted,false,Right);
+            Caption(panel,(line.Loop79>=0?"Разъезд":"Один путь")+"    ·    1520 мм",plotWidth*.5f,5,plotWidth*.5f-15,38,17,Muted,false,Right);
             view=new Rect(14,127,plotWidth,plotHeight-111);
             var clip=Box(panel,0,44,view.width,view.height,new Color32(10,31,42,255),ShapeType.Plain).rectTransform;
             clip.gameObject.AddComponent<RectMask2D>();
@@ -123,8 +123,13 @@ namespace RailSim
                         s.Signal==StudioSignal.Yellow?"За жёлтым разрешено не больше 40 км/ч до конца участка.":
                         s.Signal==StudioSignal.Clear?"Разрешает движение. Перед следующим красным станет предупредительным.":
                         "Задайте тип стрелками верхней строки. На участке можно поставить один светофор.";
-                    Caption(p,"От начала линии: "+(at+s.Post)+" м",8,285,w-16,46,19,Sea,true);
-                    Caption(p,signalHelp,8,334,w-16,138,20,Muted);
+                    Stepper(2,"Направление",s.Facing==1?"По ходу":s.Facing==0?"Оба":"Обратное",
+                        (part,d)=>part.Facing=(part.Facing+4+d)%3-1);
+                    Tap(p,s.Passing?"Убрать разъезд":book.Line.Loop79<0?"+ Разъезд и встречный №706":"Разъезд на "+book.Line.Loop79+" м",
+                        4,348,w-8,56,()=>Change(book.Edit((_,part)=>part.Passing=!part.Passing)),Slate,s.Passing?Coral:Sea);
+                    Caption(p,s.Passing?"Два пути, стрелки и автоблокировка. Встречный ждёт освобождения пути.":
+                        s.Signal==StudioSignal.None?"Разъезд: нужно 1800 м прямого пути без уклона, объектов и промежуточной платформы.":
+                        (at+s.Post)+" м · "+signalHelp,8,409,w-16,70,17,Muted);
                     break;
                 case Tab.Scenery:
                     Stepper(0,"Ландшафт",Lands[(int)s.Land],(part,d)=>part.Land=(StudioLand)(((int)part.Land+d+4)%4));

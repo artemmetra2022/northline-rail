@@ -157,6 +157,7 @@ namespace RailSim
         static readonly int[] due301={12,166,324,510};
         internal int EdDue=>due301[stop];
         internal PantographGeometry35.ContactSample Shoe301(int i,float centre,float travel)=>
+            Studio79!=null?Studio79.Contact(centre-Formation.Offset(i)-Stretch76(i),travel,Ed301.Pivot,i==Formation.Count-2?-Ed301.Shoe:Ed301.Shoe):
             PantographGeometry35.ContactAt(JourneyId.Meet707,centre-Formation.Offset(i)-Stretch76(i),travel,WireEnd,Diverging,Ed301.Pivot,i==Formation.Count-2?-Ed301.Shoe:Ed301.Shoe);
         bool CheckEdContact(){
             LiveMotors=liveCars78=0;

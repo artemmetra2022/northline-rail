@@ -3,6 +3,14 @@ using System.Collections.Generic;
 
 namespace RailSim
 {
+    // Route-specific ground, not a second renderer: the very same models,
+    // fields, wind, UV packing, snow, LODs and budgets serve an edited line.
+    internal interface IMeadow79 {
+        int End79 {get;}
+        bool Platform79(int row);
+        bool Ground79(float d,float x,bool tile,out Vector3 point);
+    }
+
     // Reuse a short strip around the current camera, including free and trackside views.
     internal sealed class GrassVerge
     {
@@ -60,9 +68,11 @@ namespace RailSim
             }
         }
 
-        internal GrassVerge(RailRoute alignment,Transform parent,Material terrain)
+        readonly IMeadow79 map79;
+        int End79(JourneyId journey,bool network)=>map79?.End79??VegPlan.End(journey,network);
+        internal GrassVerge(RailRoute alignment,Transform parent,Material terrain,IMeadow79 map=null)
         {
-            route=alignment;
+            route=alignment;map79=map;
             owner=new GameObject("Луговая и путевая трава").transform;
             owner.gameObject.layer=parent.gameObject.layer;
             owner.SetParent(parent,false);
@@ -144,7 +154,7 @@ namespace RailSim
             if(fraction<.55f)return;
             int row=centre+sign*(radius+1);
             int start=row*Step;
-            if(start<VegPlan.Start||start>=VegPlan.End(fieldJourney,fieldNetwork)||rear.Behind(start)>=300||
+            if(start<VegPlan.Start||start>=End79(fieldJourney,fieldNetwork)||rear.Behind(start)>=300||
                 fieldNetwork&&start>=VegPlan.CoastEnd&&!loaded.Contains(Chunk(start)))return;
             int first=((row%Rows+Rows)%Rows)*2;
             for(int j=0;j<2;j++){
@@ -173,7 +183,8 @@ namespace RailSim
                     stationNearby=false;
                     for(int n=-4;n<=4;n++){
                         int start=(centre+n)*Step;
-                        if(Nearby(start,-1,journey,checkedNetwork)!=Stop.None||
+                        if(map79!=null?map79.Platform79(start):
+                           Nearby(start,-1,journey,checkedNetwork)!=Stop.None||
                            Nearby(start,1,journey,checkedNetwork)!=Stop.None){stationNearby=true;break;}
                     }
                 }
@@ -196,7 +207,7 @@ namespace RailSim
             if(fieldJourney!=journey||fieldNetwork!=network)
                 foreach(var pending in upcoming)if(pending!=null)pending.row=int.MinValue;
             lastBack61=(int)(rear.Behind(0)/Step);settledCentre=int.MinValue;
-            int end=VegPlan.End(journey,network);
+            int end=End79(journey,network);
             foreach (var f in fields)
             {
                 if (f == null) continue;
@@ -320,7 +331,7 @@ namespace RailSim
         void BuildField(Field field, int start, int side, JourneyId journey,int density)
         {
             inner68.Reset(field.innerMask);outer68.Reset(field.outerMask);
-            var ground=new Countryside.Sampler(route);
+            var ground=map79==null?new Countryside.Sampler(route):default;
             var rng = new System.Random(unchecked(start*3917 + side*8317 + 177));
             float Next() => (float)rng.NextDouble();
             bool split=fieldNetwork&&start>=Junction45.Toe;
@@ -328,14 +339,15 @@ namespace RailSim
             // empty middle. Repartition by side of this road instead, still
             // two culling volumes and exactly the same generated clumps.
             bool separate=split&&VegPlan.East(start)>125;
-            var stop=Nearby(start,side,journey,fieldNetwork);
+            var stop=map79==null?Nearby(start,side,journey,fieldNetwork):Stop.None;
             bool station=stop!=Stop.None;
             var frame=station?PlatformFrame(stop):default;
             var inverse=station?Quaternion.Inverse(frame.Rotation):Quaternion.identity;
             bool firstRow=station&&Nearby(start-Step,side,journey,fieldNetwork)!=stop;
             bool lastRow=station&&Nearby(start+Step,side,journey,fieldNetwork)!=stop;
+            bool deck=station||map79!=null&&map79.Platform79(start);
             for(int pass=0;pass<(split?2:1);pass++)
-            for (int band=station?-1:0; band<3; band++)
+            for (int band=deck?-1:0; band<3; band++)
             {
                 float from = band<0 ? (split?2.45f:2.95f) : band==0 ? 11.5f : band==1 ? 36 : 100;
                 float to = band<0 ? 11.5f : band==0 ? 36 : band==1 ? 100 : 320;
@@ -351,12 +363,17 @@ namespace RailSim
                         if(across<=0)continue;
                         x=side*across;
                     }
-                    bool verge=station&&band<=1;
-                    if (!verge&&!VegPlan.Clear(d,x,true,journey,grass:true,network:fieldNetwork)) continue;
-                    Vector3 point = ground.Surface(x,d);
-                    if(verge&&!Meadow(stop,d,x,inverse*(point-frame.Position)))continue;
-                    if (x>12 && ((d>=2280 && d<2790 && x<=140) || (d>=4790 && d<5950))
-                        && point.y < Countryside.Waterline(route,x,d).y+.32f) continue;
+                    bool verge=deck&&band<=1;
+                    Vector3 point;
+                    if(map79!=null){
+                        if(!map79.Ground79(d,x,false,out point))continue;
+                    }else{
+                        if (!verge&&!VegPlan.Clear(d,x,true,journey,grass:true,network:fieldNetwork)) continue;
+                        point=ground.Surface(x,d);
+                        if(verge&&!Meadow(stop,d,x,inverse*(point-frame.Position)))continue;
+                        if(x>12 && ((d>=2280 && d<2790 && x<=140) || (d>=4790 && d<5950))
+                            && point.y<Countryside.Waterline(route,x,d).y+.32f)continue;
+                    }
                     point.y -= .065f;
                     float h = .88f + Next()*.88f;
                     if(verge){
@@ -511,13 +528,22 @@ namespace RailSim
                 int first=((row%Slots+Slots)%Slots)*Strips,d=row*10+5;
                 for(int j=0;j<Strips;j++){
                     var patch=patches[first+j];
-                    if(!Location(d,j,journey,network,out float x,out float yaw)){
-                        if(patch!=null)patch.valid=false;
-                        continue;
+                    float yaw=0;
+                    Vector3 pos;
+                    if(map79!=null){
+                        if(j>=2||!map79.Ground79(d,j==0?-8.05f:8.05f,true,out pos)){
+                            if(patch!=null)patch.valid=false;
+                            continue;
+                        }
+                    }else{
+                        if(!Location(d,j,journey,network,out float x,out yaw)){
+                            if(patch!=null)patch.valid=false;
+                            continue;
+                        }
+                        pos=Countryside.Surface(route,x,d);
                     }
                     if(patch==null)patch=patches[first+j]=new Patch(prefab,owner);
                     patch.chain=d;patch.valid=true;patch.chunk=Chunk(d);
-                    var pos=Countryside.Surface(route,x,d);
                     // On the branches the rows are spaced in projected chainage.
                     // Compensate along the tangent only, never across the track.
                     float stretch=network&&d>Junction45.Toe?1.035f/Mathf.Cos(yaw*Mathf.Deg2Rad):1f;
@@ -547,7 +573,7 @@ namespace RailSim
                 var frame=route.At(focus);
                 float scale=network?Mathf.Cos(Junction45.Heading(focus)):1;
                 focus=Mathf.Clamp(focus+Vector3.Dot(eye-frame.Position,frame.Rotation*Vector3.forward)/scale,
-                    VegPlan.Start,VegPlan.End(journey,network));
+                    VegPlan.Start,End79(journey,network));
             }
             int centre=Mathf.FloorToInt(focus/10f);
             if(previous!=centre||service!=journey||network!=previousNetwork)Place(centre,journey,network);

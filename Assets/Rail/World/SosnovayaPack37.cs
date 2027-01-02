@@ -94,6 +94,12 @@ namespace RailSim
                 if(a.current!=next){a.filter.sharedMesh=a.levels[next];a.renderer.shadowCastingMode=next==2?ShadowCastingMode.Off:ShadowCastingMode.On;a.current=next;}
             }
         }
-        public void Dispose(){UnityEngine.Object.Destroy(palette);UnityEngine.Object.Destroy(paving);UnityEngine.Object.Destroy(signs);live.Clear();}
+        public void Dispose(){
+            UnityEngine.Object.Destroy(palette);UnityEngine.Object.Destroy(paving);UnityEngine.Object.Destroy(signs);
+            foreach(var material in author.Values)UnityEngine.Object.Destroy(material);
+            foreach(var material in lensOn)UnityEngine.Object.Destroy(material);
+            foreach(var material in lensOff)UnityEngine.Object.Destroy(material);
+            author.Clear();live.Clear();
+        }
     }
 }

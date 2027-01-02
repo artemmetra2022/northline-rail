@@ -98,13 +98,14 @@ namespace RailSim
                 weights[i]=weight;Mass+=weight;BrakeForce+=force;service78[i+1]=force;
             }
         }
-        internal double Grade(float s,bool eastCoupler=false)
+        internal double Grade(float s,bool eastCoupler=false,IStudioRoute79 map=null)
         {
-            double total=Chs?MassChs*Line.Grade(s):Ermak?Mass62*.5*(Line.Grade(s+8.67f)+Line.Grade(s-8.67f)):VL10?Mass10*.5*(Line.Grade(s+8.536f)+Line.Grade(s-8.536f)):VL?FleetProfile36.VL85Mass*.5*(Line.Grade(s+11.3662f)+Line.Grade(s-11.3662f)):
-                (Ed?Ed301.Mass('H'):Tem?FleetDrive35.TemMass:FleetProfile36.EP20Mass)*Line.Grade(s);
+            float Sample(float x)=>map!=null?map.Grade(x):Line.Grade(x);
+            double total=Chs?MassChs*Sample(s):Ermak?Mass62*.5*(Sample(s+8.67f)+Sample(s-8.67f)):VL10?Mass10*.5*(Sample(s+8.536f)+Sample(s-8.536f)):VL?FleetProfile36.VL85Mass*.5*(Sample(s+11.3662f)+Sample(s-11.3662f)):
+                (Ed?Ed301.Mass('H'):Tem?FleetDrive35.TemMass:FleetProfile36.EP20Mass)*Sample(s);
             for(int i=0;i<Count;i++){
                 float centre=eastCoupler?s+offsets[i]:s-offsets[i];
-                total+=weights[i]*(Car(i)=='V'?.5*(Line.Grade(centre+11.3662f)+Line.Grade(centre-11.3662f)):Line.Grade(centre));
+                total+=weights[i]*(Car(i)=='V'?.5*(Sample(centre+11.3662f)+Sample(centre-11.3662f)):Sample(centre));
             }
             return total/Mass;
         }
@@ -119,6 +120,11 @@ namespace RailSim
         internal bool VL10=>Formation!=null&&Formation.VL10;
         internal PantographGeometry35.ContactSample Vl10Contact(bool rear,float centre,float lift){
             float sign=rear?-1:1;
+            if(Studio79!=null){
+                if(Chs)return Studio79.Contact(centre,lift,4.96233f,rear?-3.733f:3.773f);
+                if(Ermak)return Studio79.Contact(centre+sign*8.67f,lift,4.26f,sign*4.22f);
+                return Studio79.Contact(centre+sign*8.536f,lift,3.788f,sign*3.654f);
+            }
             if(Yard77!=null&&centre>9420)return FirYard77.Shoe(Yard77.Road,centre+sign*8.536f,sign*3.654f,lift);
             if(Chs)return PantographGeometry35.ContactAt(JourneyId.Meet707,centre,lift,WireEnd,Diverging,4.96233f,rear?-3.733f:3.773f);
             if(Ermak)return PantographGeometry35.ContactAt(JourneyId.Meet707,centre+sign*8.67f,lift,WireEnd,Diverging,4.26f,sign*4.22f);

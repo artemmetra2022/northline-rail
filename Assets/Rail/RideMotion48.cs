@@ -16,6 +16,46 @@ namespace RailSim
         internal static void Cycle(){
             level=(Level+1)%4;PlayerPrefs.SetInt("CabMotion48",level);PlayerPrefs.Save();
         }
+        // One sample per 20 ms simulation step, then interpolate exactly like
+        // the vehicle. Only a rising compressive force at the adjacent coupling
+        // can start a pulse. A stationary load settles without periodic motion.
+        TrainLine76 sampled79;
+        float pressure79,impulse79,prior79,head79;
+        bool tail79;
+        internal void Rest79(){
+            sampled79=null;
+            pressure79=impulse79=prior79=head79=0;
+        }
+        internal void Capture79(FleetDrive35 r){
+            var line=r.Line76;
+            if(line==null||r.Stopped||r.Yard77!=null&&!r.Yard77.Line){Rest79();return;}
+            bool tail=r.Ed&&r.EdRearCab;
+            float pressure=line.Compression79(tail);
+            if(sampled79!=line||tail!=tail79||!line.AppliedBrake79||r.Acceleration*r.Speed>=0||Level==0){
+                Rest79();sampled79=line;tail79=tail;pressure79=pressure;
+                return;
+            }
+            float rise=Mathf.Max(0,pressure-pressure79-.12f);
+            pressure79=pressure;
+            prior79=head79;
+            impulse79=Mathf.Min(1,impulse79*.74f+rise/46f);
+            head79+=.42f*(impulse79-head79);
+            if(head79<.003f&&impulse79<.003f)head79=impulse79=0;
+        }
+        internal void Coupling79(Camera eye,RailRoute route,float s,float blend,bool focus,bool yard){
+            if(sampled79==null||Level==0)return;
+            float push=Mathf.Lerp(prior79,head79,blend)*Motion76*CabGain78*(focus?.14f:1);
+            if(push==0)return;
+            // Relative to the vehicle, not to the current mouse/look direction.
+            if(tail79||yard)push=-push;
+            var basis=route.At(s).Rotation;
+            var t=eye.transform;
+            t.position-=basis*Vector3.forward*(.012f*push);
+            t.rotation=basis*Quaternion.Euler(-.084f*push,0,0)*Quaternion.Inverse(basis)*t.rotation;
+        }
+
+        // Passenger carriage only. The driver and assistant never receive
+        // automatic sway from track joints, acceleration, turns or traction.
         float lastSpeed,lean,nod;
         Vector3 filtered;
         Vector2 angles;
@@ -27,6 +67,7 @@ namespace RailSim
         internal void Apply(Camera eye,RailRoute route,float s,float speed,bool rear,bool focus,
             bool live,bool network,bool yard,bool passing,bool inside=false)
         {
+            if(!inside)return;
             if(Level==0){filtered=Vector3.zero;angles=Vector2.zero;return;}
             float dt=Mathf.Min(.08f,Time.deltaTime);
             if(previous<Time.frameCount-1){lastSpeed=speed;lean=nod=0;filtered=Vector3.zero;angles=Vector2.zero;}
@@ -42,7 +83,7 @@ namespace RailSim
             }
             previous=Time.frameCount;
             float rate=Mathf.Abs(speed),direction=speed<0?-1:1;
-            float gain=(Level==1?.5f:Level==3?1.55f:1f)*(inside?.48f:CabGain78*(focus?.13f:.48f));
+            float gain=(Level==1?.5f:Level==3?1.55f:1f)*.48f;
             float motion=gain*Mathf.SmoothStep(0,1,Mathf.Min(1,rate/2));
 
             float rough=Mathf.Min(1,rate/23);

@@ -21,6 +21,7 @@ namespace RailSim
             host.Look(d);
         }
         protected override void Draw(RectTransform page){
+            if(host.PreparingMap79)return;
             if(!InGallery)host.CloseGallery();
             if(host.Page==FleetPage35.Pause){
                 if(graphicsPanel){GraphicsDialog(page);return;}
@@ -86,13 +87,13 @@ namespace RailSim
             string detail=r.Sort78!=null?r.Sort78.Task:r.OneOff?(string.IsNullOrEmpty(r.Notice)?r.TargetName:r.Notice):host.IsFreight ? (r.Loaded?"Грузовой состав с грузом":"Порожний грузовой состав")
                 : "Двухэтажный состав  ·  "+r.TargetName;
             var p=PauseFrame(page,train,detail,r.Kmh,r.Position,r.Elapsed,host.Status,host.SaveProblem,
-                host.Pause,"В депо",()=>host.ToDepot(),out _,host.CanRide48&&!host.Rider.Active?(Action)host.Ride48:null);
+                host.Pause,r.Studio79!=null?"В редактор":"В депо",()=>host.ToDepot(),out _,host.CanRide48&&!host.Rider.Active?(Action)host.Ride48:null);
             if(host.Rider.Active)Key(p,"В кабину",244,9,295,60,host.Return48,Slate,Sea,20);
             else if(r.Sort78==null&&(r.Yard77==null||!r.Sorting77&&r.Front<=FirYard77.First))WalkKey(p,r.Stopped,host.Walk,host.ToggleWalk);
             ServiceKeys(p,r.Observer39,r.Yard77!=null||r.FullShift76||r.OneOff&&!r.Network&&!r.Ed||host.Rider.Active||host.Walk.Active?null:(Action)host.ObserverToggle39,()=>{confirmRestart=true;Rebuild();});
             if(r.Yard77!=null){
                 Label(p,"Еловая  ·  "+r.Yard77.Hooks+" из 7  ·  проб "+r.Yard77.Tests,335,444,290,72,18,Muted,false,C);
-            }else if(r.Network){
+            }else if(r.Network&&r.Studio79==null){
                 string setting=r.Diverging?"вправо":"влево";
                 if(r.CanThrow45&&!host.Walk.Active)Key(p,"Стрелка № 1  ·  "+setting+"  ›",335,444,290,72,host.Switch45,Slate,Amber,19);
                 else Label(p,"Стрелка № 1  ·  "+setting,335,444,290,72,18,Muted,false,C);
@@ -145,7 +146,7 @@ namespace RailSim
                 string stop=r.Complete?(Mathf.Abs(error)<.05f?"Точно у отметки":(error<0?"Недоезд ":"Переезд отметки ")+Mathf.Abs(error).ToString("0.00")+" м"):"Остановка не засчитана";
                 Label(p,"Пик "+r.Peak62.ToString("0.0")+" км/ч   ·   "+stop,68,y+388,Width-138,50,21,Sea,true);
             }
-            Key35(p,"Вернуться в депо",68,y+460,350,88,()=>host.ToDepot(),Slate,Light,24);
+            Key35(p,r.Studio79!=null?"В редактор":"Вернуться в депо",68,y+460,350,88,()=>host.ToDepot(),Slate,Light,24);
             if(r.OneOff)Key35(p,r.Built?"Повторить рейс":"Повторить задание",438,y+460,395,88,host.RestartPaused,Sea,Ink,22);
             if(r.CanTurn39)Key35(p,"Сменить кабину и вернуться",438,y+460,440,88,host.Turn39,Sea,Ink,22);
         }
