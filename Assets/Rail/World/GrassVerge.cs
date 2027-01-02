@@ -374,6 +374,9 @@ namespace RailSim
                     Vector3 axis = new Vector3(Mathf.Cos(angle),0,Mathf.Sin(angle));
                     Vector3 cross = new Vector3(-axis.z,0,axis.x);
                     float spread = band<0 ? .145f : band==0 ? .19f : band==1 ? .35f : .52f;
+                    // Consume the same PRNG stream first: adjoining meadows
+                    // must not move when only a yard or the lane is cleared.
+                    if(split&&side>0&&pass==1&&Klyuchevoy78.ClearLot(point,d,x,true))continue;
                     var buffer=(separate?pass==0:band==2)?outer68:inner68;
                     // High bit marks three blades. The remaining bits encode
                     // the first density at which the whole root is visible.

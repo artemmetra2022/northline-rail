@@ -109,7 +109,19 @@ namespace RailSim
             }
         }
         internal float BaseScale59 {get; private set;}=1f;
+        bool shortShadows78,halfAA78;
         internal void Probe57(int effect){
+            // Isolated probes only. ThermalAA67 would also change surface detail.
+            // Keep the near split in metres, atlas, filtering and cascade count.
+            if(shortShadows78||effect==6){
+                shortShadows78=effect==6;
+                pipeline.shadowDistance=shortShadows78?88f:shadowTarget;
+                if(lastQuality)pipeline.cascade2Split=shortShadows78?.205f*shadowTarget/88f:.205f;
+            }
+            if(halfAA78||effect==7){
+                halfAA78=effect==7;
+                pipeline.msaaSampleCount=halfAA78||!lastQuality||lightAA67?2:4;
+            }
             cameraData.renderShadows=effect!=3;
             pipeline.renderScale=BaseScale59*(effect==4?.7f:1f);
             view.farClipPlane=(lastQuality?1430:810)*ViewSettings39.Scale*(effect==5?.5f:1f);
@@ -203,7 +215,7 @@ namespace RailSim
         {
             // Smooth shadow range changes without reallocating the atlas.
             float dt=Mathf.Clamp(Time.unscaledTime-shadowTime,0,.10f);shadowTime=Time.unscaledTime;
-            float next=VisualPlan.Approach(pipeline.shadowDistance,shadowTarget,48*dt);
+            float next=shortShadows78?88f:VisualPlan.Approach(pipeline.shadowDistance,shadowTarget,48*dt);
             if(next!=pipeline.shadowDistance)pipeline.shadowDistance=next;
             // Fixed quality budgets. Smooth changes only touch light/sky constants,
             // not URP creation, MSAA targets, shadow cascades or probe rendering.

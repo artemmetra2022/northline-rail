@@ -194,6 +194,13 @@ namespace RailSim
                     bool branch61=side==1;Remember61(detail,d,false,x=>TrackVerge29.Section(x,route,d,null,null,branch61));
                     areas.Add((detail.gameObject,d+50,-1));
                 }
+                if(d==Klyuchevoy78.Load){
+                    var village=Area("Ключевой",7160,165);
+                    Klyuchevoy78.Road(m);
+                    m.Flush(village,"Грунтовая дорога",corridor,false);
+                    Klyuchevoy78.Build(m);
+                    m.Flush(village,"Ключевой • дачи и водонапорная башня",corridor);
+                }
                 if(d==6950 || d==7450){
                     bool spur=d==7450;
                     PrepareStation67(spur,true);

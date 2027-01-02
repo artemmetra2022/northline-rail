@@ -4,6 +4,11 @@ using System.Collections.Generic;
 using System.IO;
 using UnityEngine;
 namespace UnityEngine.Rendering {
+    public enum MeshUpdateFlags { DontRecalculateBounds }
+    public struct SubMeshDescriptor {
+        public int indexStart,indexCount,firstVertex,vertexCount; public Bounds bounds;
+        public SubMeshDescriptor(int start,int count){this=default;indexStart=start;indexCount=count;}
+    }
     public enum IndexFormat { UInt16,UInt32 }
     public enum ShadowCastingMode { Off,On,ShadowsOnly }
     public enum LightProbeUsage { Off }
@@ -145,7 +150,16 @@ namespace UnityEngine {
         // The CPU stand-in only checks LOD and transforms, not native baking.
         public void CombineMeshes(CombineInstance[] a,bool b,bool c){vertices=new[]{Vector3.zero};}
         public uint GetIndexCount(int a)=>(uint)triangles.Length;
-        public void UploadMeshData(bool drop){}
+        public int firstVertex,vertexCount,indexCount;
+        public void UploadMeshData(bool drop){isReadable=!drop;}
+        public void SetSubMesh(int slot,Rendering.SubMeshDescriptor d,Rendering.MeshUpdateFlags flags){
+            if(!isReadable)throw new InvalidOperationException("unreadable");
+            if(slot!=0||d.indexStart%18!=0||d.indexCount<=0||d.indexCount%18!=0||
+               d.indexStart+d.indexCount>indexCount||d.firstVertex!=d.indexStart/6*4||
+               d.vertexCount!=d.indexCount/6*4||!d.bounds.size.Equals(bounds.size)||
+               !d.bounds.center.Equals(bounds.center))throw new Exception("invalid stand window");
+            firstVertex=d.firstVertex;vertexCount=d.vertexCount;
+        }
         public void MarkDynamic(){}
         public void SetNormals(List<Vector3> t){if(Meter.check)normals=t.ToArray();}
         public void SetColors(List<Color32> t){if(Meter.check)colors32=t.ToArray();}
@@ -165,6 +179,7 @@ namespace UnityEngine {
             if(Meter.check)axes=t.ToArray();
         }
         public void SetTriangles(List<int> t,int slot,bool calc=true){
+            indexCount=t.Count;
             Meter.bytes+=t.Count*(indexFormat==Rendering.IndexFormat.UInt16?2:4);
             if(!Meter.check)return;
             if(uv==null){

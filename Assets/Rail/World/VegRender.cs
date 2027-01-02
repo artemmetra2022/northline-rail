@@ -27,6 +27,7 @@ namespace RailSim
         readonly Stack<Stand> spare=new Stack<Stand>(2);
         readonly List<VegPlan.Plant> seeds=new List<VegPlan.Plant>(1024);
         readonly List<VegPlan.SightRay> lines=new List<VegPlan.SightRay>(300);
+        struct Sector {internal Bounds box;internal int first,end;}
         sealed class Stand
         {
             internal PlantPose[] plants;
@@ -35,7 +36,9 @@ namespace RailSim
             internal Bounds bounds;
             internal MeshRenderer cards;
             internal Mesh mesh;
-            internal bool hasTrees;
+            internal bool hasTrees,sliced;
+            internal Sector[] windows;
+            internal int first,end,indexCount;
             internal void Show(bool value){
                 if(cards&&cards.enabled!=value)cards.enabled=value;
             }
@@ -81,36 +84,77 @@ namespace RailSim
                 bounds=box;
             }
         }
-        // Unlike Graphics.RenderMeshInstanced, these renderers persist across
-        // frames. One immutable 32-byte vertex stream per *resident* stand;
-        // never create a GameObject per tree or bake the near meshes into RAM.
+        // A wide stand can span both valleys. Keep one renderer and one set of
+        // trees. Store adjacent lateral sectors contiguously, then move only the
+        // submesh index window, never a camera-dependent vertex/UV buffer.
+        const int Sectors=8;
         readonly List<Vector3> roots=new List<Vector3>(), axes=new List<Vector3>();
         readonly List<Vector2> ids=new List<Vector2>();
         readonly List<int> triangles=new List<int>();
+        readonly List<int>[] bins=NewBins();
+        static List<int>[] NewBins(){
+            var result=new List<int>[Sectors];
+            for(int i=0;i<result.Length;i++)result[i]=new List<int>(256);
+            return result;
+        }
+        // Diagnostic control uses all pre-existing cards. No density or LOD change.
+        internal bool FullWidth78;
+        internal int Skipped78 {get;private set;}
+        bool rangeFailed;
         void BuildCards(Stand stand){
             roots.Clear();axes.Clear();ids.Clear();triangles.Clear();
+            foreach(var list in bins)list.Clear();
+            bool wide=stand.bounds.size.x>800f&&!rangeFailed;
+            if(wide&&stand.windows==null)stand.windows=new Sector[Sectors];
+            stand.sliced=wide;
+            float centre=stand.bounds.center.x,scale=Sectors/stand.bounds.size.x;
             for(int k=0;k<stand.count;k++){
                 ref readonly var pose=ref stand.plants[k];
-                var p=pose.Plant;
-                if(p.Shrub)continue;
-                var axis=new Vector3(pose.axes.x,pose.axes.y,p.Height);
-                for(int q=0;q<3;q++){
-                    int start=roots.Count;
-                    for(int i=0;i<4;i++){
-                        roots.Add(pose.Root);axes.Add(axis);
-                        ids.Add(new Vector2(12*p.Species+4*q+i,p.D));
+                if(pose.Plant.Shrub)continue;
+                int bin=wide?Mathf.Clamp((int)((pose.Root.x-centre)*scale+Sectors/2),0,Sectors-1):0;
+                bins[bin].Add(k);
+            }
+            for(int bin=0;bin<(wide?Sectors:1);bin++){
+                int first=triangles.Count;
+                var box=new Bounds();
+                foreach(int k in bins[bin]){
+                    ref readonly var pose=ref stand.plants[k];
+                    var p=pose.Plant;
+                    if(wide){
+                        if(first==triangles.Count)box=new Bounds(pose.Root,Vector3.zero);
+                        // Both possible card layouts, root to top, including yaw,
+                        // maximum wind and a further 2 m tolerance per side.
+                        for(int l=1;l<VegAsset.Levels;l++){
+                            var e=assets.Extents[p.Species,l];
+                            float radius=e.x*p.Height*p.Width;
+                            box.Encapsulate(pose.Root+new Vector3(-radius,e.y*p.Height,-radius));
+                            box.Encapsulate(pose.Root+new Vector3(radius,e.z*p.Height,radius));
+                        }
                     }
-                    triangles.Add(start);triangles.Add(start+1);triangles.Add(start+2);
-                    triangles.Add(start);triangles.Add(start+2);triangles.Add(start+3);
+                    var axis=new Vector3(pose.axes.x,pose.axes.y,p.Height);
+                    for(int q=0;q<3;q++){
+                        int start=roots.Count;
+                        for(int i=0;i<4;i++){
+                            roots.Add(pose.Root);axes.Add(axis);
+                            ids.Add(new Vector2(12*p.Species+4*q+i,p.D));
+                        }
+                        triangles.Add(start);triangles.Add(start+1);triangles.Add(start+2);
+                        triangles.Add(start);triangles.Add(start+2);triangles.Add(start+3);
+                    }
+                }
+                if(wide){
+                    box.Expand(4f);
+                    stand.windows[bin]=new Sector{first=first,end=triangles.Count,box=box};
                 }
             }
             if(roots.Count==0)return;
             stand.hasTrees=true;
+            stand.first=0;stand.end=stand.indexCount=triangles.Count;
             var mesh=stand.mesh=new Mesh{name="Flora29 · stand"};
             if(roots.Count>65535)mesh.indexFormat=IndexFormat.UInt32;
             mesh.SetVertices(roots);mesh.SetUVs(0,ids);mesh.SetUVs(1,axes);
             mesh.SetTriangles(triangles,0,false);mesh.bounds=stand.bounds;
-            mesh.UploadMeshData(true);
+            mesh.UploadMeshData(!wide);
             var go=new GameObject("Лес • участок",typeof(MeshFilter),typeof(MeshRenderer));
             go.transform.SetParent(parent,false);go.layer=parent.gameObject.layer;
             go.GetComponent<MeshFilter>().sharedMesh=mesh;
@@ -120,6 +164,37 @@ namespace RailSim
             renderer.lightProbeUsage=LightProbeUsage.Off;
             renderer.allowOcclusionWhenDynamic=false;
             renderer.enabled=false;
+        }
+        void Window(Stand stand,bool single){
+            if(!stand.sliced)return;
+            int first=0,end=stand.indexCount;
+            if(single&&!FullWidth78&&!rangeFailed){
+                int lo=Sectors,hi=-1;
+                for(int i=0;i<Sectors;i++){
+                    ref readonly var sector=ref stand.windows[i];
+                    if(sector.first==sector.end||!GeometryUtility.TestPlanesAABB(planes,sector.box))continue;
+                    if(lo==Sectors)lo=i;
+                    hi=i;
+                }
+                // Empty or uncertain: leave it to Unity's whole-stand culling.
+                if(hi>=lo){first=stand.windows[lo].first;end=stand.windows[hi].end;}
+            }
+            if(first==stand.first&&end==stand.end)return;
+            try{
+                if(!stand.mesh.isReadable)throw new InvalidOperationException("read-only stand");
+                // Four vertices per six indices. Keep the original bounds, even
+                // for a narrow window; Unity must never cull by tree pivots.
+                var part=new SubMeshDescriptor(first,end-first){
+                    firstVertex=first/6*4,vertexCount=(end-first)/6*4,bounds=stand.bounds};
+                stand.mesh.SetSubMesh(0,part,MeshUpdateFlags.DontRecalculateBounds);
+                stand.first=first;stand.end=end;
+            }catch(Exception e)when(e is InvalidOperationException || e is ArgumentException || e is UnityException){
+                // If this backend refuses a range change, rebuild full geometry
+                // immediately and stop attempting the optimization.
+                rangeFailed=true;
+                stand.Dispose();BuildCards(stand);
+                Debug.LogWarning("Flora74 full stand: "+e.Message);
+            }
         }
         void Clear(){
             foreach(var stand in cache.Values)stand.Dispose();
@@ -221,6 +296,7 @@ namespace RailSim
                 if(cachedNetwork&&p.D>=5550&&!VegPlan.OpenGround(p.D,p.X,VegPlan.Envelope(p,Vector3.zero).extents.x+1.75f))continue;
                 var root=terrain.Surface(p.X,p.D);
                 if(!VegPlan.Dry(route,p))continue;
+                if(cachedNetwork&&p.X>0&&Klyuchevoy78.ClearLot(root,p.D,p.X,false))continue;
                 // Slight planting depth prevents floating roots on a sharply sloped triangle.
                 root-=Vector3.up*(p.Shrub?.035f:.18f);
                 if(rays.Count>0){
@@ -310,6 +386,7 @@ namespace RailSim
                 }
                 if(budget>0&&cache.ContainsKey(centre)){readyLo=lo;readyHi=hi;}
             }
+            Skipped78=0;
             DrawCalls=Instances=NearTrees=VisibleStands=0;
             if(driver)view=driver;
             else if(!view||!view.isActiveAndEnabled)view=Camera.main;
@@ -336,8 +413,8 @@ namespace RailSim
             float sign=rear.Behind(0)-rear.Behind(1);
             material.SetVector("_NLTreeEye74",new Vector4(eye.x,eye.y,eye.z,maxSq));
             material.SetVector("_NLTreeRear74",new Vector4(rear.Tail,sign,rear.Reserve,0));
-            // No custom frustum rejection on the retained path. Unity culls
-            // the padded stand for the actual rendering camera, including XR.
+            // Only the final driver lens may trim a card window. Whole stands
+            // remain available for multi-camera, stereo and fallback views.
             int lastVisible=0;
             foreach(var entry in cache){
                 int d=entry.Key;var stand=entry.Value;
@@ -348,6 +425,10 @@ namespace RailSim
                         stand.Dispose();BuildCards(stand);
                     }else if(checkBindings&&stand.cards.sharedMaterial!=material)
                         stand.cards.sharedMaterial=material;
+                }
+                if(show&&stand.cards&&stand.sliced){
+                    Window(stand,cull&&driver);
+                    Skipped78+=(stand.indexCount-stand.end+stand.first)/18;
                 }
                 stand.Show(show);
                 if(show&&stand.cards){

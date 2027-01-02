@@ -120,7 +120,12 @@ namespace RailSim
                 Key(p,"Запустить тест",22,124,251,62,()=>Start57(false),Sea,Ink,20);
                 Key(p,"Запись маршрута",286,124,251,62,()=>Start57(true),Slate,Sea,19);
             }else Label(p,"Запуск доступен в паузе рейса",20,124,520,62,20,Amber,true,Center);
-            Label(p,"Запись маршрута сохраняет замеры каждые 100 м",10,194,540,32,17,Muted,false,Center);
+            if(!game.Testing57&&game.CanCompare78){
+                Key(p,"Стоя на месте: лес, тени и MSAA · 55 с",22,192,515,39,()=>{
+                    testPanel57=graphicsPanel=false;
+                    game.BeginTest57(false,true);game.ResumeTest57();
+                },Slate,Sea,17);
+            }else Label(p,game.CanTest57&&!game.Testing57?"Для GPU: Ультра, без авто, Эко и контроля нагрева":"Запись маршрута сохраняет замеры каждые 100 м",10,194,540,32,16,Muted,false,Center);
             Box(p,20,237,520,290,Ink);
             var report=Label(p,game.Results57(false),32,243,496,278,17,Frost);
             report.horizontalOverflow=HorizontalWrapMode.Wrap;

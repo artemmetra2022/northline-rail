@@ -198,8 +198,32 @@ namespace RailSim
             public string Times=> "CPU "+(cpuCount>0?(main/cpuCount).ToString("0.0"):"—")+"   GPU "+(gpuCount>0?(gpu/gpuCount).ToString("0.0"):"—")+" мс";
             public override string ToString()=>$"{Fps:0.0} FPS  {Times}  пик {worst:0.0} мс  >33 мс {slow}/{frames}  {Breakdown}";
         }
-        static readonly string[] loads57={"Обычный вид","Трава","Деревья","Тени","Разрешение","Дальность"};
-        readonly Sample57[] passes57=new Sample57[11],sections57=new Sample57[82];
+        static readonly string[] loads57={"Обычный вид","Трава","Деревья","Тени","Разрешение","Дальность",
+            "Тени 88 м","MSAA ×2","Лес: вся полоса"};
+        // Each experimental pass is bracketed by the same Ultra control.
+        // Reverse the order on the second run to expose drift while warming up.
+        static readonly int[] probes78={0,8,0,6,0,7,0,7,0,6,0,8,0};
+        readonly Sample57[] passes57=new Sample57[probes78.Length],sections57=new Sample57[82];
+        bool compare78,moved78;
+        int range78,cap78,settleSlow78,settleFrames78;
+        struct ProbeState78 {
+            public int peakSkipped,thermal;
+            public double minHz,maxHz;
+            public void Record(double hz,int status,int skipped){
+                if(hz>1&&hz<1000){minHz=minHz>0?Math.Min(minHz,hz):hz;maxHz=Math.Max(maxHz,hz);}
+                thermal=Math.Max(thermal,status+1);
+                peakSkipped=Math.Max(peakSkipped,skipped);
+            }
+            public override string ToString()=>"Гц "+(maxHz>0?$"{minHz:0.#}–{maxHz:0.#}":"—")+
+                " · нагрев "+(thermal>0?(thermal-1).ToString():"—")+$" · пропуск деревьев до {peakSkipped}";
+        }
+        readonly ProbeState78[] states78=new ProbeState78[probes78.Length];
+        string weather78;
+        Vector3 position78,forward78;
+        float lens78;
+        bool StableProfile78=>Ultra&&!Adaptive&&!Eco63&&HeatMode64==HeatControl64.Off&&RenderPressure==0;
+        internal bool CanCompare78=>CanTest57&&StableProfile78&&sky&&sky.Samples67==4;
+        int PassCount78=>compare78?probes78.Length:11;
         Sample57 total57=new Sample57();
         int pass57,mode57,applied57;
         double elapsed57,settle57;
@@ -214,15 +238,21 @@ namespace RailSim
         internal bool HasTest57=>header57.Length!=0;
         internal UnityEngine.UI.Text badge57;
         int labelSecond57=-1;
-        int Effect57=>mode57==1&&pass57%2!=0?(pass57+1)/2:0;
-        internal void BeginTest57(bool route){
-            if(!CanTest57)return;
+        int Effect57=>mode57!=1?0:compare78?probes78[pass57]:pass57%2!=0?(pass57+1)/2:0;
+        internal void BeginTest57(bool route,bool compare=false){
+            if(!CanTest57||compare&&(route||!CanCompare78))return;
             FinishTest57();
             stock57=traffic57=world57=grass57=trees57=0;
             Array.Clear(sections57,0,sections57.Length);
             for(int i=0;i<passes57.Length;i++)passes57[i]=new Sample57();
             total57=new Sample57();
             pass57=0;elapsed57=0;mode57=route?2:1;
+            compare78=compare;settle57=compare?3.5:.8;moved78=false;settleSlow78=settleFrames78=0;
+            if(compare){
+                Array.Clear(states78,0,states78.Length);
+                position78=eye.transform.position;forward78=eye.transform.forward;lens78=eye.fieldOfView;
+                range78=ViewSettings39.Revision;cap78=FrameCap;weather78=EnvironmentSummary;
+            }
             start57=end57=enabled?Run.Position:fleet35.Run.Position;
             string train=enabled?Run.Journey.ToString():fleet35.Run.Built?fleet35.Run.Formation.Engine:fleet35.Run.Kind.ToString();
             header57=SystemInfo.deviceModel+"   "+train+"   "+ProfileName+"   "+ActiveCap61+" FPS   "+ViewSettings39.RangeLabel(Ultra)+"   "+EnvironmentSummary+"   "+(enabled?view.ToString():fleet35.ViewName)+"   "+(enabled?"":fleet35.Run.TargetName);
@@ -234,7 +264,8 @@ namespace RailSim
             if(sky)sky.Probe57(effect);
         }
         void SuspendTest57(){
-            measureScripts57=false;ApplyTest57(0);settle57=.8;labelSecond57=-1;
+            measureScripts57=false;ApplyTest57(0);
+            settle57=Testing57&&compare78?3.5:.8;labelSecond57=-1;
         }
         internal void FinishTest57(){SuspendTest57();mode57=0;}
         // Fixed-length session log. No strings or Android calls in the sampling loop.
@@ -377,23 +408,41 @@ namespace RailSim
             if(mode57!=1)Record59(dt,cpu,gpu,at);
             if(mode57!=1&&governor.Frame(dt))sky.Apply(Ultra,RenderPressure);
             if(!Testing57)return;
+            if(compare78&&(!StableProfile78||cap78!=FrameCap||range78!=ViewSettings39.Revision||
+                (settle57<=0&&passes57[pass57].frames==0&&weather78!=EnvironmentSummary)||
+                Mathf.Abs(start57-at)>.5f||(eye.transform.position-position78).sqrMagnitude>.36f||
+                Vector3.Dot(eye.transform.forward,forward78)<.9994f||Mathf.Abs(eye.fieldOfView-lens78)>.2f)){
+                moved78=true;FinishTest57();
+                if(badge57)badge57.text="Замер прерван · смена вида или настроек";
+                return;
+            }
             measureScripts57=true;ApplyTest57(Effect57);
-            if(dt<=0)return;
-            if(settle57>0){settle57-=dt;return;}
+            if(dt<=0){if(compare78)settle57=Math.Max(.8,settle57);return;}
+            if(settle57>0){
+                settle57-=dt;
+                if(mode57==1)return;
+                // Record59 already includes these active frames. Keep them in
+                // the route too, and expose their count after start / resume.
+                settleFrames78++;if(dt>1.0/30)settleSlow78++;
+            }
             end57=at;elapsed57+=dt;
             var sample=passes57[pass57];
             if(mode57==2){
                 int k=Mathf.Clamp(Mathf.FloorToInt(at/100)+1,0,sections57.Length-1);
                 sample=sections57[k]??(sections57[k]=new Sample57());
             }
+            if(compare78)states78[pass57].Record(screenRequest34.State.ActiveHz,screenRequest34.State.ThermalStatus,world?world.Skipped78:0);
             sample.Add(dt,cpu,gpu);
             if(mode57==2||Effect57==0)total57.Add(dt,cpu,gpu);
             if(badge57&&labelSecond57!=(int)elapsed57){
                 labelSecond57=(int)elapsed57;
-                badge57.text=(mode57==1?$"ТЕСТ  {pass57+1}/11  ·  "+loads57[Effect57]:$"ЗАПИСЬ  {at:0} м")+$"   {sample.Fps:0} FPS";
+                badge57.text=(mode57==1?$"ТЕСТ  {pass57+1}/{PassCount78}  ·  "+loads57[Effect57]:$"ЗАПИСЬ  {at:0} м")+$"   {sample.Fps:0} FPS";
             }
             if(mode57==1&&sample.wall>=3.2){
-                if(pass57==passes57.Length-1){
+                if(compare78&&weather78!=EnvironmentSummary){
+                    moved78=true;FinishTest57();
+                    if(badge57)badge57.text="Замер прерван · смена погоды";
+                }else if(pass57==PassCount78-1){
                     FinishTest57();
                     if(badge57)badge57.text="Тест готов  ·  Пауза → Графика";
                 }else{pass57++;settle57=.8;ApplyTest57(Effect57);}
@@ -407,10 +456,35 @@ namespace RailSim
             }
             return worst;
         }
+        string Compare78(bool full){
+            var b=new System.Text.StringBuilder();
+            if(full)b.AppendLine(header57).AppendLine("Контроль: Ультра · тени 155 м · MSAA ×4 · отсечение леса.");
+            if(moved78)return b.Append("Замер прерван: изменились вид, погода или настройки. Остановите поезд и повторите тест.").ToString();
+            if(passes57[probes78.Length-1].wall<3.2)
+                return b.Append(Testing57?"Пауза сравнения GPU":"Сравнение GPU не завершено").ToString();
+            b.AppendLine($"Контроль: {total57.Fps:0.0} FPS · {total57.Times}");
+            bool any=false;
+            for(int i=0;i<probes78.Length;i+=2)any|=states78[i].peakSkipped>0;
+            b.AppendLine(any?"Изменение FPS и времени GPU:":"Лес уже подан целиком · сравните тени и MSAA:");
+            for(int i=1;i<probes78.Length;i+=2){
+                var a=passes57[i-1];var v=passes57[i];var c=passes57[i+1];
+                double delta=v.Fps-(a.Fps+c.Fps)*.5;
+                bool measured=a.gpuCount>0&&v.gpuCount>0&&c.gpuCount>0;
+                string gpu=measured?(v.gpu/v.gpuCount-(a.gpu/a.gpuCount+c.gpu/c.gpuCount)*.5).ToString("+0.00;-0.00;0")+" мс":"—";
+                b.AppendLine($"{loads57[probes78[i]]}   {delta:+0.0;-0.0;0} FPS   {gpu}");
+            }
+            if(full){
+                b.AppendLine("Каждая проба относительно двух соседних контролей. Минус мс — быстрее. Ширина меняет только подачу дальних карточек, не посадки.");
+                for(int i=0;i<probes78.Length;i++)b.AppendLine($"{i+1} {loads57[probes78[i]]}   {passes57[i]}   nGPU {passes57[i].gpuCount}   {states78[i]}");
+            }
+            return b.ToString();
+        }
         internal string Results57(bool full){
             if(!HasTest57)return "Встаньте на проблемном участке. Сохраните один ракурс во время сравнения.\n\nДля поиска просадок в движении включите запись маршрута перед отправлением.";
             var b=new System.Text.StringBuilder();
-            if(full){b.AppendLine(header57);b.AppendLine(total57.Breakdown);}
+            if(compare78)return Compare78(full);
+            if(full){b.AppendLine(header57);b.AppendLine(total57.Breakdown);
+                if(settleFrames78>0)b.AppendLine($"Включены первые 0,8 с после старта и возобновлений: >33 мс {settleSlow78}/{settleFrames78}");}
             b.AppendLine($"{start57:0} → {end57:0} м    ·    {elapsed57:0} с    ·    "+(Testing57?"пауза":"завершено"));
             if(total57.frames==0)return b.Append("Ожидание замеров").ToString();
             b.AppendLine($"Обычно {total57.Fps:0.0} FPS    "+total57.Times);
@@ -427,7 +501,7 @@ namespace RailSim
                 }
             }else if(passes57[0].frames>0){
                 double best=0;string item="";
-                for(int i=1;i<passes57.Length;i+=2){
+                for(int i=1;i<PassCount78;i+=2){
                     if(passes57[i+1].wall<3.2)break;
                     double delta=passes57[i].Fps-(passes57[i-1].Fps+passes57[i+1].Fps)*.5;
                     string label=loads57[(i+1)/2];
@@ -435,7 +509,7 @@ namespace RailSim
                     b.AppendLine(label+$"    {delta:+0.0;-0.0;0} FPS     "+passes57[i].Times);
                 }
                 if(best>Math.Max(2,total57.Fps*.05))b.AppendLine("Наибольший прирост — "+item);
-                if(full)for(int i=0;i<passes57.Length;i++)if(passes57[i].frames>0)b.AppendLine($"Этап {i+1}   "+passes57[i]);
+                if(full)for(int i=0;i<PassCount78;i++)if(passes57[i].frames>0)b.AppendLine($"Этап {i+1}   "+passes57[i]);
             }
             return b.ToString();
         }

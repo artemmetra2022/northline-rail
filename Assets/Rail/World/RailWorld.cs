@@ -160,9 +160,11 @@ namespace RailSim
             free61=outside;
         }
         bool shedTrees72;
+        internal int Skipped78=>flora?.Skipped78??0;
         int probe57;
         internal void Probe57(int effect){
             probe57=effect;grass?.Probe57(effect!=1);
+            if(flora!=null)flora.FullWidth78=effect==8;
             if(effect==2)flora?.Hide();
         }
         Texture2D grain;

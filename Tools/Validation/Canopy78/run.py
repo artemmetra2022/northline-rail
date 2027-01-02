@@ -30,7 +30,7 @@ def build(src,work):
     recipes=env[env.index('        sealed class Strip61'):env.index('        bool shedTrees72')]
     view=env[env.index('        public void UpdateView'):env.index('        void Station(')]
     (work/'Stream.cs').write_text('using UnityEngine;using System.Collections.Generic;namespace RailSim{internal partial class RailWorld{'+recipes+view+'}}')
-    files=[*here.glob('*.cs'),*work.glob('*.cs'),*(src/'Drive').glob('*.cs'),*(fleet/'Drive').glob('*.cs'),
+    files=[*world.glob('Klyuchevoy78.cs'),*here.glob('*.cs'),*work.glob('*.cs'),*(src/'Drive').glob('*.cs'),*(fleet/'Drive').glob('*.cs'),
            src/'ViewSettings39.cs',src/'Stock/StockModel.cs', fleet/'Freight/FreightRig35.cs', fleet/'Freight/FreightDimensions35.cs',
            *[world/(n+'.cs') for n in ('VegRender','VegPlan','VegAsset','GrassVerge','PassingAlignment','SceneryMesh','KamenkaTunnel49','Countryside')]]
     refs=['-r:'+str(p) for p in sdk.glob('packs/Microsoft.NETCore.App.Ref/*/ref/net8.0/*.dll')]

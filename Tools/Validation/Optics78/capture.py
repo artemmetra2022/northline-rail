@@ -59,8 +59,22 @@ with tempfile.TemporaryDirectory() as td:
     callbacks=interval(host,'public void ToggleQuality()', 'public void ToggleSound()')
     callbacks+=interval(perf,'const string EcoKey63=', 'internal void Focus64(')
     callbacks+=interval(perf,'void ResetPerformance()', 'void StopPerformance(')
+    if 'CanCompare78' in perf:
+        sources.append(root.parent/'Gpu78/Diagnostics.cs')
+        pause=interval((rail/'Fleet35/Host/FleetHost35.cs').read_text(),'        internal void Pause(){','        internal void ToDepot(')
+        boundary=interval(bridge,'        internal void FleetBoundary35()', '\n')
+        probes=interval(perf,'        // Two separate measurements','        // Fixed-length session log')
+        probes+=interval(perf,'        void Measure57(', '        public void ToggleAdaptive(')
+        probes+=interval(perf,'        void StopPerformance(', '\n')
+        probes+=interval((rail/'UI/GraphicsUI.cs').read_text(),'        void TestDialog57(', '        partial void SoundLevelRow39')
+        world=interval((rail/'World/RailWorld.cs').read_text(),'        internal int Skipped78','        Texture2D grain')
+        (d/'Gpu.cs').write_text('using System; using UnityEngine; namespace RailSim { partial class GpuTrial { '+boundary+probes+
+            ' partial class Host {'+pause+'} partial class Scene {'+world+'} } }')
+        sources.remove(root/'Frame.cs')
+        (d/'Frame.cs').write_text((root/'Frame.cs').read_text().replace('new GraphicsProbe().Test();','new GraphicsProbe().Test(); new GpuTrial().Test();'))
     (d/'Quality.cs').write_text('using System; using UnityEngine; namespace RailSim { partial class GraphicsProbe {\n'+callbacks+'\n}}')
     atm=(engine/'AtmosphereDoubles.cs').read_text().split('namespace UnityEngine.UI')[0]
+    atm=atm.replace('HorizontalWrapMode{Overflow}', 'HorizontalWrapMode{Overflow,Wrap}')
     atm=atm.replace('static class Time{','static class Time{public static float realtimeSinceStartup;')
     atm=atm.replace('public float renderScale,shadowDistance;', 'public float renderScale,shadowDistance,cascade2Split,shadowDepthBias,shadowNormalBias;')
     atm=atm.replace('class UniversalAdditionalCameraData{','class UniversalAdditionalCameraData:UnityEngine.Object{')

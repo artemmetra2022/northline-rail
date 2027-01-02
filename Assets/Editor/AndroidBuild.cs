@@ -229,7 +229,7 @@ namespace RailSim.Editor
         static bool Fresh12Preview(string assets) =>
             File.Exists(Path.Combine(assets, "..", ".fresh12-preview"));
         static string Fresh12Identifier(bool preview) =>
-            preview ? "com.northline.rail.night77" : "com.northline.rail";
+            preview ? "com.northline.rail.gpu78" : "com.northline.rail";
         static string Fresh12Title(bool preview, string original) =>
             preview ? "Северная линия" : original;
 
