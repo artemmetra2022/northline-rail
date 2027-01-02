@@ -15,7 +15,7 @@ args=parser.parse_args()
 out=args.output.resolve()
 out.mkdir(parents=True,exist_ok=True)
 root=args.project.resolve()/"Assets/Rail"
-resources=["Resources/Afternoon.shader","World/Resources/Corridor.shader","World/Resources/Flora29/Veg.shader",
+resources=["Resources/Afternoon.shader","World/Resources/Corridor.shader","World/Resources/Flora29/Veg.shader","World/Resources/Flora29/Timber81.shader",
            "Resources/EdGlass.shader","Resources/EdMetal.shader","Resources/VL10/Finish.shader",
            "World/Resources/Forest70/ForestSurface.shader"]
 
@@ -84,6 +84,9 @@ for rel in resources:
         combinations=list(itertools.product(*switches)) if args.matrix else []
         default=[next((x for x in group if x in ('_MAIN_LIGHT_SHADOWS_CASCADE','_SHADOWS_SOFT_MEDIUM')),'_') for group in switches]
         variants=[tuple(default)]+[v for v in combinations if list(v)!=default]
+        stand=['NL_STAND74' if 'NL_STAND74' in options else setting
+               for options,setting in zip(switches,default)]
+        if args.export and stand!=default and tuple(stand) not in variants:variants.append(tuple(stand))
         body=expand(re.sub(r'^\s*#pragma[^\n]*','',shared+'\n'+src,flags=re.M),f.parent)
         counts[stem]=0
         for v,variant in enumerate(variants):
@@ -97,6 +100,7 @@ for rel in resources:
                         '--auto-map-locations','-S',stage,'-e',entry,*defs,'-o',sp,h])
                 invoke(['spirv-val','--target-env','vulkan1.1',sp])
                 if args.export and not v:translate(stem+'.'+stage,sp)
+                if args.export and v and list(variant)==stand:translate(stem+'Stand.'+stage,sp)
                 counts[stem]+=1
         print(f'{stem}: {len(variants)} lighting/material combinations × 2 stages')
 print(f'PASS: {sum(counts.values())} SPIR-V stages validated (URP adapter, not Unity).')

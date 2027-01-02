@@ -36,7 +36,7 @@ namespace RailSim
             internal Bounds bounds;
             internal MeshRenderer cards;
             internal Mesh mesh;
-            internal bool hasTrees,sliced;
+            internal bool hasTrees,sliced,timber81;
             internal Sector[] windows;
             internal int first,end,indexCount;
             internal void Show(bool value){
@@ -98,7 +98,10 @@ namespace RailSim
             return result;
         }
         // Diagnostic control uses all pre-existing cards. No density or LOD change.
-        internal bool FullWidth78;
+        internal bool FullWidth78=false;
+        internal bool Original81;
+        internal bool CanCompare81=>Ready&&assets.Available81;
+        bool timber81;
         internal int Skipped78 {get;private set;}
         bool rangeFailed;
         void BuildCards(Stand stand){
@@ -132,15 +135,7 @@ namespace RailSim
                         }
                     }
                     var axis=new Vector3(pose.axes.x,pose.axes.y,p.Height);
-                    for(int q=0;q<3;q++){
-                        int start=roots.Count;
-                        for(int i=0;i<4;i++){
-                            roots.Add(pose.Root);axes.Add(axis);
-                            ids.Add(new Vector2(12*p.Species+4*q+i,p.D));
-                        }
-                        triangles.Add(start);triangles.Add(start+1);triangles.Add(start+2);
-                        triangles.Add(start);triangles.Add(start+2);triangles.Add(start+3);
-                    }
+                    VegAsset.Layers81(roots,axes,ids,triangles,pose.Root,axis,p.Species,p.D);
                 }
                 if(wide){
                     box.Expand(4f);
@@ -159,7 +154,8 @@ namespace RailSim
             go.transform.SetParent(parent,false);go.layer=parent.gameObject.layer;
             go.GetComponent<MeshFilter>().sharedMesh=mesh;
             var renderer=stand.cards=go.GetComponent<MeshRenderer>();
-            renderer.sharedMaterial=assets.Cards;
+            stand.timber81=timber81&&assets.Crown81;
+            renderer.sharedMaterial=stand.timber81?assets.Crown81:assets.Cards;
             renderer.shadowCastingMode=ShadowCastingMode.Off;
             renderer.lightProbeUsage=LightProbeUsage.Off;
             renderer.allowOcclusionWhenDynamic=false;
@@ -330,9 +326,10 @@ namespace RailSim
             bool only=slot==VegAsset.Levels;
             var casting=only?ShadowCastingMode.ShadowsOnly:
                 species<5&&slot==0&&shadows?ShadowCastingMode.On:ShadowCastingMode.Off;
-            var rp=new RenderParams(assets.Material){worldBounds=drawBounds[species,slot],
+            bool tree=timber81&&species<5;
+            var rp=new RenderParams(tree?assets.Timber81:assets.Material){worldBounds=drawBounds[species,slot],
                 layer=layer,shadowCastingMode=casting,receiveShadows=!only,lightProbeUsage=LightProbeUsage.Off};
-            Graphics.RenderMeshInstanced(rp,assets.Meshes[species,only?0:slot],0,batch);
+            Graphics.RenderMeshInstanced(rp,tree?assets.Models81[species]:assets.Meshes[species,only?0:slot],0,batch);
             if(species<5&&!only)NearTrees+=batch.Count;
             batch.Clear();DrawCalls++;
         }
@@ -400,19 +397,26 @@ namespace RailSim
             // when Unity is responsible for multi-camera visibility.
             float maxSq=(range+140f)*(range+140f);
             bool detail=Time.frameCount>=retryAfter && SystemInfo.supportsInstancing;
-            var material=assets.Cards;
+            timber81=!Original81&&assets.Available81;
+            var material=timber81?assets.Crown81:assets.Cards;
+            if(timber81&&detail&&!assets.Timber81.enableInstancing)assets.Timber81.enableInstancing=true;
             if(detail&&!assets.Material.enableInstancing)assets.Material.enableInstancing=true;
             bool checkBindings=firstFrame||Time.frameCount%120==0;
             if(checkBindings){
                 if(!material.IsKeywordEnabled("NL_STAND74"))material.EnableKeyword("NL_STAND74");
-                if(material.mainTexture!=assets.Atlas)material.SetTexture("_MainTex",assets.Atlas);
+                var projections=timber81?assets.Crowns81:assets.Atlas;
+                if(material.mainTexture!=projections)material.SetTexture("_MainTex",projections);
+                if(timber81&&assets.Timber81.mainTexture!=assets.Atlas)assets.Timber81.SetTexture("_MainTex",assets.Atlas);
                 if(assets.Material.mainTexture!=assets.Atlas)assets.Material.SetTexture("_MainTex",assets.Atlas);
             }
             float near=VegPlan.Near(ultra,false,pressure)*lodScale;
             float mid=VegPlan.Mid(ultra,false,pressure)*lodScale;
             float sign=rear.Behind(0)-rear.Behind(1);
-            material.SetVector("_NLTreeEye74",new Vector4(eye.x,eye.y,eye.z,maxSq));
-            material.SetVector("_NLTreeRear74",new Vector4(rear.Tail,sign,rear.Reserve,0));
+            var tail81=new Vector4(rear.Tail,sign,rear.Reserve,0);
+            if(!timber81){
+                material.SetVector("_NLTreeEye74",new Vector4(eye.x,eye.y,eye.z,maxSq));
+                material.SetVector("_NLTreeRear74",tail81);
+            }
             // Only the final driver lens may trim a card window. Whole stands
             // remain available for multi-camera, stereo and fallback views.
             int lastVisible=0;
@@ -423,8 +427,13 @@ namespace RailSim
                 if(show&&stand.hasTrees){
                     if(!stand.cards||!stand.mesh){
                         stand.Dispose();BuildCards(stand);
-                    }else if(checkBindings&&stand.cards.sharedMaterial!=material)
+                    }
+                    // Also covers the first frame after a diagnostic toggle,
+                    // manual reload, or reactivation of a previously hidden stand.
+                    if(stand.cards&&(stand.timber81!=timber81||checkBindings&&stand.cards.sharedMaterial!=material)){
                         stand.cards.sharedMaterial=material;
+                        stand.timber81=timber81;
+                    }
                 }
                 if(show&&stand.cards&&stand.sliced){
                     Window(stand,cull&&driver);
@@ -436,6 +445,9 @@ namespace RailSim
                     if(stand.cards.isVisible)lastVisible++;
                 }
             }
+            // Bind the current lens before instanced draw submission. Some
+            // render backends snapshot the material while queuing the batch.
+            if(timber81)assets.Frame81(eye,near,mid,maxSq,tail81,detail);
             if(detail){
                 try{
                     Details(lo,hi,eye,rear,ultra,pressure,networkChunks,cull,shadows,lodScale,maxSq,renderLayer);
@@ -444,10 +456,11 @@ namespace RailSim
                     // their retained cards, including near ones. Do not retry at FPS.
                     foreach(var pending in draws)pending.Clear();
                     detail=false;retryAfter=Time.frameCount+120;
+                    if(timber81)assets.Frame81(eye,near,mid,maxSq,tail81,false);
                     Debug.LogWarning("Flora74 detail paused: "+e.Message);
                 }
             }
-            material.SetVector("_NLTreeLod74",new Vector4(detail?near*near:0,mid*mid,0,0));
+            if(!timber81)material.SetVector("_NLTreeLod74",new Vector4(detail?near*near:0,mid*mid,0,0));
             bool empty=VisibleStands==0||!view||!view.isActiveAndEnabled||
                 (view.cullingMask&(1<<renderLayer))==0||!parent.gameObject.activeInHierarchy;
             // Renderer.isVisible is from the preceding render, not a readback.

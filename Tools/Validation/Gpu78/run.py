@@ -8,13 +8,19 @@ can=here.parent/'Canopy78'
 ap=argparse.ArgumentParser(description=__doc__)
 ap.add_argument("dotnet",type=Path)
 ap.add_argument("--tree",type=Path,default=here.parents[2])
+ap.add_argument("--trees81",type=Path,help="export the tree A/B fixture")
 args=ap.parse_args()
+extra=[]
+if args.trees81:
+    args.trees81.mkdir(exist_ok=True,parents=True)
+    extra=[args.trees81.resolve()]
 exe=args.dotnet.resolve()
 sdk=exe.parent
 src=args.tree.resolve()/'Assets/Rail'
 world=src/'World'
 fleet=src/'Fleet35'
 switches='UNITY_ANDROID'
+if (world/'Resources/Flora29/Timber81.shader').exists():switches+=',TIMBER81'
 if (world/'Klyuchevoy78.cs').exists():switches+=',VILLAGE78'
 if 'FullWidth78' in (world/'VegRender.cs').read_text():switches+=',WINDOW78'
 def cut(code,start,end):
@@ -25,7 +31,7 @@ def build(name,work,files):
     cp=[exe,next(sdk.glob('sdk/8.*/Roslyn/bincore/csc.dll')),'-nowarn:0649,0414,0028','-nologo','-nostdlib+','-target:exe','-langversion:9','-optimize+','-define:'+switches,'-out:'+name+'.dll',*refs,*files]
     if subprocess.run(cp,cwd=work).returncode:raise SystemExit(1)
     (work/(name+'.runtimeconfig.json')).write_text('{"runtimeOptions":{"tfm":"net8.0","framework":{"name":"Microsoft.NETCore.App","version":"8.0.0"}}}')
-    subprocess.run([exe,name+'.dll',world/'Resources'],cwd=work,check=True,env=dict(os.environ,DOTNET_TieredCompilation="0"))
+    subprocess.run([exe,name+'.dll',world/'Resources',*extra],cwd=work,check=True,env=dict(os.environ,DOTNET_TieredCompilation="0"))
 with tempfile.TemporaryDirectory() as td:
     work=Path(td)
     math=(geom/'EngineGeometryDoubles.cs').read_text().split('    public class Object')[0]
@@ -55,7 +61,7 @@ with tempfile.TemporaryDirectory() as td:
     host=host.replace('Meter.submitted+=batch.Count;', 'RailSim.RailWorld.Capture(rp,mesh,batch); Meter.submitted+=batch.Count;')
     host=host.replace(cut(host,'            var a=camera.forward','        }\n        public static bool TestPlanesAABB'),'            RailSim.RailWorld.CameraPlanes.CopyTo(planes,0);\n')
     (work/'Adapter.cs').write_text(host)
-    files=[*world.glob('Klyuchevoy78.cs'),here/'Sweep.cs',here/'Forest.cs',*work.glob('*.cs'),*(src/'Drive').glob('*.cs'),*(fleet/'Drive').glob('*.cs'),
+    files=[*world.glob('Klyuchevoy78.cs'),here/'Sweep.cs',here/'Forest.cs',here/'Timber81.cs',*work.glob('*.cs'),*(src/'Drive').glob('*.cs'),*(fleet/'Drive').glob('*.cs'),
            src/'ViewSettings39.cs',src/'Stock/StockModel.cs',
            *[world/(n+'.cs') for n in ('VegRender','VegPlan','VegAsset','GrassVerge','PassingAlignment','SceneryMesh','KamenkaTunnel49','Countryside','TrackWorks','TrackFinish71','NetworkWorld45','TrackVerge29','Catenary')]]
     build('Sweep',work,files)

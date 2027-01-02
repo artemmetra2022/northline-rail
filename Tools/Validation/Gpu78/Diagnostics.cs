@@ -60,7 +60,7 @@ namespace RailSim {
         void Tap(string name){Rebuild();keys[name]();}
         class Device {public Device State=>this;public double ActiveHz=120;public int ThermalStatus=0;}
         Device screenRequest34=new Device();
-        class Layer {public bool FullWidth78,enabled=true;public int Skipped78=>FullWidth78?0:100;public void Hide()=>enabled=false;public void Probe57(bool val)=>enabled=val;}
+        class Layer {public bool Original81,enabled=true,CanCompare81=true;public int Skipped78=>100;public void Hide()=>enabled=false;public void Probe57(bool val)=>enabled=val;}
         partial class Scene:UnityEngine.Object {
             public Layer flora=new Layer(),grass=new Layer();
         }
@@ -101,7 +101,7 @@ namespace RailSim {
         void ClearLive34(){}
         void TogglePause()=>throw new Exception();
         void Record59(double dt,double cpu,double gpu,float s){if(dt>0)session++;}
-        const string Start="Стоя на месте: лес, тени и MSAA ×4/×2 · 55 с";
+        const string Start="Стоя: лес №81/80, тени, MSAA ×4/×2 · 55 с";
         static void Check(bool b,string label){if(!b)throw new InvalidOperationException(label);}
         double clock;
         void Tick(double dt=.01){
@@ -115,7 +115,7 @@ namespace RailSim {
             Check(Math.Abs(p.shadowDistance*p.cascade2Split-155*.205f)<.001f,"near cascade moved");
             Check(p.msaaSampleCount==(mode==7?2:4)&&p.renderScale==1&&eye.farClipPlane==1430,"samples/clip");
             Check(Shader.GlobalFloats39["_NLSurface78"]==1&&eye.data.renderShadows,"surface detail");
-            Check(world.grass.enabled&&world.flora.enabled&&world.flora.FullWidth78==(mode==8),"probe changed visibility");
+            Check(world.grass.enabled&&world.flora.enabled&&world.flora.Original81==(mode==8),"probe changed visibility");
         }
         internal void Test(){
             fleet35=new Host{Owner=this};
@@ -141,6 +141,8 @@ namespace RailSim {
             GraphicsTap(400,189);Check(sky.Samples67==4,"editor x4");
             GraphicsTap(400,189);Check(!CanCompare78&&sky.Samples67==2,"editor x2");
             mapProbe79=null;
+            world.flora.CanCompare81=false;
+            Check(!CanCompare78,"missing shader compare");world.flora.CanCompare81=true;
             fleet35.Run.Position=7048;
             Tap(Start);
             while(Testing57){Tick();if(Testing57)CheckProfile(Effect57);}
@@ -170,13 +172,14 @@ namespace RailSim {
                 Check(!Testing57&&!moved78&&frames>5400&&session==0,"duration/sampling");
                 fleet35.Pause();Tap("Копировать отчёт");
                 string result=GUIUtility.systemCopyBuffer;
-                Check(result.Contains("13 Обычный вид")&&result.Contains("MSAA ×2")&&result.Contains("Лес: вся полоса")&&
+                Check(result.Contains("13 Обычный вид")&&result.Contains("MSAA ×2")&&result.Contains("Деревья №80")&&result.Contains("Лес №81 − №80")&&
                     result.Contains("Тени 88 м")&&result.Contains("Гц 120–120")&&result.Contains("деревьев до 100"),"report");
                 for(int i=0;i<13;i++){
                     var row=passes57[i];
                     Check(row.wall>=3.2&&row.wall<3.22&&(at==7100?row.gpuCount==0:Math.Abs(row.gpu/row.gpuCount-12+effects[i])<.001),"sample");
                 }
                 Check(at!=7100||result.Contains("GPU —"),"missing GPU");
+                if(at==5900)Check(result.Contains("+8.00 мс")||result.Contains("+8,00 мс"),"tree sign must be 81 minus 80");
             }
             foreach(int probe in new[]{6,7,8}){
                 Tap(Start);

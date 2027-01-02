@@ -126,7 +126,7 @@ namespace RailSim
                 Key(p,"Запись маршрута",286,124,251,62,()=>Start57(true),Slate,Sea,19);
             }else Label(p,"Запуск доступен в паузе рейса",20,124,520,62,20,Amber,true,Center);
             if(!game.Testing57&&game.CanCompare78){
-                Key(p,"Стоя на месте: лес, тени и MSAA ×4/×2 · 55 с",22,192,515,39,()=>{
+                Key(p,"Стоя: лес №81/80, тени, MSAA ×4/×2 · 55 с",22,192,515,39,()=>{
                     testPanel57=graphicsPanel=false;
                     game.BeginTest57(false,true);game.ResumeTest57();
                 },Slate,Sea,17);

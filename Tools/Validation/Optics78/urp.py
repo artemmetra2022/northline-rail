@@ -17,7 +17,7 @@ package=json.loads((includes/'Packages/com.unity.render-pipelines.universal/pack
 assert package['version']=='17.3.0'
 programs=['World/Resources/Corridor.shader','Resources/Afternoon.shader','Resources/EdMetal.shader',
           'Resources/EdGlass.shader','Resources/VL10/Finish.shader','World/Resources/Forest70/ForestSurface.shader',
-          'World/Resources/Flora29/Veg.shader']
+          'World/Resources/Flora29/Veg.shader','World/Resources/Flora29/Timber81.shader']
 # Representative shipping options; the exhaustive shadow × desk matrix is
 # independently run through glslang with the external renderer's adapter.
 def options(src):

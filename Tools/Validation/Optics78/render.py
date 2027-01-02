@@ -43,8 +43,9 @@ def xform(offset,scale=1):
     return m
 
 class Surface:
-    def __init__(self,name):
-        self.p=ctx.program(vertex_shader=(data/(name+'.vert')).read_text(),fragment_shader=(data/(name+'.frag')).read_text())
+    def __init__(self,name,coverage=False):
+        frag='#version 450\nout float v;void main(){v=1.;}' if coverage else (data/(name+'.frag')).read_text()
+        self.p=ctx.program(vertex_shader=(data/(name+'.vert')).read_text(),fragment_shader=frag)
         self.blocks={}
         for stage in ['vert','frag']:
             j=json.loads((data/(name+'.'+stage+'.json')).read_text())
@@ -130,6 +131,7 @@ vegetation=Surface('Veg')
 foliageDepth=Surface('VegShadow')
 foliageTextures=dict(textures,_MainTex=load(root/'Rail/World/Resources/Flora29/Atlas.png'))
 flora={}
+flora_inputs={}
 placements=[]
 with (data/'land.bin').open('rb') as f:
     for species in range(8):
@@ -138,6 +140,7 @@ with (data/'land.bin').open('rb') as f:
             verts=np.frombuffer(f.read(nv*36),np.dtype([('p','<f4',(3,)),('n','<f4',(3,)),('c','u1',(4,)),('uv','<f4',(2,))]))
             ix=np.frombuffer(f.read(ni*4),'<i4')
             fields=dict(a_position=verts['p'],a_normal=verts['n'],a_color=verts['c']/255,a_uv=verts['uv'])
+            flora_inputs[species,lod]=(fields,ix)
             flora[species,lod]=(vegetation.mesh(fields,ix),foliageDepth.mesh(fields,ix))
     while (species:=struct.unpack('<i',f.read(4))[0])>=0:
         placements.append((species,np.frombuffer(f.read(64),'<f4').reshape(4,4)))
@@ -333,6 +336,7 @@ def render(name):
     print(name,'mean sRGB',round(stats['mean_srgb'],4),'clipped channels %',round(stats['clipped_channels_pct'],3),flush=True)
     fb.release();db.release();rb.release()
     return stats
-stats=dict(renderer=ctx.info['GL_RENDERER'],width=args.width,msaa=args.msaa)
-stats['views']={name:render(name) for name in args.views}
-(data/'render.json').write_text(json.dumps(stats,indent=2))
+if __name__=='__main__':
+    stats=dict(renderer=ctx.info['GL_RENDERER'],width=args.width,msaa=args.msaa)
+    stats['views']={name:render(name) for name in args.views}
+    (data/'render.json').write_text(json.dumps(stats,indent=2))

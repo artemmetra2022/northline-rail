@@ -146,6 +146,45 @@ namespace RailSim
             Console.WriteLine("PASS  "+layout+"  controls inside safe area; "+(taps-before)+" taps");
         }
 
+        static void CheckForest81(bool reject)
+        {
+            var local=typeof(NorthLine).GetField("studioWorld",BindingFlags.Instance|BindingFlags.NonPublic);
+            var instance=(StudioWorld)local.GetValue(host);
+            var root=(Transform)instance.GetType().GetField("root",BindingFlags.Instance|BindingFlags.NonPublic).GetValue(instance);
+            MeshRenderer[] Active()=>Find<MeshRenderer>(root).Where(r=>r.gameObject.name=="Кроны • карта"&&r.enabled).ToArray();
+            int Repr(){
+                var a=Active();
+                Check(a.Length>0,"no retained map trees");
+                int roots=0;
+                foreach(var renderer in a){
+                    var mesh=renderer.GetComponent<MeshFilter>().sharedMesh;
+                    Check(renderer.sharedMaterial.name=="Лес • ярусные кроны"&&mesh.vertices.Length%12==0,"tree cards");
+                    Check(mesh.vertices.Length==mesh.uv.Length&&mesh.delta.Length==mesh.uv.Length,"tree channels");
+                    for(int i=0;i<mesh.vertices.Length;i+=12){
+                        Check((mesh.vertices[i]-mesh.vertices[i+11]).sqrMagnitude<.0001f,"card root");
+                        roots++;
+                    }
+                }
+                return roots;
+            }
+            Studio.Tick();
+            var active=Active();
+            int count=Repr();
+            bool Detail()=>SceneryInstances29.Submitted.Any(draw=>draw.Params.material.name=="Лес • стволы и ветви");
+            Check(Detail(),"missing near trees");
+            if(reject)SystemInfo.reject81=true;else SystemInfo.supportsInstancing=false;
+            Studio.Tick();SystemInfo.reject81=false;SystemInfo.supportsInstancing=true;
+            Check(count==Repr()&&!Detail()&&active[0].sharedMaterial.vec["_NLTreeLod74"].x==0,"no retained fallback");
+            if(reject)for(int i=0;i<120;i++)Studio.Tick(0);
+            Studio.Tick();
+            Check(Detail()&&active[0].sharedMaterial.vec["_NLTreeLod74"].x>0,"trees not recovered");
+            instance.Probe79(2);Studio.Tick();
+            Check(!Detail()&&Active().Length==0,"tree diagnostic did not isolate trees");
+            instance.Probe79(0);Studio.Tick();
+            Check(Detail()&&count==Repr(),"diagnostic failed to restore trees");
+            Console.WriteLine($"PASS editor trees {count} roots; {(reject?"rejected":"unsupported")} instancing, fallback and resume");
+        }
+
         static void ThroughMenu()
         {
             Configure(2750,1260,96,false);
@@ -195,6 +234,7 @@ namespace RailSim
             Check(here==Studio.TestRun.Vehicle79.Position,"app pause stops motion");
             Tap("Продолжить"); Studio.Tick();
             Check(SceneryInstances29.Submitted.Count>0,"real Flora29 mesh batches");
+            CheckForest81(false);
             var first=Studio.TestTrack;var anchor=first.At(712).Position;
             Check(first.Table78!=host.route.Table78,"custom route used main cache");
             RunToEnd(true);
@@ -204,6 +244,7 @@ namespace RailSim
             Tap("+",1); Tap("Отменить"); Check(Studio.TestBook.Line.Length==1250,"undo after drive");
             Tap("Карты"); Tap("Демо · Приозёрный ход");
             ScreenTrace.Dump(Studio,"plan"); Tap(">"); Tap("Пейзаж"); ScreenTrace.Dump(Studio,"lake"); Tap("<"); Tap("+",1); Tap("Проехать"); Tap("Авто"); Studio.FinishLoading();
+            CheckForest81(true);
             var second=Studio.TestTrack;
             Check(!ReferenceEquals(second.Table78,first.Table78)&&second.Table78!=host.route.Table78,"second route cache");
             Check((first.At(712).Position-anchor).sqrMagnitude==0,"first route changed");

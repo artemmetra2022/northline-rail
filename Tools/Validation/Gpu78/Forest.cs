@@ -10,6 +10,9 @@ namespace RailSim {
         internal static int opaque,shadows,nears;
         internal static ulong instances,casters;
         internal static void Capture(RenderParams rp,Mesh mesh, List<Matrix4x4> batch){
+#if TIMBER81
+            if(draw81!=null)draw81(rp,mesh,batch);
+#endif
             bool color=rp.shadowCastingMode!=UnityEngine.Rendering.ShadowCastingMode.ShadowsOnly;
             bool shadow=rp.shadowCastingMode!=UnityEngine.Rendering.ShadowCastingMode.Off;
             int n=mesh.triangles.Length/3;

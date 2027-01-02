@@ -43,7 +43,7 @@ namespace RailSim.Editor {
   class BuildReport {
    public (BuildResult result,int totalErrors,int totalSize) summary=(BuildResult.Succeeded,0,1);
   }
-  const string Normal="com.northline.rail", Preview="com.northline.rail.signal80";
+  const string Normal="com.northline.rail", Preview="com.northline.rail.trees81";
   static bool preview,captured;
   static int fault;
   static class BuildPipeline {

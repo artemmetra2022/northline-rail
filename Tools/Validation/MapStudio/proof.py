@@ -36,6 +36,10 @@ def write_sources(work):
     adapter=adapter.replace("public string name=>gameObject.name;", "public string name{get=>gameObject.name;set=>gameObject.name=value;}")
     (work / "Geometry.cs").write_text(adapter.replace("public class MeshRenderer:Renderer{","public class MeshRenderer:Renderer{public Rendering.ReflectionProbeUsage reflectionProbeUsage;"))
     veg = read(GEOM / "VegProofDoubles.cs")
+    veg=veg.replace('public static bool supportsInstancing=true;', 'public static bool supportsInstancing=true,reject81;')
+    veg=veg.replace('SceneryInstances29.Capture(rp,mesh,submesh,matrices);',
+        'if(SystemInfo.reject81 && rp.material.name=="Лес • стволы и ветви")throw new UnityException();'
+        ' SceneryInstances29.Capture(rp,mesh,submesh,matrices);')
     (work / "Instances.cs").write_text(veg.replace("struct Matrix4x4", "partial struct Matrix4x4"))
 
     # Exact compilable slices of large host files. The excluded methods

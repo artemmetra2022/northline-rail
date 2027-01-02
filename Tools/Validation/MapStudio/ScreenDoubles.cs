@@ -129,6 +129,7 @@ namespace UnityEngine
         public static bool GetKey(KeyCode k)=>key==k;
     }
     public static class Screen {public static int height; public static Rect safeArea;}
+    public class UnityException:Exception {}
     public static class Time
     {
         public static float unscaledTime,time,fixedTime;

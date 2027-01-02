@@ -122,6 +122,9 @@ namespace RailSim {
             w.extraBuilder=new SceneryMesh(w.meshes);
             w.grass=new GrassVerge(w.route,w.transform,w.corridor){TwinPlatforms=true};
             w.SelectNetwork45(true,true);
+#if TIMBER81
+            if(args.Length>1){w.Test81(args[1]);return;}
+#endif
             w.Forest();
 #if WINDOW78
             w.Fallback();

@@ -28,7 +28,7 @@ namespace RailSim
             internal Transform Root;
             internal readonly List<Mesh> Owned=new List<Mesh>();
             internal readonly List<Plant> Trees=new List<Plant>();
-            internal MeshRenderer Detail;
+            internal MeshRenderer Detail,Canopy81;
             internal int Start;
             internal readonly Vector3[] Grid=new Vector3[11*Lanes.Length];
             internal readonly bool[] Water=new bool[10];
@@ -58,7 +58,7 @@ namespace RailSim
         PointBlades east79,low79;
         Func<float,TrackPose> westPath79;
         readonly List<Strip> strips=new List<Strip>();
-        readonly List<Matrix4x4>[,] batches=new List<Matrix4x4>[5,3];
+        readonly List<Matrix4x4>[] batches=new List<Matrix4x4>[5];
         readonly RailRoute rail;
         readonly StudioLine line;
         readonly SceneryMesh build;
@@ -125,15 +125,12 @@ namespace RailSim
             pack79=SosnovayaPack37.Open();
             if(pack79==null)throw new InvalidOperationException("Не найден комплект светофоров. Правки на месте.");
             if(run.TrackII79!=null)Loop79(run,sourceStock);
-            if (SystemInfo.supportsInstancing)
-            {
-                try { flora=new VegAsset(); }
-                catch(Exception e) { Debug.LogWarning("Растительность карты: "+e.Message); }
-            }
+            // The retained tree layer is independent of the instancing backend.
+            try { flora=new VegAsset(); }
+            catch(Exception e) { Debug.LogWarning("Растительность карты: "+e.Message); }
             if (flora!=null)
                 for(int tree=0;tree<5;tree++)
-                for(int level=0;level<3;level++)
-                    batches[tree,level]=new List<Matrix4x4>(256);
+                    batches[tree]=new List<Matrix4x4>(256);
 
             Station(0,line.Origin);
             int start=0;
@@ -393,6 +390,7 @@ namespace RailSim
             }
             chunk.Flush(rootPart,"Рельеф",surface,false);
             strip.Owned.AddRange(scratch); scratch.Clear();
+            if(flora!=null&&strip.Trees.Count>0)Layer81(strip);
         }
         int warmIndex;
         int First79(int offset)=>session79.Vehicle79.Return39?strips.Count-1-offset:offset;
@@ -442,19 +440,89 @@ namespace RailSim
         {
             Detail(strip,false);
             if (strip.Root) Object.Destroy(strip.Root.gameObject);
-            strip.Root=null; strip.Trees.Clear();
+            strip.Root=null; strip.Canopy81=null; strip.Trees.Clear();
             foreach (var mesh in strip.Owned) Object.Destroy(mesh);
             strip.Owned.Clear();
         }
-        void Flush(int species,int lod)
+        readonly List<Vector3> roots81=new List<Vector3>(),axes81=new List<Vector3>();
+        readonly List<Vector2> ids81=new List<Vector2>();
+        readonly List<int> faces81=new List<int>();
+        void Layer81(Strip strip)
         {
-            var batch=batches[species,lod];
+            roots81.Clear();axes81.Clear();ids81.Clear();faces81.Clear();
+            var box=new Bounds(strip.Trees[0].Base,Vector3.zero);
+            foreach(var tree in strip.Trees){
+                var m=tree.Matrix;
+                var axis=new Vector3(m.m00,m.m20,m.m11);
+                VegAsset.Layers81(roots81,axes81,ids81,faces81,tree.Base,axis,tree.Id,strip.Start);
+                box.Encapsulate(tree.Base+new Vector3(-1,-.1f,-1)*m.m11);
+                box.Encapsulate(tree.Base+new Vector3(1,1.1f,1)*m.m11);
+            }
+            var mesh=new Mesh{name="Кроны • карта"};
+            strip.Owned.Add(mesh);
+            mesh.SetVertices(roots81);mesh.SetUVs(0,ids81);mesh.SetUVs(1,axes81);
+            mesh.SetTriangles(faces81,0,false);mesh.bounds=box;mesh.UploadMeshData(true);
+            var go=new GameObject(mesh.name,typeof(MeshFilter),typeof(MeshRenderer));
+            go.transform.SetParent(strip.Root,false);
+            go.GetComponent<MeshFilter>().sharedMesh=mesh;
+            var renderer=strip.Canopy81=go.GetComponent<MeshRenderer>();
+            renderer.sharedMaterial=flora.Available81?flora.Crown81:flora.Cards;
+            renderer.lightProbeUsage=LightProbeUsage.Off;
+            renderer.shadowCastingMode=ShadowCastingMode.Off;
+            renderer.enabled=false;
+        }
+        bool newTrees81;
+        int cooldown81;
+        void Forest81(Vector3 eye,bool high)
+        {
+            newTrees81=flora.Available81;
+            var material=newTrees81?flora.Crown81:flora.Cards;
+            bool detail=SystemInfo.supportsInstancing&&cooldown81==0&&effect79!=2;
+            if(cooldown81>0)cooldown81--;
+            float near=high?70:40;
+            if(newTrees81)flora.Frame81(eye,near,195,1e12f,Vector4.zero,detail);
+            try{
+                if(detail){
+                    var wood=newTrees81?flora.Timber81:flora.Material;
+                    if(!wood.enableInstancing)wood.enableInstancing=true;
+                    foreach(var strip in strips){
+                        if(!strip.Root||!strip.Root.gameObject.activeSelf)continue;
+                        foreach(var tree in strip.Trees){
+                            if((tree.Base-eye).sqrMagnitude>=near*near)continue;
+                            var batch=batches[tree.Id];
+                            batch.Add(tree.Matrix);
+                            if(batch.Count>=256)Flush(tree.Id);
+                        }
+                    }
+                    for(int species=0;species<5;species++)Flush(species);
+                }
+            }catch(Exception e)when(e is InvalidOperationException||e is ArgumentException||e is UnityException){
+                foreach(var pending in batches)pending.Clear();
+                detail=false;cooldown81=120;
+                if(newTrees81)flora.Frame81(eye,near,195,1e12f,Vector4.zero,false);
+                Debug.LogWarning("Лес на карте • резерв: "+e.Message);
+            }
+            // No stock route rear cut or range settings on the user's own
+            // line. The strip visibility window remains the sole range limit.
+            if(!newTrees81){
+                material.SetVector("_NLTreeEye74",new Vector4(eye.x,eye.y,eye.z,1e12f));
+                material.SetVector("_NLTreeRear74",Vector4.zero);
+                material.SetVector("_NLTreeLod74",new Vector4(detail?near*near:0,38000,0,0));
+            }
+            foreach(var strip in strips)if(strip.Canopy81&&strip.Root.gameObject.activeSelf){
+                if(strip.Canopy81.sharedMaterial!=material)strip.Canopy81.sharedMaterial=material;
+                strip.Canopy81.enabled=effect79!=2;
+            }
+        }
+        void Flush(int species)
+        {
+            var batch=batches[species];
             if (batch.Count==0) return;
-            var rp=new RenderParams(flora.Material){
-                shadowCastingMode=lod==0?ShadowCastingMode.On:ShadowCastingMode.Off,
+            var rp=new RenderParams(newTrees81?flora.Timber81:flora.Material){
+                shadowCastingMode=ShadowCastingMode.On,
                 receiveShadows=true, lightProbeUsage=LightProbeUsage.Off
             };
-            Graphics.RenderMeshInstanced(rp,flora.Meshes[species,lod],0,batch);
+            Graphics.RenderMeshInstanced(rp,newTrees81?flora.Models81[species]:flora.Meshes[species,0],0,batch);
             batch.Clear();
         }
         internal void Present(StudioRun run,float position,Vector3 eye,bool high,float blend,int pressure)
@@ -495,18 +563,7 @@ namespace RailSim
             }
             NorthLine.world57+=NorthLine.Clock57-start;
             start=NorthLine.Clock57;
-            if(flora!=null&&effect79!=2)foreach(var strip in strips){
-                if(!strip.Root||!strip.Root.gameObject.activeSelf)continue;
-                foreach(var tree in strip.Trees)
-                {
-                    float distance=(tree.Base-eye).sqrMagnitude;
-                    int lod=distance<(high?4900:1600)?0:distance<38000?1:2;
-                    var batch=batches[tree.Id,lod]; batch.Add(tree.Matrix);
-                    if (batch.Count>=256) Flush(tree.Id,lod);
-                }
-            }
-            if (flora!=null)
-                for(int tree=0;tree<5;tree++) for(int level=0;level<3;level++) Flush(tree,level);
+            if(flora!=null)Forest81(eye,high);
             NorthLine.trees57=NorthLine.Clock57-start;
             start=NorthLine.Clock57;
             if(effect79!=1)grass79.Update(rear79,position,eye,JourneyId.Clear,high,pressure);

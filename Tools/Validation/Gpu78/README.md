@@ -21,6 +21,9 @@ model vertices. The retained readable mesh payload is an estimate, excluding dri
 The Optics78 test uses actual pause callbacks and Daylight with synthetic frame timings;
 it checks restoration and does not benchmark an Android GPU.
 
+The on-device test below describes #78–80. For the new tree-to-tree control see
+[the #81 tests](../Optics78/Trees81.md).
+
 On device, stop at each location (e.g. 5.9 and 7.1 km), keep the same lens and lighting,
 select Ultra, original range and FPS cap, with auto quality, Eco and thermal control off.
 In pause → graphics → stress test, choose the 55 s comparison. The 44 s test is unchanged.

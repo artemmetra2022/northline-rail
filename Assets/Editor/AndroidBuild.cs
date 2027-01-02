@@ -80,24 +80,28 @@ namespace RailSim.Editor
             }
             // The vegetation material was formerly created only at runtime. Unity's
             // default Strip Unused policy can discard its instanced variants during a build.
-            var veg = Need<Shader>(World + "Flora29/Veg.shader");
             var atlas = Need<Texture2D>(World + "Flora29/Atlas.png");
-            const string seedPath = Generated + "/Resources/NorthlineFloraInstancing.mat";
-            var seed = AssetDatabase.LoadAssetAtPath<Material>(seedPath);
-            if (!seed)
-            {
-                seed = new Material(veg);
-                seed.enableInstancing = true;
-                seed.SetTexture("_MainTex", atlas);
-                AssetDatabase.CreateAsset(seed, seedPath);
+            var crowns = Need<Texture2D>(World + "Flora29/Crowns81.png");
+            void Seed(string resource,string path,bool instanced){
+                var shader=Need<Shader>(World+"Flora29/"+resource+".shader");
+                path=Generated+"/Resources/"+path+".mat";
+                var material=AssetDatabase.LoadAssetAtPath<Material>(path);
+                if(!material){
+                    material=new Material(shader);
+                    AssetDatabase.CreateAsset(material,path);
+                }
+                material.shader=shader;
+                material.enableInstancing=instanced;
+                material.SetTexture("_MainTex",instanced?atlas:crowns);
+                if(!instanced){
+                    material.EnableKeyword("NL_STAND74");
+                }
+                else material.DisableKeyword("NL_STAND74");
+                EditorUtility.SetDirty(material);
             }
-            else if (seed.shader != veg || !seed.enableInstancing || seed.GetTexture("_MainTex") != atlas)
-            {
-                seed.shader = veg;
-                seed.enableInstancing = true;
-                seed.SetTexture("_MainTex", atlas);
-                EditorUtility.SetDirty(seed);
-            }
+            Seed("Veg","NorthlineFloraInstancing",true);
+            Seed("Timber81","Timber81Instancing",true);
+            Seed("Timber81","Timber81Stands",false);
             foreach (string model in new[]{"EdMetal","EdGlass"})
             {
                 string path301=Generated+"/Resources/"+model+"Instancing.mat";
@@ -139,6 +143,15 @@ namespace RailSim.Editor
             var seed=Need<Material>(Generated + "/Resources/NorthlineFloraInstancing.mat");
             if(!seed.enableInstancing || seed.shader != Need<Shader>(World + "Flora29/Veg.shader") || seed.GetTexture("_MainTex") != atlas)
                 throw new BuildFailedException("Invalid Flora29 GPU-instancing preservation material.");
+            var projections=Need<Texture2D>(World+"Flora29/Crowns81.png");
+            if(projections.width!=1024||projections.height!=2048)
+                throw new BuildFailedException("Invalid tree projection atlas.");
+            foreach(bool instanced in new[]{true,false}){
+                var tree=Need<Material>(Generated+"/Resources/Timber81"+(instanced?"Instancing":"Stands")+".mat");
+                if(tree.enableInstancing!=instanced||tree.IsKeywordEnabled("NL_STAND74")==instanced||
+                   tree.shader!=Need<Shader>(World+"Flora29/Timber81.shader")||tree.GetTexture("_MainTex")!=(instanced?atlas:projections))
+                    throw new BuildFailedException("Timber81 material variant mismatch.");
+            }
         }
 
         static partial void ValidateAdditionalFleet35();
@@ -229,7 +242,7 @@ namespace RailSim.Editor
         static bool Fresh12Preview(string assets) =>
             File.Exists(Path.Combine(assets, "..", ".fresh12-preview"));
         static string Fresh12Identifier(bool preview) =>
-            preview ? "com.northline.rail.signal80" : "com.northline.rail";
+            preview ? "com.northline.rail.trees81" : "com.northline.rail";
         static string Fresh12Title(bool preview, string original) =>
             preview ? "Северная линия" : original;
 

@@ -199,7 +199,7 @@ namespace RailSim
             public override string ToString()=>$"{Fps:0.0} FPS  {Times}  пик {worst:0.0} мс  >33 мс {slow}/{frames}  {Breakdown}";
         }
         static readonly string[] loads57={"Обычный вид","Трава","Деревья","Тени","Разрешение","Дальность",
-            "Тени 88 м","MSAA ×2","Лес: вся полоса"};
+            "Тени 88 м","MSAA ×2","Деревья №80"};
         // Each experimental pass is bracketed by the same Ultra control.
         // Reverse the order on the second run to expose drift while warming up.
         static readonly int[] probes78={0,8,0,6,0,7,0,7,0,6,0,8,0};
@@ -223,7 +223,7 @@ namespace RailSim
         float lens78;
         bool StableProfile78=>Ultra&&!Adaptive&&!Eco63&&HeatMode64==HeatControl64.Off&&RenderPressure==0;
         Action<int> mapProbe79;
-        internal bool CanCompare78=>CanTest57&&mapProbe79==null&&StableProfile78&&sky&&sky.CanProbe80;
+        internal bool CanCompare78=>CanTest57&&mapProbe79==null&&world&&world.CanCompare81&&StableProfile78&&sky&&sky.CanProbe80;
         internal string SamplesLabel80=>Ultra?$"Выбор ×{sky.Selected80} · сейчас ×{sky.Samples67}":"Стандарт · ×2";
         internal void ToggleSamples80(){
             if(!Ultra||!sky)return;
@@ -418,7 +418,7 @@ namespace RailSim
             if(mode57!=1)Record59(dt,cpu,gpu,at);
             if(mode57!=1&&governor.Frame(dt))sky.Apply(Ultra,RenderPressure);
             if(!Testing57)return;
-            if(compare78&&(!StableProfile78||!sky.CanProbe80||cap78!=FrameCap||range78!=ViewSettings39.Revision||
+            if(compare78&&(!world||!world.CanCompare81||!StableProfile78||!sky.CanProbe80||cap78!=FrameCap||range78!=ViewSettings39.Revision||
                 (settle57<=0&&passes57[pass57].frames==0&&weather78!=EnvironmentSummary)||
                 Mathf.Abs(start57-at)>.5f||(eye.transform.position-position78).sqrMagnitude>.36f||
                 Vector3.Dot(eye.transform.forward,forward78)<.9994f||Mathf.Abs(eye.fieldOfView-lens78)>.2f)){
@@ -468,24 +468,25 @@ namespace RailSim
         }
         string Compare78(bool full){
             var b=new System.Text.StringBuilder();
-            if(full)b.AppendLine(header57).AppendLine($"Точка пути: {start57:0} м · контроль: Ультра · тени 155 м · MSAA ×4 · отсечение леса.");
+            if(full)b.AppendLine(header57).AppendLine($"Точка пути: {start57:0} м · контроль: Ультра · тени 155 м · MSAA ×4 · деревья №81.");
             else b.AppendLine($"Точка пути: {start57:0} м");
             if(moved78)return b.Append("Замер прерван: изменились вид, погода или настройки. Остановите поезд и повторите тест.").ToString();
             if(passes57[probes78.Length-1].wall<3.2)
                 return b.Append(Testing57?"Пауза сравнения GPU":"Сравнение GPU не завершено").ToString();
             b.AppendLine($"Контроль: {total57.Fps:0.0} FPS · {total57.Times}");
-            bool any=false;
-            for(int i=0;i<probes78.Length;i+=2)any|=states78[i].peakSkipped>0;
-            b.AppendLine(any?"Изменение FPS и времени GPU:":"Лес уже подан целиком · сравните тени и MSAA:");
+            b.AppendLine("Изменения FPS и времени GPU:");
             for(int i=1;i<probes78.Length;i+=2){
                 var a=passes57[i-1];var v=passes57[i];var c=passes57[i+1];
                 double delta=v.Fps-(a.Fps+c.Fps)*.5;
+                bool trees=probes78[i]==8;
+                if(trees)delta=-delta;
                 bool measured=a.gpuCount>0&&v.gpuCount>0&&c.gpuCount>0;
-                string gpu=measured?(v.gpu/v.gpuCount-(a.gpu/a.gpuCount+c.gpu/c.gpuCount)*.5).ToString("+0.00;-0.00;0")+" мс":"—";
-                b.AppendLine($"{loads57[probes78[i]]}   {delta:+0.0;-0.0;0} FPS   {gpu}");
+                string gpu=measured?((trees?-1:1)*(v.gpu/v.gpuCount-(a.gpu/a.gpuCount+c.gpu/c.gpuCount)*.5)).ToString("+0.00;-0.00;0")+" мс":"—";
+                string label=trees?"Лес №81 − №80":loads57[probes78[i]];
+                b.AppendLine($"{label}   {delta:+0.0;-0.0;0} FPS   {gpu}");
             }
             if(full){
-                b.AppendLine("Каждая проба относительно двух соседних контролей. Минус мс — быстрее. Ширина меняет только подачу дальних карточек, не посадки.");
+                b.AppendLine("Лес: среднее двух соседних этапов №81 минус №80. Тени и MSAA: проба минус соседние контроли. Минус мс — быстрее.");
                 for(int i=0;i<probes78.Length;i++)b.AppendLine($"{i+1} {loads57[probes78[i]]}   {passes57[i]}   nGPU {passes57[i].gpuCount}   {states78[i]}");
             }
             return b.ToString();
